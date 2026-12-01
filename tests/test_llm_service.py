@@ -779,9 +779,9 @@ def test_history_to_messages_puts_a_user_turn_before_janus_opening_message():
     """A conversation Janus opened still starts with a user turn, then Janus's own message (JAN-319)."""
     from langchain_core.messages import AIMessage, HumanMessage
 
-    from janus.llm_service import JANUS_OPENED_PLACEHOLDER, _history_to_messages
+    from janus.services.llm_messages import JANUS_OPENED_PLACEHOLDER, history_to_messages
 
-    messages = _history_to_messages([("", "Shall I move your appointment?"), ("Yes", "Done")])
+    messages = history_to_messages([("", "Shall I move your appointment?"), ("Yes", "Done")])
 
     assert [type(m) for m in messages] == [HumanMessage, AIMessage, HumanMessage, AIMessage]
     assert messages[0].content == JANUS_OPENED_PLACEHOLDER
