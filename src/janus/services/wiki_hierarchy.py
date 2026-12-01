@@ -26,8 +26,6 @@ from janus.services.knowledge_graph import normalize_name
 
 #: ``[[target]]`` or ``[[target|label]]``, as the frontend renders them (``lib/wikiLinks.ts``).
 _WIKI_LINK = re.compile(r"\[\[([^\[\]\n]+)\]\]")
-#: Deepest tree walked; deeper chains only exist through corrupt data and are cut off.
-MAX_DEPTH = 32
 #: Most page titles offered to synthesis as link targets.
 MAX_RELATED = 20
 #: Shortest title matched in passage text, so short names do not link every page.
@@ -42,11 +40,17 @@ class HierarchyError(wiki_service.WikiError):
 
 
 def _chain(db: Session, model: type, start_id: int | None) -> list[int]:
-    """Ids from ``start_id`` up to its root (``start_id`` first)."""
+    """Ids from ``start_id`` up to its root (``start_id`` first); the whole chain, however deep.
+
+    Cycle checks rely on seeing every ancestor, so there is no depth limit; a loop (only possible through
+    corrupt data) ends the walk where it closes.
+    """
     chain: list[int] = []
+    seen: set[int] = set()
     current = start_id
-    while current is not None and current not in chain and len(chain) < MAX_DEPTH:
+    while current is not None and current not in seen:
         chain.append(current)
+        seen.add(current)
         current = db.scalar(select(model.parent_id).where(model.id == current))
     return chain
 

@@ -127,7 +127,7 @@ def _topic_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
         )
         if part
     )
-    return _inputs(db, subject, chunk_ids, page_facts(db, page))
+    return _inputs(db, subject, chunk_ids + _subpage_chunk_ids(db, page), page_facts(db, page))
 
 
 def _entity_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
@@ -159,7 +159,20 @@ def _entity_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
     subpages = _subpages_line(db, page)
     if subpages:
         lines.append(subpages)
-    return _inputs(db, "\n".join(lines), list(chunk_ids), page_facts(db, page))
+    return _inputs(db, "\n".join(lines), [*chunk_ids, *_subpage_chunk_ids(db, page)], page_facts(db, page))
+
+
+def _subpage_chunk_ids(db: Session, page: models.WikiPage) -> list[int]:
+    """The passages the pages under ``page`` cite, after its own: a group page can cite what its subpages say.
+
+    They are part of the input hash, so a parent goes stale when its subpages' sources change.
+    """
+    return [
+        citation["chunk_id"]
+        for child in wiki_hierarchy.children(db, page)
+        for citation in child.citations or []
+        if isinstance(citation, dict) and isinstance(citation.get("chunk_id"), int)
+    ]
 
 
 def _subpages_line(db: Session, page: models.WikiPage) -> str:

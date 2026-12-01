@@ -89,6 +89,18 @@ def test_moving_a_page_builds_the_tree_and_rejects_cycles(db):
     assert middle.parent_id is None and leaf.parent_id == middle.id
 
 
+def test_cycles_are_caught_in_deep_trees(db):
+    """Regression: the ancestor walk stopped after 32 levels, so a root could be moved under a deeper leaf."""
+    user = _user(db)
+    pages = [_page(db, user, f"Level {depth}") for depth in range(40)]
+    for parent, child in zip(pages, pages[1:], strict=False):
+        child.parent_id = parent.id
+    db.flush()
+    with pytest.raises(wiki_hierarchy.HierarchyError, match="under itself"):
+        wiki_hierarchy.move_page(db, user.id, pages[0].id, pages[-1].id)
+    assert len(wiki_hierarchy.ancestors(db, pages[-1])) == 39
+
+
 def test_a_parent_must_belong_to_the_same_user(db):
     """Another user's page is not a parent, and does not leak by id."""
     alice, carol = _user(db), _user(db, "carol")
@@ -379,3 +391,36 @@ def test_entity_pages_are_written_knowing_their_subpages(db):
     after = wiki_synthesis.page_inputs(db, parent)
     assert "Subpages: ETO UI" in after.subject and "Subpages" not in before.subject
     assert after.input_hash != before.input_hash
+
+
+def test_a_group_page_is_written_from_the_passages_its_subpages_cite(db, fake_llm):
+    """A group with no sources of its own gets its subpages' passages, and goes stale when they change."""
+    user = _user(db)
+    source = models.KnowledgeSource(user_id=user.id, source_type="email", owner_id=8, title="Mail", status="ready")
+    db.add(source)
+    db.flush()
+    chunk = models.KnowledgeChunk(
+        source_id=source.id,
+        user_id=user.id,
+        ordinal=0,
+        text="The API launched.",
+        content_hash="a",
+        char_count=17,
+        token_estimate=4,
+    )
+    db.add(chunk)
+    db.flush()
+    child = _page(db, user, "ETO API")
+    child.citations = [{"n": 1, "chunk_id": chunk.id, "source_id": source.id}, {"n": 2, "fact_id": 3}]
+    group = wiki_hierarchy.create_group(db, user.id, "Zzyzx Explorer", [child.id])
+    db.commit()
+
+    inputs = wiki_synthesis.page_inputs(db, group)
+    assert [row.id for row in inputs.chunks] == [chunk.id] and inputs.has_sources
+    chunk.content_hash = "b"
+    db.flush()
+    assert wiki_synthesis.page_inputs(db, group).input_hash != inputs.input_hash
+
+    wiki_synthesis.run_synthesis(db, user.id, None)
+    assert any("Topic: Zzyzx Explorer" in prompt and "The API launched." in prompt for prompt in fake_llm.prompts)
+    assert db.get(models.WikiPage, group.id).body

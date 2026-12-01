@@ -223,7 +223,9 @@ Above the title, the breadcrumb shows the pages above the open one. Below the te
 - **Subpages** lists the pages filed directly under it.
 - **Linked from** lists the pages whose text links here.
 
-Pages link each other with `[[Page Title]]` (or `[[Page Title|label]]`). When Janus writes a page, it is told the titles of its parent, its subpages and the pages named in its sources, and links those where the text mentions them. A new page shows up as a link the next time Janus rewrites a page anyway; a parent page is rewritten when its subpages change.
+Pages link each other with `[[Page Title]]` (or `[[Page Title|label]]`). When Janus writes a page, it is told the titles of its parent, its subpages and the pages named in its sources, and links those where the text mentions them. A new page shows up as a link the next time Janus rewrites a page anyway.
+
+A page with subpages is written from its own sources plus the passages its subpages cite, so a group page has something to cite even without sources of its own. It is rewritten when its subpages, or the passages they cite, change.
 
 ### Proposed edits from chat
 
