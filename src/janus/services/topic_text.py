@@ -96,3 +96,11 @@ def build_email_search_text(email_record: models.EmailRecord) -> str:
         )
         if value
     ).lower()
+
+
+def matches_by_keywords(topic: models.TrackedTopic) -> bool:
+    """Whether a topic is a manual one matched to mail by its marker keywords (so it needs them and a description).
+
+    Group topics are manual too, but only gather other topics and pages.
+    """
+    return topic.origin == models.TopicOrigin.MANUAL and not topic.is_group

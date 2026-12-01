@@ -535,7 +535,7 @@ class TopicService:
 
         if summary is not TOPIC_UPDATE_UNSET:
             cleaned_summary = topic_text.clean_text(summary)
-            if topic.origin == models.TopicOrigin.MANUAL and not topic.is_group and cleaned_summary is None:
+            if topic_text.matches_by_keywords(topic) and cleaned_summary is None:
                 raise ValueError("manual topics require a description")
             topic.summary = cleaned_summary
             topic.user_confirmed = True
@@ -544,7 +544,7 @@ class TopicService:
 
         if marker_keywords is not TOPIC_UPDATE_UNSET:
             normalized_keywords = topic_text.normalize_marker_keywords(marker_keywords)
-            if topic.origin == models.TopicOrigin.MANUAL and not topic.is_group and not normalized_keywords:
+            if topic_text.matches_by_keywords(topic) and not normalized_keywords:
                 raise ValueError("manual topics require at least one marker keyword")
             if normalized_keywords and effective_summary is None:
                 raise ValueError("manual topics require a description")
@@ -573,8 +573,8 @@ class TopicService:
                 topic.status = models.TopicStatus.SNOOZED if snoozed_until else models.TopicStatus.ACTIVE
             topic.user_confirmed = True
 
-        if parent_id is not TOPIC_UPDATE_UNSET:  # confirms the topic; a HierarchyError is a ValueError
-            wiki_hierarchy.set_topic_parent(self.db, user_id, topic, parent_id)  # type: ignore[arg-type]
+        # Filing a topic confirms it; a HierarchyError is a ValueError.
+        wiki_hierarchy.set_topic_parent(self.db, user_id, topic, parent_id, unset=TOPIC_UPDATE_UNSET)
 
         # Curating an unconfirmed candidate is itself confirmation that the topic is worth tracking,
         # so it graduates without waiting for more corroborating mail.

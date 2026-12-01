@@ -103,11 +103,18 @@ def move_page(db: Session, user_id: int, page_id: int, parent_id: int | None) ->
     return page
 
 
-def set_topic_parent(db: Session, user_id: int, topic: models.TrackedTopic, parent_id: int | None) -> None:
+def set_topic_parent(
+    db: Session, user_id: int, topic: models.TrackedTopic, parent_id: int | None | object, *, unset: object = None
+) -> None:
     """Files a topic under another topic, or at the top level (``None``); its page follows. Flushes.
 
     Filing a topic is the user curating it, so it counts as confirmation, as any other topic edit does.
+    ``parent_id is unset`` (a partial update without the field) changes nothing.
     """
+    if unset is not None and parent_id is unset:
+        return
+    if parent_id is not None and not isinstance(parent_id, int):
+        raise HierarchyError("Parent not found")
     _check_parent(db, models.TrackedTopic, user_id, topic.id, parent_id)
     page = _topic_page(db, user_id, topic.id)
     parent_page = _topic_page(db, user_id, parent_id)
