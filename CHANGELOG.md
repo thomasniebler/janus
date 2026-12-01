@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.0](https://github.com/thomasniebler/janus/compare/v1.18.0...v1.19.0) (2026-12-01)
+
+
+### Features
+
+* **a2a:** answer tiers, owner approval and a peers UI ([#30](https://github.com/thomasniebler/janus/issues/30)) ([b6a75d2](https://github.com/thomasniebler/janus/commit/b6a75d2f0d412c99118d3a238454765d69d44ea0))
+* **a2a:** let paired Janus instances ask each other questions ([#27](https://github.com/thomasniebler/janus/issues/27)) ([0d234ef](https://github.com/thomasniebler/janus/commit/0d234ef341eeef2bf3f8d6dcd59b7ff1977e49de))
+* **frontend:** wide UIv2 layout with page sidebars and icon-only top bar ([#29](https://github.com/thomasniebler/janus/issues/29)) ([402e77f](https://github.com/thomasniebler/janus/commit/402e77f28cfc7a2c56879b34c4fb7cf37513fa40))
+
+
+### Bug Fixes
+
+* **chat:** keep Janus's opening message in the conversation history ([#31](https://github.com/thomasniebler/janus/issues/31)) ([3c38445](https://github.com/thomasniebler/janus/commit/3c38445c394f69120e27776421b480f864740960))
+
 ## [1.18.0](https://github.com/thomasniebler/janus/compare/v1.17.1...v1.18.0) (2026-11-28)
 
 
