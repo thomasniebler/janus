@@ -443,6 +443,68 @@ def test_ws_chat_injects_skills_into_system_prompt(auth_client, db):
     assert "This is the content for skill alpha." not in captured_prompt, "Skill text loads on demand"
 
 
+def test_ws_chat_keeps_janus_opening_message_in_history(auth_client, db):
+    """A reply in a conversation Janus started reaches the model with Janus's opening message (JAN-319)."""
+    from janus.services.conversation_service import ConversationService
+
+    user = db.query(models.User).filter_by(username="testuser").one()
+    conversation = ConversationService(db).start_janus_conversation(
+        user.id, title="Weekly check-in", message="Shall I move your dentist appointment?", trigger_id="trig-1"
+    )
+
+    captured_history = None
+
+    async def _capture_history(*args, **kwargs):
+        nonlocal captured_history
+        captured_history = list(args[2])
+        yield "Done"
+
+    mock_llm = MagicMock()
+    mock_llm.stream_agent_chat = MagicMock(side_effect=_capture_history)
+
+    with patch("janus.main.llm_service.LLMService", return_value=mock_llm):  # noqa: SIM117
+        with auth_client.websocket_connect(f"/ws/chat?conversation_id={conversation.id}") as ws:
+            ws.send_text("Yes")
+            _collect_messages(ws)
+            ws.close()
+
+    assert captured_history == [("", "Shall I move your dentist appointment?")]
+
+
+def test_ws_chat_history_skips_orphan_assistant_message_after_a_reply(auth_client, db):
+    """Only a conversation's first message may be an assistant message without a user turn before it."""
+    user = db.query(models.User).filter_by(username="testuser").one()
+    conversation = models.Conversation(user_id=user.id, title="t")
+    for index, (role, text) in enumerate([("USER", "U1"), ("ASSISTANT", "A1"), ("ASSISTANT", "A2")]):
+        conversation.messages.append(
+            models.ConversationMessage(
+                role=models.MessageRole[role],
+                content=text,
+                created_at=datetime(2026, 1, 1, 12, 0, index),
+            )
+        )
+    db.add(conversation)
+    db.commit()
+
+    captured_history = None
+
+    async def _capture_history(*args, **kwargs):
+        nonlocal captured_history
+        captured_history = list(args[2])
+        yield "Done"
+
+    mock_llm = MagicMock()
+    mock_llm.stream_agent_chat = MagicMock(side_effect=_capture_history)
+
+    with patch("janus.main.llm_service.LLMService", return_value=mock_llm):  # noqa: SIM117
+        with auth_client.websocket_connect(f"/ws/chat?conversation_id={conversation.id}") as ws:
+            ws.send_text("Next")
+            _collect_messages(ws)
+            ws.close()
+
+    assert captured_history == [("U1", "A1")]
+
+
 def test_ws_chat_omits_skills_section_when_no_skills(auth_client, db):
     """When the skill library is empty, the skills section is omitted entirely."""
     captured_prompt = None

@@ -773,3 +773,17 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
 
     assert tokens == ["Hello ", "\n\n[Error during chat]: stream exploded"]
     assert log_calls == [(models.EventType.ERROR, "LLMService", "LLM Chat failed: stream exploded", None)]
+
+
+def test_history_to_messages_puts_a_user_turn_before_janus_opening_message():
+    """A conversation Janus opened still starts with a user turn, then Janus's own message (JAN-319)."""
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    from janus.services.llm_messages import JANUS_OPENED_PLACEHOLDER, history_to_messages
+
+    messages = history_to_messages([("", "Shall I move your appointment?"), ("Yes", "Done")])
+
+    assert [type(m) for m in messages] == [HumanMessage, AIMessage, HumanMessage, AIMessage]
+    assert messages[0].content == JANUS_OPENED_PLACEHOLDER
+    assert messages[1].content == "Shall I move your appointment?"
+    assert messages[2].content == "Yes"

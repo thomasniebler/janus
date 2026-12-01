@@ -9,7 +9,6 @@ from urllib.parse import urlparse, urlunparse
 
 from langchain_anthropic import ChatAnthropic
 from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -19,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
+from janus.services.llm_messages import history_to_messages
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
 from janus.triggers import TerminalTriggerError
@@ -972,10 +972,7 @@ class LLMService:
                 MessagesPlaceholder("agent_scratchpad"),
             ]
         )
-        history_messages = []
-        for user_msg, assistant_msg in history:
-            history_messages.append(HumanMessage(content=user_msg))
-            history_messages.append(AIMessage(content=assistant_msg))
+        history_messages = history_to_messages(history)
 
         turn = plan_step_events.TurnEventStream()
         try:
