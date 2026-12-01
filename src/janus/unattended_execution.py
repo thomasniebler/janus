@@ -231,6 +231,7 @@ def execute_unattended_step(
     definition: models.TriggerDefinition | None = None,
     model_choice: llm_service.ModelChoice | None = None,
     trigger_id: str | None = None,
+    private_context: bool = True,
 ) -> str:
     """Authorize and execute one human-absent plan step, returning its recorded result."""
     return execute_unattended_step_detailed(
@@ -244,6 +245,7 @@ def execute_unattended_step(
         definition=definition,
         model_choice=model_choice,
         trigger_id=trigger_id,
+        private_context=private_context,
     ).result
 
 
@@ -259,6 +261,7 @@ def execute_unattended_step_detailed(
     definition: models.TriggerDefinition | None = None,
     model_choice: llm_service.ModelChoice | None = None,
     trigger_id: str | None = None,
+    private_context: bool = True,
 ) -> UnattendedOutcome:
     """Authorize and execute one human-absent plan step, returning its recorded result.
 
@@ -285,6 +288,10 @@ def execute_unattended_step_detailed(
     run can never silently claim an action it was refused (JAN-229). For a
     definition run, denials never fail the step up front: the definition's
     tool list is the user's standing request, and the refusals are the record.
+
+    ``private_context=False`` keeps the owner's pinned memory index, skill index and adaptive character state out of
+    the system prompt, for a step whose answer leaves the instance (an A2A peer's question): the tool allowlist alone
+    would not stop the model from drawing on facts the prompt itself carries.
 
     ``trigger_id`` is the durable trigger run executing this step (``None``
     for a delegated child); the ``triggers`` toolbox records it as the parent
@@ -395,9 +402,9 @@ def execute_unattended_step_detailed(
         [
             build_janus_system_prompt(
                 constitution,
-                load_skill_library(db),
-                character_state=character_state,
-                memory_index=memory_curation.index_facts(db, user.id),
+                load_skill_library(db) if private_context else (),
+                character_state=character_state if private_context else None,
+                memory_index=memory_curation.index_facts(db, user.id) if private_context else (),
             ),
             guidance,
         ]

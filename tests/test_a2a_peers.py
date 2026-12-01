@@ -513,3 +513,82 @@ def test_our_card_and_answers_are_understood_by_our_own_client(db, janus, monkey
     monkeypatch.setattr(a2a_client, "_client", lambda: httpx.Client(transport=httpx.MockTransport(transport)))
     answer = a2a_client.A2AClient(card.rpc_url, card.protocol_version, token="unused").ask("What is the answer?")
     assert (answer.text, answer.state) == ("The answer is 42.", "completed")
+
+
+# --- review findings: private context, id reuse, audit ordering ------------------------------
+
+
+def _run_with_prompt(db, record) -> str:
+    seen: list[str] = []
+
+    def executor(_db, system_prompt, _tools, _objective):
+        seen.append(system_prompt)
+        return AgentTaskRun(output="Fine.", tool_calls=())
+
+    factory = lambda: sessionmaker(bind=db.get_bind(), autocommit=False, autoflush=False)()  # noqa: E731
+    delegation_runtime.run_delegation(factory, record.id, task_executor=executor)
+    return seen[0]
+
+
+def test_peer_tasks_do_not_carry_the_owners_private_context_in_their_prompt(db):
+    """Pinned memory and the skill index stay out of a peer's prompt; a plain delegated task still has them."""
+    user = _user(db)
+    db.add(models.AgentMemoryFact(user_id=user.id, summary="Owner's secret garden gate code", pin="pinned"))
+    db.add(models.AgentSkill(name="private-skill-name", description="private skill description", content="x"))
+    db.commit()
+    peer = _peer(db, user).peer
+    _rpc(db, peer, "SendMessage", _message("What do you know?"))
+    peer_prompt = _run_with_prompt(db, db.query(models.RuntimeDelegation).one())
+    assert "garden gate code" not in peer_prompt and "private-skill-name" not in peer_prompt
+
+    own = delegation_service.create_delegation(
+        db,
+        owner_id=user.id,
+        parent_task_id="chat-task",
+        objective="own",
+        requested_tool_ids=(),
+        allowed_tool_ids=["core"],
+    )
+    own_prompt = _run_with_prompt(db, own)
+    assert "garden gate code" in own_prompt and "private-skill-name" in own_prompt  # the control: they do reach it
+
+
+def test_a_replacement_peer_with_a_reused_id_cannot_read_the_old_peers_tasks(db):
+    """SQLite reuses freed ids; unpairing must delete the tasks keyed to the old id."""
+    user = _user(db)
+    old = _peer(db, user, name="Old").peer
+    task_id = _rpc(db, old, "SendMessage", _message("Q"))["result"]["task"]["id"]
+    _complete(db, db.query(models.RuntimeDelegation).one())
+    old_id = old.id
+    a2a_peer_service.delete_peer(db, old)
+    db.commit()
+    assert db.query(models.RuntimeDelegation).count() == 0
+
+    replacement = _peer(db, user, name="New").peer
+    assert replacement.id == old_id  # the id really was reused
+    assert _rpc(db, replacement, "GetTask", {"id": task_id})["error"]["code"] == a2a_server.TASK_NOT_FOUND
+
+
+def test_deleting_a_user_also_deletes_the_tasks_their_peers_asked(db):
+    """The user-deletion path forgets peer tasks too."""
+    user = _user(db)
+    _rpc(db, _peer(db, user).peer, "SendMessage", _message("Q"))
+    a2a_peer_service.delete_all_for_user(db, user.id)
+    db.commit()
+    assert db.query(models.RuntimeDelegation).count() == 0
+
+
+def test_audit_events_are_written_by_the_api_after_commit_not_inside_the_transaction(auth_client, db):
+    """The service logs nothing while its transaction is open; the API logs once it has committed."""
+    user = _user(db, "audit-user")
+    created = a2a_peer_service.create_peer(
+        db, user, name="Laptop", allowed_tool_ids=["core"], shareable=a2a_peer_runtime.shareable_tools()
+    )
+    a2a_peer_service.rotate_secret(db, created.peer)
+    assert db.query(models.Event).filter(models.Event.source == "A2APeers").count() == 0
+    db.rollback()
+
+    paired = auth_client.post("/api/a2a/peers", json={"name": "Laptop", "allowed_tool_ids": ["core"]}).json()
+    auth_client.post(f"/api/a2a/peers/{paired['peer']['id']}/rotate-secret")
+    messages = {event.message for event in db.query(models.Event).filter(models.Event.source == "A2APeers")}
+    assert {"a2a_peer.paired", "a2a_peer.rotated"} <= messages

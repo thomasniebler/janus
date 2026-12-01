@@ -81,6 +81,7 @@ def create_peer(
         db.rollback()
         raise _raise(exc) from exc
     db.commit()
+    peers.audit(user.id, "paired", created.peer.id)
     return schemas.A2APeerSecretResponse(peer=_response(created.peer), secret=created.secret)
 
 
@@ -119,6 +120,7 @@ def rotate_peer_secret(
     peer = _get_or_404(db, user, peer_id)
     secret = peers.rotate_secret(db, peer)
     db.commit()
+    peers.audit(user.id, "rotated", peer.id)
     return schemas.A2APeerSecretResponse(peer=_response(peer), secret=secret)
 
 

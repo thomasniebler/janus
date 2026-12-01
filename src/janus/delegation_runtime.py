@@ -108,6 +108,7 @@ def _execute_child_step(
     task_executor: UnattendedTaskExecutor,
     model_choice: ModelChoice | None = None,
     guidance: str = _DELEGATION_GUIDANCE,
+    private_context: bool = True,
 ) -> str:
     db = session_factory()
     try:
@@ -127,6 +128,7 @@ def _execute_child_step(
             # turning a tool off applies to queued work.
             allowed_tool_ids=allowed_tool_ids,
             model_choice=model_choice,
+            private_context=private_context,
         )
     finally:
         db.close()
@@ -166,7 +168,8 @@ def run_delegation(
         requested_tool_ids = tuple(record.requested_tool_ids or ())
         allowed_tool_ids = frozenset(record.allowed_tool_ids or ())
         model_choice = ModelChoice(provider=record.llm_provider, model=record.llm_model)
-        guidance = _PEER_GUIDANCE if parent_task_id.startswith(PEER_TASK_PREFIX) else _DELEGATION_GUIDANCE
+        from_peer = parent_task_id.startswith(PEER_TASK_PREFIX)
+        guidance = _PEER_GUIDANCE if from_peer else _DELEGATION_GUIDANCE
     finally:
         db.close()
 
@@ -175,7 +178,15 @@ def run_delegation(
             retrieve_plan=lambda _task: None,
             generate_plan=lambda child: _single_step_plan(child, requested_tool_ids),
             execute_step=lambda child, step: _execute_child_step(
-                session_factory, owner_id, allowed_tool_ids, child, step, executor, model_choice, guidance
+                session_factory,
+                owner_id,
+                allowed_tool_ids,
+                child,
+                step,
+                executor,
+                model_choice,
+                guidance,
+                not from_peer,
             ),
         )
         # The child's events belong to its owner (JAN-272).

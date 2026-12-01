@@ -131,8 +131,18 @@ def create_peer(
     )
     db.add(peer)
     db.flush()
-    event_logger.log(models.EventType.INFO, _SOURCE, "a2a_peer.paired", {"peer_id": peer.id}, user_id=user.id)
     return CreatedPeer(peer=peer, secret=secret)
+
+
+def audit(user_id: int, event: str, peer_id: int, **details: object) -> None:
+    """Write an ``a2a_peer.*`` event.
+
+    Call it after the transaction commits: the event logger uses its own session, and on file-backed SQLite it
+    would wait for the caller's write lock until the busy timeout.
+    """
+    event_logger.log(
+        models.EventType.INFO, _SOURCE, f"a2a_peer.{event}", {"peer_id": peer_id, **details}, user_id=user_id
+    )
 
 
 def _revoke_tokens(db: Session, peer_id: int) -> None:
@@ -168,13 +178,31 @@ def rotate_secret(db: Session, peer: models.A2APeer) -> str:
     peer.secret_prefix = secret[: len(SECRET_PREFIX) + 4]
     _revoke_tokens(db, peer.id)
     db.flush()
-    event_logger.log(models.EventType.INFO, _SOURCE, "a2a_peer.rotated", {"peer_id": peer.id}, user_id=peer.user_id)
     return secret
 
 
+def _delete_tasks(db: Session, user_id: int, peer_ids: list[int]) -> None:
+    """Delete the tasks (and their stored plan state) that peers asked.
+
+    SQLite reuses freed ids, and a task belongs to its peer only through ``a2a-peer:<id>``: a later peer that
+    inherited the id would otherwise read answers produced under the old peer's sharing.
+    """
+    parents = [task_parent_id(peer_id) for peer_id in peer_ids]
+    rows = db.query(models.RuntimeDelegation).filter(
+        models.RuntimeDelegation.user_id == user_id, models.RuntimeDelegation.parent_task_id.in_(parents)
+    )
+    child_ids = [row.child_task_id for row in rows]
+    if child_ids:
+        db.query(models.PlanRuntimeState).filter(
+            models.PlanRuntimeState.user_id == user_id, models.PlanRuntimeState.task_id.in_(child_ids)
+        ).delete(synchronize_session=False)
+    rows.delete(synchronize_session=False)
+
+
 def delete_peer(db: Session, peer: models.A2APeer) -> None:
-    """Delete the peer and its tokens."""
+    """Delete the peer, its tokens and the tasks it asked."""
     _revoke_tokens(db, peer.id)
+    _delete_tasks(db, peer.user_id, [peer.id])
     db.delete(peer)
     db.flush()
 
@@ -186,6 +214,7 @@ def delete_all_for_user(db: Session, user_id: int) -> None:
         db.query(models.A2APeerToken).filter(models.A2APeerToken.peer_id.in_(peer_ids)).delete(
             synchronize_session=False
         )
+        _delete_tasks(db, user_id, peer_ids)
     db.query(models.A2APeer).filter(models.A2APeer.user_id == user_id).delete(synchronize_session=False)
 
 
@@ -273,14 +302,8 @@ def queue_question(
         raise PeerError(str(exc), 429) from exc
     peer.last_request_at = _now()
     peer.request_count = (peer.request_count or 0) + 1
-    event_logger.log(
-        models.EventType.INFO,
-        _SOURCE,
-        "a2a_peer.question",
-        {"peer_id": peer.id, "delegation_id": record.delegation_id, "chars": len(question)},
-        user_id=peer.user_id,
-    )
     db.commit()
+    audit(peer.user_id, "question", peer.id, delegation_id=record.delegation_id, chars=len(question))
     return record
 
 
@@ -307,6 +330,7 @@ __all__ = [
     "IssuedToken",
     "PeerError",
     "answer_text",
+    "audit",
     "authenticate",
     "create_peer",
     "delete_all_for_user",
