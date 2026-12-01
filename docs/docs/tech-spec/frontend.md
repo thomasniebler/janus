@@ -58,13 +58,14 @@ Three shells share every page and component; only the chrome differs.
 | Version | Name | Look |
 | --- | --- | --- |
 | `v1` | Classic | glass header and left sidebar |
-| `v2` | Terminal | CRT look, command bar, chat drawer |
+| `v2` | Terminal | CRT look, icon command bar, chat drawer, page sidebars |
 | `v3` | Rusty Console | rust-red console, typewriter type, chat drawer |
 
 - **Registry.** `src/contexts/uiVersion.ts` declares `UI_VERSIONS`, the default and each shell's `<html>` class. `src/components/appShells.ts` maps each version to a dynamic import; `AppShellHost` renders the loaded one and keeps the previous shell on screen while a new one downloads.
 - **Preference.** `?ui=v1|v2|v3` wins for one page load; otherwise `localStorage['ui_version']` seeds the value and `GET /api/auth/me` (the user's `ui_version`) is the source of truth. Settings → Appearance changes it.
 - **No flash.** `public/ui-shell-bootstrap.js`, a blocking same-origin script (the CSP forbids inline scripts), sets the shell class before React mounts; `src/uiShellBootstrap.test.ts` keeps it in sync with the registry.
 - **Theming.** Every shell is dark (`dark` on `<html>`); `ui-v2` or `ui-v3` adds the identity. Shared primitives are reskinned with the Tailwind variants `uiv2:` and `uiv3:`, never forked.
+- **UIv2 layout.** The sidebars and the content form one group that is centred, so spare width on an ultrawide screen ends up at the screen edges. Content stops growing at 1800 px (plus gutters). The chat drawer (23 rem, 26 rem from `xl`) sits right of the content, sticky below the top bar. From `xl` (1280 px) the shell adds page sidebars on `/chat` (conversations on the left, plan steps on the right, 20 rem) and `/settings` (section list on the left, 220 px). Pages fill them through `ShellRail` (`layout-v2/ShellRail.tsx`), which portals into the sidebar when the shell offers one and renders its `fallback` otherwise, so UIv1, UIv3 and narrow screens keep the inline layout and there is always one copy. The top bar is icon-only: the active page also shows its name, the others show it in a tooltip.
 - **Code splitting.** Each shell and each page is a lazy chunk. `src/lib/staleChunkReload.ts` reloads once (at most every 30 s) when a chunk from an older deploy is gone.
 
 ## Provider tree
@@ -85,7 +86,7 @@ Three shells share every page and component; only the chrome differs.
 - **Page actions.** Pages register their filters, item types, sections and forms with `usePageActions()`/`usePageContext(snapshot, actions)`. `UIActionProvider` executes a request only if it matches a registered target and an id in the current snapshot, and answers `ui_action_result`. Highlight and scroll use only `data-ui-item` and `data-ui-section` attributes. Executed actions show as chips with undo.
 - **Introspection.** `src/lib/uiOutline.ts` serializes the visible page into a bounded outline (never form values, passwords, editable content, the chat panel or `data-janus-private` subtrees); `src/lib/uiIntrospection.ts` answers requests.
 - **UI blocks.** `UIBlockList` renders blocks validated by the zod catalog in `src/lib/uiBlocks.ts`: text nodes only, safe links, images only from `/api/images/<id>`, charts as inline SVG. An unparsable block is shown as JSON. An action button only sends a chat message.
-- **Views.** `BriefingChat` is presentational (`compactSidebar` or `fullPage`). At `lg` and wider the chat is the shell's sidebar or drawer; below, it renders inline. `/chat` (`ChatPage`) shows no second chat view and docks the turn timeline at `xl`.
+- **Views.** `BriefingChat` is presentational (`compactSidebar` or `fullPage`). At `lg` and wider the chat is the shell's sidebar or drawer; below, it renders inline. `/chat` (`ChatPage`) shows no second chat view and docks the turn timeline at `xl` (in UIv2, in the shell's right sidebar).
 
 ## Server state and live sync
 

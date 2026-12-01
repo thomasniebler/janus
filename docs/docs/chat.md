@@ -162,8 +162,22 @@ around them differs.
 | Shell | Look | Chat on wide screens |
 | --- | --- | --- |
 | **Classic (UIv1)** | Blurred wallpaper, glass panels, left sidebar navigation. | Right-hand sidebar, always shown. |
-| **Terminal (UIv2)** | Near-black CRT look, lime accents, monospaced chrome, command bar on top. | Right-hand drawer; the **Chat** button in the top bar shows or hides it. |
+| **Terminal (UIv2)** | Near-black CRT look, lime accents, monospaced chrome, icon-only command bar on top. | Right-hand drawer; the **Chat** icon in the top bar shows or hides it. |
 | **Rusty Console (UIv3)** | Black-red weathered terminal, rust-ruled panels, typewriter type. | Right-hand drawer, as in Terminal. |
+
+### Wide screens in Terminal
+
+Terminal uses the width of large and ultrawide screens. Content grows up to
+1800 px, and the sidebars sit right next to it, so the leftover space ends up
+at the screen edges.
+
+- **Top bar:** only icons. The page you are on also shows its name; hover or
+  focus any other icon to see its name.
+- **Chat page:** the conversation list is a sidebar on the left and the plan
+  steps are a sidebar on the right.
+- **Settings:** the list of sections is a sidebar on the left.
+
+Below 1280 px these lists appear inside the page, as in the other shells.
 
 ### Switch shells
 

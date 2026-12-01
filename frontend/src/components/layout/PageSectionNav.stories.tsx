@@ -64,3 +64,15 @@ export const WithBadge: Story = {
     ],
   },
 };
+
+/** The vertical form UIv2 docks in its left sidebar on wide screens. */
+export const Rail: Story = {
+  args: { variant: 'rail' },
+  decorators: [
+    (Story) => (
+      <div className="w-[220px]">
+        <Story />
+      </div>
+    ),
+  ],
+};

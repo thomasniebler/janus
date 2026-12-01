@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { authApi } from '../../api';
@@ -7,6 +7,7 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppTopNav } from './AppTopNav';
+import { ShellRailsContext } from './shellRailsContext';
 import type { User } from '../../types';
 
 interface LayoutV2Props {
@@ -14,7 +15,15 @@ interface LayoutV2Props {
   currentUser: User;
 }
 
-const CHAT_DRAWER_OFFSET = 'lg:pr-[24rem] xl:pr-[27rem]';
+/** Width from which the page-level sidebars (conversations, settings sections, plan steps) appear. */
+const WIDE_RAILS_MEDIA_QUERY = '(min-width: 1280px)';
+
+/** Content stops growing here (1800px of content plus the 2rem gutters), so line lengths stay readable. */
+const CONTENT_MAX = 'max-w-[1864px]';
+
+/** Height of the sticky top bar, which the sidebars sit beneath. */
+const RAIL_TOP = 'top-[5.25rem]';
+const RAIL_HEIGHT = 'h-[calc(100dvh-5.25rem)]';
 
 /**
  * UIv2 app shell: a "terminal" HUD — near-black CRT ground with a faint lime grid
@@ -33,6 +42,18 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
   const onChatPage = isChatRoute(location.pathname);
   const showDrawerChat = isDesktop && isChatOpen && !onChatPage;
   const showInlineChat = !isDesktop && !onChatPage;
+  // Page-level sidebars: conversations (chat) or sections (settings) on the left, the plan steps
+  // on the right of /chat. Pages portal into them; narrower than `xl` they render inline as before.
+  const isWide = useMediaQuery(WIDE_RAILS_MEDIA_QUERY);
+  const onSettingsPage = location.pathname === '/settings' || location.pathname.startsWith('/settings/');
+  const showLeftRail = isWide && (onChatPage || onSettingsPage);
+  const showRightRail = isWide && onChatPage;
+  const [leftSlot, setLeftSlot] = useState<HTMLElement | null>(null);
+  const [rightSlot, setRightSlot] = useState<HTMLElement | null>(null);
+  const railSlots = useMemo(
+    () => ({ left: showLeftRail ? leftSlot : null, right: showRightRail ? rightSlot : null }),
+    [showLeftRail, showRightRail, leftSlot, rightSlot]
+  );
 
   const handleLogout = async () => {
     try {
@@ -60,41 +81,61 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
           onLogout={handleLogout}
         />
 
-        {showDrawerChat && (
-          <aside
-            aria-label="Chat with Janus" data-janus-chat=""
-            className="fixed right-0 top-[5.25rem] bottom-0 z-40 flex w-[23rem] flex-col border-l border-v2-border bg-[rgba(5,9,12,0.92)] backdrop-blur-[2px] xl:w-[26rem]"
-          >
-            <div className="flex items-center gap-2 border-b border-v2-border bg-black/40 px-4 py-2 uiv2-meta text-[10px] text-v2-text-muted">
-              <span aria-hidden="true" className="uiv2-beacon h-1.5 w-1.5 rounded-full bg-v2-accent" />
-              Channel · Janus
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
-              <ErrorBoundary title="The chat panel crashed">
-                <BriefingChat variant="compactSidebar" />
-              </ErrorBoundary>
-            </div>
-          </aside>
-        )}
+        <ShellRailsContext.Provider value={railSlots}>
+          {/* The sidebars sit next to the content and the whole group is centred, so on an
+              ultrawide screen the free space ends up at the screen edges. */}
+          <div className="flex w-full flex-1 items-start justify-center">
+            {showLeftRail && (
+              <aside
+                ref={setLeftSlot}
+                aria-label={onChatPage ? 'Conversations' : 'Settings sections'}
+                className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} w-[220px] shrink-0 overflow-y-auto border-r border-v2-border bg-[rgba(5,9,12,0.92)] p-3`}
+              />
+            )}
 
-        <main
-          className={`w-full flex-grow px-4 py-8 sm:px-6 lg:px-8 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
-        >
-          <div className="mx-auto min-w-0 max-w-[1280px]">
-            {children}
+            <main className={`min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8 ${CONTENT_MAX}`}>
+              <div className="min-w-0">
+                {children}
 
-            {showInlineChat && (
-              <section className="mt-8" aria-label="Chat with Janus" data-janus-chat="">
-                <ErrorBoundary title="The chat panel crashed">
-                  <BriefingChat />
-                </ErrorBoundary>
-              </section>
+                {showInlineChat && (
+                  <section className="mt-8" aria-label="Chat with Janus" data-janus-chat="">
+                    <ErrorBoundary title="The chat panel crashed">
+                      <BriefingChat />
+                    </ErrorBoundary>
+                  </section>
+                )}
+              </div>
+            </main>
+
+            {showRightRail && (
+              <aside
+                ref={setRightSlot}
+                aria-label="Plan steps"
+                className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} w-[20rem] shrink-0 overflow-y-auto border-l border-v2-border bg-[rgba(5,9,12,0.92)] p-3`}
+              />
+            )}
+
+            {showDrawerChat && (
+              <aside
+                aria-label="Chat with Janus" data-janus-chat=""
+                className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} flex w-[23rem] shrink-0 flex-col border-l border-v2-border bg-[rgba(5,9,12,0.92)] backdrop-blur-[2px] xl:w-[26rem]`}
+              >
+                <div className="flex items-center gap-2 border-b border-v2-border bg-black/40 px-4 py-2 uiv2-meta text-[10px] text-v2-text-muted">
+                  <span aria-hidden="true" className="uiv2-beacon h-1.5 w-1.5 rounded-full bg-v2-accent" />
+                  Channel · Janus
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
+                  <ErrorBoundary title="The chat panel crashed">
+                    <BriefingChat variant="compactSidebar" />
+                  </ErrorBoundary>
+                </div>
+              </aside>
             )}
           </div>
-        </main>
+        </ShellRailsContext.Provider>
 
         <footer
-          className={`mt-auto border-t border-v2-border bg-black/50 py-4 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
+          className="mt-auto border-t border-v2-border bg-black/50 py-4"
         >
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 uiv2-meta text-[10px] text-v2-text-muted sm:px-6 lg:px-8">
             <span aria-hidden="true" className="text-v2-accent">

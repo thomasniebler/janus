@@ -1,6 +1,6 @@
 import { formatServerDateTime } from '../../lib/serverTime';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Bot, ExternalLink, MessageSquare, Plus, RefreshCw, Send, Sparkles, Trash2, User } from 'lucide-react';
+import { AlertCircle, Bot, ExternalLink, MessageSquare, Plus, RefreshCw, Send, Sparkles, User } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { characterApi, linearApi } from '../../api';
 import { useChatSession } from '../../contexts/chatSession';
@@ -17,7 +17,10 @@ import { TypingDots } from './TypingDots';
 import { UIBlockList } from './ui-blocks/UIBlockView';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { useConversations } from './janusConversations';
-import { ConversationEntryTitle, JanusStartedNote } from './JanusConversationMarkers';
+import { JanusStartedNote } from './JanusConversationMarkers';
+import { ConversationList } from './ConversationList';
+import { ShellRail } from '../layout-v2/ShellRail';
+import { useHasShellRail } from '../layout-v2/shellRailsContext';
 import type { ConversationSummary } from '../../types';
 
 // Lets the compact chat panel take the drawer's height left below the conversation
@@ -42,6 +45,8 @@ interface BriefingChatProps {
  * keeps the same conversation.
  */
 export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage' }) => {
+  // UIv2 lists the conversations in its left sidebar on wide screens (full page only).
+  const listInShellRail = useHasShellRail('left') && variant === 'fullPage';
   const { confirm, dialog } = useConfirmDialog();
   const {
     messages,
@@ -140,14 +145,19 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
       onConfirm: () => deleteConversation(conv.id),
     });
 
-  const handleConversationKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, conv: ConversationSummary) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      if (event.key === ' ') event.preventDefault();
-      void selectConversation(conv.id);
-    }
-  };
-
   // --- Active chat ---
+  const conversationList = (
+    <ConversationList
+      variant={variant}
+      conversations={conversations}
+      activeConversationId={activeConversationId}
+      deletingConversationId={deletingConversationId}
+      displayTitle={displayTitle}
+      onSelect={(id) => void selectConversation(id)}
+      onDelete={handleDeleteConversation}
+    />
+  );
+
   return (
     <div data-janus-chat="" className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto' : 'flex h-full min-h-0 flex-1 flex-col gap-4'}>
       <div className="flex items-center justify-between gap-3">
@@ -187,68 +197,17 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
 
       <ChatTurnStatus />
 
-      <div className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-3' : 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 items-stretch md:grid-cols-[220px_1fr] md:grid-rows-[minmax(0,1fr)]'}>
-        <div
-          className={
-            variant === 'compactSidebar'
-              ? 'rounded-xl border border-gray-200 bg-white/60 p-2.5 dark:border-gray-800 dark:bg-gray-900/40'
-              : 'min-h-0'
-          }
-        >
-          {variant === 'compactSidebar' && (
-            <div className="mb-2 flex items-center gap-2">
-              <MessageSquare size={14} className="text-primary" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Recent chats</p>
+      <div className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-3' : (listInShellRail ? 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 items-stretch' : 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 items-stretch md:grid-cols-[220px_1fr] md:grid-rows-[minmax(0,1fr)]')}>
+        {variant === 'fullPage' ? (
+          <ShellRail side="left" fallback={conversationList}>
+            {/* The sidebar is outside this component's `data-janus-chat` root, so mark the list itself. */}
+            <div data-janus-chat="" className="min-h-0">
+              {conversationList}
             </div>
-          )}
-          <div
-            className={
-              variant === 'compactSidebar'
-                ? 'max-h-[min(11rem,15vh)] space-y-1 overflow-y-auto'
-                : 'max-h-32 space-y-1 overflow-y-auto md:h-full md:max-h-none'
-            }
-          >
-            {conversations.length === 0 && (
-              <p className="text-xs text-gray-400 italic px-2">No conversations yet.</p>
-            )}
-            {conversations.map((conv) => (
-              <div
-                key={conv.id}
-                className={`group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
-                  conv.id === activeConversationId
-                    ? 'bg-primary/10 text-primary font-medium'
-                    : 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-                }`}
-                role="button"
-                aria-current={conv.id === activeConversationId ? 'true' : undefined}
-                tabIndex={0}
-                onClick={() => void selectConversation(conv.id)}
-                onKeyDown={(event) => handleConversationKeyDown(event, conv)}
-              >
-                <ConversationEntryTitle conversation={conv} title={displayTitle(conv)} />
-                <button
-                  type="button"
-                  className={`shrink-0 rounded-md p-1 transition-colors ${
-                    deletingConversationId === conv.id
-                      ? 'cursor-wait text-gray-300'
-                      : conv.id === activeConversationId
-                        ? 'text-red-500 hover:bg-red-500/10'
-                        : 'text-gray-400 hover:bg-red-500/10 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteConversation(conv);
-                  }}
-                  aria-label={`Delete chat ${displayTitle(conv)}`}
-                  title="Delete chat"
-                  disabled={deletingConversationId != null}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+          </ShellRail>
+        ) : (
+          conversationList
+        )}
 
         {/* Chat panel */}
         <Card
