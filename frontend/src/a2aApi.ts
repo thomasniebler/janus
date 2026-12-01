@@ -1,9 +1,9 @@
 import type { components } from './generated/api';
-import * as rt from './lib/runtimeSchemas';
+import * as rt from './lib/a2aSchemas';
 import api from './lib/httpClient';
 import { parseResponse } from './lib/apiValidation';
 import type { Parsed } from './lib/apiValidation';
-import type { A2AAgent } from './types';
+import type { A2AAgent, A2APendingAnswer } from './types';
 
 /** The user's remote A2A agents (JAN-404); re-exported from `api.ts`. */
 export const a2aApi = {
@@ -16,4 +16,7 @@ export const a2aApi = {
   refresh: (id: number): Parsed<A2AAgent> =>
     parseResponse(rt.a2aAgentSchema)(api.post(`/api/tools/a2a-agents/${id}/refresh`)),
   remove: (id: number) => api.delete(`/api/tools/a2a-agents/${id}`),
+  /** Questions whose answers Janus still waits for (e.g. until the other instance's owner approves). */
+  pending: (): Parsed<A2APendingAnswer[]> =>
+    parseResponse(rt.a2aPendingAnswerListSchema)(api.get('/api/tools/a2a-agents/pending')),
 };

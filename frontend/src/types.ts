@@ -601,6 +601,15 @@ export type ToolPolicy = ApiSchemas['ToolPolicyResponse'];
 
 /** A registered remote A2A agent (JAN-404); its token is write-only and never returned. */
 export type A2AAgent = ApiSchemas['A2AAgentResponse'];
+/** A question to a remote agent whose answer Janus still waits for. */
+export type A2APendingAnswer = ApiSchemas['A2APendingAnswerResponse'];
+/** A paired peer that may ask this instance questions; its secret is shown only once. */
+export type A2APeer = ApiSchemas['A2APeerResponse'];
+export type A2APeerSecret = ApiSchemas['A2APeerSecretResponse'];
+export type A2AShareableTool = ApiSchemas['A2AShareableTool'];
+export type A2APeerQuestion = ApiSchemas['A2APeerQuestionResponse'];
+/** The highest answer tier a peer gets without the owner's approval. */
+export type AnswerTier = A2APeer['auto_tier'];
 
 /** An inbound webhook (JAN-406); its URL key and secret are never listed. */
 export type Webhook = ApiSchemas['WebhookResponse'];

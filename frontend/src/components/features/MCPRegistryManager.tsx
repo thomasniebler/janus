@@ -7,6 +7,8 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { A2AAgentManager } from './A2AAgentManager';
+import { A2APeerManager } from './A2APeerManager';
+import { A2APeerQuestions } from './A2APeerQuestions';
 import { InjectionClassifierCard } from './InjectionClassifierCard';
 import { ToolPermissions } from './ToolPermissions';
 
@@ -187,6 +189,8 @@ export const MCPRegistryManager: React.FC = () => {
         </CardContent>
       </Card>
       <A2AAgentManager />
+      <A2APeerManager />
+      <A2APeerQuestions />
     </div>
   );
 };

@@ -1442,6 +1442,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tools/a2a-agents/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pending Answers
+         * @description Questions to remote agents whose answers Janus is still waiting for.
+         */
+        get: operations["list_pending_answers_api_tools_a2a_agents_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tools/a2a-agents/{agent_id}": {
         parameters: {
             query?: never;
@@ -1500,6 +1520,66 @@ export interface paths {
         get: operations["shareable_tools_api_a2a_peers_shareable_tools_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/peers/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description The questions peers asked, newest first: what was asked, found, and sent (the owner's transparency log).
+         */
+        get: operations["list_questions_api_a2a_peers_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/peers/questions/{question_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Question
+         * @description Send the draft (or the edited ``answer``) to the peer.
+         */
+        post: operations["approve_question_api_a2a_peers_questions__question_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/peers/questions/{question_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Question
+         * @description Tell the peer the owner will not answer.
+         */
+        post: operations["decline_question_api_a2a_peers_questions__question_id__decline_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4114,6 +4194,66 @@ export interface components {
             name: string;
             /** Allowed Tool Ids */
             allowed_tool_ids?: string[];
+            /**
+             * Auto Tier
+             * @default pointer
+             * @enum {string}
+             */
+            auto_tier: "none" | "existence" | "pointer" | "full";
+        };
+        /**
+         * A2APeerQuestionApprove
+         * @description Approve the draft as is, or send an edited answer instead.
+         */
+        A2APeerQuestionApprove: {
+            /** Answer */
+            answer?: string | null;
+        };
+        /**
+         * A2APeerQuestionResponse
+         * @description A peer's question with what its run found and what was (or may be) sent back.
+         */
+        A2APeerQuestionResponse: {
+            /** Id */
+            id: number;
+            /** Peer Id */
+            peer_id: number;
+            /** Peer Name */
+            peer_name: string;
+            /** Question */
+            question: string;
+            /**
+             * Auto Tier
+             * @enum {string}
+             */
+            auto_tier: "none" | "existence" | "pointer" | "full";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "working" | "awaiting_approval" | "answered" | "declined" | "expired" | "failed";
+            /** Has Context */
+            has_context?: boolean | null;
+            /** Pointer */
+            pointer?: string | null;
+            /** Draft */
+            draft?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Sent */
+            sent?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * A2APeerResponse
@@ -4130,6 +4270,11 @@ export interface components {
             secret_prefix: string;
             /** Allowed Tool Ids */
             allowed_tool_ids: string[];
+            /**
+             * Auto Tier
+             * @enum {string}
+             */
+            auto_tier: "none" | "existence" | "pointer" | "full";
             /** Last Token At */
             last_token_at?: string | null;
             /** Last Request At */
@@ -4167,6 +4312,37 @@ export interface components {
             enabled?: boolean | null;
             /** Allowed Tool Ids */
             allowed_tool_ids?: string[] | null;
+            /** Auto Tier */
+            auto_tier?: ("none" | "existence" | "pointer" | "full") | null;
+        };
+        /**
+         * A2APendingAnswerResponse
+         * @description A question to a remote agent whose answer Janus is still waiting for.
+         */
+        A2APendingAnswerResponse: {
+            /** Id */
+            id: number;
+            /** Agent Id */
+            agent_id: number;
+            /** Prompt */
+            prompt: string;
+            /**
+             * Next Check At
+             * Format: date-time
+             */
+            next_check_at: string;
+            /**
+             * Give Up At
+             * Format: date-time
+             */
+            give_up_at: string;
+            /** Last Error */
+            last_error?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * A2AShareableTool
@@ -5188,7 +5364,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "conversation" | "planner_suggestion" | "trigger_proposal";
+            kind: "conversation" | "planner_suggestion" | "trigger_proposal" | "peer_question";
             /** Id */
             id: number;
             /** Title */
@@ -12633,6 +12809,40 @@ export interface operations {
             };
         };
     };
+    list_pending_answers_api_tools_a2a_agents_pending_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APendingAnswerResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_agent_api_tools_a2a_agents__agent_id__delete: {
         parameters: {
             query?: never;
@@ -12764,6 +12974,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["A2AShareableTool"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_questions_api_a2a_peers_questions_get: {
+        parameters: {
+            query?: {
+                status?: ("working" | "awaiting_approval" | "answered" | "declined" | "expired" | "failed") | null;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerQuestionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_question_api_a2a_peers_questions__question_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                question_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["A2APeerQuestionApprove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerQuestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_question_api_a2a_peers_questions__question_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                question_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerQuestionResponse"];
                 };
             };
             /** @description Validation Error */

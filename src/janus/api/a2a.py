@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import a2a as schemas
+from janus.services import a2a_pending_service
 from janus.services.a2a_client import A2AError
 from janus.services.a2a_service import A2AService
 
@@ -47,6 +48,25 @@ def list_agents(
 ) -> list[schemas.A2AAgentResponse]:
     """List the user's remote agents."""
     return [_response(agent) for agent in A2AService(db).list_agents(user)]
+
+
+@router.get("/pending", response_model=list[schemas.A2APendingAnswerResponse])
+def list_pending_answers(
+    db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+) -> list[schemas.A2APendingAnswerResponse]:
+    """Questions to remote agents whose answers Janus is still waiting for."""
+    return [
+        schemas.A2APendingAnswerResponse(
+            id=row.id,
+            agent_id=row.agent_id,
+            prompt=row.prompt,
+            next_check_at=row.next_check_at,
+            give_up_at=row.give_up_at,
+            last_error=row.last_error,
+            created_at=row.created_at,
+        )
+        for row in a2a_pending_service.list_pending(db, user)
+    ]
 
 
 @router.post("", response_model=schemas.A2AAgentResponse, status_code=status.HTTP_201_CREATED)

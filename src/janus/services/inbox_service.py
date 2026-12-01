@@ -18,6 +18,7 @@ from typing import Any
 
 from janus import models
 from janus.schemas.inbox import InboxItem
+from janus.services import a2a_peer_questions as peer_questions
 from janus.services.base import BaseService
 from janus.services.local_planner_service import LocalPlannerService
 
@@ -33,6 +34,8 @@ ACTIONS: dict[str, tuple[str, ...]] = {
     "conversation": ("mark_read",),
     "planner_suggestion": ("dismiss",),
     "trigger_proposal": (),
+    # Approving sends the owner's data to another instance: web app only.
+    "peer_question": (),
 }
 
 
@@ -80,6 +83,7 @@ class InboxService(BaseService):
             *self._conversations(user),
             *self._planner_suggestions(user),
             *self._trigger_proposals(user),
+            *self._peer_questions(user),
         ]
         items.sort(key=lambda entry: (entry.created_at, entry.id), reverse=True)
         return items[:MAX_ITEMS]
@@ -159,6 +163,22 @@ class InboxService(BaseService):
                 "/planner",
             )
             for entry in suggestions
+        ]
+
+    def _peer_questions(self, user: models.User) -> list[InboxItem]:
+        rows = peer_questions.awaiting_for_user(self.db, user.id, PER_SOURCE_LIMIT)
+        self.db.commit()  # settling may have expired or finished questions
+        names = {peer.id: peer.name for peer in self.db.query(models.A2APeer).filter(models.A2APeer.user_id == user.id)}
+        return [
+            _item(
+                "peer_question",
+                row.id,
+                f"{names.get(row.peer_id, 'A peer')} asks",
+                row.question,
+                row.created_at,
+                "/settings?tab=tools#peer-questions",
+            )
+            for row in rows
         ]
 
     def _trigger_proposals(self, user: models.User) -> list[InboxItem]:

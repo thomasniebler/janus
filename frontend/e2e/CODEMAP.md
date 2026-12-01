@@ -6,7 +6,7 @@ Playwright specs run against a real, disposable backend (`../playwright.config.t
 | --- | --- |
 | Harness | `env.ts` (shared config), `global-setup.ts` (admin storage state), `fixtures.ts` (the test object every spec imports), `helpers.ts`, `backendSeed.ts` (seed the DB as a user), `freshBackend.ts` (user-less backend for setup) |
 | Fakes | `llm-stub.ts` (scripted model), `fake-upstream.ts` (Google, Jira, Telegram), `fakeIntegrations.ts` (LLM providers, remote MCP), `fakeNeonize.ts`, `fake-neonize/` (Python stand-in for the WhatsApp client) |
-| Chat | `wide-shell.spec.ts` (UIv2 sidebars and icon nav on wide screens), `chat.spec.ts`, `chat-*.spec.ts`, `janus-started-conversations.spec.ts`, `remote-agents.spec.ts` |
+| Chat | `wide-shell.spec.ts` (UIv2 sidebars and icon nav on wide screens), `chat.spec.ts`, `chat-*.spec.ts`, `janus-started-conversations.spec.ts`, `remote-agents.spec.ts`, `a2a-peers.spec.ts` (peers, answer tiers, approval) |
 | Auth, dashboard | `login.spec.ts`, `setup.spec.ts`, `account-session.spec.ts`, `device-access.spec.ts`, `dashboard.spec.ts`, `briefing.spec.ts`, `live-sync.spec.ts`, `version.spec.ts`, `documentation.spec.ts` |
 | Mail | `emails.spec.ts`, `email-accounts.spec.ts`, `mail-rules.spec.ts`, `outlook-mailbox.spec.ts` |
 | Memory, wiki | `memory.spec.ts`, `agent-memory.spec.ts`, `topics.spec.ts`, `wiki-*.spec.ts` |

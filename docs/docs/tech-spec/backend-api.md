@@ -64,8 +64,8 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
 | `/api/runtime/tasks` | `runtime_tasks.py` | Agent Tasks: trigger, automation and delegated runs with step traces |
 | `/api/tools` | `tools.py` | tool registry, tool policies, policy modes, injection classifier, remote MCP servers and OAuth |
-| `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret) |
-| `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, rotate secret, switch off, unpair |
+| `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret); `pending` answers still awaited |
+| `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, answer tier, rotate secret, switch off, unpair; `questions` with approve and decline |
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC (bearer token) |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
@@ -120,7 +120,7 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Action inbox
 
-`services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions and proposed trigger definitions. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions); anything else is `404`. Trigger proposals are listed but can only be approved in the web app. Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+`services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions, proposed trigger definitions and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions); anything else is `404`. Trigger proposals and peer questions are listed but can only be approved in the web app. Device tokens are covered in [auth and security](auth-security.md#device-tokens).
 
 ## Status and events
 

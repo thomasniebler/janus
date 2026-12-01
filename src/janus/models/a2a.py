@@ -57,6 +57,9 @@ class A2APeer(database.Base):
     secret_prefix = Column(String(16), nullable=False)
     enabled = Column(Boolean, default=True, server_default="1", nullable=False)
     allowed_tool_ids = Column(JSON, nullable=False, default=list)
+    #: The highest answer tier the peer gets without the owner's approval: ``none``, ``existence``, ``pointer``
+    #: or ``full`` (``A2APeerQuestion`` holds anything above it until the owner decides).
+    auto_tier = Column(String(16), nullable=False, default="pointer", server_default="pointer")
     last_token_at = Column(DateTime, nullable=True)
     last_request_at = Column(DateTime, nullable=True)
     request_count = Column(Integer, default=0, server_default="0", nullable=False)
@@ -76,4 +79,57 @@ class A2APeerToken(database.Base):
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
 
-__all__ = ["A2AAgent", "A2APeer", "A2APeerToken"]
+class A2APeerQuestion(database.Base):
+    """One question a peer asked, what its run found, and what the owner let leave the instance.
+
+    ``status``: ``working`` (the run has not finished), ``awaiting_approval`` (``draft`` waits for the owner),
+    ``answered`` (``answer`` was sent), ``declined``, ``expired`` (no decision before ``expires_at``) or
+    ``failed``. ``has_context`` and ``pointer`` are the structured low tiers; the peer sees them only up to
+    the peer's ``auto_tier`` at the time of asking (``auto_tier``).
+    """
+
+    __tablename__ = "a2a_peer_questions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    peer_id = Column(Integer, ForeignKey("a2a_peers.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: The ``RuntimeDelegation`` that runs the question; also the A2A task id the peer polls.
+    delegation_id = Column(String, nullable=False, unique=True, index=True)
+    question = Column(Text, nullable=False)
+    auto_tier = Column(String(16), nullable=False)
+    status = Column(String(24), nullable=False, default="working", index=True)
+    has_context = Column(Boolean, nullable=True)
+    pointer = Column(String(300), nullable=True)
+    draft = Column(Text, nullable=True)
+    answer = Column(Text, nullable=True)
+    expires_at = Column(DateTime, nullable=False)
+    decided_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class A2APendingAnswer(database.Base):
+    """A question this instance asked a remote agent that is still waiting (e.g. for that agent's owner).
+
+    The trigger worker's tick checks it again (``next_check_at``) until the task ends or ``give_up_at`` passes,
+    then delivers the outcome as an unread Janus conversation.
+    """
+
+    __tablename__ = "a2a_pending_answers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    agent_id = Column(Integer, ForeignKey("a2a_agents.id", ondelete="CASCADE"), nullable=False, index=True)
+    remote_task_id = Column(String(200), nullable=False)
+    prompt = Column(Text, nullable=False)
+    conversation_id = Column(Integer, nullable=True)
+    status = Column(String(16), nullable=False, default="pending", index=True)
+    next_check_at = Column(DateTime, nullable=False, index=True)
+    give_up_at = Column(DateTime, nullable=False)
+    last_error = Column(Text, nullable=True)
+    delivered_conversation_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+__all__ = ["A2AAgent", "A2APendingAnswer", "A2APeer", "A2APeerQuestion", "A2APeerToken"]

@@ -42,6 +42,7 @@ import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
 import { proposalBadgeLabel } from '../components/layout/useNavItems';
 import { useOpenProposalCount } from '../components/features/triggers/triggerProposalCount';
+import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../components/features/peerQuestionCount';
 import { SkillManager } from '../components/features/SkillManager';
 import { SubTabs } from '../components/ui/SubTabs';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
@@ -164,13 +165,18 @@ const Settings: React.FC = () => {
 
   const isAdmin = currentUser?.is_admin ?? false;
   const openProposals = useOpenProposalCount();
+  const waitingQuestions = useWaitingPeerQuestionCount();
 
   const page = (id: TabId, name: string, icon: PageSectionNavItem['icon']): PageSectionNavItem => ({ id, name, icon, ...sectionIds(id) });
 
   const sections: PageSectionNavSection[] = [
     {
       title: 'Setup',
-      items: [page('system', 'AI & Models', Bot), page('connections', 'Connections', Link2), page('tools', 'Tools & Safety', Wrench)],
+      items: [
+        page('system', 'AI & Models', Bot),
+        page('connections', 'Connections', Link2),
+        { ...page('tools', 'Tools & Safety', Wrench), badge: waitingQuestions, badgeLabel: peerQuestionBadgeLabel(waitingQuestions) },
+      ],
     },
     { title: 'Assistant', items: [page('character', 'Character', UserRound), page('skills', 'Skills', Sparkles)] },
     {

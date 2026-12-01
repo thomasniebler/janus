@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { Meta, StoryObj } from '@storybook/react';
 import { a2aApi } from '../../a2aApi';
 import { neverResolving, withApiOverride, withQueryData } from '../../test/storybookQueryClient';
-import type { A2AAgent } from '../../types';
+import type { A2AAgent, A2APendingAnswer } from '../../types';
 import { A2AAgentManager } from './A2AAgentManager';
 
 const base: A2AAgent = {
@@ -32,8 +32,9 @@ const agents: A2AAgent[] = [
   { ...base, id: 3, name: 'Gone agent', base_url: 'https://gone.example.com', enabled: false, card_name: null, protocol_version: null, skills: [], rpc_url: null, token_configured: false, last_error: 'no agent card found (the remote agent returned HTTP 404)' },
 ];
 
-const seed = (data: A2AAgent[]) => (queryClient: QueryClient) => {
+const seed = (data: A2AAgent[], pending: A2APendingAnswer[] = []) => (queryClient: QueryClient) => {
   queryClient.setQueryData(['a2a-agents'], data);
+  queryClient.setQueryData(['a2a-pending'], pending);
 };
 
 const meta = {
@@ -56,4 +57,16 @@ export const Loading: Story = {
 
 export const Unavailable: Story = {
   decorators: [withQueryData(), withApiOverride(a2aApi, 'list', () => Promise.reject(new Error('unavailable')))],
+};
+
+/** Another Janus added with a pairing secret, and one question still waiting for its owner's approval. */
+export const PairedWithPendingAnswer: Story = {
+  decorators: [
+    withQueryData(
+      seed(
+        [{ ...base, id: 4, name: 'Work Janus', base_url: 'https://janus.work.example', card_name: 'Janus', token_configured: false, pairing_configured: true, skills: [] }],
+        [{ id: 1, agent_id: 4, prompt: 'Who leads the VPN migration?', next_check_at: '2026-12-01T12:10:00Z', give_up_at: '2026-12-09T12:00:00Z', last_error: null, created_at: '2026-12-01T12:00:00Z' }],
+      ),
+    ),
+  ],
 };

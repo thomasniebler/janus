@@ -1,8 +1,12 @@
 """Pydantic contracts for the remote A2A agent registry API (JAN-404)."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
+
+AnswerTier = Literal["none", "existence", "pointer", "full"]
+QuestionStatus = Literal["working", "awaiting_approval", "answered", "declined", "expired", "failed"]
 
 MAX_TOKEN_CHARS = 8192
 
@@ -61,6 +65,8 @@ class A2APeerCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=80)
     allowed_tool_ids: list[str] = Field(default_factory=list, max_length=100)
+    #: Highest answer tier sent without the owner's approval.
+    auto_tier: AnswerTier = "pointer"
 
 
 class A2APeerUpdate(BaseModel):
@@ -69,6 +75,7 @@ class A2APeerUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     enabled: bool | None = None
     allowed_tool_ids: list[str] | None = Field(default=None, max_length=100)
+    auto_tier: AnswerTier | None = None
 
 
 class A2APeerResponse(BaseModel):
@@ -79,6 +86,7 @@ class A2APeerResponse(BaseModel):
     enabled: bool
     secret_prefix: str
     allowed_tool_ids: list[str]
+    auto_tier: AnswerTier
     last_token_at: datetime | None = None
     last_request_at: datetime | None = None
     request_count: int
@@ -113,3 +121,43 @@ class A2ATokenResponse(BaseModel):
     access_token: str
     token_type: str = "Bearer"
     expires_in: int
+
+
+class A2APeerQuestionResponse(BaseModel):
+    """A peer's question with what its run found and what was (or may be) sent back."""
+
+    id: int
+    peer_id: int
+    peer_name: str
+    question: str
+    auto_tier: AnswerTier
+    status: QuestionStatus
+    has_context: bool | None = None
+    pointer: str | None = None
+    #: The text waiting for the owner's approval (only while ``status`` is ``awaiting_approval``).
+    draft: str | None = None
+    #: What was sent to the peer beyond the automatic tiers.
+    answer: str | None = None
+    #: Everything the peer has seen so far, exactly as it saw it.
+    sent: str | None = None
+    expires_at: datetime
+    decided_at: datetime | None = None
+    created_at: datetime
+
+
+class A2APeerQuestionApprove(BaseModel):
+    """Approve the draft as is, or send an edited answer instead."""
+
+    answer: str | None = Field(default=None, max_length=20_000)
+
+
+class A2APendingAnswerResponse(BaseModel):
+    """A question to a remote agent whose answer Janus is still waiting for."""
+
+    id: int
+    agent_id: int
+    prompt: str
+    next_check_at: datetime
+    give_up_at: datetime
+    last_error: str | None = None
+    created_at: datetime

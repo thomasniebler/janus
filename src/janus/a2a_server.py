@@ -5,9 +5,10 @@ A paired peer (see :mod:`janus.services.a2a_peer_service`) may ask one text ques
 (``GetTask`` / ``tasks/get``). Both protocol revisions are answered, chosen by the
 method name the peer used. Every question starts a read-only task and returns at once
 with its id, so no HTTP request outlives its proxy timeout; streaming, push
-notifications, files and cancellation are not offered. The task result is the model's
-answer alone: the audit header Janus keeps on its own records (model, tool ids) never
-leaves the instance, and a failed task says only that it failed.
+notifications, files and cancellation are not offered. What the peer sees comes from
+:func:`janus.services.a2a_peer_questions.peer_view`: the tiers its ``auto_tier`` allows, and
+anything above them only after the owner approved it; drafts, the audit header Janus keeps
+on its own records (model, tool ids) and internal errors never leave the instance.
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import a2a_peer_runtime, config, models
+from janus.services import a2a_client
+from janus.services import a2a_peer_questions as peer_questions
 from janus.services import a2a_peer_service as peers
 
 CARD_VERSION = "1.0"
@@ -31,17 +34,13 @@ INVALID_PARAMS = -32602
 TASK_NOT_FOUND = -32001
 UNSUPPORTED_OPERATION = -32004
 
-_V1_STATES = {
-    models.RuntimeDelegationStatus.QUEUED.value: "TASK_STATE_SUBMITTED",
-    models.RuntimeDelegationStatus.RUNNING.value: "TASK_STATE_WORKING",
-    models.RuntimeDelegationStatus.COMPLETED.value: "TASK_STATE_COMPLETED",
-    models.RuntimeDelegationStatus.FAILED.value: "TASK_STATE_FAILED",
-}
-_FAILED_TEXT = "The task could not be completed."
+#: Status metadata key a Janus asker reads to stop polling a task that waits for the answering owner.
+AWAITING_APPROVAL_KEY = a2a_client.AWAITING_APPROVAL_KEY
 #: What a peer is told when its question is refused: fixed texts, never an exception's own message.
 _REFUSALS = {
-    403: "this peer is not allowed to read anything; the owner has to share tools with it",
-    429: "too many tasks are in progress; try again shortly",
+    "nothing_shared": "this peer is not allowed to read anything; the owner has to share tools with it",
+    "busy": "too many tasks are in progress; try again shortly",
+    "daily_limit": f"this peer asked {peers.MAX_QUESTIONS_PER_PEER_PER_DAY} questions in the last day; try again later",
 }
 
 
@@ -108,12 +107,13 @@ def _question(params: Any) -> str:
     return question
 
 
-def _task(record: models.RuntimeDelegation, *, v1: bool) -> dict[str, Any]:
-    state = _V1_STATES.get(record.status, "TASK_STATE_UNKNOWN")
+def _task(question: models.A2APeerQuestion, *, v1: bool) -> dict[str, Any]:
+    view = peer_questions.peer_view(question)
+    state = "TASK_STATE_" + view.state.upper().replace("-", "_")
     task: dict[str, Any] = {
-        "id": record.delegation_id,
-        "contextId": record.delegation_id,
-        "status": {"state": state if v1 else state.removeprefix("TASK_STATE_").lower()},
+        "id": question.delegation_id,
+        "contextId": question.delegation_id,
+        "status": {"state": state if v1 else view.state},
     }
     if not v1:
         task["kind"] = "task"
@@ -121,21 +121,20 @@ def _task(record: models.RuntimeDelegation, *, v1: bool) -> dict[str, Any]:
     def part(text: str) -> dict[str, Any]:
         return {"text": text} if v1 else {"kind": "text", "text": text}
 
-    if record.status == models.RuntimeDelegationStatus.COMPLETED.value:
+    if view.state == "completed":
         task["artifacts"] = [
-            {
-                "artifactId": f"{record.delegation_id}-answer",
-                "name": "answer",
-                "parts": [part(peers.answer_text(record))],
-            }
+            {"artifactId": f"{question.delegation_id}-answer", "name": "answer", "parts": [part(view.text)]}
         ]
-    elif record.status == models.RuntimeDelegationStatus.FAILED.value:
+    else:
         task["status"]["message"] = {
-            "messageId": f"{record.delegation_id}-failure",
+            "messageId": f"{question.delegation_id}-status",
             "role": "ROLE_AGENT" if v1 else "agent",
-            "parts": [part(_FAILED_TEXT)],
+            "parts": [part(view.text)],
             **({} if v1 else {"kind": "message"}),
         }
+    if view.awaiting_approval:
+        # A Janus asker stops polling here and checks back later; other clients just see a working task.
+        task["status"]["metadata"] = {AWAITING_APPROVAL_KEY: True}
     return task
 
 
@@ -154,17 +153,18 @@ def handle(db: Session, peer: models.A2APeer, request: Any) -> dict[str, Any]:
             v1 = _SEND[method]
             try:
                 record = a2a_peer_runtime.start_task(db, peer, _question(params))
+                question = peers.get_question(db, peer, record.delegation_id)
             except peers.PeerError as exc:
-                raise RpcError(
-                    UNSUPPORTED_OPERATION, _REFUSALS.get(exc.status_code, "the question was refused")
-                ) from exc
-            result: dict[str, Any] = {"task": _task(record, v1=True)} if v1 else _task(record, v1=False)
+                raise RpcError(UNSUPPORTED_OPERATION, _REFUSALS.get(exc.reason, "the question was refused")) from exc
+            if question is None:  # pragma: no cover - created in the same transaction as the task
+                raise RpcError(TASK_NOT_FOUND, "task not found")
+            result: dict[str, Any] = {"task": _task(question, v1=True)} if v1 else _task(question, v1=False)
         elif method in _GET:
             v1 = _GET[method]
             task_id = params.get("id") if isinstance(params, dict) else None
             if not isinstance(task_id, str) or not task_id:
                 raise RpcError(INVALID_PARAMS, "id is required")
-            found = peers.get_task(db, peer, task_id)
+            found = peers.get_question(db, peer, task_id)
             if found is None:
                 raise RpcError(TASK_NOT_FOUND, "task not found")
             result = _task(found, v1=v1)
@@ -177,4 +177,4 @@ def handle(db: Session, peer: models.A2APeer, request: Any) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-__all__ = ["CARD_VERSION", "PARSE_ERROR", "RpcError", "agent_card", "handle", "rpc_url"]
+__all__ = ["AWAITING_APPROVAL_KEY", "CARD_VERSION", "PARSE_ERROR", "RpcError", "agent_card", "handle", "rpc_url"]

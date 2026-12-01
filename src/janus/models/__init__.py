@@ -7,7 +7,7 @@ Every model, enum and helper is re-exported here, so ``from janus import models`
 """
 
 from janus import database
-from janus.models.a2a import A2AAgent, A2APeer, A2APeerToken
+from janus.models.a2a import A2AAgent, A2APeer, A2APeerQuestion, A2APeerToken, A2APendingAnswer
 from janus.models.agents import (
     AgentSkill,
     CharacterProfile,
@@ -232,6 +232,8 @@ __all__ = [
     "A2AAgent",
     "A2APeer",
     "A2APeerToken",
+    "A2APeerQuestion",
+    "A2APendingAnswer",
     "MCPCredential",
     "MCPDiscoveredTool",
     "MCPDiscoveryStatus",

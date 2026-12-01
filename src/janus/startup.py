@@ -82,6 +82,32 @@ def _run_trigger_scheduler_tick(now=None) -> None:
         delegation_runtime.run_delegation_maintenance(database.SessionLocal, now=now)
     except Exception:  # noqa: BLE001 - retried on the next poll
         logger.exception("Delegation maintenance tick failed")
+    # Answers from remote agents that arrive later (after the other instance's owner approved them). The checks
+    # call other hosts, so they run on their own daemon thread: an unreachable peer must not delay triggers.
+    _start_pending_answer_checks(now)
+
+
+_pending_answer_checks = threading.Lock()
+
+
+def _start_pending_answer_checks(now=None) -> threading.Thread | None:
+    """Run one pass of the late-answer checks in the background, unless the previous pass still runs."""
+    if not _pending_answer_checks.acquire(blocking=False):
+        return None
+
+    def run() -> None:
+        try:
+            from janus.services import a2a_pending_service
+
+            a2a_pending_service.poll_due(database.SessionLocal, now=now)
+        except Exception:  # noqa: BLE001 - retried on the next poll
+            logger.exception("Pending remote answer checks failed")
+        finally:
+            _pending_answer_checks.release()
+
+    thread = threading.Thread(target=run, name="janus-a2a-pending", daemon=True)
+    thread.start()
+    return thread
 
 
 def stop_runtime_trigger_worker() -> bool:

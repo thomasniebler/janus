@@ -28,11 +28,15 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, models
 from janus.delegation_service import PEER_TASK_PREFIX, DelegationError, create_delegation, get_owned_delegation
+from janus.services import a2a_peer_questions as peer_questions
 
 ACCESS_TOKEN_TTL_SECONDS = 3600
 MAX_PEERS_PER_USER = 10
 MAX_NAME_CHARS = 80
 MAX_QUESTION_CHARS = 4_000
+#: Questions one peer may ask a day. Even the low tiers carry a little (one bit, which tools ran); this bounds how
+#: much a peer can piece together by asking over and over.
+MAX_QUESTIONS_PER_PEER_PER_DAY = 30
 SECRET_PREFIX = "jpair_"
 TOKEN_PREFIX = "jat_"
 #: Wrong pairing secrets one client address may try per minute.
@@ -46,10 +50,11 @@ _failures_lock = threading.Lock()
 class PeerError(ValueError):
     """A request refused; ``status_code`` is the HTTP status the API answers with."""
 
-    def __init__(self, message: str, status_code: int = 400):
-        """Keep the HTTP status to answer with."""
+    def __init__(self, message: str, status_code: int = 400, *, reason: str = ""):
+        """Keep the HTTP status to answer with, and a stable reason a protocol layer may map to fixed text."""
         super().__init__(message)
         self.status_code = status_code
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,13 @@ def _clean_tools(tool_ids: list[str], shareable: Collection[str]) -> list[str]:
     return sorted(cleaned)
 
 
+def _clean_tier(tier: str) -> str:
+    try:
+        return peer_questions.validate_tier(tier)
+    except peer_questions.QuestionError as exc:
+        raise PeerError(str(exc), 422) from exc
+
+
 def _new_secret() -> str:
     return SECRET_PREFIX + secrets.token_urlsafe(32)
 
@@ -112,7 +124,13 @@ def get_peer(db: Session, user: models.User, peer_id: int) -> models.A2APeer | N
 
 
 def create_peer(
-    db: Session, user: models.User, *, name: str, allowed_tool_ids: list[str], shareable: Collection[str]
+    db: Session,
+    user: models.User,
+    *,
+    name: str,
+    allowed_tool_ids: list[str],
+    shareable: Collection[str],
+    auto_tier: str = "pointer",
 ) -> CreatedPeer:
     """Pair a new peer; the secret in the result is never retrievable again.
 
@@ -128,6 +146,7 @@ def create_peer(
         secret_prefix=secret[: len(SECRET_PREFIX) + 4],
         enabled=True,
         allowed_tool_ids=_clean_tools(allowed_tool_ids, shareable),
+        auto_tier=_clean_tier(auto_tier),
     )
     db.add(peer)
     db.flush()
@@ -157,10 +176,17 @@ def update_peer(
     enabled: bool | None = None,
     allowed_tool_ids: list[str] | None = None,
     shareable: Collection[str] = (),
+    auto_tier: str | None = None,
 ) -> models.A2APeer:
-    """Rename, switch on/off (off drops live tokens), or change what the peer may read (needs ``shareable``)."""
+    """Rename, switch on/off, change what the peer may read, or its automatic answer tier.
+
+    Switching off drops live tokens; ``allowed_tool_ids`` needs ``shareable``; a new tier applies to questions
+    asked from now on.
+    """
     if name is not None:
         peer.name = _clean_name(name)
+    if auto_tier is not None:
+        peer.auto_tier = _clean_tier(auto_tier)
     if allowed_tool_ids is not None:
         peer.allowed_tool_ids = _clean_tools(allowed_tool_ids, shareable)
     if enabled is not None:
@@ -197,6 +223,7 @@ def _delete_tasks(db: Session, user_id: int, peer_ids: list[int]) -> None:
             models.PlanRuntimeState.user_id == user_id, models.PlanRuntimeState.task_id.in_(child_ids)
         ).delete(synchronize_session=False)
     rows.delete(synchronize_session=False)
+    peer_questions.delete_for_peers(db, user_id, peer_ids)
 
 
 def delete_peer(db: Session, peer: models.A2APeer) -> None:
@@ -286,7 +313,23 @@ def queue_question(
 ) -> models.RuntimeDelegation:
     """Persist a peer's question as a queued, read-only delegated task of the peer's owner (not yet running)."""
     if not peer.allowed_tool_ids:
-        raise PeerError("this peer is not allowed to read anything; the owner has to share tools with it", 403)
+        raise PeerError(
+            "this peer is not allowed to read anything; the owner has to share tools with it",
+            403,
+            reason="nothing_shared",
+        )
+    asked_today = (
+        db.query(models.A2APeerQuestion)
+        .filter(
+            models.A2APeerQuestion.peer_id == peer.id,
+            models.A2APeerQuestion.created_at >= _now() - timedelta(days=1),
+        )
+        .count()
+    )
+    if asked_today >= MAX_QUESTIONS_PER_PEER_PER_DAY:
+        raise PeerError(
+            f"at most {MAX_QUESTIONS_PER_PEER_PER_DAY} questions a day; try again later", 429, reason="daily_limit"
+        )
     try:
         record = create_delegation(
             db,
@@ -299,7 +342,8 @@ def queue_question(
             llm_model=llm_model,
         )
     except DelegationError as exc:
-        raise PeerError(str(exc), 429) from exc
+        raise PeerError(str(exc), 429, reason="busy") from exc
+    peer_questions.create(db, peer, record.delegation_id, question)
     peer.last_request_at = _now()
     peer.request_count = (peer.request_count or 0) + 1
     db.commit()
@@ -307,12 +351,24 @@ def queue_question(
     return record
 
 
-def get_task(db: Session, peer: models.A2APeer, task_id: str) -> models.RuntimeDelegation | None:
-    """Return a task only if this peer asked it (anything else reads as missing)."""
-    record = get_owned_delegation(db, peer.user_id, task_id)
+def get_question(db: Session, peer: models.A2APeer, task_id: str) -> models.A2APeerQuestion | None:
+    """Return a question, settled, only if this peer asked it (anything else reads as missing)."""
+    record = get_owned_delegation(db, peer.user_id, task_id)  # also requeues or fails an interrupted run
     if record is None or record.parent_task_id != task_parent_id(peer.id):
         return None
-    return record
+    question = (
+        db.query(models.A2APeerQuestion)
+        .filter(models.A2APeerQuestion.delegation_id == task_id, models.A2APeerQuestion.peer_id == peer.id)
+        .first()
+    )
+    if question is None:
+        # A peer task started before answer tiers existed has no question row: record it now, under the peer's
+        # current tier, instead of losing its answer.
+        question = peer_questions.create(db, peer, task_id, record.objective)
+        db.flush()
+    peer_questions.refresh(db, question)
+    db.commit()
+    return question
 
 
 def answer_text(record: models.RuntimeDelegation) -> str:
@@ -337,7 +393,7 @@ __all__ = [
     "delete_peer",
     "exchange_secret",
     "get_peer",
-    "get_task",
+    "get_question",
     "has_enabled_peer",
     "list_peers",
     "rotate_secret",
