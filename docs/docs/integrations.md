@@ -227,13 +227,26 @@ Each agent becomes a toolbox `a2a.<id>`, offered in chat only, and each call ask
 
 ### Letting another Janus ask this one
 
-Use this to let your work and private Janus answer each other's occasional questions. It is not a sync: the asking instance sends one question, and the answering instance replies from the data you chose to share. Nothing is copied.
+Use this to let your own instances, or colleagues' instances, answer each other's occasional questions. It is not a sync: the asking instance sends one question, and the answering instance replies from the data you chose to share. Nothing is copied.
 
-1. On the instance that **answers**, pair a peer: `POST /api/a2a/peers` with a name and the tools it may use, for example `{"name": "Laptop", "allowed_tool_ids": ["calendar", "mail"]}`. List the tools you may share with `GET /api/a2a/peers/shareable-tools`. Only read-only tools can be shared, and an empty list shares nothing. The response shows the **pairing secret** once; copy it now.
-2. On the instance that **asks**, add a remote agent as above with the answering instance's address and that pairing secret. Janus exchanges the secret for a bearer token that lasts one hour and renews it by itself, so nothing expires on you.
+1. On the instance that **answers**, open Settings → Tools & Safety → **Janus peers** and click **Pair a peer**. Give it a name, tick the tools it may read (only read-only tools are offered; nothing ticked shares nothing) and choose what goes out **without asking you** (see below). **Pair and show secret** shows the pairing secret once; copy it now.
+2. On the instance that **asks**, add a remote agent as above with the answering instance's address, choose **Pairing secret from another Janus** and paste the secret. Janus trades it for a bearer token that lasts one hour and renews it by itself.
 3. Ask in chat as with any remote agent. Each question needs your approval and reaches the other instance as one text message.
 
-On the answering instance, change what a peer may read with `PATCH /api/a2a/peers/{id}`. `POST /api/a2a/peers/{id}/rotate-secret` issues a new secret and ends every live token at once; `"enabled": false` or `DELETE` cuts the peer off. Its agent card is published only while a peer is switched on. Peers can only read what your unattended-run switches also allow.
+**What goes out without asking you** is set per peer, lowest first:
+
+| Setting | Sent automatically |
+| --- | --- |
+| Nothing automatic | nothing; you approve even "I have context" |
+| Whether I have context | yes or no |
+| Context and where to look | plus one short line, such as "mail threads from October" (the default; good for colleagues) |
+| Full answers | everything; only for your own instances |
+
+Anything above that waits under **Questions from peers** on the same page, and the Settings entry in the navigation shows how many wait. Edit the drafted answer if you like, then **Approve and send** or **Decline**. A question you do not decide within seven days expires, and the peer is told so. The same list keeps a log of what every peer asked and what was sent. A new setting applies to questions asked after the change.
+
+On the asking side, an answer that waits for the other owner does not hold up your chat: Janus says it will check back, checks in the background for up to eight days, and posts the answer as a new unread conversation. **Remote agents** lists the questions it is still waiting for.
+
+On the answering instance, **Shared tools** changes what a peer may read, **New secret** issues a new secret and ends every live token at once, and **Switch off** or **Unpair** cuts the peer off (unpairing also forgets its questions). The agent card is published only while a peer is switched on. Peers can only read what your unattended-run switches also allow.
 
 The asking instance must be able to reach the answering one over the network. A hosted instance (public HTTPS) can be asked by a laptop; a laptop behind NAT cannot be asked by the hosted one unless you expose it, for example with a tunnel. Set `JANUS_BASE_URL` on the answering instance to its public address, because the agent card advertises it.
 

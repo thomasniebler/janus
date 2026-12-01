@@ -452,4 +452,5 @@ set to **Allow everything**. See [Integrations](integrations.md).
 (A2A) agent you added and switched on. The agent sees only that prompt. Its
 answer is untrusted content. Chat only (locked) unless Unattended is set to
 **Allow everything**. Another Janus instance can be added with a pairing secret
-instead of a token. See [Integrations](integrations.md#letting-another-janus-ask-this-one).
+instead of a token; when its owner has to approve an answer, Janus checks back
+in the background and posts the answer as a new conversation. See [Integrations](integrations.md#letting-another-janus-ask-this-one).

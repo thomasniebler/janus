@@ -11,6 +11,7 @@ Deleting an agent also drops its tool policy.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 from urllib.parse import urlsplit
@@ -161,11 +162,23 @@ class A2AService:
         self.db.query(models.ToolPolicy).filter(
             models.ToolPolicy.user_id == agent.user_id, models.ToolPolicy.tool_id == tool_id(agent.id)
         ).delete(synchronize_session=False)
+        self.db.query(models.A2APendingAnswer).filter(models.A2APendingAnswer.agent_id == agent.id).delete(
+            synchronize_session=False
+        )
         self.db.delete(agent)
         self.db.flush()
 
     def ask(self, agent: models.A2AAgent, prompt: str) -> a2a_client.AgentAnswer:
         """Ask the agent; raises :class:`a2a_client.A2AError` when it is off, unchecked, or fails."""
+        return self._with_client(agent, lambda client: client.ask(prompt))
+
+    def check(self, agent: models.A2AAgent, task_id: str) -> a2a_client.AgentAnswer:
+        """Read the current state of a task this instance started earlier (for answers that arrive later)."""
+        return self._with_client(agent, lambda client: client.check(task_id))
+
+    def _with_client(
+        self, agent: models.A2AAgent, call: Callable[[a2a_client.A2AClient], a2a_client.AgentAnswer]
+    ) -> a2a_client.AgentAnswer:
         if not agent.enabled or not agent.rpc_url:
             raise a2a_client.A2AError("the agent is switched off")
         has_credential = bool(agent.encrypted_token or agent.encrypted_pairing_secret)
@@ -176,15 +189,14 @@ class A2AService:
                 f"{_origin(agent.base_url)}; Janus sends the saved token only to that host"
             )
         protocol_version = str((agent.card or {}).get("protocol_version") or "")
-        token = self._bearer(agent)
         try:
-            return a2a_client.A2AClient(agent.rpc_url, protocol_version, token=token).ask(prompt)
+            return call(a2a_client.A2AClient(agent.rpc_url, protocol_version, token=self._bearer(agent)))
         except a2a_client.A2AAuthError:
             if not agent.encrypted_pairing_secret:
                 raise
             # The cached token was revoked or ended early (clock skew, a rotated secret): one fresh exchange.
             token = self._bearer(agent, force=True)
-            return a2a_client.A2AClient(agent.rpc_url, protocol_version, token=token).ask(prompt)
+            return call(a2a_client.A2AClient(agent.rpc_url, protocol_version, token=token))
 
     def _bearer(self, agent: models.A2AAgent, *, force: bool = False) -> str | None:
         """Return the bearer token to send: the static one, or a paired agent's cached one, renewed when needed."""
@@ -209,6 +221,9 @@ class A2AService:
             self.db.query(models.ToolPolicy).filter(
                 models.ToolPolicy.user_id == user_id, models.ToolPolicy.tool_id.in_([tool_id(i) for i in agent_ids])
             ).delete(synchronize_session=False)
+        self.db.query(models.A2APendingAnswer).filter(models.A2APendingAnswer.user_id == user_id).delete(
+            synchronize_session=False
+        )
         self.db.query(models.A2AAgent).filter(models.A2AAgent.user_id == user_id).delete(synchronize_session=False)
         a2a_peer_service.delete_all_for_user(self.db, user_id)  # peers that may ask this user's instance
 

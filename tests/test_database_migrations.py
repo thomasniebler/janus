@@ -2499,3 +2499,42 @@ def test_a2a_peers_migration_keeps_existing_remote_agents_and_downgrades_cleanly
         assert "encrypted_pairing_secret" not in downgraded_columns
     finally:
         engine.dispose()
+
+
+def test_a2a_answer_tiers_migration_gives_existing_peers_the_pointer_tier(tmp_path):
+    """Existing peers get the safe default tier; the question and pending-answer tables come and go cleanly."""
+    db_path = tmp_path / "a2a-tiers.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "b2d5f8a1c3e7")
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (1, 'u', 'x', 0)")
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO a2a_peers (id, user_id, name, secret_hash, secret_prefix, enabled, allowed_tool_ids, "
+                    "request_count, created_at, updated_at) VALUES (1, 1, 'Laptop', 'h', 'jpair_ab', 1, '[\"core\"]', "
+                    "0, '2026-12-01 00:00:00', '2026-12-01 00:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "c7e3a9d1f4b2")
+        tables = set(inspect(engine).get_table_names())
+        with engine.connect() as connection:
+            tier = connection.execute(text("SELECT auto_tier FROM a2a_peers WHERE id = 1")).scalar_one()
+
+        command.downgrade(alembic_config, "b2d5f8a1c3e7")
+        downgraded = set(inspect(engine).get_table_names())
+        peer_columns = {column["name"] for column in inspect(engine).get_columns("a2a_peers")}
+
+        assert {"a2a_peer_questions", "a2a_pending_answers"} <= tables
+        assert tier == "pointer"
+        assert not {"a2a_peer_questions", "a2a_pending_answers"} & downgraded
+        assert "auto_tier" not in peer_columns
+    finally:
+        engine.dispose()

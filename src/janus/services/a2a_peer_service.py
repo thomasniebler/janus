@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, models
 from janus.delegation_service import PEER_TASK_PREFIX, DelegationError, create_delegation, get_owned_delegation
+from janus.services import a2a_peer_questions as peer_questions
 
 ACCESS_TOKEN_TTL_SECONDS = 3600
 MAX_PEERS_PER_USER = 10
@@ -97,6 +98,13 @@ def _clean_tools(tool_ids: list[str], shareable: Collection[str]) -> list[str]:
     return sorted(cleaned)
 
 
+def _clean_tier(tier: str) -> str:
+    try:
+        return peer_questions.validate_tier(tier)
+    except peer_questions.QuestionError as exc:
+        raise PeerError(str(exc), 422) from exc
+
+
 def _new_secret() -> str:
     return SECRET_PREFIX + secrets.token_urlsafe(32)
 
@@ -112,7 +120,13 @@ def get_peer(db: Session, user: models.User, peer_id: int) -> models.A2APeer | N
 
 
 def create_peer(
-    db: Session, user: models.User, *, name: str, allowed_tool_ids: list[str], shareable: Collection[str]
+    db: Session,
+    user: models.User,
+    *,
+    name: str,
+    allowed_tool_ids: list[str],
+    shareable: Collection[str],
+    auto_tier: str = "pointer",
 ) -> CreatedPeer:
     """Pair a new peer; the secret in the result is never retrievable again.
 
@@ -128,6 +142,7 @@ def create_peer(
         secret_prefix=secret[: len(SECRET_PREFIX) + 4],
         enabled=True,
         allowed_tool_ids=_clean_tools(allowed_tool_ids, shareable),
+        auto_tier=_clean_tier(auto_tier),
     )
     db.add(peer)
     db.flush()
@@ -157,10 +172,17 @@ def update_peer(
     enabled: bool | None = None,
     allowed_tool_ids: list[str] | None = None,
     shareable: Collection[str] = (),
+    auto_tier: str | None = None,
 ) -> models.A2APeer:
-    """Rename, switch on/off (off drops live tokens), or change what the peer may read (needs ``shareable``)."""
+    """Rename, switch on/off, change what the peer may read, or its automatic answer tier.
+
+    Switching off drops live tokens; ``allowed_tool_ids`` needs ``shareable``; a new tier applies to questions
+    asked from now on.
+    """
     if name is not None:
         peer.name = _clean_name(name)
+    if auto_tier is not None:
+        peer.auto_tier = _clean_tier(auto_tier)
     if allowed_tool_ids is not None:
         peer.allowed_tool_ids = _clean_tools(allowed_tool_ids, shareable)
     if enabled is not None:
@@ -197,6 +219,7 @@ def _delete_tasks(db: Session, user_id: int, peer_ids: list[int]) -> None:
             models.PlanRuntimeState.user_id == user_id, models.PlanRuntimeState.task_id.in_(child_ids)
         ).delete(synchronize_session=False)
     rows.delete(synchronize_session=False)
+    peer_questions.delete_for_peers(db, user_id, peer_ids)
 
 
 def delete_peer(db: Session, peer: models.A2APeer) -> None:
@@ -300,6 +323,7 @@ def queue_question(
         )
     except DelegationError as exc:
         raise PeerError(str(exc), 429) from exc
+    peer_questions.create(db, peer, record.delegation_id, question)
     peer.last_request_at = _now()
     peer.request_count = (peer.request_count or 0) + 1
     db.commit()
@@ -307,12 +331,21 @@ def queue_question(
     return record
 
 
-def get_task(db: Session, peer: models.A2APeer, task_id: str) -> models.RuntimeDelegation | None:
-    """Return a task only if this peer asked it (anything else reads as missing)."""
-    record = get_owned_delegation(db, peer.user_id, task_id)
+def get_question(db: Session, peer: models.A2APeer, task_id: str) -> models.A2APeerQuestion | None:
+    """Return a question, settled, only if this peer asked it (anything else reads as missing)."""
+    record = get_owned_delegation(db, peer.user_id, task_id)  # also requeues or fails an interrupted run
     if record is None or record.parent_task_id != task_parent_id(peer.id):
         return None
-    return record
+    question = (
+        db.query(models.A2APeerQuestion)
+        .filter(models.A2APeerQuestion.delegation_id == task_id, models.A2APeerQuestion.peer_id == peer.id)
+        .first()
+    )
+    if question is None:
+        return None
+    peer_questions.refresh(db, question)
+    db.commit()
+    return question
 
 
 def answer_text(record: models.RuntimeDelegation) -> str:
@@ -337,7 +370,7 @@ __all__ = [
     "delete_peer",
     "exchange_secret",
     "get_peer",
-    "get_task",
+    "get_question",
     "has_enabled_peer",
     "list_peers",
     "rotate_secret",

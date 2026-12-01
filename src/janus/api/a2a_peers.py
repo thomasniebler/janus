@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from janus import a2a_peer_runtime, a2a_server, database, models, security
 from janus.schemas import a2a as schemas
+from janus.services import a2a_peer_questions as peer_questions
 from janus.services import a2a_peer_service as peers
 
 router = APIRouter(prefix="/api/a2a/peers", tags=["a2a-server"])
@@ -26,6 +28,7 @@ def _response(peer: models.A2APeer) -> schemas.A2APeerResponse:
         enabled=peer.enabled,
         secret_prefix=peer.secret_prefix,
         allowed_tool_ids=list(peer.allowed_tool_ids or []),
+        auto_tier=peer.auto_tier or "pointer",
         last_token_at=peer.last_token_at,
         last_request_at=peer.last_request_at,
         request_count=peer.request_count or 0,
@@ -54,6 +57,78 @@ def shareable_tools(user: models.User = Depends(security.get_current_user)) -> l
     ]
 
 
+def _question_response(question: models.A2APeerQuestion, names: dict[int, str]) -> schemas.A2APeerQuestionResponse:
+    return schemas.A2APeerQuestionResponse(
+        id=question.id,
+        peer_id=question.peer_id,
+        peer_name=names.get(question.peer_id, "Unknown peer"),
+        question=question.question,
+        auto_tier=question.auto_tier,
+        status=question.status,
+        has_context=question.has_context,
+        pointer=question.pointer,
+        draft=question.draft if question.status == peer_questions.AWAITING else None,
+        answer=question.answer,
+        expires_at=question.expires_at,
+        decided_at=question.decided_at,
+        created_at=question.created_at,
+    )
+
+
+def _peer_names(db: Session, user: models.User) -> dict[int, str]:
+    return {peer.id: peer.name for peer in peers.list_peers(db, user)}
+
+
+@router.get("/questions", response_model=list[schemas.A2APeerQuestionResponse])
+def list_questions(
+    status_filter: schemas.QuestionStatus | None = Query(default=None, alias="status"),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+) -> list[schemas.A2APeerQuestionResponse]:
+    """The questions peers asked, newest first: what was asked, found, and sent (the owner's transparency log)."""
+    rows = peer_questions.list_for_user(db, user, status=status_filter)
+    db.commit()
+    names = _peer_names(db, user)
+    return [_question_response(row, names) for row in rows]
+
+
+def _decide(
+    db: Session, user: models.User, question_id: int, decide: Callable[[models.A2APeerQuestion], object]
+) -> schemas.A2APeerQuestionResponse:
+    question = peer_questions.get_for_user(db, user, question_id)
+    if question is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found")
+    try:
+        decide(question)
+    except peer_questions.QuestionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    db.commit()
+    peer_questions.audit_decision(question)
+    return _question_response(question, _peer_names(db, user))
+
+
+@router.post("/questions/{question_id}/approve", response_model=schemas.A2APeerQuestionResponse)
+def approve_question(
+    question_id: int,
+    payload: schemas.A2APeerQuestionApprove,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+) -> schemas.A2APeerQuestionResponse:
+    """Send the draft (or the edited ``answer``) to the peer."""
+    return _decide(db, user, question_id, lambda q: peer_questions.approve(db, q, payload.answer))
+
+
+@router.post("/questions/{question_id}/decline", response_model=schemas.A2APeerQuestionResponse)
+def decline_question(
+    question_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+) -> schemas.A2APeerQuestionResponse:
+    """Tell the peer the owner will not answer."""
+    return _decide(db, user, question_id, lambda q: peer_questions.decline(db, q))
+
+
 @router.get("", response_model=list[schemas.A2APeerResponse])
 def list_peers(
     db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
@@ -76,6 +151,7 @@ def create_peer(
             name=payload.name,
             allowed_tool_ids=payload.allowed_tool_ids,
             shareable=a2a_peer_runtime.shareable_tools(),
+            auto_tier=payload.auto_tier,
         )
     except peers.PeerError as exc:
         db.rollback()
@@ -102,6 +178,7 @@ def update_peer(
             enabled=payload.enabled,
             allowed_tool_ids=payload.allowed_tool_ids,
             shareable=a2a_peer_runtime.shareable_tools(),
+            auto_tier=payload.auto_tier,
         )
     except peers.PeerError as exc:
         db.rollback()

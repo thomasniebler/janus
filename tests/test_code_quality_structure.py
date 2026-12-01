@@ -89,7 +89,15 @@ API_HELPER_BASELINE = {
     # JAN-404: remote A2A agent registry (serialize without the token; owner-scoped 404).
     "src/janus/api/a2a.py": {"_get_or_404", "_response"},
     # A2A server: owner-scoped peer management (serialize without the secret; 404; PeerError -> HTTP).
-    "src/janus/api/a2a_peers.py": {"_get_or_404", "_raise", "_response"},
+    # Plus the owner's approval queue: serialize a question, peer names, one approve/decline path.
+    "src/janus/api/a2a_peers.py": {
+        "_decide",
+        "_get_or_404",
+        "_peer_names",
+        "_question_response",
+        "_raise",
+        "_response",
+    },
     "src/janus/api/auth.py": {
         "_build_google_login_flow",
         "_client_ip",

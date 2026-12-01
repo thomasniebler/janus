@@ -40,6 +40,9 @@ POLL_INTERVAL_SECONDS = 2.0
 MAX_ANSWER_CHARS = 20_000
 MAX_SKILLS = 20
 _TERMINAL = {"completed", "failed", "canceled", "rejected"}
+#: Status metadata a Janus peer sets while an answer waits for its owner's approval: stop polling, check back later.
+AWAITING_APPROVAL_KEY = "janusAwaitingApproval"
+AWAITING_APPROVAL_STATE = "awaiting-approval"
 _INTERRUPTED = {"input-required", "auth-required"}
 _ACCEPTED_OUTPUT = ["text/plain", "text/markdown", "application/json"]
 
@@ -81,6 +84,13 @@ class AgentAnswer:
     text: str
     state: str
     truncated: bool = False
+    #: The remote task's id, so an unfinished task can be checked again later.
+    task_id: str | None = None
+
+    @property
+    def finished(self) -> bool:
+        """Whether the remote task ended (anything else may still produce an answer later)."""
+        return self.state in _TERMINAL or self.state in _INTERRUPTED
 
 
 def validate_url(url: str) -> str:
@@ -209,8 +219,11 @@ def exchange_pairing_secret(base_url: str, secret: str) -> tuple[str, int]:
 
 def _state(task: dict[str, Any]) -> str:
     status = task.get("status") if isinstance(task.get("status"), dict) else {}
-    raw = str(status.get("state") or "unknown").lower()
-    return raw.removeprefix("task_state_").replace("_", "-")
+    metadata = status.get("metadata") if isinstance(status.get("metadata"), dict) else {}
+    raw = str(status.get("state") or "unknown").lower().removeprefix("task_state_").replace("_", "-")
+    if raw not in _TERMINAL and metadata.get(AWAITING_APPROVAL_KEY) is True:
+        return AWAITING_APPROVAL_STATE
+    return raw
 
 
 def _parts_text(parts: Any) -> list[str]:
@@ -296,20 +309,29 @@ class A2AClient:
         if message is not None:
             return self._answer("\n\n".join(_parts_text(message.get("parts"))), "completed")
         assert task is not None
-        while _state(task) not in _TERMINAL | _INTERRUPTED:
+        task_id = str(task.get("id") or "") or None
+        while _state(task) not in _TERMINAL | _INTERRUPTED | {AWAITING_APPROVAL_STATE}:
             if time.monotonic() + POLL_INTERVAL_SECONDS > deadline:
-                return self._answer(_task_text(task), f"still {_state(task)} after {deadline_seconds:g} s")
+                return self._answer(_task_text(task), _state(task), task_id)
             time.sleep(POLL_INTERVAL_SECONDS)
-            polled = self._call("GetTask", "tasks/get", {"id": str(task.get("id") or "")})
-            if not isinstance(polled, dict):
-                raise A2AError("the remote agent returned an invalid task")
-            task = polled.get("task") if isinstance(polled.get("task"), dict) else polled
-        return self._answer(_task_text(task), _state(task))
+            task = self._get(task_id or "")
+        return self._answer(_task_text(task), _state(task), task_id)
+
+    def _get(self, task_id: str) -> dict[str, Any]:
+        polled = self._call("GetTask", "tasks/get", {"id": task_id})
+        if not isinstance(polled, dict):
+            raise A2AError("the remote agent returned an invalid task")
+        return polled.get("task") if isinstance(polled.get("task"), dict) else polled
+
+    def check(self, task_id: str) -> AgentAnswer:
+        """Read one task's current state once (for answers that arrive later)."""
+        task = self._get(task_id)
+        return self._answer(_task_text(task), _state(task), task_id)
 
     @staticmethod
-    def _answer(text: str, state: str) -> AgentAnswer:
+    def _answer(text: str, state: str, task_id: str | None = None) -> AgentAnswer:
         truncated = len(text) > MAX_ANSWER_CHARS
-        return AgentAnswer(text=text[:MAX_ANSWER_CHARS], state=state, truncated=truncated)
+        return AgentAnswer(text=text[:MAX_ANSWER_CHARS], state=state, truncated=truncated, task_id=task_id)
 
 
 __all__ = [
@@ -317,6 +339,8 @@ __all__ = [
     "LEGACY_CARD_PATH",
     "MAX_ANSWER_CHARS",
     "TASK_DEADLINE_SECONDS",
+    "AWAITING_APPROVAL_KEY",
+    "AWAITING_APPROVAL_STATE",
     "TOKEN_REFRESH_MARGIN_SECONDS",
     "A2AAuthError",
     "A2AClient",

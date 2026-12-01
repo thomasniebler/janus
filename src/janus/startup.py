@@ -82,6 +82,13 @@ def _run_trigger_scheduler_tick(now=None) -> None:
         delegation_runtime.run_delegation_maintenance(database.SessionLocal, now=now)
     except Exception:  # noqa: BLE001 - retried on the next poll
         logger.exception("Delegation maintenance tick failed")
+    # Answers from remote agents that arrive later (after the other instance's owner approved them).
+    try:
+        from janus.services import a2a_pending_service
+
+        a2a_pending_service.poll_due(database.SessionLocal, now=now)
+    except Exception:  # noqa: BLE001 - retried on the next poll
+        logger.exception("Pending remote answer tick failed")
 
 
 def stop_runtime_trigger_worker() -> bool:

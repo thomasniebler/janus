@@ -179,11 +179,11 @@ def test_v0_task_result_and_methods(fake):
 
 
 def test_deadline_returns_partial_state(fake, monkeypatch):
-    """A task that never finishes is reported as still running after the deadline."""
+    """A task that never finishes is returned unfinished, with its id, so it can be checked again later."""
     fake.rpc["SendMessage"] = {"result": {"task": {"id": "t1", "status": {"state": "TASK_STATE_SUBMITTED"}}}}
     monkeypatch.setattr(a2a_client, "POLL_INTERVAL_SECONDS", 5)
     answer = a2a_client.A2AClient("https://agent.example.com/a2a/v1", "1.0").ask("x", deadline_seconds=1)
-    assert answer.state.startswith("still submitted")
+    assert (answer.state, answer.task_id, answer.finished) == ("submitted", "t1", False)
 
 
 @pytest.mark.parametrize(

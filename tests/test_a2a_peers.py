@@ -23,9 +23,14 @@ def _user(db, name="a2a-server-user") -> models.User:
     return user
 
 
-def _peer(db, user, tools=("core",), name="Laptop") -> a2a_peer_service.CreatedPeer:
+def _peer(db, user, tools=("core",), name="Laptop", tier="full") -> a2a_peer_service.CreatedPeer:
     created = a2a_peer_service.create_peer(
-        db, user, name=name, allowed_tool_ids=list(tools), shareable=a2a_peer_runtime.shareable_tools()
+        db,
+        user,
+        name=name,
+        allowed_tool_ids=list(tools),
+        shareable=a2a_peer_runtime.shareable_tools(),
+        auto_tier=tier,
     )
     db.commit()
     return created
@@ -45,7 +50,10 @@ def _fresh_state(monkeypatch):
     a2a_peer_service._failures.clear()
 
 
-def _complete(db, record, result="Model: m\nAuthorized tools: core\n\nThe answer is 42."):
+ANSWER_42 = 'Model: m\nAuthorized tools: core\n\n{"has_context": true, "pointer": "", "answer": "The answer is 42."}'
+
+
+def _complete(db, record, result=ANSWER_42):
     token = delegation_service.claim_delegation(db, record.id)
     delegation_service.complete_delegation(db, record.id, token, result)
     db.expire_all()
@@ -165,7 +173,7 @@ def test_send_message_starts_a_read_only_task_scoped_to_the_peers_tools(db):
     peer = _peer(db, user, tools=("core", "calendar")).peer
     reply = _rpc(db, peer, "SendMessage", _message("What is on my calendar?"))
     task = reply["result"]["task"]
-    assert reply["id"] == 7 and task["status"]["state"] == "TASK_STATE_SUBMITTED"
+    assert reply["id"] == 7 and task["status"]["state"] == "TASK_STATE_WORKING"
     record = db.query(models.RuntimeDelegation).one()
     assert (record.user_id, record.parent_task_id) == (user.id, f"a2a-peer:{peer.id}")
     assert record.allowed_tool_ids == ["calendar", "core"] and record.objective == "What is on my calendar?"
@@ -176,7 +184,7 @@ def test_answer_is_the_model_text_without_the_audit_header(db):
     """A finished task returns the answer only: no model name, no tool ids."""
     peer = _peer(db, _user(db)).peer
     task_id = _rpc(db, peer, "SendMessage", _message("Q"))["result"]["task"]["id"]
-    assert _rpc(db, peer, "GetTask", {"id": task_id})["result"]["status"]["state"] == "TASK_STATE_SUBMITTED"
+    assert _rpc(db, peer, "GetTask", {"id": task_id})["result"]["status"]["state"] == "TASK_STATE_WORKING"
     _complete(db, db.query(models.RuntimeDelegation).one())
     done = _rpc(db, peer, "GetTask", {"id": task_id})["result"]
     assert done["status"]["state"] == "TASK_STATE_COMPLETED"
@@ -201,7 +209,7 @@ def test_legacy_method_names_get_0x_shaped_answers(db):
     """``message/send`` and ``tasks/get`` answer with the 0.x task shape."""
     peer = _peer(db, _user(db)).peer
     task = _rpc(db, peer, "message/send", _message("Q"))["result"]
-    assert task["kind"] == "task" and task["status"]["state"] == "submitted"
+    assert task["kind"] == "task" and task["status"]["state"] == "working"
     _complete(db, db.query(models.RuntimeDelegation).one())
     done = _rpc(db, peer, "tasks/get", {"id": task["id"]})["result"]
     assert done["status"]["state"] == "completed"
@@ -353,7 +361,7 @@ def test_management_api_and_public_token_and_rpc_flow(auth_client, client):
         assert client.post("/api/a2a/rpc", json=rpc, headers={"authorization": f"Bearer {jwt}"}).status_code == 401
 
         ok = client.post("/api/a2a/rpc", json=rpc, headers={"authorization": f"Bearer {body['access_token']}"})
-        assert ok.status_code == 200 and ok.json()["result"]["task"]["status"]["state"] == "TASK_STATE_SUBMITTED"
+        assert ok.status_code == 200 and ok.json()["result"]["task"]["status"]["state"] == "TASK_STATE_WORKING"
         garbage = client.post(
             "/api/a2a/rpc", content=b"{nope", headers={"authorization": f"Bearer {body['access_token']}"}
         )
