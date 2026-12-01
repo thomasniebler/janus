@@ -337,3 +337,45 @@ def test_topic_api_sets_the_parent(auth_client, db):
     response = auth_client.patch(f"/api/topics/{api.id}", json={"parent_id": eto.id})
     assert response.status_code == 200 and response.json()["parent_id"] == eto.id
     assert auth_client.patch(f"/api/topics/{eto.id}", json={"parent_id": api.id}).status_code == 422
+
+
+def test_topic_moves_guard_against_trees_that_disagree(db):
+    """A page tree that differs from the topic tree never ends in a page cycle; a bad parent id is refused."""
+    user = _user(db)
+    eto, eto_page = _topic_page(db, user, "ETO Explorer")
+    api, api_page = _topic_page(db, user, "ETO API")
+    # By hand: the ETO page sits under the API page, while the topics have no parents yet.
+    wiki_hierarchy.move_page(db, user.id, eto_page.id, api_page.id)
+    assert eto.parent_id == api.id
+    eto.parent_id = None  # the topic tree now disagrees with the page tree
+    db.flush()
+    with pytest.raises(wiki_hierarchy.HierarchyError, match="under itself"):
+        wiki_hierarchy.set_topic_parent(db, user.id, api, eto.id)
+    assert api.parent_id is None and api_page.parent_id is None
+    with pytest.raises(wiki_hierarchy.HierarchyError, match="not found"):
+        wiki_hierarchy.set_topic_parent(db, user.id, api, "1")
+    wiki_hierarchy.set_topic_parent(db, user.id, api, "unset", unset="unset")
+    assert api.parent_id is None
+
+    # The sync never files a page under its own subpage either.
+    api.parent_id = eto.id
+    db.flush()
+    assert wiki_hierarchy.sync_topic_pages(db, user.id) == 0
+    assert api_page.parent_id is None
+
+
+def test_entity_pages_are_written_knowing_their_subpages(db):
+    """An entity page holding subpages lists them in its inputs, so it is rewritten when they change."""
+    user = _user(db)
+    entity = models.KnowledgeEntity(
+        user_id=user.id, entity_type="project", name="ETO Explorer", normalized_name="eto explorer", aliases=[]
+    )
+    db.add(entity)
+    db.flush()
+    parent = wiki_service.create_page(db, user.id, wiki_service.ENTITY, entity.id)
+    child = _page(db, user, "ETO UI")
+    before = wiki_synthesis.page_inputs(db, parent)
+    wiki_hierarchy.move_page(db, user.id, child.id, parent.id)
+    after = wiki_synthesis.page_inputs(db, parent)
+    assert "Subpages: ETO UI" in after.subject and "Subpages" not in before.subject
+    assert after.input_hash != before.input_hash
