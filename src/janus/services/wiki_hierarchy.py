@@ -97,19 +97,24 @@ def move_page(db: Session, user_id: int, page_id: int, parent_id: int | None) ->
         topic = db.get(models.TrackedTopic, page.subject_id)
         if topic is not None:
             topic.parent_id = parent_topic
+            topic.user_confirmed = True
     page.parent_id = parent_id
     db.flush()
     return page
 
 
 def set_topic_parent(db: Session, user_id: int, topic: models.TrackedTopic, parent_id: int | None) -> None:
-    """Files a topic under another topic, or at the top level (``None``); its page follows. Flushes."""
+    """Files a topic under another topic, or at the top level (``None``); its page follows. Flushes.
+
+    Filing a topic is the user curating it, so it counts as confirmation, as any other topic edit does.
+    """
     _check_parent(db, models.TrackedTopic, user_id, topic.id, parent_id)
     page = _topic_page(db, user_id, topic.id)
     parent_page = _topic_page(db, user_id, parent_id)
     if page is not None and parent_page is not None and page.id in _chain(db, models.WikiPage, parent_page.id):
         raise HierarchyError("A page or topic cannot be moved under itself or one of its subpages")
     topic.parent_id = parent_id
+    topic.user_confirmed = True
     if page is not None:
         page.parent_id = parent_page.id if parent_page is not None else None
     db.flush()
@@ -136,11 +141,21 @@ def sync_topic_pages(db: Session, user_id: int) -> int:
     return moved
 
 
+def topic_tree_fields(topic: models.TrackedTopic) -> dict[str, int | bool | None]:
+    """A topic's place in the tree, as topic API responses carry it."""
+    return {"parent_id": topic.parent_id, "is_group": bool(topic.is_group)}
+
+
 def detach_topic(db: Session, topic: models.TrackedTopic) -> None:
     """Lifts a topic's subtopics to its own parent before it is deleted (SQLite does not enforce ``SET NULL``)."""
     db.execute(
         update(models.TrackedTopic).where(models.TrackedTopic.parent_id == topic.id).values(parent_id=topic.parent_id)
     )
+
+
+def relations(db: Session, page: models.WikiPage) -> dict[str, list[models.WikiPage]]:
+    """A page's ``ancestors``, ``children``, and ``backlinks``, as the page detail carries them."""
+    return {"ancestors": ancestors(db, page), "children": children(db, page), "backlinks": backlinks(db, page)}
 
 
 # --- Group topics ----------------------------------------------------------------

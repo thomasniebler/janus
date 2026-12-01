@@ -156,8 +156,7 @@ class TopicService:
             "pinned": topic.pinned,
             "user_confirmed": topic.user_confirmed,
             "origin": topic.origin.value,
-            "parent_id": topic.parent_id,
-            "is_group": bool(topic.is_group),
+            **wiki_hierarchy.topic_tree_fields(topic),
             "confidence": topic.confidence.value if topic.confidence else None,
             "first_seen_at": topic.first_seen_at,
             "last_seen_at": topic.last_seen_at,
@@ -190,8 +189,7 @@ class TopicService:
         """Return tracked topics for one user; ``include_groups=False`` leaves out group topics."""
         self._refresh_expired_snoozes(user_id)
         filters = [models.TrackedTopic.user_id == user_id, *([models.TrackedTopic.status == status] if status else [])]
-        if not include_groups:
-            filters.append(models.TrackedTopic.is_group.is_(False))
+        filters += [] if include_groups else [models.TrackedTopic.is_group.is_(False)]
         stmt = (
             self.db.query(models.TrackedTopic, func.count(models.TopicEvidence.id).label("evidence_count"))
             .outerjoin(models.TopicEvidence, models.TopicEvidence.topic_id == models.TrackedTopic.id)
@@ -509,20 +507,9 @@ class TopicService:
         if topic is None:
             raise ValueError("topic not found")
 
-        if all(
-            value is TOPIC_UPDATE_UNSET
-            for value in (
-                title,
-                summary,
-                marker_keywords,
-                status,
-                pinned,
-                snoozed_until,
-                parent_id,
-            )
-        ):
+        fields = (title, summary, marker_keywords, status, pinned, snoozed_until, parent_id)
+        if all(value is TOPIC_UPDATE_UNSET for value in fields):
             raise ValueError("provide at least one field to update")
-        manual = topic.origin == models.TopicOrigin.MANUAL and not topic.is_group
 
         if title is not TOPIC_UPDATE_UNSET:
             cleaned_title = topic_text.clean_text(title)
@@ -548,7 +535,7 @@ class TopicService:
 
         if summary is not TOPIC_UPDATE_UNSET:
             cleaned_summary = topic_text.clean_text(summary)
-            if manual and cleaned_summary is None:
+            if topic.origin == models.TopicOrigin.MANUAL and not topic.is_group and cleaned_summary is None:
                 raise ValueError("manual topics require a description")
             topic.summary = cleaned_summary
             topic.user_confirmed = True
@@ -557,7 +544,7 @@ class TopicService:
 
         if marker_keywords is not TOPIC_UPDATE_UNSET:
             normalized_keywords = topic_text.normalize_marker_keywords(marker_keywords)
-            if manual and not normalized_keywords:
+            if topic.origin == models.TopicOrigin.MANUAL and not topic.is_group and not normalized_keywords:
                 raise ValueError("manual topics require at least one marker keyword")
             if normalized_keywords and effective_summary is None:
                 raise ValueError("manual topics require a description")
@@ -586,12 +573,8 @@ class TopicService:
                 topic.status = models.TopicStatus.SNOOZED if snoozed_until else models.TopicStatus.ACTIVE
             topic.user_confirmed = True
 
-        if parent_id is not TOPIC_UPDATE_UNSET:
-            try:
-                wiki_hierarchy.set_topic_parent(self.db, user_id, topic, parent_id)  # type: ignore[arg-type]
-            except wiki_hierarchy.HierarchyError as error:
-                raise ValueError(str(error)) from error
-            topic.user_confirmed = True
+        if parent_id is not TOPIC_UPDATE_UNSET:  # confirms the topic; a HierarchyError is a ValueError
+            wiki_hierarchy.set_topic_parent(self.db, user_id, topic, parent_id)  # type: ignore[arg-type]
 
         # Curating an unconfirmed candidate is itself confirmation that the topic is worth tracking,
         # so it graduates without waiting for more corroborating mail.
