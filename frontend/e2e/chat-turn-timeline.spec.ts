@@ -81,8 +81,9 @@ test('the /chat page docks both steps live, with the waiting approval as waiting
   await input.press('Enter');
 
   // Docked at xl: one expanded timeline, beside the conversation.
-  const timeline = chatPage.getByRole('complementary', { name: 'Plan steps' }).getByTestId('turn-timeline');
-  await expect(chatPage.getByTestId('turn-timeline')).toHaveCount(1);
+  // UIv2 hosts the timeline in its own right sidebar, outside the page container.
+  const timeline = page.getByRole('complementary', { name: 'Plan steps' }).getByTestId('turn-timeline');
+  await expect(page.getByTestId('turn-timeline')).toHaveCount(1);
   const steps = timeline.getByTestId('turn-timeline-step');
   await expect(steps).toHaveCount(2);
   await expect(steps.nth(0)).toContainText('Step 1· completed');

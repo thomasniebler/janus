@@ -91,7 +91,9 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     test(`the ${shell} shell badges its Chat entry and marks the history too`, async ({ page }) => {
       await page.goto(`/chat?ui=${shell}`);
       await expect(page.locator('a[href="/chat"]').getByLabel('2 new conversations from Janus').first()).toBeVisible();
-      const entry = historyEntry(page.getByTestId('chat-page'), FLIGHT);
+      // UIv2 lists the history in its left sidebar, UIv3 inside the page.
+      const history = shell === 'v2' ? page.getByRole('complementary', { name: 'Conversations' }) : page.getByTestId('chat-page');
+      const entry = historyEntry(history, FLIGHT);
       await expect(entry.getByTestId('janus-started-marker')).toHaveText(/Started by Janus/);
       await expect(entry.getByText('New', { exact: true })).toBeVisible();
     });

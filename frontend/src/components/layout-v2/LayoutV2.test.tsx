@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { describeShellNavBadge } from '../../test/shellNavBadge';
 
 import type { User } from '../../types';
 import LayoutV2 from './LayoutV2';
+import { ShellRail } from './ShellRail';
 
 vi.mock('../features/BriefingChat', () => ({
   BriefingChat: () => <div>Mock briefing chat</div>,
@@ -28,16 +30,68 @@ const currentUser: User = {
   ui_version: 'v2',
 };
 
-const renderLayout = (initialPath = '/memory') =>
+const renderLayout = (initialPath = '/memory', content: React.ReactNode = <h1>Page content</h1>) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[initialPath]}>
-        <LayoutV2 currentUser={currentUser}>
-          <h1>Page content</h1>
-        </LayoutV2>
+        <LayoutV2 currentUser={currentUser}>{content}</LayoutV2>
       </MemoryRouter>
     </QueryClientProvider>
   );
+
+describe('LayoutV2 page sidebars', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const railPage = (
+    <ShellRail side="left" fallback={<p>Inline list</p>}>
+      <p>List in the rail</p>
+    </ShellRail>
+  );
+
+  it('gives Settings a left sidebar for its section list on wide screens', async () => {
+    stubMatchMedia(true);
+    renderLayout('/settings', railPage);
+
+    const rail = screen.getByRole('complementary', { name: 'Settings sections' });
+    expect(await within(rail).findByText('List in the rail')).toBeInTheDocument();
+    expect(screen.queryByText('Inline list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Plan steps' })).not.toBeInTheDocument();
+  });
+
+  it('gives /chat a conversations sidebar on the left and the plan steps on the right', () => {
+    stubMatchMedia(true);
+    renderLayout('/chat');
+
+    expect(screen.getByRole('complementary', { name: 'Conversations' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Plan steps' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Chat with Janus' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the chat drawer next to Settings', () => {
+    stubMatchMedia(true);
+    renderLayout('/settings');
+
+    expect(screen.getByRole('complementary', { name: 'Chat with Janus' })).toBeInTheDocument();
+  });
+
+  it('adds no left sidebar to pages without page-level navigation', () => {
+    stubMatchMedia(true);
+    renderLayout('/memory');
+
+    expect(screen.queryByRole('complementary', { name: 'Settings sections' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Conversations' })).not.toBeInTheDocument();
+  });
+
+  it('leaves the page content inline when the screen is too narrow for the sidebars', () => {
+    stubMatchMedia(false);
+    renderLayout('/settings', railPage);
+
+    expect(screen.getByText('Inline list')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Settings sections' })).not.toBeInTheDocument();
+  });
+});
 
 describe('LayoutV2', () => {
   // Desktop width: the chat lives in the right-hand drawer (see shellChatPlacement.test.tsx

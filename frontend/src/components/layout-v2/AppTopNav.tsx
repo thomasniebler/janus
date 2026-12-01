@@ -1,10 +1,10 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { NavBadge } from '../layout/NavBadge';
-import { LogOut, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import React from "react";
+import { Link } from "react-router-dom";
+import { NavBadge } from "../layout/NavBadge";
+import { LogOut, PanelRightClose, PanelRightOpen } from "lucide-react";
 
-import { isNavItemActive, type NavItem } from '../layout/useNavItems';
-import type { User } from '../../types';
+import { isNavItemActive, type NavItem } from "../layout/useNavItems";
+import type { User } from "../../types";
 
 interface AppTopNavProps {
   items: NavItem[];
@@ -16,9 +16,55 @@ interface AppTopNavProps {
   onLogout: () => void;
 }
 
+/** One primary-nav entry: an icon, plus the page name while it is the active page. */
+const TopNavItem: React.FC<{ item: NavItem; isActive: boolean }> = ({
+  item,
+  isActive,
+}) => (
+  <Link
+    to={item.path}
+    aria-current={isActive ? "page" : undefined}
+    className={`group relative flex h-14 shrink-0 items-center justify-center gap-2 transition-colors ${
+      isActive
+        ? "bg-v2-accent-soft px-3.5 text-v2-accent"
+        : "w-12 text-v2-text-muted hover:bg-white/[0.04] hover:text-v2-text"
+    }`}
+  >
+    <item.icon size={22} strokeWidth={isActive ? 2.25 : 2} aria-hidden="true" />
+    {isActive ? (
+      <span className="whitespace-nowrap font-terminal text-[11px] font-bold uppercase tracking-[0.16em]">
+        {item.name}
+      </span>
+    ) : (
+      <span className="sr-only">{item.name}</span>
+    )}
+    {isActive ? (
+      <NavBadge count={item.badge} label={item.badgeLabel ?? ""} />
+    ) : (
+      <span className="absolute right-1 top-2">
+        <NavBadge count={item.badge} label={item.badgeLabel ?? ""} />
+      </span>
+    )}
+    {!isActive && (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[calc(100%+4px)] z-50 -translate-x-1/2 whitespace-nowrap border border-v2-border-bright bg-[#0c131a] px-2 py-1 font-terminal text-[11px] font-bold uppercase tracking-[0.12em] text-v2-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        {item.name}
+      </span>
+    )}
+    {isActive && (
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 -bottom-px h-[2px] bg-v2-accent shadow-[0_0_10px_1px_rgba(198,242,74,0.75)]"
+      />
+    )}
+  </Link>
+);
+
 /**
- * UIv2 chrome: a near-black "command bar" with monospaced, uppercase navigation,
- * indexed slots, a phosphor-lime active marker and a status readout strip.
+ * UIv2 chrome: a near-black "command bar" with icon-only navigation (the active page
+ * also shows its name), a phosphor-lime active marker and a status readout strip.
  * Deliberately different from the classic shell's glass header plus left sidebar.
  */
 export const AppTopNav: React.FC<AppTopNavProps> = ({
@@ -30,7 +76,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
   onLogout,
 }) => {
   const activeItem = items.find((item) => isNavItemActive(item, pathname));
-  const routeLabel = pathname === '/' ? '/dashboard' : pathname;
+  const routeLabel = pathname === "/" ? "/dashboard" : pathname;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-v2-border bg-[rgba(3,6,9,0.94)] backdrop-blur-[2px]">
@@ -39,56 +85,48 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
         className="h-[3px] w-full bg-gradient-to-r from-v2-accent via-v2-cyan to-transparent"
       />
 
-      <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-5 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex shrink-0 items-baseline gap-1.5" aria-label="Janus home">
+      <div className="mx-auto flex h-14 w-full max-w-[2500px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          className="flex shrink-0 items-baseline gap-1.5"
+          aria-label="Janus home"
+        >
           <span className="font-terminal text-[17px] font-bold uppercase tracking-[0.34em] text-v2-text">
             Janus
           </span>
-          <span aria-hidden="true" className="uiv2-caret font-terminal text-[15px] leading-none text-v2-accent">
+          <span
+            aria-hidden="true"
+            className="uiv2-caret font-terminal text-[15px] leading-none text-v2-accent"
+          >
             ▮
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
-          {items.map((item, index) => {
-            const isActive = isNavItemActive(item, pathname);
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                aria-current={isActive ? 'page' : undefined}
-                className={`group relative flex items-center gap-2 px-3 py-2.5 font-terminal text-[11px] font-bold uppercase tracking-[0.16em] transition-colors ${
-                  isActive
-                    ? 'bg-v2-accent-soft text-v2-accent'
-                    : 'text-v2-text-muted hover:bg-white/[0.04] hover:text-v2-text'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`text-[9px] font-normal tabular-nums ${
-                    isActive ? 'text-v2-accent/70' : 'text-v2-border-bright'
-                  }`}
-                >
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <item.icon size={14} strokeWidth={2.25} />
-                <span className="whitespace-nowrap">{item.name}</span>
-                <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-px h-[2px] bg-v2-accent shadow-[0_0_10px_1px_rgba(198,242,74,0.75)]"
-                  />
-                )}
-              </Link>
-            );
-          })}
+        {/* Icons only, so the bar never outgrows its row; the active page also shows its name. */}
+        <nav
+          aria-label="Primary"
+          className="hidden min-w-0 flex-1 items-center gap-0.5 md:flex"
+        >
+          {items.map((item) => (
+            <TopNavItem
+              key={item.path}
+              item={item}
+              isActive={isNavItemActive(item, pathname)}
+            />
+          ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="hidden items-center gap-2 border border-v2-border px-2.5 py-1.5 uiv2-meta text-[10px] text-v2-text-muted lg:inline-flex">
-            <span aria-hidden="true" className="uiv2-beacon h-1.5 w-1.5 rounded-full bg-v2-cyan" />
-            Local
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span
+            role="img"
+            aria-label="Local"
+            title="Local · private"
+            className="hidden h-10 w-10 items-center justify-center text-v2-text-muted lg:inline-flex"
+          >
+            <span
+              aria-hidden="true"
+              className="uiv2-beacon h-2 w-2 rounded-full bg-v2-cyan"
+            />
           </span>
 
           {onToggleChat && (
@@ -96,23 +134,30 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
               type="button"
               onClick={onToggleChat}
               aria-pressed={isChatOpen}
-              title={isChatOpen ? 'Hide the chat drawer' : 'Show the chat drawer'}
-              className={`hidden items-center gap-2 border px-3 py-1.5 uiv2-meta text-[10px] transition-colors lg:inline-flex ${
+              aria-label="Chat"
+              title={
+                isChatOpen ? "Hide the chat drawer" : "Show the chat drawer"
+              }
+              className={`hidden h-10 w-10 items-center justify-center border transition-colors lg:inline-flex ${
                 isChatOpen
-                  ? 'border-v2-accent/60 bg-v2-accent-soft text-v2-accent'
-                  : 'border-v2-border text-v2-text-muted hover:border-v2-border-bright hover:text-v2-text'
+                  ? "border-v2-accent/60 bg-v2-accent-soft text-v2-accent"
+                  : "border-transparent text-v2-text-muted hover:border-v2-border-bright hover:text-v2-text"
               }`}
             >
-              {isChatOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-              Chat
+              {isChatOpen ? (
+                <PanelRightClose size={20} />
+              ) : (
+                <PanelRightOpen size={20} />
+              )}
             </button>
           )}
 
-          <span className="hidden items-baseline gap-0.5 font-terminal text-[11px] text-v2-text-muted sm:inline-flex">
-            <span aria-hidden="true" className="text-v2-accent">
-              @
-            </span>
-            <span>{currentUser.username}</span>
+          <span
+            title={currentUser.username}
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-v2-border-bright bg-v2-surface-muted font-terminal text-[12px] font-bold uppercase text-v2-text sm:inline-flex"
+          >
+            <span aria-hidden="true">{currentUser.username.charAt(0)}</span>
+            <span className="sr-only">{currentUser.username}</span>
           </span>
 
           <button
@@ -120,9 +165,9 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
             onClick={onLogout}
             title="Logout"
             aria-label="Logout"
-            className="inline-flex h-9 w-9 items-center justify-center border border-transparent text-v2-text-muted transition-colors hover:border-[#5c2b2b] hover:bg-[rgba(248,113,113,0.08)] hover:text-[#f87171]"
+            className="inline-flex h-10 w-10 items-center justify-center border border-transparent text-v2-text-muted transition-colors hover:border-[#5c2b2b] hover:bg-[rgba(248,113,113,0.08)] hover:text-[#f87171]"
           >
-            <LogOut size={17} />
+            <LogOut size={20} />
           </button>
         </div>
       </div>
@@ -135,7 +180,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
         <span aria-hidden="true" className="text-v2-border-bright">
           //
         </span>
-        <span className="truncate">{activeItem?.name ?? 'Overview'}</span>
+        <span className="truncate">{activeItem?.name ?? "Overview"}</span>
         <span className="ml-auto hidden shrink-0 text-v2-text-muted/70 lg:inline">
           Local · Private · Passive
         </span>
@@ -151,16 +196,16 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
             <Link
               key={item.path}
               to={item.path}
-              aria-current={isActive ? 'page' : undefined}
+              aria-current={isActive ? "page" : undefined}
               className={`flex shrink-0 items-center gap-1.5 border px-2.5 py-1.5 font-terminal text-[10px] font-bold uppercase tracking-[0.14em] ${
                 isActive
-                  ? 'border-v2-accent/60 bg-v2-accent-soft text-v2-accent'
-                  : 'border-transparent text-v2-text-muted'
+                  ? "border-v2-accent/60 bg-v2-accent-soft text-v2-accent"
+                  : "border-transparent text-v2-text-muted"
               }`}
             >
               <item.icon size={13} />
               {item.name}
-              <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
+              <NavBadge count={item.badge} label={item.badgeLabel ?? ""} />
             </Link>
           );
         })}

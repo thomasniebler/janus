@@ -6,6 +6,8 @@ import { TurnTimelineDockContext } from '../components/features/turnTimelineDock
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { useConversationDeepLink } from '../hooks/useConversationDeepLink';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { ShellRail } from '../components/layout-v2/ShellRail';
+import { useHasShellRail } from '../components/layout-v2/shellRailsContext';
 
 // Viewport height minus each shell's chrome (measured in a browser): UIv1's 56px
 // header, UIv2's/UIv3's taller top nav (plus its compact nav row below `md`), the
@@ -42,16 +44,21 @@ const TIMELINE_COLUMN_MEDIA_QUERY = '(min-width: 1280px)';
  */
 const ChatPage: React.FC = () => {
   const timelineColumn = useMediaQuery(TIMELINE_COLUMN_MEDIA_QUERY);
+  // UIv2 docks the timeline in its own right sidebar and keeps the transcript at a readable width.
+  const timelineInShell = useHasShellRail('right');
   useConversationDeepLink();
   return (
     <div className={CHAT_PAGE_HEIGHT_CLASS} data-testid="chat-page">
       <h1 className="sr-only">Chat</h1>
       <div
         className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 ${
-          timelineColumn ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'
+          timelineColumn && !timelineInShell ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'
         }`}
       >
-        <section aria-label="Conversation" className="flex min-h-0 flex-col">
+        <section
+          aria-label="Conversation"
+          className={`flex min-h-0 flex-col ${timelineInShell ? 'mx-auto w-full max-w-[61.25rem]' : ''}`}
+        >
           <ErrorBoundary title="The chat crashed">
             <TurnTimelineDockContext.Provider value={timelineColumn}>
               <BriefingChat variant="fullPage" />
@@ -59,12 +66,21 @@ const ChatPage: React.FC = () => {
           </ErrorBoundary>
         </section>
         {timelineColumn && (
-          <aside aria-label="Plan steps" className="min-h-0 overflow-y-auto">
-            {/* Tool details and approvals stay inline under each reply (`ToolCallInspector`, JAN-249/JAN-254). */}
+          <ShellRail
+            side="right"
+            fallback={
+              <aside aria-label="Plan steps" className="min-h-0 overflow-y-auto">
+                {/* Tool details and approvals stay inline under each reply (`ToolCallInspector`, JAN-249/JAN-254). */}
+                <ErrorBoundary title="The turn timeline crashed">
+                  <TurnTimeline />
+                </ErrorBoundary>
+              </aside>
+            }
+          >
             <ErrorBoundary title="The turn timeline crashed">
               <TurnTimeline />
             </ErrorBoundary>
-          </aside>
+          </ShellRail>
         )}
       </div>
     </div>

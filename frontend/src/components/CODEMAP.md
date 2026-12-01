@@ -6,9 +6,9 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | --- | --- |
 | Shell registry | `appShells.ts`, `useAppShell.ts`: lazy shell loader for `App.tsx`; ids in `../contexts/uiVersion.ts` |
 | `layout/` | UIv1 classic shell, plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
-| `layout-v2/`, `layout-v3/` | UIv2 terminal and UIv3 rusty-console shells |
+| `layout-v2/`, `layout-v3/` | UIv2 terminal and UIv3 rusty-console shells; UIv2 page sidebars: `layout-v2/ShellRail.tsx`, `layout-v2/shellRailsContext.ts` |
 | `ui/` | Atomic primitives |
-| Chat (`features/`) | BriefingChat (the chat view), `features/ui-blocks/` (generative blocks), TurnTimeline, turnTimelineDock, ToolCallInspector, ToolApprovalCard, ToolsetSelectionNote, DelegatedTasksPanel, TypingDots, `features/Janus*.tsx`, janusConversations |
+| Chat (`features/`) | BriefingChat (the chat view), ConversationList, `features/ui-blocks/` (generative blocks), TurnTimeline, turnTimelineDock, ToolCallInspector, ToolApprovalCard, ToolsetSelectionNote, DelegatedTasksPanel, TypingDots, `features/Janus*.tsx`, janusConversations |
 | Domain (`features/`) | `features/Briefing*.tsx`, `features/Dashboard*.tsx`, `features/Email*.tsx` + emailPriority, `features/Topic*.tsx`, `features/Knowledge*.tsx`, `features/Wiki*.tsx` + wikiLinkTarget, MemoryManager, RuleManager, SkillManager, SkillCatalogImport, SkillSuggestions, CharacterProfileManager, `features/characterState/` |
 | Settings (`features/`) | `../pages/Settings.tsx` composes them, with nav groups, sub-tabs and legacy `?tab=` ids in `../pages/settingsTabs.ts` and the `ui/SubTabs.tsx` row; `features/*Config.tsx`, `features/*Settings.tsx`, `features/Account*.tsx`, PasswordChangeCard, LLMModelSelect, ModelChoiceFields, GitHubModelsAzureFields, MCPRegistryManager (hosts ToolPermissions, A2AAgentManager, A2APeerManager, A2APeerQuestions with `peerQuestionCount.ts` for the Settings badge, InjectionClassifierCard), WhatsAppAccountManager, whatsappSetupSession |
 | Triggers | RuntimeTriggerManager, `features/triggers/` |
