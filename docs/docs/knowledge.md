@@ -171,7 +171,11 @@ Extraction stays within a **monthly token budget** (2,000,000 tokens by default)
 
 ### Merge review
 
-Janus merges two entities on its own only when their normalized names or aliases match exactly. Similar names, such as "ACME" and "Acme Corp", land under **Possible duplicates** instead:
+Janus merges two entities on its own only when their normalized names or aliases match exactly. Similar names, such as "ACME" and "Acme Corp", land under **Possible duplicates** instead. Names that only sound alike are usually different entities, so a suggestion needs one of:
+
+- one name holds every word of the other ("ACME" and "Acme Corp"); for people, the shorter name needs at least two words, so "Stefan" is never matched to every Stefan;
+- one typo in one word of at least six letters, with the same first letter ("Northwind Logistcs" and "Northwind Logistics"); never for people, so "Stefan Abert" and "Stefan Ebert" stay two people.
+
 
 - **Accept** merges the duplicate into the suggested entity, with its mentions, relations and names.
 - **Reject** keeps both. The pair is never suggested again.

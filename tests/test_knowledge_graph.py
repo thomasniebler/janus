@@ -100,9 +100,28 @@ def test_normalization_and_similarity():
     assert graph.normalize_name("  Müller-Lüdenscheidt, GmbH ") == "muller ludenscheidt gmbh"
     assert graph.normalize_predicate("Works At!") == "works_at"
     assert graph.similar_names("acme", "acme gmbh") == "one name contains the other"
-    assert graph.similar_names("jon smith", "john smith") == "similar spelling"
+    assert graph.similar_names("northwind logistcs", "northwind logistics") == "similar spelling"
     assert graph.similar_names("acme", "globex") is None
     assert graph.similar_names("acme", "acme") is None
+
+
+def test_similar_names_never_pair_people_who_only_sound_alike():
+    """Regression: "Stefan Abert" and "Stefan Ebert" were offered as duplicates, and "Stefan" matched every Stefan."""
+    person = "person"
+    assert graph.similar_names("stefan abert", "stefan ebert", person) is None
+    assert graph.similar_names("jon smith", "john smith", person) is None
+    assert graph.similar_names("stefan", "stefan abert", person) is None
+    assert graph.similar_names("stefan abert", "dr stefan abert", person) == "one name contains the other"
+
+
+def test_similar_spelling_needs_one_typo_in_one_long_word():
+    """Short words, two typos, a different first letter, or different word counts are not typos."""
+    assert graph.similar_names("abert labs", "ebert labs", "organization") is None
+    assert graph.similar_names("alpha labs", "alpha laps", "organization") is None
+    assert graph.similar_names("northwind", "northwand", "organization") == "similar spelling"
+    assert graph.similar_names("northwind lgstcs", "northwind logistics", "organization") is None
+    assert graph.similar_names("contoso", "kontoso", "organization") is None
+    assert graph.similar_names("fabrikam", "fabrikamm", "product") == "similar spelling"
 
 
 # --- Extraction ------------------------------------------------------------------
@@ -335,18 +354,18 @@ def test_types_are_never_merged_across(db, fake_llm):
 
 def _merge_fixture(db, fake_llm):
     user = _user(db)
-    _source(db, user, "Bob Stone manages Apollo.", "Bob manages Apollo and knows Bob Stone.")
+    _source(db, user, "Bob Stone manages Apollo.", "Dr. Bob Stone manages Apollo and knows Bob Stone.")
     fake_llm.answers = [
         {
             "entities": [
                 _entity("Bob Stone", chunks=[1, 2]),
-                _entity("Bob", chunks=[2]),
+                _entity("Dr. Bob Stone", chunks=[2]),
                 _entity("Apollo", "project", chunks=[1, 2]),
             ],
             "relations": [
                 _relation("Bob Stone", "manages", "Apollo", chunk=1),
-                _relation("Bob", "manages", "Apollo", chunk=2),
-                _relation("Bob", "knows", "Bob Stone", chunk=2),
+                _relation("Dr. Bob Stone", "manages", "Apollo", chunk=2),
+                _relation("Dr. Bob Stone", "knows", "Bob Stone", chunk=2),
             ],
         }
     ]
@@ -359,11 +378,11 @@ def test_accepting_a_merge_moves_everything_to_the_survivor(db, fake_llm):
     """Mentions and relations move; duplicate triples collapse and self-relations disappear."""
     user, suggestion = _merge_fixture(db, fake_llm)
     ids = {name: entity.id for name, entity in _entities(db).items()}
-    assert (suggestion.entity_id, suggestion.duplicate_id) == (ids["Bob Stone"], ids["Bob"])
+    assert (suggestion.entity_id, suggestion.duplicate_id) == (ids["Bob Stone"], ids["Dr. Bob Stone"])
 
     survivor = graph.accept_suggestion(db, user.id, suggestion.id)
 
-    assert survivor.name == "Bob Stone" and "Bob" in survivor.aliases
+    assert survivor.name == "Bob Stone" and "Dr. Bob Stone" in survivor.aliases
     assert set(_entities(db)) == {"Bob Stone", "Apollo"}
     (relation,) = db.query(models.KnowledgeRelation).all()
     assert (relation.subject_id, relation.predicate, relation.object_id) == (ids["Bob Stone"], "manages", ids["Apollo"])
@@ -383,7 +402,7 @@ def test_rejected_pairs_are_not_suggested_again(db, fake_llm):
     for chunk in db.query(models.KnowledgeChunk):
         chunk.extracted_hash = None
     db.commit()
-    fake_llm.answers = [{"entities": [_entity("Bob Stone"), _entity("Bob")], "relations": []}]
+    fake_llm.answers = [{"entities": [_entity("Bob Stone"), _entity("Dr. Bob Stone")], "relations": []}]
     extraction.run_extraction(db, user.id, None)
     assert db.query(models.KnowledgeMergeSuggestion).count() == 1
 
@@ -502,10 +521,14 @@ def test_extraction_settings_api(auth_client, db):
 def test_entities_and_merge_api(auth_client, db, fake_llm):
     """Entities list with counts and filters; suggestions can be accepted or rejected; others get 404."""
     bob = db.query(models.User).filter_by(username="bob").one()
-    _source(db, bob, "Bob Stone manages Apollo.", "Bob manages Apollo.")
+    _source(db, bob, "Bob Stone manages Apollo.", "Dr. Bob Stone manages Apollo.")
     fake_llm.answers = [
         {
-            "entities": [_entity("Bob Stone"), _entity("Bob", chunks=[2]), _entity("Apollo", "project", [1, 2])],
+            "entities": [
+                _entity("Bob Stone"),
+                _entity("Dr. Bob Stone", chunks=[2]),
+                _entity("Apollo", "project", [1, 2]),
+            ],
             "relations": [_relation("Bob Stone", "manages", "Apollo")],
         }
     ]
@@ -515,15 +538,15 @@ def test_entities_and_merge_api(auth_client, db, fake_llm):
     assert [(e["name"], e["mention_count"]) for e in listed][0] == ("Apollo", 2)
     assert {e["name"] for e in auth_client.get("/api/knowledge/entities?entity_type=person").json()} == {
         "Bob Stone",
-        "Bob",
+        "Dr. Bob Stone",
     }
-    assert [e["name"] for e in auth_client.get("/api/knowledge/entities?q=stone").json()] == ["Bob Stone"]
+    assert [e["name"] for e in auth_client.get("/api/knowledge/entities?q=dr.").json()] == ["Dr. Bob Stone"]
     stone = next(e for e in listed if e["name"] == "Bob Stone")
     assert stone["relation_count"] == 1
 
     (suggestion,) = auth_client.get("/api/knowledge/merge-suggestions").json()
-    assert (suggestion["entity"]["name"], suggestion["duplicate"]["name"]) == ("Bob Stone", "Bob")
+    assert (suggestion["entity"]["name"], suggestion["duplicate"]["name"]) == ("Bob Stone", "Dr. Bob Stone")
     accepted = auth_client.post(f"/api/knowledge/merge-suggestions/{suggestion['id']}/accept")
-    assert accepted.status_code == 200 and "Bob" in accepted.json()["aliases"]
+    assert accepted.status_code == 200 and "Dr. Bob Stone" in accepted.json()["aliases"]
     assert auth_client.get("/api/knowledge/merge-suggestions").json() == []
     assert auth_client.post(f"/api/knowledge/merge-suggestions/{suggestion['id']}/reject").status_code == 404
