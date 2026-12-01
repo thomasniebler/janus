@@ -260,6 +260,7 @@ export const a2aAgentSchema = z.looseObject({
   skills: z.array(z.looseObject({ name: z.string(), description: z.string() })),
   rpc_url: z.string().nullable().optional(),
   token_configured: z.boolean(),
+  pairing_configured: z.boolean(),
   last_error: z.string().nullable().optional(),
   last_checked_at: z.string().nullable().optional(),
   created_at: z.string(),

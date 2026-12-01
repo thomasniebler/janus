@@ -32,7 +32,7 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
             <p className="text-xs text-gray-400">
               Card: {agent.card_name}
               {agent.protocol_version ? ` · A2A ${agent.protocol_version}` : ''}
-              {agent.token_configured ? ' · bearer token saved' : ''}
+              {agent.token_configured ? ' · bearer token saved' : ''}{agent.pairing_configured ? ' · paired (token renewed automatically)' : ''}
             </p>
           ) : (
             <p className="text-xs text-amber-400">No agent card yet{agent.last_error ? `: ${agent.last_error}` : ''}</p>

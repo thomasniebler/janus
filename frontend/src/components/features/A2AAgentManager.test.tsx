@@ -30,6 +30,7 @@ const agent = (overrides: Partial<A2AAgent>): A2AAgent => ({
   skills: [{ name: 'Summaries', description: 'Summarizes text' }],
   rpc_url: 'https://agent.example.com/a2a/v1',
   token_configured: false,
+  pairing_configured: false,
   last_error: null,
   last_checked_at: null,
   created_at: '2026-11-25T00:00:00Z',
