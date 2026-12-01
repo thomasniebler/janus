@@ -349,6 +349,20 @@ def _build_digest_topic_threads_text(emails: list[dict]) -> str:
     return "\n".join(lines)
 
 
+#: Stands in for the user turn before Janus's opening message in a conversation Janus started, so the
+#: message list begins with a user turn as every provider requires.
+JANUS_OPENED_PLACEHOLDER = "(Janus started this conversation.)"
+
+
+def _history_to_messages(history: list[tuple[str, str]]) -> list[HumanMessage | AIMessage]:
+    """Turns ``(user, assistant)`` pairs into chat messages; an empty user text marks Janus's opening message."""
+    messages: list[HumanMessage | AIMessage] = []
+    for user_msg, assistant_msg in history:
+        messages.append(HumanMessage(content=user_msg or JANUS_OPENED_PLACEHOLDER))
+        messages.append(AIMessage(content=assistant_msg))
+    return messages
+
+
 @dataclass(frozen=True)
 class ModelChoice:
     """An optional provider/model override for one surface (JAN-233).
@@ -972,11 +986,7 @@ class LLMService:
                 MessagesPlaceholder("agent_scratchpad"),
             ]
         )
-        history_messages = []
-        for user_msg, assistant_msg in history:
-            if user_msg:  # empty for a conversation Janus opened itself: the model starts with its own message
-                history_messages.append(HumanMessage(content=user_msg))
-            history_messages.append(AIMessage(content=assistant_msg))
+        history_messages = _history_to_messages(history)
 
         turn = plan_step_events.TurnEventStream()
         try:

@@ -386,9 +386,9 @@ async def ws_chat(  # noqa: C901
         for msg in stored_messages:
             if msg.role == models.MessageRole.USER:
                 pending_user = msg.content
-            elif msg.role == models.MessageRole.ASSISTANT:
-                # An assistant message with no user message before it is one Janus opened the
-                # conversation with (JAN-319); keep it, paired with an empty user turn.
+            elif msg.role == models.MessageRole.ASSISTANT and (pending_user is not None or not history):
+                # A conversation's first message may be Janus's own opening (JAN-319): keep it,
+                # paired with an empty user turn.
                 history.append((pending_user or "", msg.content))
                 pending_user = None
         if pending_user is not None:
