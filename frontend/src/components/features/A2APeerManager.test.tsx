@@ -101,6 +101,8 @@ describe('A2APeerManager', () => {
     renderManager();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /unpair anna/i }));
+    expect(a2aPeersApi.remove).not.toHaveBeenCalled(); // asks first: unpairing deletes the peer's questions
+    await user.click(await screen.findByRole('button', { name: /^unpair$/i }));
     expect(await screen.findByText('Peer not found')).toBeInTheDocument();
   });
 });

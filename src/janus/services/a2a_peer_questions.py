@@ -5,8 +5,13 @@ A peer's question runs as a read-only delegated task whose model answers with on
 The tiers, lowest first:
 
 * ``existence``: whether this instance has context at all (``has_context``), a validated boolean;
-* ``pointer``: one short line saying where (``pointer``), at most :data:`POINTER_MAX_CHARS`, no line breaks;
-* ``full``: the free-text ``answer``.
+* ``pointer``: which of the shared tools found it, taken from the run's own record of the tools it called
+  (:func:`sources_of`), never from text the model wrote: the question is the peer's, so anything the model
+  writes could be steered to carry the owner's data;
+* ``full``: the free-text ``answer``, and the model's own one-line ``pointer``.
+
+The low tiers still carry a little: one bit, and which tools ran. The per-peer daily question limit
+(``a2a_peer_service.MAX_QUESTIONS_PER_PEER_PER_DAY``) bounds how much a peer can learn that way.
 
 A peer's ``auto_tier`` (``none`` … ``full``) is the highest tier it gets without the owner; whatever the run
 produced above it becomes a ``draft`` that waits in the owner's action inbox to be approved (optionally edited)
@@ -114,7 +119,7 @@ def _render_low_tiers(has_context: bool | None, pointer: str | None, tier: str) 
     if has_context is not None and tier_at_least(tier, "existence"):
         lines.append("Has context: yes." if has_context else "Has context: no.")
     if pointer and has_context is not False and tier_at_least(tier, "pointer"):
-        lines.append(f"Where: {pointer}")
+        lines.append(pointer)
     return lines
 
 
@@ -133,15 +138,30 @@ def create(db: Session, peer: models.A2APeer, delegation_id: str, question: str)
     return row
 
 
-def _settle(question: models.A2APeerQuestion, output: RunOutput) -> None:
-    """Split a finished run's output into what the tier lets through and a draft for the owner."""
+def sources_of(result: str) -> str | None:
+    """The tools a run actually called, from the audit header Janus wrote (not from the model's reply)."""
+    for line in (result or "").split("\n\n", 1)[0].splitlines():
+        if line.startswith("Tools invoked:"):
+            names = [name.strip() for name in line.removeprefix("Tools invoked:").split(",")]
+            names = [name for name in names if name and name != "none"]
+            return ("Found with: " + ", ".join(dict.fromkeys(names)))[:POINTER_MAX_CHARS] if names else None
+    return None
+
+
+def _settle(question: models.A2APeerQuestion, output: RunOutput, sources: str | None) -> None:
+    """Split a finished run's output into what the tier lets through and a draft for the owner.
+
+    ``question.pointer`` is the sources line, never the model's text; the model's own pointer joins the draft.
+    """
     tier = question.auto_tier
     question.has_context = output.has_context
-    question.pointer = output.pointer
+    question.pointer = sources if output.has_context else None
     above: list[str] = []
     if output.parsed and not tier_at_least(tier, "existence") and output.has_context is not None:
         above.append("Has context: yes." if output.has_context else "Has context: no.")
-    if output.pointer and output.has_context is not False and not tier_at_least(tier, "pointer"):
+    if question.pointer and not tier_at_least(tier, "pointer"):
+        above.append(question.pointer)
+    if output.pointer and output.has_context is not False and not tier_at_least(tier, "full"):
         above.append(f"Where: {output.pointer}")
     if output.answer and not tier_at_least(tier, "full"):
         above.append(output.answer)
@@ -150,7 +170,10 @@ def _settle(question: models.A2APeerQuestion, output: RunOutput) -> None:
         question.draft = "\n\n".join(above)[:MAX_ANSWER_CHARS]
     else:
         question.status = ANSWERED
-        question.answer = output.answer[:MAX_ANSWER_CHARS] if output.answer else None
+        # At the full tier the model's own "where" line may stand in for a missing answer.
+        own_pointer = f"Where: {output.pointer}" if output.pointer and output.has_context is not False else None
+        answer = output.answer or (own_pointer if tier_at_least(tier, "full") else None)
+        question.answer = answer[:MAX_ANSWER_CHARS] if answer else None
         question.decided_at = _now()
 
 
@@ -172,7 +195,7 @@ def refresh(db: Session, question: models.A2APeerQuestion, *, now: datetime | No
         elif record.status == models.RuntimeDelegationStatus.COMPLETED.value:
             from janus.services.a2a_peer_service import answer_text  # lazy: that module imports this one
 
-            _settle(question, parse_run_output(answer_text(record)))
+            _settle(question, parse_run_output(answer_text(record)), sources_of(record.result or ""))
     if question.status == AWAITING and question.expires_at < moment:
         question.status = EXPIRED
         question.draft = None
@@ -198,11 +221,23 @@ def peer_view(question: models.A2APeerQuestion) -> PeerView:
     return PeerView("failed", "The task could not be completed.")
 
 
+def sent_text(question: models.A2APeerQuestion) -> str | None:
+    """What has gone to the peer so far, exactly as it saw it (for the owner's log)."""
+    if question.status in (ANSWERED, DECLINED, EXPIRED):
+        return peer_view(question).text
+    if question.status == AWAITING:
+        return "\n".join(_render_low_tiers(question.has_context, question.pointer, question.auto_tier)) or None
+    return None
+
+
 def list_for_user(
     db: Session, user: models.User, *, status: str | None = None, limit: int = 50
 ) -> list[models.A2APeerQuestion]:
     """The owner's peer questions, newest first, each settled first."""
     query = db.query(models.A2APeerQuestion).filter(models.A2APeerQuestion.user_id == user.id)
+    if status is not None:
+        # Filter before the limit (a running question may settle into ``status``), then again after settling.
+        query = query.filter(models.A2APeerQuestion.status.in_({status, WORKING}))
     rows = query.order_by(models.A2APeerQuestion.id.desc()).limit(limit).all()
     for row in rows:
         refresh(db, row)
@@ -298,6 +333,8 @@ __all__ = [
     "parse_run_output",
     "peer_view",
     "refresh",
+    "sent_text",
+    "sources_of",
     "tier_at_least",
     "validate_tier",
 ]

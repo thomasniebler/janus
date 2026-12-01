@@ -239,14 +239,14 @@ Use this to let your own instances, or colleagues' instances, answer each other'
 | --- | --- |
 | Nothing automatic | nothing; you approve even "I have context" |
 | Whether I have context | yes or no |
-| Context and where to look | plus one short line, such as "mail threads from October" (the default; good for colleagues) |
-| Full answers | everything; only for your own instances |
+| Context and where to look | plus which shared tools found it, such as "Found with: search_emails" (the default; good for colleagues) |
+| Full answers | everything, including Janus's own one-line "where"; only for your own instances |
 
-Anything above that waits under **Questions from peers** on the same page, and the Settings entry in the navigation shows how many wait. Edit the drafted answer if you like, then **Approve and send** or **Decline**. A question you do not decide within seven days expires, and the peer is told so. The same list keeps a log of what every peer asked and what was sent. A new setting applies to questions asked after the change.
+Anything above that waits under **Questions from peers** on the same page, and the Settings entry in the navigation shows how many wait. Edit the drafted answer if you like, then **Approve and send** or **Decline**. A question you do not decide within seven days expires, and the peer is told so. The same list keeps a log of what every peer asked and what was sent. A new setting applies to questions asked after the change. Anything Janus writes in its own words, even a short "where", needs your approval below **Full answers**, because the asking side wrote the question and could try to steer what Janus writes. Each peer may ask at most 30 questions a day.
 
 On the asking side, an answer that waits for the other owner does not hold up your chat: Janus says it will check back, checks in the background for up to eight days, and posts the answer as a new unread conversation. **Remote agents** lists the questions it is still waiting for.
 
-On the answering instance, **Shared tools** changes what a peer may read, **New secret** issues a new secret and ends every live token at once, and **Switch off** or **Unpair** cuts the peer off (unpairing also forgets its questions). The agent card is published only while a peer is switched on. Peers can only read what your unattended-run switches also allow.
+On the answering instance, **Shared tools** changes what a peer may read, **New secret** issues a new secret and ends every live token at once, and **Switch off** or **Unpair** cuts the peer off (unpairing asks first, because it also deletes the peer's questions). The agent card is published only while a peer is switched on. Peers can only read what your unattended-run switches also allow.
 
 The asking instance must be able to reach the answering one over the network. A hosted instance (public HTTPS) can be asked by a laptop; a laptop behind NAT cannot be asked by the hosted one unless you expose it, for example with a tunnel. Set `JANUS_BASE_URL` on the answering instance to its public address, because the agent card advertises it.
 

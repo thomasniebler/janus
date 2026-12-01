@@ -38,8 +38,9 @@ UNSUPPORTED_OPERATION = -32004
 AWAITING_APPROVAL_KEY = a2a_client.AWAITING_APPROVAL_KEY
 #: What a peer is told when its question is refused: fixed texts, never an exception's own message.
 _REFUSALS = {
-    403: "this peer is not allowed to read anything; the owner has to share tools with it",
-    429: "too many tasks are in progress; try again shortly",
+    "nothing_shared": "this peer is not allowed to read anything; the owner has to share tools with it",
+    "busy": "too many tasks are in progress; try again shortly",
+    "daily_limit": f"this peer asked {peers.MAX_QUESTIONS_PER_PEER_PER_DAY} questions in the last day; try again later",
 }
 
 
@@ -154,9 +155,7 @@ def handle(db: Session, peer: models.A2APeer, request: Any) -> dict[str, Any]:
                 record = a2a_peer_runtime.start_task(db, peer, _question(params))
                 question = peers.get_question(db, peer, record.delegation_id)
             except peers.PeerError as exc:
-                raise RpcError(
-                    UNSUPPORTED_OPERATION, _REFUSALS.get(exc.status_code, "the question was refused")
-                ) from exc
+                raise RpcError(UNSUPPORTED_OPERATION, _REFUSALS.get(exc.reason, "the question was refused")) from exc
             if question is None:  # pragma: no cover - created in the same transaction as the task
                 raise RpcError(TASK_NOT_FOUND, "task not found")
             result: dict[str, Any] = {"task": _task(question, v1=True)} if v1 else _task(question, v1=False)

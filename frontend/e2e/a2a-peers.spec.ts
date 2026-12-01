@@ -99,7 +99,7 @@ test.describe('Janus peers and answer approval', () => {
       expect(answered.artifacts?.[0].parts[0].text).toBe('Ask Tom, he leads it.');
 
       await page.getByText(/What peers asked and got/).click();
-      await expect(page.getByText(/Sent: has context · Ask Tom, he leads it\./)).toBeVisible();
+      await expect(page.getByText('Sent: Ask Tom, he leads it.')).toBeVisible();
     } finally {
       await peer.dispose();
     }

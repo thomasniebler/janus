@@ -4240,6 +4240,8 @@ export interface components {
             draft?: string | null;
             /** Answer */
             answer?: string | null;
+            /** Sent */
+            sent?: string | null;
             /**
              * Expires At
              * Format: date-time

@@ -25,24 +25,15 @@ const errorMessage = (error: unknown): string => {
   return 'The decision could not be saved.';
 };
 
-/** What already went out automatically, by tier. */
-const sentAutomatically = (question: A2APeerQuestion): string | null => {
-  const parts: string[] = [];
-  if (question.has_context != null && question.auto_tier !== 'none') parts.push(question.has_context ? 'has context' : 'no context');
-  if (question.pointer && (question.auto_tier === 'pointer' || question.auto_tier === 'full')) parts.push(`where: ${question.pointer}`);
-  return parts.length ? parts.join(' · ') : null;
-};
-
 const Waiting: React.FC<{ question: A2APeerQuestion; onDone: () => void }> = ({ question, onDone }) => {
   const [answer, setAnswer] = useState(question.draft ?? '');
   const approve = useMutation({ mutationFn: () => a2aPeersApi.approve(question.id, answer === question.draft ? undefined : answer), onSuccess: onDone });
   const decline = useMutation({ mutationFn: () => a2aPeersApi.decline(question.id), onSuccess: onDone });
-  const auto = sentAutomatically(question);
   return (
     <li className="space-y-2 rounded-lg border border-amber-500/30 p-3" data-testid={`peer-question-${question.id}`}>
       <p className="text-xs text-gray-400">{question.peer_name} asked · expires {new Date(question.expires_at).toLocaleString()}</p>
       <p className="font-medium">{question.question}</p>
-      {auto && <p className="text-xs text-gray-400">Already sent automatically: {auto}</p>}
+      {question.sent && <p className="whitespace-pre-line text-xs text-gray-400">Already sent automatically: {question.sent}</p>}
       <label htmlFor={`peer-answer-${question.id}`} className="ml-1 block text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Answer to send (edit before approving)</label>
       <textarea
         id={`peer-answer-${question.id}`}
@@ -63,7 +54,6 @@ const Waiting: React.FC<{ question: A2APeerQuestion; onDone: () => void }> = ({ 
 
 const History: React.FC<{ question: A2APeerQuestion }> = ({ question }) => {
   const status = STATUS[question.status];
-  const auto = sentAutomatically(question);
   return (
     <li className="space-y-1 border-b border-white/5 py-2 text-sm last:border-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -71,9 +61,7 @@ const History: React.FC<{ question: A2APeerQuestion }> = ({ question }) => {
         <span className="text-xs text-gray-400">{question.peer_name} · {new Date(question.created_at).toLocaleString()}</span>
       </div>
       <p>{question.question}</p>
-      {(auto || question.answer) && (
-        <p className="text-xs text-gray-400">Sent: {[auto, question.answer].filter(Boolean).join(' · ')}</p>
-      )}
+      {question.sent && <p className="whitespace-pre-line text-xs text-gray-400">Sent: {question.sent}</p>}
     </li>
   );
 };

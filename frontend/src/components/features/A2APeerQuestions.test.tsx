@@ -27,6 +27,7 @@ const question = (overrides: Partial<A2APeerQuestion> = {}): A2APeerQuestion => 
   pointer: 'Mail threads from October',
   draft: 'Tom leads it; the cut-over is on the 14th.',
   answer: null,
+  sent: 'Has context: yes.\nFound with: search_emails',
   expires_at: '2026-12-08T10:00:00Z',
   decided_at: null,
   created_at: '2026-12-01T10:00:00Z',
@@ -50,7 +51,7 @@ describe('A2APeerQuestions', () => {
     const user = userEvent.setup();
 
     const item = await screen.findByTestId('peer-question-9');
-    expect(item).toHaveTextContent('Already sent automatically: has context · where: Mail threads from October');
+    expect(item).toHaveTextContent('Already sent automatically: Has context: yes. Found with: search_emails');
     await user.click(within(item).getByRole('button', { name: /approve and send/i }));
     expect(a2aPeersApi.approve).toHaveBeenCalledWith(9, undefined);
   });
@@ -80,14 +81,14 @@ describe('A2APeerQuestions', () => {
 
   it('shows the log of what peers asked and got, and an empty queue', async () => {
     vi.mocked(a2aPeersApi.questions).mockResolvedValue(
-      response([question({ id: 1, status: 'answered', draft: null, answer: 'Ask Tom.' }), question({ id: 2, status: 'expired', draft: null })])
+      response([question({ id: 1, status: 'answered', draft: null, answer: 'Ask Tom.', sent: 'Ask Tom.' }), question({ id: 2, status: 'expired', draft: null, sent: null })])
     );
     renderQueue();
     const user = userEvent.setup();
 
     expect(await screen.findByText('Nothing waits for your approval.')).toBeInTheDocument();
     await user.click(screen.getByText(/What peers asked and got \(2\)/));
-    expect(screen.getByText(/Sent: has context · where: Mail threads from October · Ask Tom\./)).toBeInTheDocument();
+    expect(screen.getByText('Sent: Ask Tom.')).toBeInTheDocument();
     expect(screen.getByText('Expired')).toBeInTheDocument();
   });
 

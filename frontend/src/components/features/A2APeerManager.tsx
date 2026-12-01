@@ -5,6 +5,7 @@ import { a2aPeersApi } from '../../a2aPeersApi';
 import type { A2APeer, A2AShareableTool, AnswerTier } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input } from '../ui/Input';
 
 /** Answer tiers, lowest first, as the owner chooses them. */
@@ -90,7 +91,8 @@ const PeerRow: React.FC<{ peer: A2APeer; tools: A2AShareableTool[]; onChanged: (
   const [selected, setSelected] = useState(peer.allowed_tool_ids);
   const update = useMutation({ mutationFn: (data: Parameters<typeof a2aPeersApi.update>[1]) => a2aPeersApi.update(peer.id, data), onSuccess: () => { setEditingTools(false); onChanged(); } });
   const rotate = useMutation({ mutationFn: () => a2aPeersApi.rotateSecret(peer.id), onSuccess: (response) => { onSecret(peer.name, response.data.secret); onChanged(); } });
-  const remove = useMutation({ mutationFn: () => a2aPeersApi.remove(peer.id), onSuccess: onChanged });
+  const [confirmUnpair, setConfirmUnpair] = useState(false);
+  const remove = useMutation({ mutationFn: () => a2aPeersApi.remove(peer.id), onSuccess: () => { setConfirmUnpair(false); onChanged(); } });
   const error = update.error ?? rotate.error ?? remove.error;
   const names = Object.fromEntries(tools.map((tool) => [tool.id, tool.name]));
   return (
@@ -105,7 +107,7 @@ const PeerRow: React.FC<{ peer: A2APeer; tools: A2AShareableTool[]; onChanged: (
           <Button size="sm" variant={peer.enabled ? 'secondary' : 'primary'} isLoading={update.isPending && !editingTools} onClick={() => update.mutate({ enabled: !peer.enabled })}>{peer.enabled ? 'Switch off' : 'Switch on'}</Button>
           <Button size="sm" variant="ghost" onClick={() => { setSelected(peer.allowed_tool_ids); setEditingTools((current) => !current); }}>Shared tools</Button>
           <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} isLoading={rotate.isPending} onClick={() => rotate.mutate()}>New secret</Button>
-          <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} isLoading={remove.isPending} onClick={() => remove.mutate()} aria-label={`Unpair ${peer.name}`}>Unpair</Button>
+          <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} isLoading={remove.isPending} onClick={() => setConfirmUnpair(true)} aria-label={`Unpair ${peer.name}`}>Unpair</Button>
         </div>
       </div>
       <TierSelect id={`peer-tier-${peer.id}`} value={peer.auto_tier} disabled={update.isPending} onChange={(tier) => update.mutate({ auto_tier: tier })} />
@@ -116,6 +118,15 @@ const PeerRow: React.FC<{ peer: A2APeer; tools: A2AShareableTool[]; onChanged: (
         </div>
       )}
       {error && <p className="text-sm text-red-400">{errorMessage(error)}</p>}
+      <ConfirmDialog
+        isOpen={confirmUnpair}
+        title={`Unpair ${peer.name}?`}
+        message="Its secret and live tokens stop working at once, and its questions, waiting ones included, are deleted."
+        confirmLabel="Unpair"
+        tone="warning"
+        onConfirm={() => remove.mutate()}
+        onCancel={() => setConfirmUnpair(false)}
+      />
     </li>
   );
 };
@@ -130,7 +141,11 @@ export const A2APeerManager: React.FC = () => {
   const [secret, setSecret] = useState<{ name: string; secret: string } | null>(null);
   const peers = useQuery({ queryKey: ['a2a-peers'], queryFn: async () => (await a2aPeersApi.list()).data });
   const tools = useQuery({ queryKey: ['a2a-peer-tools'], queryFn: async () => (await a2aPeersApi.shareableTools()).data });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['a2a-peers'] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['a2a-peers'] });
+    // Unpairing deletes the peer's questions: the queue and the Settings badge change with it.
+    queryClient.invalidateQueries({ queryKey: ['a2a-peer-questions'] });
+  };
   const create = useMutation({
     mutationFn: () => a2aPeersApi.create({ name: form.name.trim(), allowed_tool_ids: form.tools, auto_tier: form.tier }),
     onSuccess: (response) => { setSecret({ name: response.data.peer.name, secret: response.data.secret }); setForm(EMPTY_FORM); setShowForm(false); refresh(); },

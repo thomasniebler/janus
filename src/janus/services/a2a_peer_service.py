@@ -34,6 +34,9 @@ ACCESS_TOKEN_TTL_SECONDS = 3600
 MAX_PEERS_PER_USER = 10
 MAX_NAME_CHARS = 80
 MAX_QUESTION_CHARS = 4_000
+#: Questions one peer may ask a day. Even the low tiers carry a little (one bit, which tools ran); this bounds how
+#: much a peer can piece together by asking over and over.
+MAX_QUESTIONS_PER_PEER_PER_DAY = 30
 SECRET_PREFIX = "jpair_"
 TOKEN_PREFIX = "jat_"
 #: Wrong pairing secrets one client address may try per minute.
@@ -47,10 +50,11 @@ _failures_lock = threading.Lock()
 class PeerError(ValueError):
     """A request refused; ``status_code`` is the HTTP status the API answers with."""
 
-    def __init__(self, message: str, status_code: int = 400):
-        """Keep the HTTP status to answer with."""
+    def __init__(self, message: str, status_code: int = 400, *, reason: str = ""):
+        """Keep the HTTP status to answer with, and a stable reason a protocol layer may map to fixed text."""
         super().__init__(message)
         self.status_code = status_code
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -309,7 +313,23 @@ def queue_question(
 ) -> models.RuntimeDelegation:
     """Persist a peer's question as a queued, read-only delegated task of the peer's owner (not yet running)."""
     if not peer.allowed_tool_ids:
-        raise PeerError("this peer is not allowed to read anything; the owner has to share tools with it", 403)
+        raise PeerError(
+            "this peer is not allowed to read anything; the owner has to share tools with it",
+            403,
+            reason="nothing_shared",
+        )
+    asked_today = (
+        db.query(models.A2APeerQuestion)
+        .filter(
+            models.A2APeerQuestion.peer_id == peer.id,
+            models.A2APeerQuestion.created_at >= _now() - timedelta(days=1),
+        )
+        .count()
+    )
+    if asked_today >= MAX_QUESTIONS_PER_PEER_PER_DAY:
+        raise PeerError(
+            f"at most {MAX_QUESTIONS_PER_PEER_PER_DAY} questions a day; try again later", 429, reason="daily_limit"
+        )
     try:
         record = create_delegation(
             db,
@@ -322,7 +342,7 @@ def queue_question(
             llm_model=llm_model,
         )
     except DelegationError as exc:
-        raise PeerError(str(exc), 429) from exc
+        raise PeerError(str(exc), 429, reason="busy") from exc
     peer_questions.create(db, peer, record.delegation_id, question)
     peer.last_request_at = _now()
     peer.request_count = (peer.request_count or 0) + 1
@@ -342,7 +362,10 @@ def get_question(db: Session, peer: models.A2APeer, task_id: str) -> models.A2AP
         .first()
     )
     if question is None:
-        return None
+        # A peer task started before answer tiers existed has no question row: record it now, under the peer's
+        # current tier, instead of losing its answer.
+        question = peer_questions.create(db, peer, task_id, record.objective)
+        db.flush()
     peer_questions.refresh(db, question)
     db.commit()
     return question

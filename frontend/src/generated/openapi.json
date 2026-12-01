@@ -23161,6 +23161,17 @@
             ],
             "title": "Answer"
           },
+          "sent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent"
+          },
           "expires_at": {
             "type": "string",
             "format": "date-time",

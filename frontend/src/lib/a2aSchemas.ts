@@ -69,6 +69,7 @@ export const a2aPeerQuestionSchema = z.looseObject({
   pointer: z.string().nullable().optional(),
   draft: z.string().nullable().optional(),
   answer: z.string().nullable().optional(),
+  sent: z.string().nullable().optional(),
   expires_at: z.string(),
   decided_at: z.string().nullable().optional(),
   created_at: z.string(),

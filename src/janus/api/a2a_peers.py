@@ -69,6 +69,7 @@ def _question_response(question: models.A2APeerQuestion, names: dict[int, str]) 
         pointer=question.pointer,
         draft=question.draft if question.status == peer_questions.AWAITING else None,
         answer=question.answer,
+        sent=peer_questions.sent_text(question),
         expires_at=question.expires_at,
         decided_at=question.decided_at,
         created_at=question.created_at,

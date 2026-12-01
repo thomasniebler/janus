@@ -43,12 +43,18 @@ _TERMINAL = {"completed", "failed", "canceled", "rejected"}
 #: Status metadata a Janus peer sets while an answer waits for its owner's approval: stop polling, check back later.
 AWAITING_APPROVAL_KEY = "janusAwaitingApproval"
 AWAITING_APPROVAL_STATE = "awaiting-approval"
+#: A2A's JSON-RPC error code for a task the agent does not know.
+TASK_NOT_FOUND_CODE = -32001
 _INTERRUPTED = {"input-required", "auth-required"}
 _ACCEPTED_OUTPUT = ["text/plain", "text/markdown", "application/json"]
 
 
 class A2AError(ValueError):
     """A request refused before sending, or a remote agent that failed or answered badly."""
+
+
+class A2ATaskNotFoundError(A2AError):
+    """The remote agent no longer knows the task (JSON-RPC error -32001)."""
 
 
 class A2AAuthError(A2AError):
@@ -271,7 +277,10 @@ class A2AClient:
             raise A2AError("the remote agent returned an invalid JSON-RPC response")
         if "error" in payload:
             error = payload["error"] if isinstance(payload["error"], dict) else {}
-            raise A2AError(f"the remote agent reported an error: {_text(error.get('message'), 300) or 'unknown'}")
+            message = f"the remote agent reported an error: {_text(error.get('message'), 300) or 'unknown'}"
+            if error.get("code") == TASK_NOT_FOUND_CODE:
+                raise A2ATaskNotFoundError(message)
+            raise A2AError(message)
         return payload.get("result")
 
     def _message(self, prompt: str) -> dict[str, Any]:
@@ -343,6 +352,8 @@ __all__ = [
     "AWAITING_APPROVAL_STATE",
     "TOKEN_REFRESH_MARGIN_SECONDS",
     "A2AAuthError",
+    "A2ATaskNotFoundError",
+    "TASK_NOT_FOUND_CODE",
     "A2AClient",
     "A2AError",
     "AgentAnswer",

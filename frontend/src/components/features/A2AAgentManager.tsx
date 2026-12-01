@@ -59,7 +59,6 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
   );
 };
 
-/** Remote A2A agents Janus may ask for help from chat (JAN-404). */
 /** The add-agent form: a bearer token, or a pairing secret from another Janus. */
 const AddAgentForm: React.FC<{ onAdded: () => void; onCancel: () => void }> = ({ onAdded, onCancel }) => {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -129,11 +128,15 @@ const PendingAnswers: React.FC<{ names: Record<number, string> }> = ({ names }) 
   );
 };
 
+/** Remote A2A agents Janus may ask for help from chat (JAN-404). */
 export const A2AAgentManager: React.FC = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const { data, isLoading, isError } = useQuery({ queryKey: ['a2a-agents'], queryFn: async () => (await a2aApi.list()).data });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['a2a-agents'] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['a2a-agents'] });
+    queryClient.invalidateQueries({ queryKey: ['a2a-pending'] });
+  };
   const names = Object.fromEntries((data ?? []).map((agent) => [agent.id, agent.name]));
 
   return (

@@ -138,6 +138,8 @@ class A2APeerQuestionResponse(BaseModel):
     draft: str | None = None
     #: What was sent to the peer beyond the automatic tiers.
     answer: str | None = None
+    #: Everything the peer has seen so far, exactly as it saw it.
+    sent: str | None = None
     expires_at: datetime
     decided_at: datetime | None = None
     created_at: datetime
