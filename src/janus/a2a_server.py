@@ -38,15 +38,21 @@ _V1_STATES = {
     models.RuntimeDelegationStatus.FAILED.value: "TASK_STATE_FAILED",
 }
 _FAILED_TEXT = "The task could not be completed."
+#: What a peer is told when its question is refused: fixed texts, never an exception's own message.
+_REFUSALS = {
+    403: "this peer is not allowed to read anything; the owner has to share tools with it",
+    429: "too many tasks are in progress; try again shortly",
+}
 
 
 class RpcError(Exception):
     """A JSON-RPC error to answer with."""
 
     def __init__(self, code: int, message: str):
-        """Keep the JSON-RPC error code."""
+        """Keep the JSON-RPC error code and the (fixed) message to answer with."""
         super().__init__(message)
         self.code = code
+        self.message = message
 
 
 def rpc_url() -> str:
@@ -149,7 +155,9 @@ def handle(db: Session, peer: models.A2APeer, request: Any) -> dict[str, Any]:
             try:
                 record = a2a_peer_runtime.start_task(db, peer, _question(params))
             except peers.PeerError as exc:
-                raise RpcError(UNSUPPORTED_OPERATION, str(exc)) from exc
+                raise RpcError(
+                    UNSUPPORTED_OPERATION, _REFUSALS.get(exc.status_code, "the question was refused")
+                ) from exc
             result: dict[str, Any] = {"task": _task(record, v1=True)} if v1 else _task(record, v1=False)
         elif method in _GET:
             v1 = _GET[method]
@@ -165,7 +173,7 @@ def handle(db: Session, peer: models.A2APeer, request: Any) -> dict[str, Any]:
         else:
             raise RpcError(METHOD_NOT_FOUND, "method not found")
     except RpcError as exc:
-        return {"jsonrpc": "2.0", "id": request_id, "error": {"code": exc.code, "message": str(exc)}}
+        return {"jsonrpc": "2.0", "id": request_id, "error": {"code": exc.code, "message": exc.message}}
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
