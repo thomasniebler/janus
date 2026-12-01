@@ -17,6 +17,7 @@ import ChatPage from '../../pages/ChatPage';
 import { FakeWebSocket } from '../../test/storybookQueryClient';
 import type { User } from '../../types';
 import { isChatRoute } from '../layout/useNavItems';
+import { ShellRailsContext } from '../layout-v2/shellRailsContext';
 import { BriefingChat } from './BriefingChat';
 
 // BriefingChat is a view over ChatSessionProvider (JAN-248), so both are tested here:
@@ -990,5 +991,51 @@ describe('BriefingChat UI blocks (JAN-252)', () => {
 
     expect(await screen.findByText('Here it is.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Card' })).toHaveTextContent('Invoice overdue');
+  });
+});
+
+describe('BriefingChat conversation list in a shell sidebar', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    FakeWebSocket.instances = [];
+    vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  // The sidebar is outside the chat's DOM root, so introspection (which walks DOM ancestors)
+  // would list the conversation titles unless the portaled list carries the marker itself.
+  it('keeps the list inside a data-janus-chat subtree when it is moved into the sidebar', async () => {
+    vi.mocked(conversationApi.list).mockResolvedValue({
+      data: [
+        {
+          id: 7,
+          title: 'Private tax topic',
+          created_at: '2026-10-05T08:00:00Z',
+          updated_at: '2026-10-05T08:05:00Z',
+          origin: 'user',
+          unread: false,
+        },
+      ],
+    } as never);
+    const sidebar = document.createElement('aside');
+    document.body.append(sidebar);
+
+    render(
+      <QueryClientProvider client={newQueryClient()}>
+        <ChatSessionProvider userId={currentUser.id}>
+          <ShellRailsContext.Provider value={{ left: sidebar, right: null }}>
+            <BriefingChat />
+          </ShellRailsContext.Provider>
+        </ChatSessionProvider>
+      </QueryClientProvider>
+    );
+
+    const title = await within(sidebar).findByText('Private tax topic');
+    expect(title.closest('[data-janus-chat]')).not.toBeNull();
+    sidebar.remove();
   });
 });

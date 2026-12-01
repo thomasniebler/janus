@@ -200,7 +200,10 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
       <div className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-3' : (listInShellRail ? 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 items-stretch' : 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 items-stretch md:grid-cols-[220px_1fr] md:grid-rows-[minmax(0,1fr)]')}>
         {variant === 'fullPage' ? (
           <ShellRail side="left" fallback={conversationList}>
-            {conversationList}
+            {/* The sidebar is outside this component's `data-janus-chat` root, so mark the list itself. */}
+            <div data-janus-chat="" className="min-h-0">
+              {conversationList}
+            </div>
           </ShellRail>
         ) : (
           conversationList

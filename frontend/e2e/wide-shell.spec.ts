@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 
 // UIv2 on a wide screen: the sidebars sit beside the content, the top bar is icon-only.
-test.use({ asThrowawayUser: true, viewport: { width: 2560, height: 1200 } });
+test.use({ asThrowawayUser: true, viewport: { width: 3440, height: 1440 } });
 
 const useTerminalShell = async (page: import('@playwright/test').Page, path: string) => {
   await page.goto(`${path}${path.includes('?') ? '&' : '?'}ui=v2`);
@@ -36,8 +36,9 @@ test.describe('UIv2 wide layout', () => {
     const content = await page.locator('main').boundingBox();
     const rail = await page.getByRole('complementary', { name: 'Settings sections' }).boundingBox();
     expect(content && rail).toBeTruthy();
-    // The sidebar touches the content instead of sitting at the screen edge.
-    expect(rail!.x).toBeGreaterThan(100);
+    // The sidebar touches the content instead of sitting at the screen edge: the group is 2500px
+    // wide (220 + 1864 + 416) and centred in 3440px, so the left margin is 470px.
+    expect(rail!.x).toBeGreaterThan(400);
     expect(rail!.x + rail!.width).toBeCloseTo(content!.x, 0);
     expect(content!.width).toBeLessThanOrEqual(1864);
   });
