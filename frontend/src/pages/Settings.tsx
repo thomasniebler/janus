@@ -38,6 +38,7 @@ import { MCPRegistryManager } from '../components/features/MCPRegistryManager';
 import { SelfEvolutionConfig } from '../components/features/SelfEvolutionConfig';
 import { DeviceAccessSettings } from '../components/features/DeviceAccessSettings';
 import { PasswordChangeCard } from '../components/features/PasswordChangeCard';
+import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
 import { proposalBadgeLabel } from '../components/layout/useNavItems';
 import { useOpenProposalCount } from '../components/features/triggers/triggerProposalCount';
@@ -229,12 +230,25 @@ const Settings: React.FC = () => {
       </div>
 
       <div className="space-y-6">
-        <PageSectionNav
-          sections={sections}
-          activeId={activeTab}
-          onSelect={(tabId) => setActiveTab(tabId as TabId)}
-          ariaLabel="Settings sections"
-        />
+        <ShellRail
+          side="left"
+          fallback={
+            <PageSectionNav
+              sections={sections}
+              activeId={activeTab}
+              onSelect={(tabId) => setActiveTab(tabId as TabId)}
+              ariaLabel="Settings sections"
+            />
+          }
+        >
+          <PageSectionNav
+            variant="rail"
+            sections={sections}
+            activeId={activeTab}
+            onSelect={(tabId) => setActiveTab(tabId as TabId)}
+            ariaLabel="Settings sections"
+          />
+        </ShellRail>
 
         <div className="min-w-0 space-y-6">
           {subTabs && activeSub && (

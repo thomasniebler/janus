@@ -22,6 +22,16 @@ describe('AppTopNav', () => {
     expect(nav.getByRole('link', { name: /documentation/i })).toHaveAttribute('href', '/docs');
   });
 
+  it('shows icons only, with the page name next to the active icon', () => {
+    renderStory(Default);
+
+    const nav = within(primaryNav());
+    // Inactive entries keep their name for assistive tech and the hover tooltip, but not on screen.
+    expect(nav.getByText('Dashboard', { selector: '.sr-only' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('aria-current', 'page');
+    expect(nav.getByText('Memory & Knowledge')).not.toHaveClass('sr-only');
+  });
+
   it('marks the story-selected route as the current page', () => {
     renderStory(DashboardActive);
 

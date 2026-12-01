@@ -49,6 +49,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Settings: the section list moves into the left sidebar, the chat drawer stays on the right. */
+export const SettingsRoute: Story = {
+  render: (args) => (
+    <MemoryRouter initialEntries={['/settings']}>
+      <LayoutV2 {...args} />
+    </MemoryRouter>
+  ),
+};
+
 /** On the full-width /chat page the shell renders no sidebar or inline chat (JAN-248). */
 export const ChatRoute: Story = {
   render: (args) => (
