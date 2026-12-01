@@ -974,7 +974,8 @@ class LLMService:
         )
         history_messages = []
         for user_msg, assistant_msg in history:
-            history_messages.append(HumanMessage(content=user_msg))
+            if user_msg:  # empty for a conversation Janus opened itself: the model starts with its own message
+                history_messages.append(HumanMessage(content=user_msg))
             history_messages.append(AIMessage(content=assistant_msg))
 
         turn = plan_step_events.TurnEventStream()
