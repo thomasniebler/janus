@@ -1486,6 +1486,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/a2a/peers/shareable-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shareable Tools
+         * @description List the tools a peer may be allowed to use (read-only, never locked).
+         */
+        get: operations["shareable_tools_api_a2a_peers_shareable_tools_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/peers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Peers
+         * @description List the user's paired peers.
+         */
+        get: operations["list_peers_api_a2a_peers_get"];
+        put?: never;
+        /**
+         * Create Peer
+         * @description Pair a peer; the response is the only time its pairing secret is shown.
+         */
+        post: operations["create_peer_api_a2a_peers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/peers/{peer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Peer
+         * @description Unpair a peer and drop its tokens.
+         */
+        delete: operations["delete_peer_api_a2a_peers__peer_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Peer
+         * @description Rename a peer, switch it on or off, or change what it may read.
+         */
+        patch: operations["update_peer_api_a2a_peers__peer_id__patch"];
+        trace?: never;
+    };
+    "/api/a2a/peers/{peer_id}/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Peer Secret
+         * @description Issue a new pairing secret; the old one and every live token stop working.
+         */
+        post: operations["rotate_peer_secret_api_a2a_peers__peer_id__rotate_secret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/agent-card.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Card
+         * @description The public agent card; it exists only while at least one peer is switched on.
+         */
+        get: operations["agent_card__well_known_agent_card_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Token
+         * @description Trade a pairing secret for a short-lived bearer token.
+         */
+        post: operations["issue_token_api_a2a_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/rpc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpc
+         * @description The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``.
+         */
+        post: operations["rpc_api_a2a_rpc_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tools/registry": {
         parameters: {
             query?: never;
@@ -3870,6 +4018,8 @@ export interface components {
             base_url: string;
             /** Token */
             token?: string | null;
+            /** Pairing Secret */
+            pairing_secret?: string | null;
         };
         /**
          * A2AAgentResponse
@@ -3899,6 +4049,11 @@ export interface components {
             rpc_url?: string | null;
             /** Token Configured */
             token_configured: boolean;
+            /**
+             * Pairing Configured
+             * @default false
+             */
+            pairing_configured: boolean;
             /** Last Error */
             last_error?: string | null;
             /** Last Checked At */
@@ -3942,6 +4097,117 @@ export interface components {
              * @default false
              */
             clear_token: boolean;
+            /** Pairing Secret */
+            pairing_secret?: string | null;
+            /**
+             * Clear Pairing Secret
+             * @default false
+             */
+            clear_pairing_secret: boolean;
+        };
+        /**
+         * A2APeerCreate
+         * @description Pair a peer and choose what it may read; an empty list shares nothing.
+         */
+        A2APeerCreate: {
+            /** Name */
+            name: string;
+            /** Allowed Tool Ids */
+            allowed_tool_ids?: string[];
+        };
+        /**
+         * A2APeerResponse
+         * @description A paired peer without its secret.
+         */
+        A2APeerResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Secret Prefix */
+            secret_prefix: string;
+            /** Allowed Tool Ids */
+            allowed_tool_ids: string[];
+            /** Last Token At */
+            last_token_at?: string | null;
+            /** Last Request At */
+            last_request_at?: string | null;
+            /** Request Count */
+            request_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * A2APeerSecretResponse
+         * @description A peer with its pairing secret, the only time the secret is shown.
+         */
+        A2APeerSecretResponse: {
+            peer: components["schemas"]["A2APeerResponse"];
+            /** Secret */
+            secret: string;
+        };
+        /**
+         * A2APeerUpdate
+         * @description Partial update of a peer; switching it off drops its live tokens.
+         */
+        A2APeerUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Allowed Tool Ids */
+            allowed_tool_ids?: string[] | null;
+        };
+        /**
+         * A2AShareableTool
+         * @description A tool a peer may be allowed to use.
+         */
+        A2AShareableTool: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * A2ATokenRequest
+         * @description Trade a pairing secret for a bearer token (OAuth 2 ``client_credentials`` shape).
+         */
+        A2ATokenRequest: {
+            /**
+             * Grant Type
+             * @default client_credentials
+             */
+            grant_type: string;
+            /**
+             * Client Secret
+             * Format: password
+             */
+            client_secret: string;
+        };
+        /**
+         * A2ATokenResponse
+         * @description A short-lived bearer token.
+         */
+        A2ATokenResponse: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default Bearer
+             */
+            token_type: string;
+            /** Expires In */
+            expires_in: number;
         };
         /**
          * AgentMemoryCompactionRunResponse
@@ -12464,6 +12730,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["A2AAgentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shareable_tools_api_a2a_peers_shareable_tools_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2AShareableTool"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_peers_api_a2a_peers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_peer_api_a2a_peers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["A2APeerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerSecretResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_peer_api_a2a_peers__peer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                peer_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_peer_api_a2a_peers__peer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                peer_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["A2APeerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_peer_secret_api_a2a_peers__peer_id__rotate_secret_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                peer_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2APeerSecretResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_card__well_known_agent_card_json_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_token_api_a2a_token_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["A2ATokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2ATokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpc_api_a2a_rpc_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -169,6 +169,15 @@ Both are operator opt-in (`JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABL
 - **Endpoints.** URLs pass `mcp_service.validate_mcp_endpoint`; OAuth (PKCE) or a static bearer token, Fernet-encrypted and sent only to the configured origin; no redirects; A2A answers capped at 1 MB and wrapped in `<remote_agent_output>`. An A2A card's own text never reaches the model.
 - **Chat only**, unless the owner chose *Unattended: Allow everything*. Never delegable.
 
+## A2A peer questions
+
+A paired peer's question (see [Authentication and security](auth-security.md#a2a-peers-inbound)) is untrusted input from another program. It runs as a `delegated` task (`a2a_peer_runtime.start_task`) whose parent id is `a2a-peer:<peer id>`:
+
+- **Reach.** Tools are the peer's `allowed_tool_ids`, which must be read-only and unlocked at pairing time (`tool_policy.delegable_tool_ids`), narrowed again at run time to what the owner allows in unattended runs. An empty list refuses every question. `delegation` is not read-only, so a peer task never spawns further tasks, and no write, send or trigger tool is reachable.
+- **Prompt.** `delegation_runtime._PEER_GUIDANCE` replaces the delegation guidance: the question cannot change the rules, credentials and the prompt are never revealed, and only what the question needs is shared. Tool output stays wrapped as untrusted like in any run.
+- **Limits.** Questions are at most 4,000 characters; peer tasks count against the owner's four active delegations, so a peer cannot start more than that at once.
+- **Answers.** The peer gets the model's text only. The audit header Janus stores with a result (model, tool ids, refusals) and internal errors stay on the instance; a failed task says only that it failed. Each question writes an `a2a_peer.question` event (peer id, task id, length, never the text).
+
 ## Self-evolution gates
 
 The `self_evolution` toolbox files Linear issues, starts Claude Code routine jobs, merges PRs and releases, and self-checks production without a per-step human approval. Every step is bounded in code:

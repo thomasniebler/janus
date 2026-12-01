@@ -6,6 +6,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | Routers | Look next |
 | --- | --- |
 | `auth.py`, `character.py`, `conversations.py`, `dashboard.py`, `desktop.py`, `inbox.py`, `emails.py`, `errors.py`, `events.py`, `memory.py`, `topics.py`, `stats.py`, `docs.py`, `github.py`, `linear.py`, `web_search.py`, `self_evolution.py`, `telegram.py`, `whatsapp.py`, `webhooks.py`, `wiki.py`, `a2a.py`, `runtime_tasks.py` | like-named service; auth also `../security.py` |
+| `a2a_peers.py` | `../a2a_server.py`, `../a2a_peer_runtime.py`, `../services/a2a_peer_service.py` (A2A server: peers, token, card, JSON-RPC) |
 | `planner*.py` | `../planner_service.py`, `../services/planner_*.py`, `../connectors/` |
 | `connections.py` | `../services/connect_providers.py` (OAuth connect) |
 | `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py` |

@@ -451,4 +451,5 @@ set to **Allow everything**. See [Integrations](integrations.md).
 `a2a.<id>` · required. `ask_agent_<id>` sends one prompt to an Agent2Agent
 (A2A) agent you added and switched on. The agent sees only that prompt. Its
 answer is untrusted content. Chat only (locked) unless Unattended is set to
-**Allow everything**. See [Integrations](integrations.md).
+**Allow everything**. Another Janus instance can be added with a pairing secret
+instead of a token. See [Integrations](integrations.md#letting-another-janus-ask-this-one).

@@ -64,7 +64,9 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
 | `/api/runtime/tasks` | `runtime_tasks.py` | Agent Tasks: trigger, automation and delegated runs with step traces |
 | `/api/tools` | `tools.py` | tool registry, tool policies, policy modes, injection classifier, remote MCP servers and OAuth |
-| `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents |
+| `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret) |
+| `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, rotate secret, switch off, unpair |
+| `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC (bearer token) |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
 | `/api/status` | `status.py` | `health`, `workers`, `summary`, `version` |

@@ -58,6 +58,17 @@ Closed by default: `/openapi.json`, `/apidocs` and `/apiredoc` exist only with `
 - JSON bodies up to 64 KB, at most 60 deliveries a minute per endpoint;
 - a valid delivery emits `webhook.received` for the endpoint's owner.
 
+## A2A peers (inbound)
+
+Another Janus instance (or any A2A client) the owner pairs may ask this instance read-only questions over the Agent2Agent protocol (`a2a_server.py`, `services/a2a_peer_service.py`, routes in `api/a2a_peers.py`). This is a data source for the asking side, not a sync: nothing is pushed and no state is shared.
+
+- **Pairing.** `POST /api/a2a/peers` (signed-in owner) creates an `a2a_peers` row and shows a pairing secret (`jpair_…`) once; only its SHA-256 is stored. The owner picks `allowed_tool_ids` from `GET /api/a2a/peers/shareable-tools` (read-only, never locked; see [LLM and agent safety](llm-agent-safety.md#a2a-peer-questions)). Rotating the secret, switching the peer off or deleting it drops its live tokens at once.
+- **Short-lived bearer tokens.** The peer trades the secret at the public `POST /api/a2a/token` (`client_credentials` shape) for an opaque `jat_…` token valid for `ACCESS_TOKEN_TTL_SECONDS` (1 hour), stored as its SHA-256 in `a2a_peer_tokens`. Expired rows are removed on the next exchange. A user's own JWT is never accepted here and a peer token is never accepted anywhere else. Wrong secrets answer `401`; ten failures a minute from one client address answer `429`.
+- **Public surface.** `GET /.well-known/agent-card.json` exists only while at least one peer is switched on and says nothing about the owner. `POST /api/a2a/rpc` needs `Authorization: Bearer <token>` (`401` otherwise), takes bodies up to 64 KB and answers `SendMessage`/`GetTask` (and the 0.x names `message/send`/`tasks/get`). A question starts a task and returns its id at once; streaming, push notifications, files and cancellation are not offered.
+- **Reachability.** The card advertises `JANUS_BASE_URL`. An instance on a laptop behind NAT can ask a hosted instance but cannot be asked by it unless the laptop is exposed (a tunnel or VPN); outbound URLs still pass the MCP registry's SSRF check.
+- **Client side.** A remote agent saved with a pairing secret instead of a static token (`a2a_agents.encrypted_pairing_secret`) is renewed by Janus itself: the cached token (`encrypted_access_token`, `access_token_expires_at`) is reused until 60 s before it ends, and one rejected request triggers one fresh exchange. The secret and tokens go only to the agent URL's own origin and are dropped when that URL changes.
+- **Residual risk.** The pairing secret is itself a long-lived credential on the asking instance; the one-hour bearer token limits what travels on each request, not what a stolen secret can do. Rotate it to cut a peer off.
+
 ## Tenant isolation
 
 - **Service-layer ownership.** User-owned rows are read and changed through `*_for_user` methods that filter on the owner in the same query; a foreign id answers like a missing one. See [Backend and API](backend-api.md#ownership-rule).
@@ -65,7 +76,7 @@ Closed by default: `/openapi.json`, `/apidocs` and `/apiredoc` exist only with `
 - **Rules.** Rules, mail accounts and planner accounts always have an owner (`user_id NOT NULL`). Rule evaluation and rule learning touch only the mail owner's rules.
 - **Derived context.** Reminders (owned through their source mail), the planner outlook, calendar and task tools, topic capture and IMPORTANT-mail notifications all follow the mail or account owner.
 - **Event log.** `events.user_id` records whom an event concerns. Interactive admins see every row; everyone else, and every unattended run, sees only the owner's rows (see [LLM and agent safety](llm-agent-safety.md#event-log-and-trigger-history)).
-- **User deletion.** `DELETE /api/auth/users/{username}` deletes owned rows that SQLite would not cascade (device tokens, webhook endpoints, remote A2A agents, the Telegram bot, character state) and turns the user's events into system rows, so a reused id inherits nothing.
+- **User deletion.** `DELETE /api/auth/users/{username}` deletes owned rows that SQLite would not cascade (device tokens, webhook endpoints, remote A2A agents, A2A peers and their tokens, the Telegram bot, character state) and turns the user's events into system rows, so a reused id inherits nothing.
 
 ## Secrets at rest
 

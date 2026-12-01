@@ -27,10 +27,53 @@ class A2AAgent(database.Base):
     #: The JSON-RPC endpoint from the card, validated like the base URL.
     rpc_url = Column(String(2048), nullable=True)
     encrypted_token = Column(Text, nullable=True)
+    #: Pairing secret of a Janus peer (``A2APeer`` on the other instance), Fernet-encrypted. Janus exchanges it for
+    #: short-lived bearer tokens itself; it is never returned by the API and never combined with ``encrypted_token``.
+    encrypted_pairing_secret = Column(Text, nullable=True)
+    #: The cached short-lived bearer token from the last exchange, Fernet-encrypted, and when it stops being valid.
+    encrypted_access_token = Column(Text, nullable=True)
+    access_token_expires_at = Column(DateTime, nullable=True)
     last_error = Column(Text, nullable=True)
     last_checked_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
-__all__ = ["A2AAgent"]
+class A2APeer(database.Base):
+    """Another Janus instance (or A2A client) the owner lets ask this instance questions over A2A.
+
+    The pairing secret is shown once and stored only as its SHA-256; the peer trades it for short-lived bearer
+    tokens (``A2APeerToken``). ``allowed_tool_ids`` is the whole of what a peer's question may read: empty means
+    nothing is shared, and the peer's runs are read-only and clamped by the owner's unattended tool policy.
+    """
+
+    __tablename__ = "a2a_peers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    secret_hash = Column(String(64), nullable=False, unique=True, index=True)
+    #: First characters of the secret, so the owner can tell peers apart; not enough to use it.
+    secret_prefix = Column(String(16), nullable=False)
+    enabled = Column(Boolean, default=True, server_default="1", nullable=False)
+    allowed_tool_ids = Column(JSON, nullable=False, default=list)
+    last_token_at = Column(DateTime, nullable=True)
+    last_request_at = Column(DateTime, nullable=True)
+    request_count = Column(Integer, default=0, server_default="0", nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class A2APeerToken(database.Base):
+    """One issued short-lived bearer token of a peer, kept only as its SHA-256 until it expires."""
+
+    __tablename__ = "a2a_peer_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    peer_id = Column(Integer, ForeignKey("a2a_peers.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+__all__ = ["A2AAgent", "A2APeer", "A2APeerToken"]

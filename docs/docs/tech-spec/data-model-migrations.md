@@ -23,7 +23,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.0: SQLite
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
 | Tool policy and safety | `tool_policies`, `tool_policy_modes`, `injection_classifier_settings`, `injection_classifications` |
-| Integrations | `mcp_servers`, `mcp_discovered_tools`, `mcp_credentials`, `a2a_agents`, `webhook_endpoints`, `telegram_bots`, `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages`, `whatsapp_setup_sessions` |
+| Integrations | `mcp_servers`, `mcp_discovered_tools`, `mcp_credentials`, `a2a_agents`, `a2a_peers`, `a2a_peer_tokens`, `webhook_endpoints`, `telegram_bots`, `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages`, `whatsapp_setup_sessions` |
 | Self-evolution | `self_evolution_settings`, `self_evolution_actions` |
 | Observability | `events`, `error_groups`, `llm_usage_days` |
 
@@ -44,12 +44,12 @@ Not ORM tables: the `knowledge_fts_*` FTS5 tables (created and backfilled at sta
 
 - Every user-owned table has a `user_id`, or is owned through a parent (an email through its account, topic evidence through its topic, a reminder through its source email, an imported event or task through its planner account).
 - `rules.user_id`, `email_accounts.user_id` and `planner_accounts.user_id` are `NOT NULL`.
-- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes device tokens, webhook endpoints, A2A agents, the Telegram bot and character state, and turns events into system rows; deleting a definition unlinks its runs.
+- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes device tokens, webhook endpoints, A2A agents, A2A peers and their tokens, the Telegram bot and character state, and turns events into system rows; deleting a definition unlinks its runs.
 - `agent_skills` is the one instance-wide content table; only admins write it.
 
 ## Secrets
 
-Sensitive columns (mail passwords, provider keys, OAuth tokens, bot tokens, webhook secrets, MCP and A2A credentials) are Fernet-encrypted with the key file at `JANUS_FERNET_KEY_PATH`. Without that file the encrypted values are unreadable, so it must be backed up and moved with the database. Embeddings are stored unencrypted.
+Sensitive columns (mail passwords, provider keys, OAuth tokens, bot tokens, webhook secrets, MCP and A2A credentials; peer pairing secrets and tokens are stored only as SHA-256) are Fernet-encrypted with the key file at `JANUS_FERNET_KEY_PATH`. Without that file the encrypted values are unreadable, so it must be backed up and moved with the database. Embeddings are stored unencrypted.
 
 ## Startup migration
 

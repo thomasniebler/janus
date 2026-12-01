@@ -2455,3 +2455,47 @@ def test_web_search_model_migration_adds_a_nullable_column_and_keeps_the_stored_
             assert conn.execute(text("SELECT web_search_provider FROM settings")).scalar_one() == "brave"
     finally:
         engine.dispose()
+
+
+def test_a2a_peers_migration_keeps_existing_remote_agents_and_downgrades_cleanly(tmp_path):
+    """Upgrading a database that already has a remote A2A agent adds the peer tables and pairing columns."""
+    db_path = tmp_path / "a2a-peers.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "a1c4e7b9d2f6")
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (1, 'u', 'x', 0)")
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO a2a_agents (id, user_id, name, base_url, enabled, encrypted_token, created_at, "
+                    "updated_at) VALUES (1, 1, 'Old', 'https://a.example.com', 0, 'enc-token', "
+                    "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+                )
+            )
+        assert "a2a_peers" not in inspect(engine).get_table_names()
+
+        command.upgrade(alembic_config, "b2d5f8a1c3e7")
+        tables = set(inspect(engine).get_table_names())
+        agent_columns = {column["name"] for column in inspect(engine).get_columns("a2a_agents")}
+        with engine.connect() as connection:
+            kept = connection.execute(text("SELECT encrypted_token, encrypted_pairing_secret FROM a2a_agents")).one()
+        unique = {index["name"] for index in inspect(engine).get_indexes("a2a_peers") if index["unique"]}
+
+        command.downgrade(alembic_config, "a1c4e7b9d2f6")
+        downgraded = set(inspect(engine).get_table_names())
+        downgraded_columns = {column["name"] for column in inspect(engine).get_columns("a2a_agents")}
+
+        assert {"a2a_peers", "a2a_peer_tokens"} <= tables
+        assert {"encrypted_pairing_secret", "encrypted_access_token", "access_token_expires_at"} <= agent_columns
+        assert tuple(kept) == ("enc-token", None)
+        assert "ix_a2a_peers_secret_hash" in unique
+        assert not {"a2a_peers", "a2a_peer_tokens"} & downgraded
+        assert "encrypted_pairing_secret" not in downgraded_columns
+    finally:
+        engine.dispose()
