@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 
-const EMPTY_FORM = { name: '', base_url: '', token: '' };
+const EMPTY_FORM = { name: '', base_url: '', credential: 'token' as 'token' | 'pairing', secret: '' };
 
 const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -60,16 +60,81 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
 };
 
 /** Remote A2A agents Janus may ask for help from chat (JAN-404). */
+/** The add-agent form: a bearer token, or a pairing secret from another Janus. */
+const AddAgentForm: React.FC<{ onAdded: () => void; onCancel: () => void }> = ({ onAdded, onCancel }) => {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const create = useMutation({
+    mutationFn: () => {
+      const secret = form.secret.trim() || undefined;
+      return a2aApi.create({
+        name: form.name.trim(),
+        base_url: form.base_url.trim(),
+        ...(form.credential === 'pairing' ? { pairing_secret: secret } : { token: secret }),
+      });
+    },
+    onSuccess: () => { setForm(EMPTY_FORM); onAdded(); },
+  });
+  const pairing = form.credential === 'pairing';
+  return (
+    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Input label="Name" required maxLength={80} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+        <Input label="Agent URL" required type="url" placeholder="https://agent.example.com" value={form.base_url} onChange={(event) => setForm({ ...form, base_url: event.target.value })} />
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Credential</legend>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="radio" name="a2a-credential" checked={form.credential === 'token'} onChange={() => setForm({ ...form, credential: 'token' })} /> Bearer token</label>
+          <label className="flex items-center gap-2"><input type="radio" name="a2a-credential" checked={form.credential === 'pairing'} onChange={() => setForm({ ...form, credential: 'pairing' })} /> Pairing secret from another Janus</label>
+        </div>
+      </fieldset>
+      <Input
+        label={pairing ? 'Pairing secret' : 'Bearer token (optional)'}
+        type="password"
+        autoComplete="off"
+        required={pairing}
+        placeholder={pairing ? 'jpair_…' : undefined}
+        value={form.secret}
+        onChange={(event) => setForm({ ...form, secret: event.target.value })}
+      />
+      {pairing && <p className="text-xs text-gray-400">Janus trades the secret for short-lived tokens and renews them by itself.</p>}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" isLoading={create.isPending} disabled={!form.name.trim() || !form.base_url.trim() || (pairing && !form.secret.trim())}>Add and fetch card</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+      </div>
+      {create.isError && <p className="text-sm text-red-400">{errorMessage(create.error)}</p>}
+    </form>
+  );
+};
+
+/** Questions whose answers Janus still waits for, e.g. until the other instance's owner approves them. */
+const PendingAnswers: React.FC<{ names: Record<number, string> }> = ({ names }) => {
+  const pending = useQuery({ queryKey: ['a2a-pending'], queryFn: async () => (await a2aApi.pending()).data });
+  return (
+    <>
+        {pending.data && pending.data.length > 0 && (
+          <div className="mt-4 space-y-2" data-testid="a2a-pending">
+            <p className="text-sm font-medium">Waiting for answers</p>
+            <ul className="space-y-1 text-sm">
+              {pending.data.map((row) => (
+                <li key={row.id} className="rounded-lg bg-black/10 px-3 py-2">
+                  <span className="text-gray-400">{names[row.agent_id] ?? 'Remote agent'}: </span>{row.prompt}
+                  <span className="block text-xs text-gray-500">Janus checks again {new Date(row.next_check_at).toLocaleString()} and posts the answer as a new conversation.{row.last_error ? ` Last check failed: ${row.last_error}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+    </>
+  );
+};
+
 export const A2AAgentManager: React.FC = () => {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState(EMPTY_FORM);
   const [showForm, setShowForm] = useState(false);
   const { data, isLoading, isError } = useQuery({ queryKey: ['a2a-agents'], queryFn: async () => (await a2aApi.list()).data });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['a2a-agents'] });
-  const create = useMutation({
-    mutationFn: () => a2aApi.create({ name: form.name.trim(), base_url: form.base_url.trim(), token: form.token.trim() || undefined }),
-    onSuccess: () => { setForm(EMPTY_FORM); setShowForm(false); refresh(); },
-  });
+  const names = Object.fromEntries((data ?? []).map((agent) => [agent.id, agent.name]));
 
   return (
     <Card>
@@ -86,18 +151,7 @@ export const A2AAgentManager: React.FC = () => {
       </CardHeader>
       {showForm && (
         <CardContent className="border-b border-white/10">
-          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Input label="Name" required maxLength={80} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-              <Input label="Agent URL" required type="url" placeholder="https://agent.example.com" value={form.base_url} onChange={(event) => setForm({ ...form, base_url: event.target.value })} />
-            </div>
-            <Input label="Bearer token (optional)" type="password" autoComplete="off" value={form.token} onChange={(event) => setForm({ ...form, token: event.target.value })} />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" isLoading={create.isPending} disabled={!form.name.trim() || !form.base_url.trim()}>Add and fetch card</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setShowForm(false)}>Cancel</Button>
-            </div>
-            {create.isError && <p className="text-sm text-red-400">{errorMessage(create.error)}</p>}
-          </form>
+          <AddAgentForm onAdded={() => { setShowForm(false); refresh(); }} onCancel={() => setShowForm(false)} />
         </CardContent>
       )}
       <CardContent>
@@ -105,6 +159,7 @@ export const A2AAgentManager: React.FC = () => {
         {isError && <p className="text-sm text-red-400">Remote agents are unavailable.</p>}
         {data && data.length === 0 && <p className="text-sm text-gray-500">No remote agents yet.</p>}
         {data && data.length > 0 && <ul className="space-y-3">{data.map((agent) => <AgentRow key={agent.id} agent={agent} onChanged={refresh} />)}</ul>}
+        <PendingAnswers names={names} />
       </CardContent>
     </Card>
   );

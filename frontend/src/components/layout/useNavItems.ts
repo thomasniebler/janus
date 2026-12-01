@@ -3,6 +3,7 @@ import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Mail, MessageSq
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
+import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features/peerQuestionCount';
 
 export interface NavItem {
   name: string;
@@ -32,24 +33,30 @@ export const proposalBadgeLabel = (count: number): string =>
 /**
  * Shared primary navigation used by all three shells. Settings carries the
  * count of automations Janus suggested that await review (they live on
- * Settings -> Triggers); Chat carries the count of conversations Janus started
+ * Settings -> Triggers) plus peer questions awaiting approval (Settings ->
+ * Tools & Safety); Chat carries the count of conversations Janus started
  * that are still unread (JAN-319).
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
   const newConversations = useNewJanusConversationCount();
+  const waitingQuestions = useWaitingPeerQuestionCount();
   return useMemo(
     () =>
       NAV_ITEMS.map((item) => {
-        if (item.path === '/settings' && openProposals > 0) {
-          return { ...item, badge: openProposals, badgeLabel: proposalBadgeLabel(openProposals) };
+        if (item.path === '/settings' && openProposals + waitingQuestions > 0) {
+          const labels = [
+            ...(openProposals > 0 ? [proposalBadgeLabel(openProposals)] : []),
+            ...(waitingQuestions > 0 ? [peerQuestionBadgeLabel(waitingQuestions)] : []),
+          ];
+          return { ...item, badge: openProposals + waitingQuestions, badgeLabel: labels.join(', ') };
         }
         if (item.path === '/chat' && newConversations > 0) {
           return { ...item, badge: newConversations, badgeLabel: newConversationsBadgeLabel(newConversations) };
         }
         return item;
       }),
-    [openProposals, newConversations]
+    [openProposals, newConversations, waitingQuestions]
   );
 };
 

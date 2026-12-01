@@ -11,9 +11,10 @@ import { A2AAgentManager } from './A2AAgentManager';
 // Settings.test may already have loaded this component with the real module in the same worker, and a
 // module mock registered later would not reach it. A spy replaces the method on the one shared object.
 beforeEach(() => {
-  for (const method of ['list', 'create', 'update', 'refresh', 'remove'] as const) {
+  for (const method of ['list', 'create', 'update', 'refresh', 'remove', 'pending'] as const) {
     vi.spyOn(a2aApi, method);
   }
+  vi.mocked(a2aApi.pending).mockResolvedValue(response([]));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -57,12 +58,42 @@ describe('A2AAgentManager', () => {
     await user.click(await screen.findByRole('button', { name: /add remote agent/i }));
     await user.type(screen.getByLabelText(/^name/i), 'Research helper');
     await user.type(screen.getByLabelText(/agent url/i), 'https://agent.example.com');
-    const token = screen.getByLabelText(/bearer token/i);
+    const token = screen.getByLabelText('Bearer token (optional)');
     expect(token).toHaveAttribute('type', 'password');
     await user.type(token, ' tok ');
     await user.click(screen.getByRole('button', { name: /add and fetch card/i }));
 
     expect(a2aApi.create).toHaveBeenCalledWith({ name: 'Research helper', base_url: 'https://agent.example.com', token: 'tok' });
+  });
+
+  it('adds another Janus with a pairing secret instead of a token', async () => {
+    vi.mocked(a2aApi.list).mockResolvedValue(response([]));
+    vi.mocked(a2aApi.create).mockResolvedValue(response(agent({ pairing_configured: true })));
+    renderManager();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /add remote agent/i }));
+    await user.type(screen.getByLabelText(/^name/i), 'Work Janus');
+    await user.type(screen.getByLabelText(/agent url/i), 'https://work.example.com');
+    await user.click(screen.getByLabelText(/pairing secret from another janus/i));
+    const submit = screen.getByRole('button', { name: /add and fetch card/i });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText('Pairing secret'), 'jpair_abc');
+    await user.click(submit);
+
+    expect(a2aApi.create).toHaveBeenCalledWith({ name: 'Work Janus', base_url: 'https://work.example.com', pairing_secret: 'jpair_abc' });
+  });
+
+  it('lists questions whose answers are still awaited', async () => {
+    vi.mocked(a2aApi.list).mockResolvedValue(response([agent({ id: 7, name: 'Work Janus' })]));
+    vi.mocked(a2aApi.pending).mockResolvedValue(
+      response([{ id: 1, agent_id: 7, prompt: 'Who leads the migration?', next_check_at: '2026-12-01T12:00:00Z', give_up_at: '2026-12-09T12:00:00Z', last_error: null, created_at: '2026-12-01T11:00:00Z' }])
+    );
+    renderManager();
+
+    const pending = await screen.findByTestId('a2a-pending');
+    expect(pending).toHaveTextContent('Work Janus: Who leads the migration?');
+    expect(pending).toHaveTextContent(/posts the answer as a new conversation/);
   });
 
   it('switches an agent with a card on, and cannot switch one without a card on', async () => {
