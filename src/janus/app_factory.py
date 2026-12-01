@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from janus import security
 from janus.api import (
     a2a,
+    a2a_peers,
     auth,
     character,
     connections,
@@ -157,6 +158,9 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(memory.router, dependencies=csrf_dependencies)
     # Before tools.router: its /api/tools prefix must not shadow /api/tools/a2a-agents.
     api.include_router(a2a.router, dependencies=csrf_dependencies)
+    # Its public routes (card, token, JSON-RPC) authenticate by bearer token and send no session cookie.
+    api.include_router(a2a_peers.router, dependencies=csrf_dependencies)
+    api.include_router(a2a_peers.public_router, dependencies=csrf_dependencies)
     api.include_router(tools.router, dependencies=csrf_dependencies)
     api.include_router(connections.router, dependencies=csrf_dependencies)
     api.include_router(planner_suggestions.router, dependencies=csrf_dependencies)

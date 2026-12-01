@@ -219,11 +219,23 @@ Janus can hand a question to another agent that speaks the Agent2Agent (A2A) pro
 
 In Settings → Tools & Safety, under remote agents, click **Add remote agent**:
 
-1. Enter a **Name** and the **Agent URL** (the base address that serves `/.well-known/agent-card.json`), plus an optional **Bearer token**.
+1. Enter a **Name** and the **Agent URL** (the base address that serves `/.well-known/agent-card.json`), plus an optional **Bearer token**. To connect to your own other Janus instance, enter its **Pairing secret** instead (see [Letting another Janus ask this one](#letting-another-janus-ask-this-one)); never both.
 2. Click **Add and fetch card**. Janus fetches the agent card and shows the skills the agent advertises.
 3. Click **Switch on**. New agents start switched off.
 
 Each agent becomes a toolbox `a2a.<id>`, offered in chat only, and each call asks for approval of the exact prompt. The token is sent only to the agent URL's own origin. **Refresh card** fetches the card again. Trigger runs get remote agents only under **Allow everything**.
+
+### Letting another Janus ask this one
+
+Use this to let your work and private Janus answer each other's occasional questions. It is not a sync: the asking instance sends one question, and the answering instance replies from the data you chose to share. Nothing is copied.
+
+1. On the instance that **answers**, pair a peer: `POST /api/a2a/peers` with a name and the tools it may use, for example `{"name": "Laptop", "allowed_tool_ids": ["calendar", "mail"]}`. List the tools you may share with `GET /api/a2a/peers/shareable-tools`. Only read-only tools can be shared, and an empty list shares nothing. The response shows the **pairing secret** once; copy it now.
+2. On the instance that **asks**, add a remote agent as above with the answering instance's address and that pairing secret. Janus exchanges the secret for a bearer token that lasts one hour and renews it by itself, so nothing expires on you.
+3. Ask in chat as with any remote agent. Each question needs your approval and reaches the other instance as one text message.
+
+On the answering instance, change what a peer may read with `PATCH /api/a2a/peers/{id}`. `POST /api/a2a/peers/{id}/rotate-secret` issues a new secret and ends every live token at once; `"enabled": false` or `DELETE` cuts the peer off. Its agent card is published only while a peer is switched on. Peers can only read what your unattended-run switches also allow.
+
+The asking instance must be able to reach the answering one over the network. A hosted instance (public HTTPS) can be asked by a laptop; a laptop behind NAT cannot be asked by the hosted one unless you expose it, for example with a tunnel. Set `JANUS_BASE_URL` on the answering instance to its public address, because the agent card advertises it.
 
 ## Web search and web fetch
 

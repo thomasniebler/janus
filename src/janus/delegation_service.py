@@ -42,6 +42,10 @@ from janus.agent_task_runner import AGENT_TASK_MAX_SECONDS
 #: ``tool_policy.unattended_tool_sets`` (the parent's read-only grant).
 DELEGATED_TASK_MODE = "delegated"
 
+#: ``parent_task_id`` prefix of a task a paired A2A peer asked (``a2a_peer_service``); the runtime gives such a task
+#: guidance that treats the question as untrusted.
+PEER_TASK_PREFIX = "a2a-peer:"
+
 #: A child is depth 1; a child of a child would be depth 2 and is refused.
 MAX_DELEGATION_DEPTH = 1
 
@@ -430,6 +434,7 @@ def fail_delegation(db: Session, record_id: int, claim_token: str, error: str) -
 __all__ = [
     "ACTIVE_DELEGATION_STATUSES",
     "DELEGATED_TASK_MODE",
+    "PEER_TASK_PREFIX",
     "DELEGATION_LEASE_SECONDS",
     "DelegationError",
     "MAX_ACTIVE_DELEGATIONS_PER_OWNER",

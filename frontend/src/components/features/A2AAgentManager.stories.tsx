@@ -19,6 +19,7 @@ const base: A2AAgent = {
   ],
   rpc_url: 'https://research.example.com/a2a/v1',
   token_configured: true,
+  pairing_configured: false,
   last_error: null,
   last_checked_at: '2026-11-25T10:00:00Z',
   created_at: '2026-11-20T00:00:00Z',

@@ -26,6 +26,7 @@ def _response(agent: models.A2AAgent) -> schemas.A2AAgentResponse:
         skills=[schemas.A2AAgentSkill(**skill) for skill in card.get("skills") or []],
         rpc_url=agent.rpc_url,
         token_configured=bool(agent.encrypted_token),
+        pairing_configured=bool(agent.encrypted_pairing_secret),
         last_error=agent.last_error,
         last_checked_at=agent.last_checked_at,
         created_at=agent.created_at,
@@ -56,8 +57,11 @@ def create_agent(
 ) -> schemas.A2AAgentResponse:
     """Register a remote agent (switched off) and fetch its card; a failed fetch shows in ``last_error``."""
     token = payload.token.get_secret_value() if payload.token else None
+    pairing = payload.pairing_secret.get_secret_value() if payload.pairing_secret else None
     try:
-        agent = A2AService(db).create_agent(user, name=payload.name, base_url=payload.base_url, token=token)
+        agent = A2AService(db).create_agent(
+            user, name=payload.name, base_url=payload.base_url, token=token, pairing_secret=pairing
+        )
     except A2AError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -76,11 +80,21 @@ def update_agent(
     agent = _get_or_404(db, user, agent_id)
     if payload.token is not None and payload.clear_token:
         raise HTTPException(status_code=422, detail="Send either a new token or clear_token, not both.")
-    changes = payload.model_dump(exclude_unset=True, exclude={"token", "clear_token"})
+    if payload.pairing_secret is not None and payload.clear_pairing_secret:
+        raise HTTPException(
+            status_code=422, detail="Send either a new pairing secret or clear_pairing_secret, not both."
+        )
+    changes = payload.model_dump(
+        exclude_unset=True, exclude={"token", "clear_token", "pairing_secret", "clear_pairing_secret"}
+    )
     if payload.token is not None:
         changes["token"] = payload.token.get_secret_value()
     elif payload.clear_token:
         changes["token"] = None
+    if payload.pairing_secret is not None:
+        changes["pairing_secret"] = payload.pairing_secret.get_secret_value()
+    elif payload.clear_pairing_secret:
+        changes["pairing_secret"] = None
     try:
         A2AService(db).update_agent(agent, changes)
     except A2AError as exc:

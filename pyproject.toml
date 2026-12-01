@@ -157,6 +157,8 @@ root_package = "janus"
 forbidden_modules = ["janus.api", "janus.app_factory", "janus.main", "janus.websocket"]
 name = "Only the composition roots wire the HTTP and WebSocket layers"
 source_modules = [
+  "janus.a2a_peer_runtime",
+  "janus.a2a_server",
   "janus.agent_runtime",
   "janus.agent_task_runner",
   "janus.agent_toolboxes",

@@ -48,6 +48,10 @@ class A2AError(ValueError):
     """A request refused before sending, or a remote agent that failed or answered badly."""
 
 
+class A2AAuthError(A2AError):
+    """The remote agent answered 401/403: the token is wrong, expired or revoked."""
+
+
 @dataclass(frozen=True)
 class AgentCard:
     """The bounded subset of an agent card Janus keeps."""
@@ -106,7 +110,7 @@ def _request(method: str, url: str, *, body: dict[str, Any] | None, headers: dic
         with _client() as client:  # noqa: SIM117
             with client.stream(method, url, json=body, headers=headers) as response:
                 if response.status_code in (401, 403):
-                    raise A2AError("the remote agent refused the request (check its token)")
+                    raise A2AAuthError("the remote agent refused the request (check its token)")
                 if response.status_code >= 400:
                     raise A2AError(f"the remote agent returned HTTP {response.status_code}")
                 chunks: list[bytes] = []
@@ -174,6 +178,33 @@ def fetch_card(base_url: str) -> AgentCard:
             continue
         return _parse_card(data, base)
     raise A2AError(f"no agent card found ({last_error})")
+
+
+#: A fresh token is requested this long before the old one ends, so it never expires mid-request.
+TOKEN_REFRESH_MARGIN_SECONDS = 60
+TOKEN_PATH = "/api/a2a/token"
+_MIN_TOKEN_TTL = 60
+_MAX_TOKEN_TTL = 86_400
+
+
+def exchange_pairing_secret(base_url: str, secret: str) -> tuple[str, int]:
+    """Trade a Janus pairing secret for ``(bearer token, seconds it lives)`` at the agent URL's own origin."""
+    url = validate_url(base_url).rstrip("/") + TOKEN_PATH
+    try:
+        payload = _request(
+            "POST",
+            url,
+            body={"grant_type": "client_credentials", "client_secret": secret},
+            headers={"accept": "application/json", "content-type": "application/json"},
+        )
+    except A2AAuthError as exc:
+        raise A2AAuthError("the remote agent refused the pairing secret (it may have been rotated or revoked)") from exc
+    token = payload.get("access_token") if isinstance(payload, dict) else None
+    if not isinstance(token, str) or not token or any(not (32 < ord(c) < 127) for c in token):
+        raise A2AError("the remote agent returned no usable token")
+    expires_in = payload.get("expires_in")
+    ttl = expires_in if isinstance(expires_in, int) and not isinstance(expires_in, bool) else _MIN_TOKEN_TTL
+    return token, max(_MIN_TOKEN_TTL, min(ttl, _MAX_TOKEN_TTL))
 
 
 def _state(task: dict[str, Any]) -> str:
@@ -286,10 +317,13 @@ __all__ = [
     "LEGACY_CARD_PATH",
     "MAX_ANSWER_CHARS",
     "TASK_DEADLINE_SECONDS",
+    "TOKEN_REFRESH_MARGIN_SECONDS",
+    "A2AAuthError",
     "A2AClient",
     "A2AError",
     "AgentAnswer",
     "AgentCard",
+    "exchange_pairing_secret",
     "fetch_card",
     "validate_url",
 ]
