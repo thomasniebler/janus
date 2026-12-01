@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from janus import models
@@ -192,6 +192,8 @@ def remove_orphans(db: Session, user_id: int) -> int:
 
 
 def _delete_page(db: Session, page: models.WikiPage) -> None:
+    # Subpages move up a level (SQLite does not enforce the ``SET NULL`` foreign key).
+    db.execute(update(models.WikiPage).where(models.WikiPage.parent_id == page.id).values(parent_id=page.parent_id))
     db.execute(delete(models.WikiPageRevision).where(models.WikiPageRevision.page_id == page.id))
     db.delete(page)
 

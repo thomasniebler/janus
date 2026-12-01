@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { JanusMarkdown } from './JanusMarkdown';
 import { WikiProvenance } from './WikiProvenance';
+import { WikiBreadcrumb, WikiPageRelations } from './WikiPageRelations';
 
 const AUTHOR_LABELS: Record<WikiRevision['author'], string> = { janus: 'Janus', user: 'You', agent: 'Janus (chat)' };
 
@@ -256,7 +257,8 @@ const PageHeader: React.FC<HeaderProps> = ({ page, editing, onEdit, onToggleHist
 );
 
 /**
- * One wiki page (JAN-244): text with sources, editing, proposals to review, and history. The Sources tab
+ * One wiki page (JAN-244): breadcrumb, text with sources, editing, proposals to review, its place in the tree
+ * (parent, subpages, backlinks), and history. The Sources tab
  * (JAN-334) resolves each `[n]` to its raw passage or memory fact; clicking a marker in the text opens it there.
  */
 export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: number) => void }> = ({
@@ -307,6 +309,7 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
 
   return (
     <Card className="p-6 space-y-4" aria-label="Wiki page">
+      <WikiBreadcrumb page={page} onOpenPage={onOpenPage} />
       <PageHeader
         page={page}
         editing={draft !== null}
@@ -346,6 +349,7 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
               Not written yet. Wiki synthesis writes this page on its next run.
             </p>
           )}
+          {draft === null && <WikiPageRelations page={page} onOpenPage={onOpenPage} />}
           {showHistory && draft === null && (
             <HistoryList
               revisions={page.revisions}

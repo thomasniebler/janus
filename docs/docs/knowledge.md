@@ -92,6 +92,9 @@ A topic is an ongoing subject, such as a project, a deal or a trip. Janus uses a
 - **From mail.** When mail is processed, Janus extracts topics from messages in scope. By default that is IMPORTANT and DIGEST mail; SPAM and IGNORE mail never counts.
 - **Manually.** Create a topic on the Topics tab with a title, a description and **marker keywords**. Mail that contains a marker keyword is attached to the topic.
 - **In chat.** The `topics` toolbox lets Janus list, search, create and update topics.
+- **As a group.** **New group** on the Wiki tab creates a group topic that gathers other topics and pages, such as "ETO Explorer" above its parts. It has no marker keywords, never matches mail by itself, and stays out of the dashboard's topic widget and the briefing. See [Page tree and links](#page-tree-and-links).
+
+A topic can sit under a more abstract topic. Filing its wiki page under another topic's page makes it a subtopic.
 
 An extracted topic starts as a **candidate**. It becomes **active** once enough distinct emails mention it (two by default).
 
@@ -207,9 +210,24 @@ You can edit a page yourself. From then on it is marked **Edited by you**, and J
 
 **History** lists every published revision. **Restore** brings an earlier one back.
 
+### Page tree and links
+
+Pages can be nested. The page list on the Wiki tab is a tree: a page with pages under it shows how many it holds, and the arrow next to it opens them. A search shows the matching pages as a flat list.
+
+- **New group** gathers pages under a new parent page. Give the group a title, for example "ETO Explorer", and tick the pages that belong to it. The group is a topic of its own: it has no marker keywords and never matches mail by itself. Janus writes its page as an overview of the pages under it.
+- **Filed under** on a page moves it under any other page, or back to the top level. A page cannot be moved under itself or one of its own subpages.
+- Topics nest the same way. Filing a topic page under another topic page makes it a subtopic of that topic, and a subtopic's page follows its topic.
+
+Above the title, the breadcrumb shows the pages above the open one. Below the text:
+
+- **Subpages** lists the pages filed directly under it.
+- **Linked from** lists the pages whose text links here.
+
+Pages link each other with `[[Page Title]]` (or `[[Page Title|label]]`). When Janus writes a page, it is told the titles of its parent, its subpages and the pages named in its sources, and links those where the text mentions them. A new page shows up as a link the next time Janus rewrites a page anyway; a parent page is rewritten when its subpages change.
+
 ### Proposed edits from chat
 
-With the `wiki.propose` toolbox, Janus can propose a new text for a page from chat. The proposal waits on the page until you accept or dismiss it. The `wiki` toolbox lets Janus list and read pages.
+With the `wiki.propose` toolbox, Janus can propose a new text for a page from chat. The proposal waits on the page until you accept or dismiss it. The `wiki` toolbox lets Janus list and read pages, including the pages above and below the one it reads.
 
 ### Graph view
 

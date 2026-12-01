@@ -39,6 +39,7 @@ Not ORM tables: the `knowledge_fts_*` FTS5 tables (created and backfilled at sta
 - **`runtime_delegations`.** Parent task and step, child task, objective, requested and allowed tools, status, claim token, `requeue_count`, model choice, result or error, conversation link.
 - **`tool_policies`.** Optional override per user and toolbox: `unattended_allowed` (nullable = default) and `chat_mode` (`ask`, `off`, `always`). **`tool_policy_modes`:** one row per user with `unattended_mode` and `chat_mode` (`per_tool`, `allow_all`).
 - **`events`.** Event log with nullable `user_id` (`NULL` = system row).
+- **Topic and wiki trees.** `tracked_topics.parent_id` and `wiki_pages.parent_id` (both `SET NULL`, migration `e4b7c2d9a1f3`) give each topic and page at most one parent; `services/wiki_hierarchy.py` rejects cycles and lifts children a level when their parent is deleted, since SQLite does not enforce the foreign key. A topic page follows its topic's parent; any page can also be filed under an entity page, and its topic then has no parent topic. `tracked_topics.is_group` marks a group topic: a manual topic without marker keywords that only gathers other topics and pages and is never matched to mail. Backlinks are not stored; they are found by scanning page bodies for `[[Title]]` or `[[slug]]`.
 
 ## Ownership
 

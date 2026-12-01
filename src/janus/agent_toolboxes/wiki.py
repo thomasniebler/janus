@@ -7,7 +7,7 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import wiki_service
+from janus.services import wiki_hierarchy, wiki_service
 
 #: Shown with every page: the text summarizes the user's own mail and documents.
 UNTRUSTED_NOTE = (
@@ -42,7 +42,10 @@ def build_wiki_tools(context: ToolContext) -> list[BaseTool]:
 
     @tool("read_wiki")
     def read_wiki(page: str) -> dict[str, Any]:
-        """Read one wiki page by id, slug, or title: its Markdown text and the sources its [n] markers cite."""
+        """Read one wiki page by id, slug, or title: its text, cited sources, ``parents`` and ``subpages``.
+
+        ``parents`` lists the pages above it, root first; [n] markers refer to the citations.
+        """
         found = wiki_service.find_page(db, user_id, page)
         if found is None:
             return {"message": f"No wiki page matches {page!r}."}
@@ -54,6 +57,8 @@ def build_wiki_tools(context: ToolContext) -> list[BaseTool]:
             "body": found.body or "(not written yet)",
             "citations": list(found.citations or []),
             "user_edited": bool(found.user_edited),
+            "parents": [row.title for row in wiki_hierarchy.ancestors(db, found)],
+            "subpages": [row.title for row in wiki_hierarchy.children(db, found)],
         }
 
     return [list_wiki, read_wiki]

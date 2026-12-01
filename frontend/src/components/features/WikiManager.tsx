@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, List, Share2 } from 'lucide-react';
+import { BookOpen, FolderPlus, List, Share2 } from 'lucide-react';
 import { wikiApi } from '../../api';
 import type { WikiPageSummary, WikiSynthesisStatus } from '../../types';
-import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { KnowledgeGraphView } from './KnowledgeGraphView';
+import { WikiGroupForm } from './WikiGroupForm';
+import { WikiPageResults, WikiPageTree } from './WikiPageTree';
 import { WikiPageView } from './WikiPageView';
 import { useWikiSelection } from './wikiLinkTarget';
 
@@ -89,15 +90,32 @@ type PageListProps = {
   onPick: (id: number) => void;
 };
 
-/** The searchable page list on the left of the Wiki tab. */
+/** The page tree on the left of the Wiki tab; a search shows the matching pages as a flat list. */
 const PageList: React.FC<PageListProps> = ({ query, onQueryChange, current, onPick }) => {
+  const [grouping, setGrouping] = useState(false);
   const { data: pages = [], isLoading, isError } = useQuery<WikiPageSummary[]>({
     queryKey: ['wiki-pages', query],
     queryFn: async () => (await wikiApi.listPages({ query })).data,
   });
+  const searching = query.trim() !== '';
   return (
     <Card className="p-4 space-y-3 self-start">
       <Input label="Search pages" value={query} onChange={(event) => onQueryChange(event.target.value)} />
+      {!grouping && pages.length > 0 && !searching && (
+        <Button type="button" variant="ghost" icon={<FolderPlus size={16} />} onClick={() => setGrouping(true)}>
+          New group
+        </Button>
+      )}
+      {grouping && (
+        <WikiGroupForm
+          pages={pages}
+          onCancel={() => setGrouping(false)}
+          onCreated={(id) => {
+            setGrouping(false);
+            onPick(id);
+          }}
+        />
+      )}
       {isLoading ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">Loading pages…</p>
       ) : isError ? (
@@ -106,36 +124,14 @@ const PageList: React.FC<PageListProps> = ({ query, onQueryChange, current, onPi
         </p>
       ) : pages.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          {query.trim()
+          {searching
             ? 'No pages match this search.'
             : 'No pages yet. Turn on wiki synthesis; pages appear for active topics and busy entities.'}
         </p>
+      ) : searching ? (
+        <WikiPageResults pages={pages} current={current} onPick={onPick} />
       ) : (
-        <ul className="space-y-1" aria-label="Wiki pages">
-          {pages.map((page) => (
-            <li key={page.id}>
-              <button
-                type="button"
-                onClick={() => onPick(page.id)}
-                aria-current={current === page.id ? 'page' : undefined}
-                className={`w-full text-left rounded-xl px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 ${
-                  current === page.id ? 'bg-gray-100 dark:bg-gray-800 font-semibold' : ''
-                }`}
-              >
-                <span className="block truncate">{page.title}</span>
-                <span className="flex gap-1 mt-1">
-                  <Badge variant="gray">{page.subject_type === 'topic' ? 'Topic' : 'Entity'}</Badge>
-                  {page.pending_proposals > 0 && (
-                    <Badge variant="warning">
-                      {page.pending_proposals} proposal{page.pending_proposals === 1 ? '' : 's'}
-                    </Badge>
-                  )}
-                  {!page.synthesized_at && !page.user_edited && <Badge variant="gray">not written</Badge>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <WikiPageTree pages={pages} current={current} onPick={onPick} />
       )}
     </Card>
   );

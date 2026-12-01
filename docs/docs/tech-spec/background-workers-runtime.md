@@ -219,7 +219,7 @@ A failed plan raises after its state is persisted, so the row's status follows t
 | `builtin.mail` | Mail processing | event `mail.received` | core, mail, mail.processing, rules, memory, topics, planner.local, calendar | `prepare`: pending suggestions as context |
 | `builtin.secretary` | Secretary | every 60 min | core, calendar, jira, planner.local, topics, memory, mail, whatsapp, knowledge, wiki, web_search, triggers, planner.suggest, conversations.start, whatsapp.notify_me | see below |
 | `builtin.knowledge` | Knowledge extraction | every 30 min, off | none | `prepare`: entity and relation extraction, always `skip_output` |
-| `builtin.wiki` | Wiki synthesis | every 60 min, off | none | `prepare`: create, refresh and prune wiki pages, always `skip_output` |
+| `builtin.wiki` | Wiki synthesis | every 60 min, off | none | `prepare`: create, refresh and prune wiki pages, file topic pages under their parent topic's page, always `skip_output` |
 | `builtin.memory_review` | Memory review | daily 03:17 UTC, **on** | none | `prepare`: verify, merge and promote memory facts (see [Memory review](#memory-review)), always `skip_output` |
 
 Built-ins are seeded in UTC. `adopt_client_timezone()` moves a still-unedited briefing and secretary to the browser's timezone the first time one is reported. Knowledge extraction, wiki synthesis and the memory review make direct model calls within one shared per-user monthly token budget. Self-evolution self-checks are not seeded: each is a one-time definition with `builtin_key = "selfevo.check:<id>"` whose `prepare` runs the check without a model.

@@ -5,9 +5,24 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import wiki as wiki_schemas
-from janus.services import knowledge_provenance, wiki_service, wiki_synthesis
+from janus.services import knowledge_provenance, wiki_hierarchy, wiki_service, wiki_synthesis
 
 router = APIRouter(prefix="/api/wiki", tags=["wiki"])
+
+
+def _detail(db: Session, page: models.WikiPage) -> wiki_schemas.WikiPageDetail:
+    return wiki_schemas.WikiPageDetail.from_page(
+        page,
+        wiki_service.revisions(db, page),
+        ancestors=wiki_hierarchy.ancestors(db, page),
+        children=wiki_hierarchy.children(db, page),
+        backlinks=wiki_hierarchy.backlinks(db, page),
+    )
+
+
+def _error(error: wiki_service.WikiError) -> HTTPException:
+    code = status.HTTP_404_NOT_FOUND if "not found" in str(error) else status.HTTP_422_UNPROCESSABLE_CONTENT
+    return HTTPException(status_code=code, detail=str(error))
 
 
 @router.get("/pages", response_model=list[wiki_schemas.WikiPageSummary])
@@ -27,12 +42,12 @@ def list_pages(
 def get_page(
     page_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ):
-    """One page with its citations, pending proposals, and published history."""
+    """One page with its citations, pending proposals, published history, parents, subpages, and backlinks."""
     try:
         page = wiki_service.get_page(db, user.id, page_id)
     except wiki_service.WikiError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
-    return wiki_schemas.WikiPageDetail.from_page(page, wiki_service.revisions(db, page))
+    return _detail(db, page)
 
 
 @router.get("/pages/{page_id}/provenance", response_model=wiki_schemas.WikiPageProvenance)
@@ -57,8 +72,43 @@ def create_page(
         page = wiki_service.create_page(db, user.id, payload.subject_type, payload.subject_id)
     except wiki_service.WikiError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    wiki_hierarchy.sync_topic_pages(db, user.id)
     db.commit()
-    return wiki_schemas.WikiPageDetail.from_page(page, wiki_service.revisions(db, page))
+    return _detail(db, page)
+
+
+@router.put("/pages/{page_id}/parent", response_model=wiki_schemas.WikiPageDetail)
+def move_page(
+    page_id: int,
+    payload: wiki_schemas.WikiPageMove,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Files a page under another page, or at the top level; a topic page moves its topic along."""
+    try:
+        page = wiki_hierarchy.move_page(db, user.id, page_id, payload.parent_id)
+    except wiki_service.WikiError as error:
+        db.rollback()
+        raise _error(error) from error
+    db.commit()
+    return _detail(db, page)
+
+
+@router.post("/groups", response_model=wiki_schemas.WikiPageDetail, status_code=status.HTTP_201_CREATED)
+def create_group(
+    payload: wiki_schemas.WikiGroupCreate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Creates a group topic with its page, such as "ETO Explorer", and files the given pages under it."""
+    try:
+        page = wiki_hierarchy.create_group(db, user.id, payload.title, payload.child_ids, payload.parent_id)
+    except wiki_service.WikiError as error:
+        db.rollback()
+        raise _error(error) from error
+    db.commit()
+    wiki_hierarchy.index_group(db, page)
+    return _detail(db, page)
 
 
 @router.put("/pages/{page_id}", response_model=wiki_schemas.WikiPageDetail)
@@ -72,9 +122,8 @@ def edit_page(
     try:
         page = wiki_service.edit_page(db, user.id, page_id, payload.body, title=payload.title)
     except wiki_service.WikiError as error:
-        code = status.HTTP_404_NOT_FOUND if "not found" in str(error) else status.HTTP_422_UNPROCESSABLE_CONTENT
-        raise HTTPException(status_code=code, detail=str(error)) from error
-    return wiki_schemas.WikiPageDetail.from_page(page, wiki_service.revisions(db, page))
+        raise _error(error) from error
+    return _detail(db, page)
 
 
 @router.post("/revisions/{revision_id}/accept", response_model=wiki_schemas.WikiPageDetail)
@@ -86,7 +135,7 @@ def accept_revision(
         page = wiki_service.accept(db, user.id, revision_id)
     except wiki_service.WikiError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
-    return wiki_schemas.WikiPageDetail.from_page(page, wiki_service.revisions(db, page))
+    return _detail(db, page)
 
 
 @router.post("/revisions/{revision_id}/dismiss", status_code=status.HTTP_204_NO_CONTENT)
@@ -109,7 +158,7 @@ def restore_revision(
         page = wiki_service.restore(db, user.id, revision_id)
     except wiki_service.WikiError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
-    return wiki_schemas.WikiPageDetail.from_page(page, wiki_service.revisions(db, page))
+    return _detail(db, page)
 
 
 @router.get("/synthesis", response_model=wiki_schemas.WikiSynthesisStatus)

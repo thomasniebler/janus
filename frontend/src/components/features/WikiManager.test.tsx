@@ -47,6 +47,9 @@ const detail = (overrides: Partial<WikiPageDetail> = {}): WikiPageDetail => ({
     { id: 11, body: 'The renewal is due on 1 November [1].', citations: [], author: 'janus', kind: 'published', created_at: '2026-09-29T06:00:00Z' },
     { id: 10, body: 'Older text', citations: [], author: 'janus', kind: 'published', created_at: '2026-09-28T06:00:00Z' },
   ],
+  ancestors: [],
+  children: [],
+  backlinks: [],
   ...overrides,
 });
 
@@ -234,6 +237,79 @@ describe('WikiManager', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open wiki page' }));
     expect(await screen.findByRole('list', { name: 'Wiki pages' })).toBeInTheDocument();
     expect(wikiApi.getPage).toHaveBeenLastCalledWith(4);
+  });
+
+  it('shows pages as a tree and opens the branch of the open page', async () => {
+    vi.mocked(wikiApi.listPages).mockResolvedValue({
+      data: [
+        summary({ id: 1, title: 'ETO Explorer', slug: 'eto-explorer' }),
+        summary({ id: 2, title: 'ETO API', slug: 'eto-api', parent_id: 1 }),
+        summary({ id: 3, title: 'Acme renewal', slug: 'acme-renewal', parent_id: null }),
+      ],
+    } as never);
+    renderWiki();
+    const tree = await screen.findByRole('list', { name: 'Wiki pages' });
+    expect(within(tree).queryByRole('button', { name: /ETO API/ })).toBeNull();
+    const toggle = within(tree).getByRole('button', { name: 'Subpages of ETO Explorer' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(within(tree).getByRole('list', { name: 'Under ETO Explorer' })).toHaveTextContent('ETO API');
+  });
+
+  it('gathers pages under a new group and opens it', async () => {
+    vi.mocked(wikiApi.listPages).mockResolvedValue({
+      data: [summary({ id: 2, title: 'ETO API' }), summary({ id: 3, title: 'ETO UI' }), summary({ id: 4, title: 'Acme' })],
+    } as never);
+    vi.mocked(wikiApi.createGroup).mockResolvedValue({ data: detail({ id: 9, title: 'ETO Explorer' }) } as never);
+    renderWiki();
+    await userEvent.click(await screen.findByRole('button', { name: 'New group' }));
+    const form = screen.getByRole('form', { name: 'New group' });
+    await userEvent.type(within(form).getByLabelText('Group title'), 'ETO Explorer');
+    await userEvent.type(within(form).getByLabelText('Find pages to add'), 'eto');
+    expect(within(form).queryByRole('checkbox', { name: 'Acme' })).toBeNull();
+    await userEvent.click(within(form).getByRole('checkbox', { name: 'ETO API' }));
+    await userEvent.click(within(form).getByRole('checkbox', { name: 'ETO UI' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Create group with 2 pages' }));
+    await waitFor(() => expect(wikiApi.createGroup).toHaveBeenCalledWith('ETO Explorer', [2, 3]));
+    await waitFor(() => expect(wikiApi.getPage).toHaveBeenCalledWith(9));
+  });
+
+  it('shows why a group could not be created', async () => {
+    vi.mocked(wikiApi.createGroup).mockRejectedValue(
+      Object.assign(new Error('422'), { isAxiosError: true, response: { data: { detail: 'A topic called "ETO" already exists' } } }),
+    );
+    renderWiki();
+    await userEvent.click(await screen.findByRole('button', { name: 'New group' }));
+    await userEvent.type(screen.getByLabelText('Group title'), 'ETO');
+    await userEvent.click(screen.getByRole('button', { name: 'Create group' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  });
+
+  it('files the open page under another page and shows its breadcrumb, subpages, and backlinks', async () => {
+    vi.mocked(wikiApi.listPages).mockResolvedValue({
+      data: [summary({ id: 1 }), summary({ id: 5, title: 'Acme', slug: 'acme' }), summary({ id: 6, title: 'Renewal call', parent_id: 1 })],
+    } as never);
+    vi.mocked(wikiApi.getPage).mockResolvedValue({
+      data: detail({
+        children: [{ id: 6, slug: 'renewal-call', title: 'Renewal call', subject_type: 'topic' }],
+        backlinks: [{ id: 5, slug: 'acme', title: 'Acme', subject_type: 'entity' }],
+      }),
+    } as never);
+    const moved = detail({ parent_id: 5, ancestors: [{ id: 5, slug: 'acme', title: 'Acme', subject_type: 'entity' }] });
+    vi.mocked(wikiApi.movePage).mockImplementation(async () => {
+      vi.mocked(wikiApi.getPage).mockResolvedValue({ data: moved } as never);
+      return { data: moved } as never;
+    });
+    renderWiki('/memory?tab=wiki&wiki=acme-renewal');
+    const page = await screen.findByLabelText('Wiki page');
+    expect(await within(page).findByRole('list', { name: 'Subpages' })).toHaveTextContent('Renewal call');
+    expect(within(page).getByRole('list', { name: 'Linked from' })).toHaveTextContent('Acme');
+    const select = within(page).getByRole('combobox', { name: 'Filed under' });
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Acme' })).toBeInTheDocument());
+    expect(within(select).queryByRole('option', { name: 'Renewal call' })).toBeNull();
+    await userEvent.selectOptions(select, '5');
+    await waitFor(() => expect(wikiApi.movePage).toHaveBeenCalledWith(1, 5));
+    expect(await within(page).findByRole('navigation', { name: 'Parent pages' })).toHaveTextContent('Acme');
   });
 
   it('shows load failures', async () => {

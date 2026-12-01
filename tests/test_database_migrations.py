@@ -2538,3 +2538,50 @@ def test_a2a_answer_tiers_migration_gives_existing_peers_the_pointer_tier(tmp_pa
         assert "auto_tier" not in peer_columns
     finally:
         engine.dispose()
+
+
+def test_hierarchy_migration_keeps_topics_and_pages_at_the_top_level(tmp_path):
+    """Existing topics and wiki pages get no parent and are no group; the columns come and go cleanly."""
+    db_path = tmp_path / "hierarchy.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    now = "'2026-12-01 00:00:00'"
+
+    try:
+        command.upgrade(alembic_config, "c7e3a9d1f4b2")
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (1, 'u', 'x', 0)")
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO tracked_topics (id, user_id, slug, title, status, pinned, user_confirmed, origin, "
+                    f"first_seen_at, last_seen_at, created_at, updated_at) VALUES (1, 1, 'eto', 'ETO', 'ACTIVE', 0, 0, "
+                    f"'AUTO', {now}, {now}, {now}, {now})"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO wiki_pages (id, user_id, slug, title, subject_type, subject_id, body, citations, "
+                    f"user_edited, created_at, updated_at) VALUES (1, 1, 'eto', 'ETO', 'topic', 1, '', '[]', 0, {now}, "
+                    f"{now})"
+                )
+            )
+
+        command.upgrade(alembic_config, "e4b7c2d9a1f3")
+        with engine.connect() as connection:
+            topic = connection.execute(text("SELECT parent_id, is_group FROM tracked_topics WHERE id = 1")).one()
+            page_parent = connection.execute(text("SELECT parent_id FROM wiki_pages WHERE id = 1")).scalar_one()
+
+        command.downgrade(alembic_config, "c7e3a9d1f4b2")
+        topic_columns = {column["name"] for column in inspect(engine).get_columns("tracked_topics")}
+        page_columns = {column["name"] for column in inspect(engine).get_columns("wiki_pages")}
+
+        assert tuple(topic) == (None, 0)
+        assert page_parent is None
+        assert not {"parent_id", "is_group"} & topic_columns
+        assert "parent_id" not in page_columns
+    finally:
+        engine.dispose()

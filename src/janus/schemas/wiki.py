@@ -1,5 +1,6 @@
 """Schemas for wiki pages, revisions, and synthesis settings (JAN-244)."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -23,6 +24,17 @@ class WikiCitation(BaseModel):
     date: str | None = None
 
 
+class WikiPageRef(BaseModel):
+    """Another page, as a link target: a parent, subpage, or backlink."""
+
+    id: int
+    slug: str
+    title: str
+    subject_type: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class WikiPageSummary(BaseModel):
     """A page in the list."""
 
@@ -31,6 +43,8 @@ class WikiPageSummary(BaseModel):
     title: str
     subject_type: str
     subject_id: int | None = None
+    #: The page this one is listed under; ``None`` at the top level.
+    parent_id: int | None = None
     user_edited: bool
     synthesized_at: datetime | None = None
     updated_at: datetime
@@ -61,16 +75,30 @@ class WikiRevision(BaseModel):
 
 
 class WikiPageDetail(WikiPageSummary):
-    """A page with its text, citations, pending proposals, and history."""
+    """A page with its text, citations, pending proposals, history, and place in the tree."""
 
     body: str
     citations: list[WikiCitation] = []
     proposals: list[WikiRevision] = []
     revisions: list[WikiRevision] = []
+    #: The pages above this one, root first (the breadcrumb).
+    ancestors: list[WikiPageRef] = []
+    #: The pages directly under this one.
+    children: list[WikiPageRef] = []
+    #: Pages whose text links here with ``[[Title]]``.
+    backlinks: list[WikiPageRef] = []
 
     @classmethod
-    def from_page(cls, page: object, revisions: list["WikiPageRevision"]) -> "WikiPageDetail":
-        """Builds the detail for one page from its revisions (newest first)."""
+    def from_page(
+        cls,
+        page: object,
+        revisions: list["WikiPageRevision"],
+        *,
+        ancestors: Sequence[object] = (),
+        children: Sequence[object] = (),
+        backlinks: Sequence[object] = (),
+    ) -> "WikiPageDetail":
+        """Builds the detail for one page from its revisions (newest first) and its related pages."""
         proposals = [row for row in revisions if row.kind == "proposed" and row.status == "pending"]
         published = [row for row in revisions if row.kind == "published"]
         return cls.model_validate(page).model_copy(
@@ -78,6 +106,9 @@ class WikiPageDetail(WikiPageSummary):
                 "pending_proposals": len(proposals),
                 "proposals": [WikiRevision.model_validate(row) for row in proposals],
                 "revisions": [WikiRevision.model_validate(row) for row in published],
+                "ancestors": [WikiPageRef.model_validate(row) for row in ancestors],
+                "children": [WikiPageRef.model_validate(row) for row in children],
+                "backlinks": [WikiPageRef.model_validate(row) for row in backlinks],
             }
         )
 
@@ -94,6 +125,21 @@ class WikiPageEdit(BaseModel):
 
     body: str = Field(min_length=1, max_length=50_000)
     title: str | None = Field(default=None, max_length=300)
+
+
+class WikiPageMove(BaseModel):
+    """Files a page under another page; ``null`` moves it to the top level."""
+
+    parent_id: int | None = None
+
+
+class WikiGroupCreate(BaseModel):
+    """Creates a group topic with its page and files the given pages under it."""
+
+    title: str = Field(min_length=1, max_length=300)
+    child_ids: list[int] = Field(default_factory=list, max_length=200)
+    #: Where the new group page goes; ``null`` for the top level.
+    parent_id: int | None = None
 
 
 class WikiSynthesisStatus(BaseModel):

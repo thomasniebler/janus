@@ -278,6 +278,8 @@ class WikiPage(database.Base):
     #: When synthesis last compared the page with its inputs; the staleness scan starts with the oldest.
     checked_at = Column(DateTime, nullable=True)
     user_edited = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: The page this one is listed under. A topic page follows its topic's parent; any page can be moved by hand.
+    parent_id = Column(Integer, ForeignKey("wiki_pages.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

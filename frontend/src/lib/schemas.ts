@@ -196,6 +196,8 @@ export const topicSummarySchema = z.looseObject({
   pinned: z.boolean(),
   user_confirmed: z.boolean(),
   origin: z.enum(['auto', 'manual', 'rule_suggestion']),
+  parent_id: z.number().int().nullable().optional(),
+  is_group: z.boolean().default(false),
   confidence: z.enum(['high', 'medium', 'low']).nullable().optional(),
   first_seen_at: z.string(),
   last_seen_at: z.string(),

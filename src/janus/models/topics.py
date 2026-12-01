@@ -40,6 +40,10 @@ class TrackedTopic(database.Base):
     marker_keywords = Column(Text, nullable=True)
     status = Column(Enum(TopicStatus), default=TopicStatus.ACTIVE, nullable=False, index=True)
     pinned = Column(Boolean, default=False, server_default="0", nullable=False)
+    #: The more abstract topic this one belongs to; one parent per topic, never a cycle.
+    parent_id = Column(Integer, ForeignKey("tracked_topics.id", ondelete="SET NULL"), nullable=True, index=True)
+    #: A group topic only gathers other topics: no marker keywords, never matched to mail on its own.
+    is_group = Column(Boolean, default=False, server_default="0", nullable=False)
     user_confirmed = Column(Boolean, default=False, server_default="0", nullable=False)
     origin = Column(Enum(TopicOrigin), default=TopicOrigin.AUTO, nullable=False)
     confidence = Column(Enum(ConfidenceLevel), nullable=True)

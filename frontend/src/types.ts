@@ -447,6 +447,8 @@ export interface TopicSummary {
   pinned: boolean;
   user_confirmed: boolean;
   origin: 'auto' | 'manual' | 'rule_suggestion';
+  parent_id?: number | null;
+  is_group?: boolean;
   confidence?: ConfidenceLevel | null;
   first_seen_at: string;
   last_seen_at: string;
@@ -1240,11 +1242,14 @@ export interface WikiPageSummary {
   title: string;
   subject_type: 'topic' | 'entity';
   subject_id?: number | null;
+  parent_id?: number | null;
   user_edited: boolean;
   synthesized_at?: string | null;
   updated_at: string;
   pending_proposals: number;
 }
+
+export type WikiPageRef = Pick<WikiPageSummary, 'id' | 'slug' | 'title' | 'subject_type'>;
 
 export interface WikiRevision {
   id: number;
@@ -1263,6 +1268,9 @@ export interface WikiPageDetail extends WikiPageSummary {
   citations: WikiCitation[];
   proposals: WikiRevision[];
   revisions: WikiRevision[];
+  ancestors: WikiPageRef[];
+  children: WikiPageRef[];
+  backlinks: WikiPageRef[];
 }
 
 export interface WikiSynthesisStatus {
