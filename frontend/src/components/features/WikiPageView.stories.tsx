@@ -30,6 +30,9 @@ const page: WikiPageDetail = {
     { id: 11, body: '…', citations: [], author: 'janus', kind: 'published', created_at: '2026-09-29T06:00:00Z' },
     { id: 10, body: '…', citations: [], author: 'user', kind: 'published', note: 'fixed the date', created_at: '2026-09-27T09:00:00Z' },
   ],
+  ancestors: [],
+  children: [],
+  backlinks: [],
 };
 
 const seeded = (detail: WikiPageDetail) =>
@@ -51,6 +54,36 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** A page inside the tree: breadcrumb, where it is filed, its subpages, and the pages linking here. */
+export const InTheTree: Story = {
+  decorators: [
+    withQueryData((client) => {
+      client.setQueryData(['wiki-page', 1], {
+        ...page,
+        parent_id: 7,
+        ancestors: [{ id: 7, slug: 'northwind', title: 'Northwind', subject_type: 'entity' }],
+        children: [{ id: 8, slug: 'apollo-cut-over', title: 'Apollo cut-over', subject_type: 'topic' }],
+        backlinks: [{ id: 9, slug: 'dana-whitfield', title: 'Dana Whitfield', subject_type: 'entity' }],
+      });
+      client.setQueryData(['wiki-pages', ''], [
+        { ...page, id: 7, slug: 'northwind', title: 'Northwind', parent_id: null },
+        { ...page, parent_id: 7 },
+        { ...page, id: 8, slug: 'apollo-cut-over', title: 'Apollo cut-over', subject_type: 'topic', parent_id: 1 },
+      ]);
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole('navigation', { name: 'Parent pages' })).toHaveTextContent('Northwind');
+    await expect(canvas.getByRole('list', { name: 'Subpages' })).toHaveTextContent('Apollo cut-over');
+    await expect(canvas.getByRole('list', { name: 'Linked from' })).toHaveTextContent('Dana Whitfield');
+    const select = canvas.getByRole('combobox', { name: 'Filed under' });
+    await expect(select).toHaveValue('7');
+    // The page's own subpage is no place to file it.
+    await expect(within(select).queryByRole('option', { name: 'Apollo cut-over' })).toBeNull();
+  },
+};
 
 /** A written page with cited sources. */
 export const Written: Story = {

@@ -3354,7 +3354,7 @@ export interface paths {
         };
         /**
          * Get Page
-         * @description One page with its citations, pending proposals, and published history.
+         * @description One page with its citations, pending proposals, published history, parents, subpages, and backlinks.
          */
         get: operations["get_page_api_wiki_pages__page_id__get"];
         /**
@@ -3383,6 +3383,46 @@ export interface paths {
         get: operations["get_page_provenance_api_wiki_pages__page_id__provenance_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wiki/pages/{page_id}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move Page
+         * @description Files a page under another page, or at the top level; a topic page moves its topic along.
+         */
+        put: operations["move_page_api_wiki_pages__page_id__parent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wiki/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Group
+         * @description Creates a group topic with its page, such as "ETO Explorer", and files the given pages under it.
+         */
+        post: operations["create_group_api_wiki_groups_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8320,6 +8360,13 @@ export interface components {
             /** User Confirmed */
             user_confirmed: boolean;
             origin: components["schemas"]["TopicOrigin"];
+            /** Parent Id */
+            parent_id?: number | null;
+            /**
+             * Is Group
+             * @default false
+             */
+            is_group: boolean;
             confidence?: components["schemas"]["ConfidenceLevel"] | null;
             /**
              * First Seen At
@@ -8420,6 +8467,13 @@ export interface components {
             /** User Confirmed */
             user_confirmed: boolean;
             origin: components["schemas"]["TopicOrigin"];
+            /** Parent Id */
+            parent_id?: number | null;
+            /**
+             * Is Group
+             * @default false
+             */
+            is_group: boolean;
             confidence?: components["schemas"]["ConfidenceLevel"] | null;
             /**
              * First Seen At
@@ -8469,6 +8523,8 @@ export interface components {
             pinned?: boolean | null;
             /** Snoozed Until */
             snoozed_until?: string | null;
+            /** Parent Id */
+            parent_id?: number | null;
         };
         /**
          * TriggerDay
@@ -9456,6 +9512,18 @@ export interface components {
             date?: string | null;
         };
         /**
+         * WikiGroupCreate
+         * @description Creates a group topic with its page and files the given pages under it.
+         */
+        WikiGroupCreate: {
+            /** Title */
+            title: string;
+            /** Child Ids */
+            child_ids?: number[];
+            /** Parent Id */
+            parent_id?: number | null;
+        };
+        /**
          * WikiPageCreate
          * @description Creates the page about a topic or entity.
          */
@@ -9467,7 +9535,7 @@ export interface components {
         };
         /**
          * WikiPageDetail
-         * @description A page with its text, citations, pending proposals, and history.
+         * @description A page with its text, citations, pending proposals, history, and place in the tree.
          */
         WikiPageDetail: {
             /** Id */
@@ -9480,6 +9548,8 @@ export interface components {
             subject_type: string;
             /** Subject Id */
             subject_id?: number | null;
+            /** Parent Id */
+            parent_id?: number | null;
             /** User Edited */
             user_edited: boolean;
             /** Synthesized At */
@@ -9511,6 +9581,21 @@ export interface components {
              * @default []
              */
             revisions: components["schemas"]["WikiRevision"][];
+            /**
+             * Ancestors
+             * @default []
+             */
+            ancestors: components["schemas"]["WikiPageRef"][];
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["WikiPageRef"][];
+            /**
+             * Backlinks
+             * @default []
+             */
+            backlinks: components["schemas"]["WikiPageRef"][];
         };
         /**
          * WikiPageEdit
@@ -9521,6 +9606,14 @@ export interface components {
             body: string;
             /** Title */
             title?: string | null;
+        };
+        /**
+         * WikiPageMove
+         * @description Files a page under another page; ``null`` moves it to the top level.
+         */
+        WikiPageMove: {
+            /** Parent Id */
+            parent_id?: number | null;
         };
         /**
          * WikiPageProvenance
@@ -9538,6 +9631,20 @@ export interface components {
             facts: components["schemas"]["ProvenanceFact"][];
         };
         /**
+         * WikiPageRef
+         * @description Another page, as a link target: a parent, subpage, or backlink.
+         */
+        WikiPageRef: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Subject Type */
+            subject_type: string;
+        };
+        /**
          * WikiPageSummary
          * @description A page in the list.
          */
@@ -9552,6 +9659,8 @@ export interface components {
             subject_type: string;
             /** Subject Id */
             subject_id?: number | null;
+            /** Parent Id */
+            parent_id?: number | null;
             /** User Edited */
             user_edited: boolean;
             /** Synthesized At */
@@ -17066,6 +17175,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WikiPageProvenance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_page_api_wiki_pages__page_id__parent_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                page_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WikiPageMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WikiPageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_wiki_groups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WikiGroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WikiPageDetail"];
                 };
             };
             /** @description Validation Error */

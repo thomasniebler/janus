@@ -232,6 +232,7 @@ export const wikiPageSummarySchema = z.looseObject({
   title: z.string(),
   subject_type: z.enum(['topic', 'entity']),
   subject_id: z.number().int().nullable().optional(),
+  parent_id: z.number().int().nullable().optional(),
   user_edited: z.boolean(),
   synthesized_at: z.string().nullable().optional(),
   updated_at: z.string(),
@@ -252,11 +253,21 @@ const wikiRevisionSchema = z.looseObject({
   resolved_at: z.string().nullable().optional(),
 });
 
+const wikiPageRefSchema = z.looseObject({
+  id: z.number().int(),
+  slug: z.string(),
+  title: z.string(),
+  subject_type: z.enum(['topic', 'entity']),
+});
+
 export const wikiPageDetailSchema = wikiPageSummarySchema.extend({
   body: z.string(),
   citations: z.array(wikiCitationSchema),
   proposals: z.array(wikiRevisionSchema),
   revisions: z.array(wikiRevisionSchema),
+  ancestors: z.array(wikiPageRefSchema).default([]),
+  children: z.array(wikiPageRefSchema).default([]),
+  backlinks: z.array(wikiPageRefSchema).default([]),
 });
 
 export const wikiSynthesisStatusSchema = z.looseObject({

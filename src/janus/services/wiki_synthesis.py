@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from janus import builtin_triggers, llm_service, models, trigger_definition_service
 from janus.services import knowledge_extraction as budget
-from janus.services import knowledge_retrieval, llm_messages, wiki_service
+from janus.services import knowledge_retrieval, llm_messages, wiki_hierarchy, wiki_service
 from janus.time_utils import utcnow
 
 #: Pages rewritten per run, passages per page, and pages checked for staleness per run.
@@ -60,6 +60,13 @@ Write the page in Markdown, in the language most passages use:
 - Cite every statement with the passage numbers it comes from, like [2] or [1][4].
 - Only state what the passages or the known facts say; write "unclear" rather than guessing.
 - No title line (the page already has one) and no preamble; reply with the page text only.
+{links}"""
+
+_LINKS = """- Link related wiki pages where the text mentions them, with the exact title in double brackets, like
+  [[{example}]]. Only these pages exist; never link anything else:
+<pages>
+{titles}
+</pages>
 """
 
 
@@ -115,10 +122,12 @@ def _topic_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
             f"Summary so far: {topic.summary}" if topic.summary else "",
             f"Keywords: {topic.marker_keywords}" if topic.marker_keywords else "",
             f"Status: {topic.status.value}",
+            "This is a group topic: give an overview of its subpages." if topic.is_group else "",
+            _subpages_line(db, page),
         )
         if part
     )
-    return _inputs(db, subject, chunk_ids, page_facts(db, page))
+    return _inputs(db, subject, chunk_ids + _subpage_chunk_ids(db, page), page_facts(db, page))
 
 
 def _entity_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
@@ -147,7 +156,29 @@ def _entity_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
             if relation["direction"] == "outgoing"
             else f"Relation: {other} {predicate} {detail['name']}"
         )
-    return _inputs(db, "\n".join(lines), list(chunk_ids), page_facts(db, page))
+    subpages = _subpages_line(db, page)
+    if subpages:
+        lines.append(subpages)
+    return _inputs(db, "\n".join(lines), [*chunk_ids, *_subpage_chunk_ids(db, page)], page_facts(db, page))
+
+
+def _subpage_chunk_ids(db: Session, page: models.WikiPage) -> list[int]:
+    """The passages the pages under ``page`` cite, after its own: a group page can cite what its subpages say.
+
+    They are part of the input hash, so a parent goes stale when its subpages' sources change.
+    """
+    return [
+        citation["chunk_id"]
+        for child in wiki_hierarchy.children(db, page)
+        for citation in child.citations or []
+        if isinstance(citation, dict) and isinstance(citation.get("chunk_id"), int)
+    ]
+
+
+def _subpages_line(db: Session, page: models.WikiPage) -> str:
+    """The titles of the pages filed under ``page``, so a parent page can summarize them (part of the hash)."""
+    titles = [child.title for child in wiki_hierarchy.children(db, page)]
+    return f"Subpages: {'; '.join(titles)}" if titles else ""
 
 
 def _like(name: str) -> str:
@@ -234,8 +265,12 @@ def page_inputs(db: Session, page: models.WikiPage) -> Inputs | None:
     return _topic_inputs(db, page) if page.subject_type == wiki_service.TOPIC else _entity_inputs(db, page)
 
 
-def build_prompt(page: models.WikiPage, inputs: Inputs) -> str:
-    """The synthesis prompt; passages, then facts, are numbered from 1 and HTML-escaped inside their tags."""
+def build_prompt(page: models.WikiPage, inputs: Inputs, related: list[str] = ()) -> str:
+    """The synthesis prompt; passages, then facts, are numbered from 1 and HTML-escaped inside their tags.
+
+    ``related`` are page titles the text may link with ``[[Title]]``; they are not part of the input hash, so a
+    new page only shows up as a link the next time the page is rewritten anyway.
+    """
     blocks = [
         f'<passage number="{number}">\n{html.escape(chunk.text[:PASSAGE_CHARS])}\n</passage>'
         for number, chunk in enumerate(inputs.chunks, start=1)
@@ -250,6 +285,7 @@ def build_prompt(page: models.WikiPage, inputs: Inputs) -> str:
         kind="topic" if page.subject_type == wiki_service.TOPIC else "entity",
         subject=html.escape(inputs.subject),
         passages=passages or "(no passages yet)",
+        links=_LINKS.format(example=html.escape(related[0]), titles=html.escape("\n".join(related))) if related else "",
     )
 
 
@@ -355,6 +391,7 @@ def run_synthesis(db: Session, user_id: int, definition: models.TriggerDefinitio
     summary = SynthesisSummary()
     summary.created = wiki_service.ensure_pages(db, user_id)
     summary.removed = wiki_service.remove_orphans(db, user_id)
+    wiki_hierarchy.sync_topic_pages(db, user_id)
     db.commit()
     stale = []
     for page, inputs in stale_pages(db, user_id):
@@ -369,7 +406,8 @@ def run_synthesis(db: Session, user_id: int, definition: models.TriggerDefinitio
     limit = budget.preference(db, user_id).monthly_token_budget
     service = None  # built on the first call the budget allows
     for page, inputs in stale[:PAGES_PER_RUN]:
-        prompt = build_prompt(page, inputs)
+        related = wiki_hierarchy.related_titles(db, page, "\n".join(chunk.text for chunk in inputs.chunks))
+        prompt = build_prompt(page, inputs, related)
         spent = budget.usage(db, user_id)
         estimate = int(len(prompt) / budget.CHARS_PER_TOKEN * (1 + budget.OUTPUT_SHARE))
         if spent.input_tokens + spent.output_tokens + estimate > limit:

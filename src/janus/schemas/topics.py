@@ -18,6 +18,10 @@ class TopicSummary(BaseModel):
     pinned: bool
     user_confirmed: bool
     origin: models.TopicOrigin
+    #: The more abstract topic this one is filed under.
+    parent_id: int | None = None
+    #: A group topic only gathers other topics and pages.
+    is_group: bool = False
     confidence: models.ConfidenceLevel | None = None
     first_seen_at: datetime
     last_seen_at: datetime
@@ -91,6 +95,8 @@ class TopicUpdate(BaseModel):
     status: models.TopicStatus | None = None
     pinned: bool | None = None
     snoozed_until: datetime | None = None
+    #: Files the topic under another topic; ``null`` moves it to the top level.
+    parent_id: int | None = None
 
     @field_validator("title")
     @classmethod

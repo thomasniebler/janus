@@ -6,6 +6,7 @@ import { neverResolving, withApiOverride, withQueryData } from '../../test/story
 import type { WikiPageSummary, WikiSynthesisStatus } from '../../types';
 import { WikiManager } from './WikiManager';
 import { sampleGraph } from './knowledgeStackFixtures';
+import { treePages } from './wikiTreeFixtures';
 
 const status: WikiSynthesisStatus = {
   enabled: true,
@@ -54,6 +55,18 @@ export const Populated: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole('list', { name: 'Wiki pages' })).toHaveTextContent('1 proposal');
+  },
+};
+
+/** Pages filed under a group page ("ETO Explorer") show as a tree; "New group" gathers more. */
+export const Tree: Story = {
+  decorators: [seeded(status, treePages)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Subpages of ETO Explorer' }));
+    await expect(canvas.getByRole('list', { name: 'Under ETO Explorer' })).toHaveTextContent('ETO UI');
+    await userEvent.click(canvas.getByRole('button', { name: 'New group' }));
+    await expect(canvas.getByRole('form', { name: 'New group' })).toBeInTheDocument();
   },
 };
 

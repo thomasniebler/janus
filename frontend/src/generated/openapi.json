@@ -18885,7 +18885,7 @@
           "wiki"
         ],
         "summary": "Get Page",
-        "description": "One page with its citations, pending proposals, and published history.",
+        "description": "One page with its citations, pending proposals, published history, parents, subpages, and backlinks.",
         "operationId": "get_page_api_wiki_pages__page_id__get",
         "parameters": [
           {
@@ -19143,6 +19143,199 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WikiPageProvenance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wiki/pages/{page_id}/parent": {
+      "put": {
+        "tags": [
+          "wiki"
+        ],
+        "summary": "Move Page",
+        "description": "Files a page under another page, or at the top level; a topic page moves its topic along.",
+        "operationId": "move_page_api_wiki_pages__page_id__parent_put",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WikiPageMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WikiPageDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wiki/groups": {
+      "post": {
+        "tags": [
+          "wiki"
+        ],
+        "summary": "Create Group",
+        "description": "Creates a group topic with its page, such as \"ETO Explorer\", and files the given pages under it.",
+        "operationId": "create_group_api_wiki_groups_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WikiGroupCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WikiPageDetail"
                 }
               }
             }
@@ -33713,6 +33906,22 @@
           "origin": {
             "$ref": "#/components/schemas/TopicOrigin"
           },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group",
+            "default": false
+          },
           "confidence": {
             "anyOf": [
               {
@@ -33946,6 +34155,22 @@
           "origin": {
             "$ref": "#/components/schemas/TopicOrigin"
           },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group",
+            "default": false
+          },
           "confidence": {
             "anyOf": [
               {
@@ -34104,6 +34329,17 @@
               }
             ],
             "title": "Snoozed Until"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           }
         },
         "type": "object",
@@ -36983,6 +37219,41 @@
         "title": "WikiCitation",
         "description": "The source behind one ``[n]`` marker, as it was when the page was written."
       },
+      "WikiGroupCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "child_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Child Ids"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "WikiGroupCreate",
+        "description": "Creates a group topic with its page and files the given pages under it."
+      },
       "WikiPageCreate": {
         "properties": {
           "subject_type": {
@@ -37031,6 +37302,17 @@
               }
             ],
             "title": "Subject Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           },
           "user_edited": {
             "type": "boolean",
@@ -37085,6 +37367,30 @@
             "type": "array",
             "title": "Revisions",
             "default": []
+          },
+          "ancestors": {
+            "items": {
+              "$ref": "#/components/schemas/WikiPageRef"
+            },
+            "type": "array",
+            "title": "Ancestors",
+            "default": []
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/WikiPageRef"
+            },
+            "type": "array",
+            "title": "Children",
+            "default": []
+          },
+          "backlinks": {
+            "items": {
+              "$ref": "#/components/schemas/WikiPageRef"
+            },
+            "type": "array",
+            "title": "Backlinks",
+            "default": []
           }
         },
         "type": "object",
@@ -37098,7 +37404,7 @@
           "body"
         ],
         "title": "WikiPageDetail",
-        "description": "A page with its text, citations, pending proposals, and history."
+        "description": "A page with its text, citations, pending proposals, history, and place in the tree."
       },
       "WikiPageEdit": {
         "properties": {
@@ -37127,6 +37433,24 @@
         ],
         "title": "WikiPageEdit",
         "description": "A user edit of a page."
+      },
+      "WikiPageMove": {
+        "properties": {
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "type": "object",
+        "title": "WikiPageMove",
+        "description": "Files a page under another page; ``null`` moves it to the top level."
       },
       "WikiPageProvenance": {
         "properties": {
@@ -37170,6 +37494,35 @@
         "title": "WikiPageProvenance",
         "description": "What a page is built from: resolved citations, the entities in them, and the facts behind the page."
       },
+      "WikiPageRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subject_type": {
+            "type": "string",
+            "title": "Subject Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "subject_type"
+        ],
+        "title": "WikiPageRef",
+        "description": "Another page, as a link target: a parent, subpage, or backlink."
+      },
       "WikiPageSummary": {
         "properties": {
           "id": {
@@ -37198,6 +37551,17 @@
               }
             ],
             "title": "Subject Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           },
           "user_edited": {
             "type": "boolean",

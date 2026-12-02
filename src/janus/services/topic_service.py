@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from janus import llm_service, models, reminder_service, time_utils
-from janus.services import knowledge_index, topic_text
+from janus.services import knowledge_index, topic_text, wiki_hierarchy
 
 _CONFIDENCE_RANK = {
     models.ConfidenceLevel.LOW: 1,
@@ -156,6 +156,7 @@ class TopicService:
             "pinned": topic.pinned,
             "user_confirmed": topic.user_confirmed,
             "origin": topic.origin.value,
+            **wiki_hierarchy.topic_tree_fields(topic),
             "confidence": topic.confidence.value if topic.confidence else None,
             "first_seen_at": topic.first_seen_at,
             "last_seen_at": topic.last_seen_at,
@@ -183,10 +184,12 @@ class TopicService:
         query: str | None = None,
         status: models.TopicStatus | None = None,
         limit: int = 50,
+        include_groups: bool = True,
     ) -> list[dict[str, Any]]:
-        """Return tracked topics for one user."""
+        """Return tracked topics for one user; ``include_groups=False`` leaves out group topics."""
         self._refresh_expired_snoozes(user_id)
         filters = [models.TrackedTopic.user_id == user_id, *([models.TrackedTopic.status == status] if status else [])]
+        filters += [] if include_groups else [models.TrackedTopic.is_group.is_(False)]
         stmt = (
             self.db.query(models.TrackedTopic, func.count(models.TopicEvidence.id).label("evidence_count"))
             .outerjoin(models.TopicEvidence, models.TopicEvidence.topic_id == models.TrackedTopic.id)
@@ -213,11 +216,11 @@ class TopicService:
         return [self._serialize_topic(topic, evidence_count=evidence_count) for topic, evidence_count in rows]
 
     def build_active_topic_summary(self, user_id: int | None = None, *, limit: int = 5) -> list[dict[str, Any]]:
-        """Return active topic summaries suitable for dashboard and planner contexts."""
+        """Return active topic summaries suitable for dashboard and planner contexts (group topics hold no news)."""
         resolved_user_id = self._resolve_user_id(user_id)
         if resolved_user_id is None:
             return []
-        return self.list_topics(resolved_user_id, status=models.TopicStatus.ACTIVE, limit=limit)
+        return self.list_topics(resolved_user_id, status=models.TopicStatus.ACTIVE, limit=limit, include_groups=False)
 
     def build_context_topic_summary(self, user_id: int | None = None) -> list[dict[str, Any]]:
         """Return active topics for briefing/chat contexts, preferring not-yet-briefed threads."""
@@ -241,6 +244,7 @@ class TopicService:
             .filter(
                 models.TrackedTopic.user_id == resolved_user_id,
                 models.TrackedTopic.status == models.TopicStatus.ACTIVE,
+                models.TrackedTopic.is_group.is_(False),
             )
             .group_by(models.TrackedTopic.id)
             .order_by(
@@ -492,8 +496,9 @@ class TopicService:
         status: models.TopicStatus | None | object = TOPIC_UPDATE_UNSET,
         pinned: bool | None | object = TOPIC_UPDATE_UNSET,
         snoozed_until: datetime | None | object = TOPIC_UPDATE_UNSET,
+        parent_id: int | None | object = TOPIC_UPDATE_UNSET,
     ) -> models.TrackedTopic:
-        """Update a topic owned by one user."""
+        """Update a topic owned by one user; ``parent_id`` files it under another topic (its wiki page follows)."""
         topic = (
             self.db.query(models.TrackedTopic)
             .filter(models.TrackedTopic.id == topic_id, models.TrackedTopic.user_id == user_id)
@@ -502,17 +507,8 @@ class TopicService:
         if topic is None:
             raise ValueError("topic not found")
 
-        if all(
-            value is TOPIC_UPDATE_UNSET
-            for value in (
-                title,
-                summary,
-                marker_keywords,
-                status,
-                pinned,
-                snoozed_until,
-            )
-        ):
+        fields = (title, summary, marker_keywords, status, pinned, snoozed_until, parent_id)
+        if all(value is TOPIC_UPDATE_UNSET for value in fields):
             raise ValueError("provide at least one field to update")
 
         if title is not TOPIC_UPDATE_UNSET:
@@ -539,7 +535,7 @@ class TopicService:
 
         if summary is not TOPIC_UPDATE_UNSET:
             cleaned_summary = topic_text.clean_text(summary)
-            if topic.origin == models.TopicOrigin.MANUAL and cleaned_summary is None:
+            if topic_text.matches_by_keywords(topic) and cleaned_summary is None:
                 raise ValueError("manual topics require a description")
             topic.summary = cleaned_summary
             topic.user_confirmed = True
@@ -548,7 +544,7 @@ class TopicService:
 
         if marker_keywords is not TOPIC_UPDATE_UNSET:
             normalized_keywords = topic_text.normalize_marker_keywords(marker_keywords)
-            if topic.origin == models.TopicOrigin.MANUAL and not normalized_keywords:
+            if topic_text.matches_by_keywords(topic) and not normalized_keywords:
                 raise ValueError("manual topics require at least one marker keyword")
             if normalized_keywords and effective_summary is None:
                 raise ValueError("manual topics require a description")
@@ -577,6 +573,9 @@ class TopicService:
                 topic.status = models.TopicStatus.SNOOZED if snoozed_until else models.TopicStatus.ACTIVE
             topic.user_confirmed = True
 
+        # Filing a topic confirms it; a HierarchyError is a ValueError.
+        wiki_hierarchy.set_topic_parent(self.db, user_id, topic, parent_id, unset=TOPIC_UPDATE_UNSET)
+
         # Curating an unconfirmed candidate is itself confirmation that the topic is worth tracking,
         # so it graduates without waiting for more corroborating mail.
         if status is TOPIC_UPDATE_UNSET and topic.status == models.TopicStatus.CANDIDATE:
@@ -598,6 +597,7 @@ class TopicService:
         if topic is None:
             return False
 
+        wiki_hierarchy.detach_topic(self.db, topic)
         self.db.query(models.TopicEvidence).filter(models.TopicEvidence.topic_id == topic_id).delete()
         self.db.query(models.TopicSuggestion).filter(models.TopicSuggestion.topic_id == topic_id).update(
             {models.TopicSuggestion.topic_id: None}

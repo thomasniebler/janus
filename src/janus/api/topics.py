@@ -90,6 +90,7 @@ def update_topic(
             status=payload.status if payload.includes("status") else TOPIC_UPDATE_UNSET,
             pinned=payload.pinned if payload.includes("pinned") else TOPIC_UPDATE_UNSET,
             snoozed_until=payload.snoozed_until if payload.includes("snoozed_until") else TOPIC_UPDATE_UNSET,
+            parent_id=payload.parent_id if payload.includes("parent_id") else TOPIC_UPDATE_UNSET,
         )
     except ValueError as exc:
         message = str(exc)

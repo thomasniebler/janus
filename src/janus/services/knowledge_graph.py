@@ -2,7 +2,7 @@
 
 ``apply_extraction`` writes one batch of extraction output. Entities are merged
 automatically only on an exact normalized name or alias match within one
-type; a similar name (string ratio or contained words) only queues a
+type; a similar name (contained words, or one typo in a long word) only queues a
 ``KnowledgeMergeSuggestion`` for the user, because similarity scores are not
 reliable enough to merge on (see the spec's "Filter first, then rank").
 ``forget_chunks`` removes what a deleted or rewritten chunk supported, so the
@@ -17,7 +17,6 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher
 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -30,8 +29,8 @@ SuggestionStatus = models.KnowledgeMergeSuggestionStatus
 
 #: Accepted extraction confidences; "low" items are dropped before they get here.
 CONFIDENCES = ("high", "medium")
-#: String-similarity ratio at which a new entity is proposed as a duplicate of an existing one.
-SIMILAR_NAME_RATIO = 0.85
+#: Shortest word a one-letter typo is suggested for; shorter words ("Abert"/"Ebert") are usually distinct names.
+MIN_TYPO_WORD_LENGTH = 6
 #: Most merge suggestions queued for one new entity.
 MAX_SUGGESTIONS_PER_ENTITY = 3
 
@@ -49,15 +48,39 @@ def normalize_predicate(predicate: str) -> str:
     return _PREDICATE.sub("_", predicate.casefold()).strip("_")[:64]
 
 
-def similar_names(first: str, second: str) -> str | None:
-    """Why two normalized names look like the same entity, or ``None``."""
+def _one_edit_apart(first: str, second: str) -> bool:
+    """Whether one insertion, deletion, or substitution turns ``first`` into ``second``."""
+    if abs(len(first) - len(second)) > 1:
+        return False
+    shorter, longer = sorted((first, second), key=len)
+    index = next((i for i, (a, b) in enumerate(zip(shorter, longer, strict=False)) if a != b), len(shorter))
+    tail = shorter[index + 1 :] if len(shorter) == len(longer) else shorter[index:]
+    return tail == longer[index + 1 :]
+
+
+def similar_names(first: str, second: str, entity_type: str | None = None) -> str | None:
+    """Why two normalized names of one type look like the same entity, or ``None``.
+
+    Deliberately conservative, because a wrong suggestion invites a wrong merge. Two names that merely sound
+    alike are usually different entities ("Stefan Abert" and "Stefan Ebert"), so a spelling match needs one
+    typo in one long word, never in a person's name. A person also never matches on a single shared word
+    ("Stefan" is any Stefan): the contained name needs at least two words.
+    """
     if not first or not second or first == second:
         return None
+    person = entity_type == EntityType.PERSON.value
     shorter, longer = sorted((first.split(), second.split()), key=len)
     if shorter and len(shorter) < len(longer) and all(word in longer for word in shorter):
-        return "one name contains the other"
-    if SequenceMatcher(None, first, second).ratio() >= SIMILAR_NAME_RATIO:
-        return "similar spelling"
+        if not person or len(shorter) >= 2:
+            return "one name contains the other"
+        return None
+    if person or len(shorter) != len(longer):
+        return None
+    differing = [(a, b) for a, b in zip(shorter, longer, strict=True) if a != b]
+    if len(differing) == 1:
+        a, b = differing[0]
+        if min(len(a), len(b)) >= MIN_TYPO_WORD_LENGTH and a[0] == b[0] and _one_edit_apart(a, b):
+            return "similar spelling"
     return None
 
 
@@ -134,7 +157,7 @@ class EntityResolver:
     def _suggest_merges(self, entity: models.KnowledgeEntity, index: dict[str, int]) -> int:
         candidates: dict[int, str] = {}
         for key, other_id in index.items():
-            reason = similar_names(entity.normalized_name, key)
+            reason = similar_names(entity.normalized_name, key, entity.entity_type)
             if reason and other_id != entity.id and other_id not in candidates:
                 candidates[other_id] = reason
             if len(candidates) >= MAX_SUGGESTIONS_PER_ENTITY:
