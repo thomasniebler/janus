@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.0](https://github.com/thomasniebler/janus/compare/v1.19.0...v1.20.0) (2026-12-02)
+
+
+### Features
+
+* **wiki:** nest topics and wiki pages; stop sound-alike merge suggestions ([#33](https://github.com/thomasniebler/janus/issues/33)) ([218dd73](https://github.com/thomasniebler/janus/commit/218dd7386bd98a526f9f46fada1d9b71d1c7f862))
+
 ## [1.19.0](https://github.com/thomasniebler/janus/compare/v1.18.0...v1.19.0) (2026-12-01)
 
 
