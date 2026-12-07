@@ -72,6 +72,48 @@ Edit the briefing's objective, tools, and schedule in **Settings → Triggers**.
 window on top. See [Runtime triggers](runtime-triggers.md) for how built-in
 triggers work.
 
+## While Janus works
+
+The message box never locks. While Janus works on a reply:
+
+- **Keep typing.** Press **Enter** to send (**Shift+Enter** starts a new line).
+  A message sent while a reply runs waits in a queue above the box and is sent
+  when the reply ends, one per reply. Up to 8 messages can wait.
+- **Change your mind.** Each queued message has an edit button (moves the text
+  back into the box) and a remove button.
+- **Send now.** Adds a queued message to the reply Janus is working on: Janus
+  reads it at its next step, for example after the tool it is running. If the
+  reply ends before that, it is sent as the next message instead.
+- **Stop.** The square button stops the reply. What Janus already wrote stays,
+  marked *Stopped.* A tool that is already running finishes first ("Stopping
+  after … finishes"); no new tool starts and a waiting approval card is
+  refused.
+- **Status line.** Above the box, a line says what Janus is doing: getting
+  started, thinking, replying, or which tools it is using.
+
+Your unsent draft survives a reload of the tab.
+
+## Talk to Janus
+
+Click the sound-wave button next to the message box to start **talk mode**:
+speak, Janus answers aloud, then listens again. The transcript keeps both
+sides as text, and Janus answers in short spoken sentences.
+
+- Tap the orb or **Interrupt** while Janus thinks or speaks to cut it off and
+  speak again. The microphone is off while Janus speaks, so it does not hear
+  itself.
+- **Pause** stops listening; after three rounds without speech talk mode
+  pauses by itself. **Talk** resumes, **End talk mode** returns to the box.
+
+For a quick message, the microphone button **dictates** into the message box
+instead; you check and send the text yourself.
+
+Voice uses your browser's speech recognition and voices, in your browser's
+language, and needs microphone permission. In Chrome and Edge, recognition
+runs on Google's or Microsoft's servers, so your audio leaves your device;
+Janus itself only receives the recognized text. Browsers without speech
+recognition (for example Firefox) show no voice buttons.
+
 ## Following a reply
 
 Above the transcript, Janus shows the status of the current turn:
@@ -106,6 +148,8 @@ to use …**, with the tool, its risk level, and the exact arguments.
 | **Approve** | Runs this one call, with exactly these arguments. |
 | **Always allow** | Runs this call and stops asking for this tool in chat. |
 | **Deny** | Refuses the call; Janus continues without it. |
+
+Stopping the reply refuses a card that is still waiting.
 
 A card you don't answer counts as denied after 5 minutes.
 

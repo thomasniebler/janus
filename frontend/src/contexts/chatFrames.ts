@@ -15,6 +15,38 @@ export const MAX_RETAINED_MESSAGES = 50;
 type MessageUpdater = (updater: (previous: ChatMessage[]) => ChatMessage[]) => void;
 
 /** Returns `messages` with `update` applied to the streaming (last) assistant message; unchanged without one. */
+/** Sent when a stopped reply ended early, before its `__END__`. */
+export const STOPPED_FRAME = '__STOPPED__';
+/** Says where a message sent into a running reply went: `inline` (read by it) or `next`. */
+export const STEERED_PREFIX = '__STEERED__:';
+
+export interface SteeredFrame {
+  id: string;
+  mode: 'inline' | 'next';
+}
+
+export const parseSteeredFrame = (message: string): SteeredFrame | null => {
+  try {
+    const parsed = JSON.parse(message.slice(STEERED_PREFIX.length));
+    if (parsed && typeof parsed.id === 'string' && (parsed.mode === 'inline' || parsed.mode === 'next')) {
+      return { id: parsed.id, mode: parsed.mode };
+    }
+  } catch {
+    // Malformed: ignore, never chat text.
+  }
+  return null;
+};
+
+/**
+ * Puts `message` before the reply that is streaming, where the backend stores a
+ * message the reply read mid-way, so the live transcript matches a reload.
+ */
+export const insertBeforeStreamingReply = (messages: ChatMessage[], message: ChatMessage): ChatMessage[] => {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'assistant') return [...messages, message];
+  return [...messages.slice(0, -1), message, last];
+};
+
 export const updateLastAssistant = (
   messages: ChatMessage[],
   update: (message: ChatMessage) => ChatMessage

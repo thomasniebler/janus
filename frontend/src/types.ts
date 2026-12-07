@@ -999,7 +999,7 @@ export type ToolCallPhase = 'start' | 'end' | 'error' | 'blocked';
  * The user's chat approval decision for a `confirmation="required"` call (JAN-254);
  * `null` on calls that needed none.
  */
-export type ToolApprovalDecision = 'approved' | 'denied' | 'timeout' | 'disconnected' | 'unavailable';
+export type ToolApprovalDecision = 'approved' | 'denied' | 'timeout' | 'disconnected' | 'unavailable' | 'stopped';
 
 /**
  * A `__TOOL_APPROVAL__` request: a paused call waiting for Approve / Deny (JAN-254).
