@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { skillApi } from '../../api';
 import { skillSuggestionsApi, type SkillSuggestion } from '../../skillSuggestionsApi';
@@ -11,6 +12,7 @@ import { SkillManager } from './SkillManager';
 beforeEach(() => {
   vi.spyOn(skillApi, 'getSkills');
   vi.spyOn(skillSuggestionsApi, 'list');
+  vi.spyOn(skillApi, 'getSkill');
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -28,14 +30,18 @@ const skill: SkillSummary = {
 const suggestion: SkillSuggestion = {
   key: 'k1',
   tools: ['search_mail', 'create_task'],
+  optional: [false, false],
   turns: 3,
   examples: [],
+  requests: [],
+  intent: 'Handle incidents from mail',
+  extends: null,
   brief: 'brief',
 };
 
-const renderIt = (isAdmin: boolean) => {
+const renderIt = (isAdmin: boolean, suggestions: SkillSuggestion[] = [suggestion]) => {
   vi.mocked(skillApi.getSkills).mockResolvedValue(response([skill]));
-  vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([suggestion]));
+  vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response(suggestions));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <SkillManager isAdmin={isAdmin} />
@@ -63,5 +69,15 @@ describe('SkillManager', () => {
     expect(screen.queryByRole('button', { name: 'Delete incident-response' })).not.toBeInTheDocument();
     expect(screen.queryByText('Import from GitHub community catalog')).not.toBeInTheDocument();
     expect(screen.queryByTestId('skill-suggestions')).not.toBeInTheDocument();
+  });
+
+  it('opens the covered skill with the suggestion as the designer goal when a suggestion extends it', async () => {
+    vi.mocked(skillApi.getSkill).mockResolvedValue(response({ ...skill, content: 'Existing steps' }) as never);
+    renderIt(true, [{ ...suggestion, extends: { id: 1, name: 'incident-response' }, brief: 'Extend it with create_task' }]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Extend incident-response' }));
+    expect(skillApi.getSkill).toHaveBeenCalledWith(1);
+    expect(await screen.findByDisplayValue('Existing steps')).toBeInTheDocument();
+    expect(screen.getByLabelText('What should this skill do?')).toHaveValue('Extend it with create_task');
   });
 });
