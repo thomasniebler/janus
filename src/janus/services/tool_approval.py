@@ -172,6 +172,8 @@ class ToolApprovalBroker:
                 pass
             if self._closed:
                 return self._decide(call_id, DISCONNECTED)
+            if self._turn_stopped:  # stopped while waiting for the start event
+                return self._decide(call_id, STOPPED)
             future: asyncio.Future[str] = self._loop.create_future()
             self._pending[call_id] = future
             try:
@@ -235,6 +237,8 @@ class ToolApprovalBroker:
     def stop_turn(self) -> None:
         """Refuse every waiting call as ``stopped``, and every later one until :meth:`begin_turn`."""
         self._turn_stopped = True
+        for started in self._started.values():
+            started.set()  # a request still waiting for its start event sees the stop at once
         for future in list(self._pending.values()):
             if not future.done():
                 future.set_result(STOPPED)

@@ -19,8 +19,13 @@ export type TalkState = 'off' | 'listening' | 'thinking' | 'speaking' | 'paused'
 const MAX_SILENT_ROUNDS = 3;
 
 interface ReplyTracker {
-  /** The reply is the first assistant message at or after this index. */
-  fromIndex: number;
+  /** What was said, as sent (trimmed). */
+  heard: string;
+  /**
+   * The last user message before it was sent. Tracked by identity, not index, because the session
+   * trims old messages; user messages are never rewritten, so the identity holds.
+   */
+  anchor: ChatMessage | null;
   /** Characters of the reply already queued for speech. */
   spokenUpTo: number;
   /** Utterances queued and not read yet. */
@@ -57,12 +62,37 @@ interface ReaderOptions {
   onDone: () => void;
 }
 
+const lastUserMessage = (messages: ChatMessage[]): ChatMessage | null => {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') return messages[index];
+  }
+  return null;
+};
+
+/**
+ * Index of the reply to a voice message, or -1 while there is none: the first assistant message
+ * after the user message `heard` that follows `anchor` (the newest such message if the anchor
+ * was trimmed away).
+ */
+export const findReply = (messages: ChatMessage[], heard: string, anchor: ChatMessage | null): number => {
+  const isSaid = (message: ChatMessage) => message.role === 'user' && message.content === heard;
+  const anchorIndex = anchor ? messages.indexOf(anchor) : -1;
+  let said = -1;
+  if (anchor && anchorIndex === -1) {
+    for (let index = messages.length - 1; index >= 0 && said === -1; index -= 1) if (isSaid(messages[index])) said = index;
+  } else {
+    said = messages.findIndex((message, position) => position > anchorIndex && isSaid(message));
+  }
+  if (said === -1) return -1;
+  return messages.findIndex((message, position) => position > said && message.role === 'assistant');
+};
+
 /** Reads the reply aloud, sentence by sentence, as it streams in. */
 const useReplyReader = ({ engine, lang, replyRef, roundRef, active, messages, replyRunning, onSpeaking, onDone }: ReaderOptions) => {
   useEffect(() => {
     const reply = replyRef.current;
     if (!active || !reply || reply.complete) return;
-    const index = messages.findIndex((message, position) => position >= reply.fromIndex && message.role === 'assistant');
+    const index = findReply(messages, reply.heard, reply.anchor);
     if (index === -1) return;
     const done = !replyRunning;
     const round = roundRef.current;
@@ -100,10 +130,10 @@ export const useTalkMode = (): TalkMode => {
   const silentRoundsRef = useRef(0);
   // Bumped whenever talk mode moves on, so callbacks of an earlier round are ignored.
   const roundRef = useRef(0);
-  const messageCountRef = useRef(messages.length);
+  const lastUserRef = useRef<ChatMessage | null>(lastUserMessage(messages));
   useEffect(() => {
-    messageCountRef.current = messages.length;
-  }, [messages.length]);
+    lastUserRef.current = lastUserMessage(messages);
+  }, [messages]);
 
   const silence = useCallback(() => {
     roundRef.current += 1;
@@ -123,7 +153,7 @@ export const useTalkMode = (): TalkMode => {
 
   const send = useCallback(
     (heard: string) => {
-      replyRef.current = { fromIndex: messageCountRef.current, spokenUpTo: 0, outstanding: 0, complete: false };
+      replyRef.current = { heard: heard.trim(), anchor: lastUserRef.current, spokenUpTo: 0, outstanding: 0, complete: false };
       setInterim('');
       setState('thinking');
       if (!sendText(heard, { inputMode: 'voice' })) {
