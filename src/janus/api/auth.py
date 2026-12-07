@@ -248,18 +248,15 @@ async def delete_user(
     user = db.query(models.User).filter(models.User.username == username).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    # Their event-log rows become system rows (admin-only) rather than
-    # dangling ids a later user could inherit: SQLite enforces no FK (JAN-272).
+    # SQLite enforces no FK and may reuse the id, so nothing may pass to a later user: event-log rows become system
+    # rows (JAN-272); character state (JAN-301), device tokens (a leftover would authenticate), webhook secrets,
+    # remote-agent tokens (JAN-406, JAN-404), Telegram bots and skill-suggestion caches (they quote requests) go.
     db.query(models.Event).filter(models.Event.user_id == user.id).update({models.Event.user_id: None})
-    # Adaptive character state, proposals and audit rows go with the user (JAN-301).
     character_state_service.delete_for_user(db, user.id)
-    # Device tokens go with the user: SQLite may reuse the id, and a leftover row would authenticate as the next user.
     DeviceTokenService(db).delete_all(user.id)
-    # Webhook secrets and remote-agent tokens too, for the same reason (JAN-406, JAN-404).
     webhook_service.delete_all_for_user(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
     telegram_service.delete_all_for_user(db, user.id)
-    # Cached intent lines quote the user's requests; dismissals go too.
     skill_proposer.delete_all_for_user(db, user.id)
     db.delete(user)
     db.commit()
