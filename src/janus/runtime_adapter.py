@@ -338,11 +338,6 @@ def _guarded(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
 #: user's approval (``services/tool_approval.ToolApprovalBroker.gate``, JAN-254).
 ApprovalGate = Callable[[BaseTool, ToolRegistryEntry, ToolCallLog, TurnTrace], BaseTool]
 
-#: Wraps every tool of a chat turn so the user can stop the turn
-#: (``websocket/chat_turn_control.TurnControl.guard``): applied inside the
-#: approval gate, so the gate stays the outermost layer.
-TurnGuard = Callable[[BaseTool, str, ToolCallLog], BaseTool]
-
 
 @dataclass(frozen=True)
 class PreparedStep:
@@ -409,7 +404,7 @@ class RuntimeAdapter:
         scan_objective: bool = False,
         trigger_id: str | None = None,
         approval_gate: ApprovalGate | None = None,
-        turn_guard: TurnGuard | None = None,
+        turn_guard: Callable[[BaseTool, str, ToolCallLog], BaseTool] | None = None,
         page_actions: object | None = None,
         ui_blocks: object | None = None,
         ui_introspection: object | None = None,
@@ -440,11 +435,9 @@ class RuntimeAdapter:
 
         With ``approval_gate`` (chat only, JAN-254), an entry that needs
         confirmation and is not in ``confirmed_tool_ids`` is built anyway and
-        each of its tools is wrapped (outermost) by the gate, which runs the
-        call only once the user approved it; it is listed in the selection but
-        not in ``authorized_tool_ids`` (nothing it spawns inherits it).
-        ``turn_guard`` (chat only) wraps every tool, inside the gate, so a
-        stopped reply refuses calls that have not started yet.
+        each of its tools is wrapped (outermost) by the gate, which runs the call only once the user
+        approved it; it is listed in the selection but not in ``authorized_tool_ids`` (nothing it
+        spawns inherits it). ``turn_guard`` (chat) wraps every tool inside the gate.
         ``page_actions`` (chat only, JAN-251) is the turn's page-action
         channel for the ``ui_actions`` tools (``ToolContext.page_actions``);
         ``ui_blocks`` (chat only, JAN-252) the turn's ``render_ui`` collector;
@@ -569,8 +562,7 @@ class RuntimeAdapter:
                 built = _traced(tool, entry, trace, call_log, audit, classifier)
                 if guard_tool_errors:
                     built = _guarded(built, entry.id, call_log)
-                if turn_guard is not None:
-                    built = turn_guard(built, entry.id, call_log)
+                built = turn_guard(built, entry.id, call_log) if turn_guard is not None else built
                 if approval_gate is not None and entry.id in gated_ids:
                     built = approval_gate(built, entry, call_log, trace)
                 tools.append(built)
@@ -620,7 +612,6 @@ __all__ = [
     "STUBBED_DENIAL_REASONS",
     "ToolCallLog",
     "ToolCallRecord",
-    "TurnGuard",
     "KNOWN_TASK_MODES",
     "TASK_MODE_ALLOWED_TOOL_IDS",
     "TASK_MODE_WITHHELD_TOOL_NAMES",
