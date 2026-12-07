@@ -268,6 +268,30 @@ def test_a_stop_waits_for_the_running_tool_before_ending_the_stream():
     asyncio.run(scenario())
 
 
+def test_a_stop_wins_against_a_stream_that_answers_or_ends_first():
+    """Text the model streams after a stop is dropped, and a stream that ends after one counts as stopped."""
+
+    async def run(stream_factory):
+        control = TurnControl()
+        control.begin_turn()
+        tokens = [token async for token in stoppable(stream_factory(control), control)]
+        return tokens, control.stopped
+
+    async def answers_after_stop(control):
+        yield "a"
+        control.request_stop()
+        yield f"{TOOL_EVENT_PREFIX}{{}}"  # a protocol frame still goes through
+        yield "Done."  # text after the stop: dropped
+        yield "never read"
+
+    async def ends_after_stop(control):
+        yield "a"
+        control.request_stop()
+
+    assert asyncio.run(run(answers_after_stop)) == (["a", f"{TOOL_EVENT_PREFIX}{{}}"], True)
+    assert asyncio.run(run(ends_after_stop)) == (["a"], True)
+
+
 # -- steer ----------------------------------------------------------------------
 
 

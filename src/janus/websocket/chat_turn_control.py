@@ -168,13 +168,17 @@ class TurnControl:
         for listener in self._on_stop:
             listener()
 
+    def ready_to_stop(self) -> bool:
+        """Whether a stop was requested and no tool of the turn is running any more."""
+        with self._lock:
+            return self._stop_event.is_set() and self._running_tools == 0 and not self._open_calls
+
     async def wait_until_stoppable(self) -> None:
         """Return once a stop was requested and no tool of the turn is running any more."""
         await self._stop_event.wait()
         while True:
-            with self._lock:
-                if self._running_tools == 0 and not self._open_calls:
-                    return
+            if self.ready_to_stop():
+                return
             self._tools_changed.clear()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._tools_changed.wait(), _IDLE_POLL_SECONDS)
@@ -276,7 +280,9 @@ async def stoppable(stream: AsyncIterator[str], control: TurnControl) -> AsyncIt
     """Yield ``stream`` until it ends, or until ``control`` was stopped and no tool runs any more.
 
     On a stop the pending read is cancelled, which ends the model call, and
-    ``control.stopped`` is set.
+    ``control.stopped`` is set. A stop also wins a race with the stream: once
+    it may stop, no further text is yielded (protocol frames still are, so
+    open calls close), and a stream that ends after a stop counts as stopped.
     """
     iterator = stream.__aiter__()
     stop_ready = asyncio.ensure_future(control.wait_until_stoppable())
@@ -288,8 +294,12 @@ async def stoppable(stream: AsyncIterator[str], control: TurnControl) -> AsyncIt
                 try:
                     token = next_item.result()
                 except StopAsyncIteration:
+                    control.stopped = control.stop_requested
                     return
                 control.observe(token)
+                if not token.startswith("__") and control.ready_to_stop():
+                    control.stopped = True
+                    return
                 yield token
                 continue
             next_item.cancel()
