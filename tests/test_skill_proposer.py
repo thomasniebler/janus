@@ -327,3 +327,21 @@ def test_api_returns_routine_details_and_writes_intents(auth_client, db, monkeyp
     assert response.status_code == 200, response.text
     assert response.json() == {"intents": {row["key"]: "Answer meeting invites"}}
     assert auth_client.get("/api/skills/suggestions").json()[0]["intent"] == "Answer meeting invites"
+
+
+def test_deleting_a_user_removes_their_cached_intents_and_dismissals(auth_client, db, monkeypatch):
+    """A later user that reuses the id never sees the deleted user's request-derived goal lines."""
+    admin = db.query(models.User).filter_by(username="skill-api-user").one()
+    admin.is_admin = True
+    gone = _user(db, "skill-gone")
+    for _ in range(3):
+        _turn(db, gone, ["search_mail", "create_task"], request="private request")
+    _fake_llm(monkeypatch, '{"r1": "Private goal"}')
+    skill_proposer.generate_intents(db, gone.id)
+    skill_proposer.dismiss(db, gone.id, "other-key")
+    db.commit()
+    gone_id = gone.id
+    assert auth_client.delete("/api/auth/users/skill-gone").status_code == 200
+    db.expire_all()
+    assert db.query(models.SkillSuggestionIntent).filter_by(user_id=gone_id).count() == 0
+    assert db.query(models.SkillSuggestionDismissal).filter_by(user_id=gone_id).count() == 0

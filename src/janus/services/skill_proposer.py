@@ -457,12 +457,19 @@ def dismiss(db: Session, user_id: int, key: str) -> None:
     db.flush()
 
 
+def delete_all_for_user(db: Session, user_id: int) -> None:
+    """Remove a deleted user's dismissals and cached intents: SQLite may reuse the id for the next user."""
+    db.query(models.SkillSuggestionIntent).filter(models.SkillSuggestionIntent.user_id == user_id).delete()
+    db.query(models.SkillSuggestionDismissal).filter(models.SkillSuggestionDismissal.user_id == user_id).delete()
+
+
 __all__ = [
     "DISMISS_DAYS",
     "MIN_TURNS",
     "SkillRef",
     "Suggestion",
     "brief",
+    "delete_all_for_user",
     "describe_chain",
     "dismiss",
     "generate_intents",

@@ -17,6 +17,7 @@ from janus.services import (
     google_client,
     google_connect_service,
     google_oauth,
+    skill_proposer,
     telegram_service,
     webhook_service,
 )
@@ -258,6 +259,8 @@ async def delete_user(
     webhook_service.delete_all_for_user(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
     telegram_service.delete_all_for_user(db, user.id)
+    # Cached intent lines quote the user's requests; dismissals go too.
+    skill_proposer.delete_all_for_user(db, user.id)
     db.delete(user)
     db.commit()
     return {"status": "success"}
