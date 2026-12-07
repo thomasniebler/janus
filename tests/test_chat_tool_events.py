@@ -33,7 +33,7 @@ def fake_chat(monkeypatch, testing_session_local):
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg):
+    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, **_kwargs):
         tracker = ToolEventTracker()
         yield tracker.start(
             {"name": "list_memory_facts", "run_id": "call-1", "data": {"input": {"query": "x", "api_key": "k"}}}

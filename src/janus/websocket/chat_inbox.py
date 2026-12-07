@@ -7,7 +7,9 @@ whole connection: ``tool_approval`` frames go straight to the connection's
 :class:`~janus.services.tool_approval.ToolApprovalBroker`, ``ui_action_result``
 frames to its :class:`~janus.services.ui_actions.UIActionBroker` (JAN-251),
 ``ui_introspection_result`` frames to its
-:class:`~janus.services.ui_introspection.UIIntrospectionBroker` (JAN-284), every other frame
+:class:`~janus.services.ui_introspection.UIIntrospectionBroker` (JAN-284), ``stop``
+and in-turn ``steer`` frames to the connection's
+:class:`~janus.websocket.chat_turn_control.TurnControl`, every other frame
 is queued as the next user message (a message typed mid-turn still runs after
 the turn, as before).
 

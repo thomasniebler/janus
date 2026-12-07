@@ -52,7 +52,7 @@ def fake_chat(monkeypatch, testing_session_local):
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg):
+    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, **_kwargs):
         turn = TurnEventStream()
         events = [*_round("list_memory_facts"), *_call("list_memory_facts", "call-1")]
         events += [*_round("list_topics"), *_call("list_topics", "call-2"), *_round()]
