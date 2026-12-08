@@ -1,4 +1,4 @@
-"""Dismissed skill suggestions (JAN-407)."""
+"""Skill suggestion state: dismissals and cached intent lines (JAN-407)."""
 
 from sqlalchemy import Column, DateTime, Integer, String, UniqueConstraint
 
@@ -19,4 +19,18 @@ class SkillSuggestionDismissal(database.Base):
     dismissed_at = Column(DateTime, default=utcnow, nullable=False)
 
 
-__all__ = ["SkillSuggestionDismissal"]
+class SkillSuggestionIntent(database.Base):
+    """A model-written one-line goal for a suggestion, cached so the model is asked once per pattern."""
+
+    __tablename__ = "skill_suggestion_intents"
+    __table_args__ = (UniqueConstraint("user_id", "pattern_key", name="uq_skill_suggestion_intents_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
+    #: Hash of the tool-name sequence (``skill_proposer.pattern_key``).
+    pattern_key = Column(String(32), nullable=False)
+    intent = Column(String(160), nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+__all__ = ["SkillSuggestionDismissal", "SkillSuggestionIntent"]

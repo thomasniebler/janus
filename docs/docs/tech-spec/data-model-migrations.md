@@ -20,7 +20,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.0: SQLite
 | Memory | `agent_memory_facts` (with the memory review's `verification`, `verified_at`, `evidence_quote`, `review_due_at`, `access_count`, `promoted` and the user's `pin`, migration `f3c5e7a9b1d4`), `agent_memory_compaction_runs` |
 | Knowledge | `knowledge_sources`, `knowledge_chunks`, `knowledge_embeddings`, `knowledge_entities`, `knowledge_mentions`, `knowledge_relations`, `knowledge_relation_evidence`, `knowledge_merge_suggestions`, `knowledge_preferences`, `knowledge_llm_usage`, `wiki_pages`, `wiki_page_revisions` |
 | Chat | `conversations`, `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks`, `generated_images` |
-| Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals` |
+| Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals`, `skill_suggestion_intents` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
 | Tool policy and safety | `tool_policies`, `tool_policy_modes`, `injection_classifier_settings`, `injection_classifications` |
 | Integrations | `mcp_servers`, `mcp_discovered_tools`, `mcp_credentials`, `a2a_agents`, `a2a_pending_answers`, `a2a_peers`, `a2a_peer_tokens`, `a2a_peer_questions`, `webhook_endpoints`, `telegram_bots`, `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages`, `whatsapp_setup_sessions` |

@@ -2585,3 +2585,38 @@ def test_hierarchy_migration_keeps_topics_and_pages_at_the_top_level(tmp_path):
         assert "parent_id" not in page_columns
     finally:
         engine.dispose()
+
+
+def test_skill_suggestion_intents_migration_is_additive_and_downgrades_cleanly(tmp_path):
+    """The intent cache is a new table; existing dismissals stay, and the downgrade drops only the new table."""
+    db_path = tmp_path / "skill-intents.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e4b7c2d9a1f3")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO skill_suggestion_dismissals (user_id, pattern_key) VALUES (1, 'k')"))
+
+        command.upgrade(alembic_config, "d2f6a8c4e1b7")
+        inspector = inspect(engine)
+        assert "skill_suggestion_intents" in inspector.get_table_names()
+        with engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO skill_suggestion_intents (user_id, pattern_key, intent) VALUES (1, 'k', 'Goal')")
+            )
+            assert conn.execute(text("SELECT created_at FROM skill_suggestion_intents")).scalar() is not None
+            with pytest.raises(IntegrityError):
+                conn.execute(
+                    text("INSERT INTO skill_suggestion_intents (user_id, pattern_key, intent) VALUES (1, 'k', 'Again')")
+                )
+
+        command.downgrade(alembic_config, "e4b7c2d9a1f3")
+        inspector = inspect(engine)
+        assert "skill_suggestion_intents" not in inspector.get_table_names()
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT COUNT(*) FROM skill_suggestion_dismissals")).scalar() == 1
+    finally:
+        engine.dispose()

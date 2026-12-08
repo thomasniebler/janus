@@ -2877,11 +2877,31 @@ export interface paths {
         };
         /**
          * List Suggestions
-         * @description The user's current suggestions (computed on request, no model call).
+         * @description The user's current suggestions (computed on request, no model call; cached intents included).
          */
         get: operations["list_suggestions_api_skills_suggestions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/suggestions/intents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Intents
+         * @description Write the missing intent lines with one model call; without a model, only cached lines come back.
+         */
+        post: operations["generate_intents_api_skills_suggestions_intents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7952,18 +7972,45 @@ export interface components {
             key: string;
         };
         /**
+         * SkillSuggestionExtends
+         * @description A library skill that already covers part of the routine.
+         */
+        SkillSuggestionExtends: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SkillSuggestionIntents
+         * @description Intent lines by suggestion key.
+         */
+        SkillSuggestionIntents: {
+            /** Intents */
+            intents: {
+                [key: string]: string;
+            };
+        };
+        /**
          * SkillSuggestionResponse
-         * @description A repeated tool sequence the user could turn into a skill.
+         * @description A repeated tool routine the user could turn into a skill, or add to an existing one.
          */
         SkillSuggestionResponse: {
             /** Key */
             key: string;
             /** Tools */
             tools: string[];
+            /** Optional */
+            optional: boolean[];
             /** Turns */
             turns: number;
             /** Examples */
             examples: string[];
+            /** Requests */
+            requests: string[];
+            /** Intent */
+            intent?: string | null;
+            extends?: components["schemas"]["SkillSuggestionExtends"] | null;
             /** Brief */
             brief: string;
         };
@@ -15990,6 +16037,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillSuggestionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_intents_api_skills_suggestions_intents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillSuggestionIntents"];
                 };
             };
             /** @description Validation Error */
