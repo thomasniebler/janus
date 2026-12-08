@@ -87,7 +87,7 @@ export const makeStatsSample = (days = 30): StatsSummary => {
         median_hours_to_decision: 3.5,
       },
       chat_tools: {
-        totals: { approved: 9, denied: 1, timeout: 2, disconnected: 0, unavailable: 0 },
+        totals: { approved: 9, denied: 1, timeout: 2, disconnected: 0, unavailable: 0, stopped: 0 },
         total: 12,
         approval_rate: 0.9,
         median_hours_to_decision: null,

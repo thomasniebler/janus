@@ -12,6 +12,7 @@ from janus.services.tool_approval import (
     APPROVED,
     DENIED,
     DISCONNECTED,
+    STOPPED,
     TIMEOUT,
     TOOL_APPROVAL_PREFIX,
     UNAVAILABLE,
@@ -162,6 +163,30 @@ def test_request_after_close_is_refused_without_sending_or_waiting():
     assert decision == DISCONNECTED
     assert sent == []
     assert elapsed < 0.5  # START_WAIT_SECONDS is 2
+
+
+def test_a_stop_during_the_start_wait_refuses_without_sending_a_card():
+    """Stop while a request still waits for its start event: refused at once, no card, no answer wait."""
+    sent = []
+
+    async def scenario():
+        async def send(frame):
+            sent.append(frame)
+
+        broker = ToolApprovalBroker(send, user_id=1, timeout_seconds=5)
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        request = asyncio.create_task(broker.request(_request("call-1")))
+        await asyncio.sleep(0.05)  # the request is now waiting for the start event
+        broker.stop_turn()
+        decision = await request
+        return decision, loop.time() - started
+
+    decision, elapsed = asyncio.run(scenario())
+
+    assert decision == STOPPED
+    assert sent == []
+    assert elapsed < 0.5  # neither the 2 s start wait nor the answer timeout
 
 
 def test_gate_on_the_event_loop_thread_refuses_instead_of_deadlocking():

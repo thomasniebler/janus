@@ -18,4 +18,5 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 
 - Router for a service -> `../api/CODEMAP.md`; toolbox using it -> `../agent_toolboxes/`
 - Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py`
+- Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
 - Built-in trigger work (Secretary, extraction, wiki) -> the service, then `../builtin_triggers.py`

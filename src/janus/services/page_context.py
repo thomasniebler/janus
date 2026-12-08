@@ -62,12 +62,21 @@ _PREAMBLE = (
 )
 
 
+#: Longest client message id kept from an inbound frame.
+_MAX_CLIENT_ID_CHARS = 64
+
+
 @dataclass(frozen=True)
 class MessageFrame:
     """One inbound chat message: the user's text and an optional sanitized snapshot."""
 
     text: str
     page_context: dict[str, object] | None = None
+    #: The client's id of a ``steer`` frame that runs as a normal message (it arrived between turns
+    #: or the turn it was meant for ended first); ``None`` for an ordinary message.
+    steer_id: str | None = None
+    #: The user is talking by voice (``"input_mode": "voice"``) and hears the reply read aloud.
+    voice: bool = False
 
 
 def clean_text(value: object, limit: int) -> str:
@@ -184,7 +193,8 @@ def parse_message_frame(raw: str) -> MessageFrame:
 
     Plain text is the message. A JSON object is an envelope: ``text`` is the
     message and ``page_context`` the (sanitized) snapshot. JSON that is not an
-    object (``42``, ``"hi"``) is plain text too.
+    object (``42``, ``"hi"``) is plain text too. ``"input_mode": "voice"`` marks
+    a spoken message; a ``steer`` envelope keeps its ``id`` (``steer_id``).
     """
     try:
         payload = json.loads(raw)
@@ -193,9 +203,15 @@ def parse_message_frame(raw: str) -> MessageFrame:
     if not isinstance(payload, dict):
         return MessageFrame(text=raw)
     text = payload.get("text", "")
+    raw_id = payload.get("id")
+    steer_id = None
+    if payload.get("type") == "steer":
+        steer_id = raw_id[:_MAX_CLIENT_ID_CHARS] if isinstance(raw_id, str) else ""
     return MessageFrame(
         text=text if isinstance(text, str) else str(text),
         page_context=sanitize_page_context(payload.get("page_context")),
+        steer_id=steer_id,
+        voice=payload.get("input_mode") == "voice",
     )
 
 

@@ -17,6 +17,28 @@ export interface ChatMessage {
   planSteps?: PlanStepRecord[];
 }
 
+/** How a message was entered: `voice` asks Janus for a short reply that reads well aloud. */
+type InputMode = 'text' | 'voice';
+
+export interface SendOptions {
+  inputMode?: InputMode;
+}
+
+/** Messages that may wait while Janus works on a reply; one more is refused. */
+export const MAX_QUEUED_MESSAGES = 8;
+
+/**
+ * A message typed while Janus works on a reply. It is sent when that reply ends
+ * (`queued`, editable and removable until then), or the user sent it into the
+ * running reply (`steering`) and the backend has not yet said where it went.
+ */
+export interface QueuedMessage {
+  id: string;
+  text: string;
+  status: 'queued' | 'steering';
+  inputMode?: InputMode;
+}
+
 // Backend runtime-adapter tool-lifecycle event (JAN-163/JAN-167): the plan-driven
 // runtime authorizes tools fresh per message and streams the resulting decision
 // before __START__. This is display-only state, never appended to message text.
@@ -50,7 +72,14 @@ export interface ChatSessionValue {
   messages: ChatMessage[];
   draft: string;
   setDraft: (value: string) => void;
+  /** True while a reply streams (`__START__` .. `__END__`). */
   isChatting: boolean;
+  /** True from sending a message until its reply ended: new messages queue meanwhile. */
+  isBusy: boolean;
+  /** True after Stop until the stopped reply ended. */
+  isStopping: boolean;
+  /** Messages waiting for the running reply to end, oldest first. */
+  queuedMessages: QueuedMessage[];
   activeToolCalls: string[];
   toolSelection: ToolSelectionEvent | null;
   connectionError: string | null;
@@ -61,14 +90,26 @@ export interface ChatSessionValue {
   deletingConversationId: number | null;
   /**
    * Sends the current draft with the current page's snapshot as `page_context`
-   * (JAN-250); returns false when there is nothing to send or no open socket.
+   * (JAN-250), or queues it while a reply runs or the socket is not open yet; returns
+   * false when there is nothing to send or the queue is full.
    */
   sendMessage: () => boolean;
   /**
-   * Sends `text` as a user message the same way, without touching the draft (UI-block
-   * action buttons, JAN-252); returns false when there is nothing to send or no open socket.
+   * Sends (or queues) `text` as a user message the same way, without touching the draft
+   * (UI-block action buttons, JAN-252; talk mode with `inputMode: 'voice'`).
    */
-  sendText: (text: string) => boolean;
+  sendText: (text: string, options?: SendOptions) => boolean;
+  /** Drops a queued message (one already sent into the reply stays). */
+  removeQueuedMessage: (id: string) => void;
+  /** Takes a queued message back into the draft for editing. */
+  editQueuedMessage: (id: string) => void;
+  /**
+   * Sends a queued message into the running reply: the agent reads it at its next
+   * step, or it runs right after the reply. Without a running reply it is sent now.
+   */
+  sendQueuedNow: (id: string) => boolean;
+  /** Asks the backend to stop the running reply; false when nothing is running. */
+  stopReply: () => boolean;
   newConversation: () => Promise<void>;
   selectConversation: (conversationId: number) => Promise<void>;
   deleteConversation: (conversationId: number) => void;
@@ -89,6 +130,9 @@ export const useChatSession = (): ChatSessionValue => {
   }
   return value;
 };
+
+/** sessionStorage key holding a user's unsent chat draft for this tab. */
+export const chatDraftStorageKey = (userId: number | string) => `janus.chat.draft.${userId}`;
 
 /** sessionStorage key holding a user's active conversation id for this tab. */
 export const activeConversationStorageKey = (userId: number | string) =>

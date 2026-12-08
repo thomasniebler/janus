@@ -4580,7 +4580,7 @@ export interface components {
          * @description How often the user accepts what Janus proposes.
          *
          *     ``automations``: proposed/approved/rejected/withdrawn/superseded trigger definitions
-         *     Janus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable chat
+         *     Janus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable/stopped chat
          *     approval cards (no decision time is recorded). ``character``: proposed/approved/rejected
          *     character state proposals.
          */

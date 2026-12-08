@@ -100,9 +100,13 @@ One connection per browser tab (`websocket/chat.py`, inbound reader `websocket/c
 | `__UI_ACTION__:<json>` | a page action for the client to perform |
 | `__UI_INTROSPECT__:<json>` | a request for the page outline or element styles |
 | `__UI_BLOCK__:<json>` | a structured block for the reply |
+| `__STEERED__:{"id","mode"}` | a `steer` message was read by the running reply (`inline`) or runs as the next turn (`next`) |
+| `__STOPPED__` | the reply was stopped; its `__END__` follows |
 | `__ERROR__:<message>` | the turn failed; the socket closes |
 
-The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others (the iOS prototype) get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. Inbound frames are a plain-text message, a JSON message with `page_context`, a `tool_approval` answer, a `ui_action_result` or a `ui_introspection_result`. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
+The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others (the iOS prototype) get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. Inbound frames are a plain-text message, a JSON message with `page_context` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
+
+The socket runs one turn at a time. A message sent during a turn is queued and runs after it (the web client holds its own queue and sends the next message once `__END__` arrived). `stop` ends the running turn: a call waiting for approval is refused (`stopped`), calls that have not started are refused, and a call already running finishes first; the partial reply is stored with a closing `_Stopped._`. `steer` adds a message to the running turn: the agent reads it at its next step, and it is stored as a user message before the reply; one the turn did not reach runs as the next message. Outside a turn, `steer` is an ordinary message. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
 
 ### `/ws/briefing`
 

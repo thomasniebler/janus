@@ -9,6 +9,7 @@ from urllib.parse import urlparse, urlunparse
 
 from langchain_anthropic import ChatAnthropic
 from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
+from langchain_classic.agents.format_scratchpad.tools import format_to_tool_messages
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -954,6 +955,7 @@ class LLMService:
         tools,
         history: list[tuple[str, str]],
         user_message: str,
+        message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
@@ -976,7 +978,7 @@ class LLMService:
 
         turn = plan_step_events.TurnEventStream()
         try:
-            agent = create_tool_calling_agent(self.llm, tools, prompt)
+            agent = create_tool_calling_agent(self.llm, tools, prompt, message_formatter=message_formatter)
             executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
 
             async for event in executor.astream_events(

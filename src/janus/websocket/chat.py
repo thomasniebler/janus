@@ -25,11 +25,18 @@ Before each message the utility model narrows the authorized toolset to what
 the message needs (JAN-300, ``janus.toolset_selection``); the conversation
 keeps earlier selections, and ``request_tools`` adds a left-out toolbox from
 the next message on. The choice and its reason travel in ``__TOOL_SELECTION__``.
+
+The user can stop a running reply (``{"type": "stop"}``) or add a message to
+it (``{"type": "steer"}``); ``websocket/chat_turn_control.py`` owns both. A
+stopped reply ends with ``__STOPPED__`` and is stored with a closing note; a
+steer the turn read is stored as a user message before the reply. A message
+sent with ``"input_mode": "voice"`` asks for a short, speakable reply.
 """
 
 import asyncio
 import json
 import logging
+from collections import deque
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
@@ -70,8 +77,11 @@ from janus.services.memory_service import MemoryService
 from janus.services.tool_approval import ToolApprovalBroker
 from janus.services.ui_actions import UIActionBroker
 from janus.services.ui_introspection import UIIntrospectionBroker
+from janus.time_utils import utcnow
 from janus.toolset_selection import ToolsetChoice
+from janus.websocket import chat_turn_control
 from janus.websocket.chat_inbox import ChatInbox
+from janus.websocket.chat_turn_control import TurnControl
 from janus.websocket.closing import send_error_and_close, send_message_and_close
 
 logger = logging.getLogger("janus")
@@ -309,6 +319,27 @@ def _record_chat_toolset(db: Session, user: models.User, prepared: PreparedStep,
     return [widen_tool] if widen_tool is not None else []
 
 
+#: Added to the model's copy of a spoken message; never stored.
+_VOICE_NOTE = (
+    "(The user is talking to you by voice and hears your reply read aloud. Answer in short, "
+    "natural spoken sentences: no markdown, tables, code blocks, lists, links or emoji.)"
+)
+
+
+async def _store_steers(db: Session, send, control: TurnControl, conversation_id: int) -> None:
+    """Store each steer the running turn just read as a user message, and tell the client it was read."""
+    for steer in control.drain_announcements():
+        db.add(
+            models.ConversationMessage(
+                conversation_id=conversation_id,
+                role=models.MessageRole.USER,
+                content=steer.text,
+                created_at=utcnow(),
+            )
+        )
+        await send(chat_turn_control.steer_marker(steer.id, chat_turn_control.STEER_INLINE))
+
+
 async def _send_ui_blocks(send, turn: ui_blocks.UIBlockTurn) -> None:
     """Stream the turn's UI blocks that were not sent yet (JAN-252)."""
     for frame in turn.drain_frames():
@@ -385,7 +416,8 @@ async def ws_chat(  # noqa: C901
         pending_user: str | None = None
         for msg in stored_messages:
             if msg.role == models.MessageRole.USER:
-                pending_user = msg.content
+                # A message added to a running reply (a steer) is stored as a second user message before it.
+                pending_user = msg.content if pending_user is None else f"{pending_user}\n\n{msg.content}"
             elif msg.role == models.MessageRole.ASSISTANT and (pending_user is not None or not history):
                 # A conversation's first message may be Janus's own opening (JAN-319): keep it,
                 # paired with an empty user turn.
@@ -416,9 +448,13 @@ async def ws_chat(  # noqa: C901
         introspection_broker = UIIntrospectionBroker(
             send if tool_events else None, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
         )
-        inbox.start(broker, ui_broker, introspection_broker)
+        turn_control = TurnControl()
+        turn_control.on_stop(broker.stop_turn)
+        inbox.start(broker, ui_broker, introspection_broker, turn_control)
         is_first_message = len(stored_messages) == 0
         message_index = len(history)
+        # Steers a turn did not reach, as message frames; they run before anything else is read.
+        carried_over: deque[str] = deque()
 
         while True:
             # End the session's transaction before waiting for the next message, so
@@ -428,8 +464,13 @@ async def ws_chat(  # noqa: C901
             db.commit()
             # Plain text, or the {"type": "message", "text", "page_context"}
             # envelope with a sanitized page snapshot (JAN-250).
-            inbound = page_context.parse_message_frame(await inbox.receive())
+            raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
+            inbound = page_context.parse_message_frame(raw_frame)
             user_msg = inbound.text
+            if inbound.steer_id is not None:
+                await send(chat_turn_control.steer_marker(inbound.steer_id, chat_turn_control.STEER_NEXT))
+            turn_control.begin_turn()
+            broker.begin_turn()
 
             if conversation is None:
                 conversation = models.Conversation(user_id=user.id)
@@ -450,6 +491,8 @@ async def ws_chat(  # noqa: C901
                 conversation_id=conversation_id,
                 role=models.MessageRole.USER,
                 content=user_msg,
+                # Explicit, so a steer stored during the turn always sorts after it.
+                created_at=utcnow(),
             )
             db.add(user_record)
 
@@ -502,6 +545,7 @@ async def ws_chat(  # noqa: C901
                 granted_capabilities=catalog_capabilities,
                 confirmed_tool_ids=preconfirmed_tool_ids,
                 approval_gate=broker.gate,
+                turn_guard=turn_control.guard,
                 page_actions=ui_broker.turn(inbound.page_context),
                 ui_blocks=block_turn,
                 ui_introspection=introspection_broker,
@@ -514,12 +558,17 @@ async def ws_chat(  # noqa: C901
                 toolset=toolset,
             )
             cached_tools = list(prepared.tools)
-            cached_tools.extend(_record_chat_toolset(db, user, prepared, registry_entries))
+            cached_tools.extend(
+                turn_control.guard(tool, toolset_selection.WIDEN_TOOL_NAME, prepared.call_log)
+                for tool in _record_chat_toolset(db, user, prepared, registry_entries)
+            )
             # An ``actions`` block may only name tools this turn offers (JAN-252).
             block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
             # The snapshot is untrusted data for this turn only: never stored,
             # never in the history or objective (JAN-250).
             llm_user_msg = _with_page_context(prepared, user_msg, inbound.page_context)
+            if inbound.voice:
+                llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
 
             await send(
                 "__TOOL_SELECTION__:"
@@ -543,7 +592,15 @@ async def ws_chat(  # noqa: C901
             recorder = tool_call_events.ToolCallRecorder(prepared.tool_ids_by_name, broker.decisions)
             # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
             agent_system_prompt = _build_janus_system_prompt(db, user)
-            async for token in llm.stream_agent_chat(agent_system_prompt, cached_tools, history, llm_user_msg):
+            reply_stream = llm.stream_agent_chat(
+                agent_system_prompt,
+                cached_tools,
+                history,
+                llm_user_msg,
+                message_formatter=turn_control.format_scratchpad,
+            )
+            async for token in chat_turn_control.stoppable(reply_stream, turn_control):
+                await _store_steers(db, send, turn_control, conversation_id)
                 if token.lstrip().startswith(llm_service.CHAT_STREAM_ERROR_PREFIX):
                     raise RuntimeError(token)
                 if token.startswith(plan_step_events.PLAN_EVENT_PREFIX):
@@ -568,6 +625,14 @@ async def ws_chat(  # noqa: C901
                 await send(token)
                 if not tool_call_events.is_tool_protocol_frame(token):
                     full_response += token
+            await _store_steers(db, send, turn_control, conversation_id)
+            if turn_control.stopped:
+                await send(chat_turn_control.STOPPED_NOTE)
+                full_response += chat_turn_control.STOPPED_NOTE
+                await send(chat_turn_control.STOPPED_FRAME)
+            for steer in turn_control.end_turn():
+                # Not reached by this turn: it runs as the next message, announced as such.
+                carried_over.append(json.dumps({"type": "steer", "id": steer.id, "text": steer.text}))
             # Plain assistant text, so every client shows it and it is kept
             # with the conversation; the user's own input is never scanned.
             await _send_ui_blocks(send, block_turn)
@@ -608,7 +673,8 @@ async def ws_chat(  # noqa: C901
             _commit_turn(db, conversation_id, user.id)
 
             is_first_message = False
-            history.append((user_msg, full_response))
+            turn_text = "\n\n".join([user_msg, *(steer.text for steer in turn_control.placed_steers())])
+            history.append((turn_text, full_response))
 
     except WebSocketDisconnect:
         logger.info("WebSocket chat disconnected")

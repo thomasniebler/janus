@@ -291,7 +291,14 @@ def test_approval_stats_count_outcomes_rates_and_decision_time(db):
     assert automations["median_hours_to_decision"] == 4.0  # decisions after 2 h, 4 h and 6 h
 
     chat = approvals["chat_tools"]
-    assert chat["totals"] == {"approved": 3, "denied": 1, "timeout": 1, "disconnected": 0, "unavailable": 0}
+    assert chat["totals"] == {
+        "approved": 3,
+        "denied": 1,
+        "timeout": 1,
+        "disconnected": 0,
+        "unavailable": 0,
+        "stopped": 0,
+    }
     assert chat["approval_rate"] == 0.75  # the timeout is not a decision
     assert chat["median_hours_to_decision"] is None
 

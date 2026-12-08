@@ -76,7 +76,7 @@ def prompts(monkeypatch, testing_session_local):
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg):
+    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, **_kwargs):
         seen.append({"user_msg": user_msg, "history": list(history)})
         yield "You are looking at a page."
 

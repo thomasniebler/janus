@@ -577,7 +577,7 @@ def chat_models(monkeypatch, testing_session_local):
         """Fake init."""
         self.llm = FakeChatModel(state["answer"])
 
-    async def fake_stream(self, system_prompt, tools, history, user_msg):
+    async def fake_stream(self, system_prompt, tools, history, user_msg, **_kwargs):
         """Fake stream."""
         state["offered"].append(sorted(tool.name for tool in tools))
         if state["widen"] is not None:
