@@ -141,7 +141,8 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     setShowModal(true);
   };
 
-  const openEdit = async (skillId: number) => {
+  /** Opens a skill for editing; ``goal`` prefills the designer (a suggestion that extends this skill). */
+  const openEdit = async (skillId: number, goal = '') => {
     setEditingId(skillId);
     setErrors({});
     setShowModal(true);
@@ -155,7 +156,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         license: detail.license ?? '',
         content: detail.content,
       });
-      setDesignGoal('');
+      setDesignGoal(goal);
       setDesignError(null);
     } finally {
       setIsLoadingSkillDetail(false);
@@ -205,7 +206,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         Manage reusable skill instructions. Every skill applies to Janus in chat and in every trigger run.
         {isAdmin ? null : ' The library is shared by everyone on this instance, so only admins can change it.'}
       </p>
-      {isAdmin ? <SkillSuggestions onDraft={openCreate} /> : null}
+      {isAdmin ? <SkillSuggestions onDraft={openCreate} onExtend={(skillId, brief) => void openEdit(skillId, brief)} /> : null}
       {skillsFetching && !skillsLoading ? (
         <p className="text-xs text-gray-500 dark:text-gray-400">Refreshing skills list…</p>
       ) : null}

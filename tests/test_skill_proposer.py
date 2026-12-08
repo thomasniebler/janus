@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,12 +18,17 @@ def _user(db, name="skill-user") -> models.User:
     return user
 
 
-def _turn(db, user, tools, *, title="Weekly report", days_ago=1):
-    """One chat turn whose assistant message called ``tools`` in order."""
+def _turn(db, user, tools, *, title="Weekly report", days_ago=1, request=None):
+    """One chat turn whose assistant message called ``tools`` in order, after the user's ``request``."""
     when = time_utils.utcnow() - timedelta(days=days_ago)
     conversation = models.Conversation(user_id=user.id, title=title)
     db.add(conversation)
     db.flush()
+    if request is not None:
+        db.add(
+            models.ConversationMessage(conversation_id=conversation.id, role=models.MessageRole.USER, content=request)
+        )
+        db.flush()
     message = models.ConversationMessage(
         conversation_id=conversation.id, role=models.MessageRole.ASSISTANT, content="ok"
     )
@@ -52,6 +58,8 @@ def test_a_sequence_in_three_turns_is_suggested_with_examples_and_a_brief(db):
     assert suggestion.turns == 3
     assert suggestion.examples == ["Report A", "Report B", "Report C"]
     assert "search_mail -> read_email -> create_task" in suggestion.brief
+    assert suggestion.optional == (False, False, False)
+    assert suggestion.requests == [] and suggestion.intent is None and suggestion.extends is None
 
 
 def test_two_turns_are_not_enough_and_old_turns_are_ignored(db):
@@ -63,15 +71,38 @@ def test_two_turns_are_not_enough_and_old_turns_are_ignored(db):
     assert skill_proposer.suggestions(db, user.id) == []
 
 
-def test_contained_patterns_collapse_into_the_longest(db):
-    """A sub-chain that occurs exactly as often as its longer chain is not offered separately."""
+def test_a_contained_chain_folds_into_the_longer_one_even_when_it_is_more_frequent(db):
+    """x->y in 5 turns and x->y->z in 3 make one suggestion: x->y, often followed by z, seen in 5 turns."""
     user = _user(db)
     for _ in range(3):
         _turn(db, user, ["x", "y", "z"])
-    _turn(db, user, ["x", "y"])
-    tools = [s.tools for s in skill_proposer.suggestions(db, user.id)]
-    # x->y occurs in 4 turns (more than x->y->z), so both are offered; y->z occurs exactly as often, so it is folded.
-    assert ("x", "y", "z") in tools and ("x", "y") in tools and ("y", "z") not in tools
+    for _ in range(2):
+        _turn(db, user, ["x", "y"])
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.tools == ("x", "y", "z")
+    assert suggestion.optional == (False, False, True)
+    assert suggestion.turns == 5
+    assert "x -> y (often followed by z)" in suggestion.brief
+
+
+def test_chaining_routines_join_into_one_longer_routine(db):
+    """Runs longer than MAX_LENGTH are seen as overlapping grams; they join back into one routine."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["a", "b", "c", "d", "e"])
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.tools == ("a", "b", "c", "d", "e")
+    assert suggestion.turns == 3
+
+
+def test_routines_that_only_share_a_middle_step_stay_apart(db):
+    """a->b->c and x->b->d share only b, so they are two routines."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["a", "b", "c"])
+        _turn(db, user, ["x", "b", "d"])
+    tools = sorted(s.tools for s in skill_proposer.suggestions(db, user.id))
+    assert tools == [("a", "b", "c"), ("x", "b", "d")]
 
 
 def test_repeating_one_tool_is_not_a_routine(db):
@@ -120,6 +151,143 @@ def test_dismissed_suggestions_stay_hidden_for_the_cooldown(db):
     assert [s.key for s in skill_proposer.suggestions(db, user.id)] == [suggestion.key]
 
 
+def test_suggestions_carry_the_users_own_requests_as_intent(db):
+    """The user message before each turn becomes a short request excerpt, shown and handed to the designer."""
+    user = _user(db)
+    long_request = "please " + "very " * 60 + "long request"
+    for request in ("Turn the invoice mails into tasks", "Same for the new invoices\n\nthanks", long_request):
+        _turn(db, user, ["search_mail", "create_task"], request=request)
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.requests[:2] == ["Turn the invoice mails into tasks", "Same for the new invoices thanks"]
+    assert len(suggestion.requests[2]) == skill_proposer.REQUEST_CHARS and suggestion.requests[2].endswith("…")
+    assert '"Turn the invoice mails into tasks"' in suggestion.brief
+    assert "shared goal behind these requests" in suggestion.brief
+
+
+def test_the_request_is_the_latest_user_message_before_the_turn(db):
+    """In a conversation with several user messages, each turn gets the one right before it."""
+    user = _user(db)
+    for index in range(3):
+        _turn(db, user, ["search_mail", "create_task"], request=f"ask {index}")
+    conversation = db.query(models.Conversation).first()
+    db.add(models.ConversationMessage(conversation_id=conversation.id, role=models.MessageRole.USER, content="later"))
+    db.commit()
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.requests == ["ask 0", "ask 1", "ask 2"]
+
+
+def _skill(db, name, content, description="A skill"):
+    db.add(models.AgentSkill(name=name, description=description, content=content))
+    db.commit()
+    return db.query(models.AgentSkill).filter_by(name=name).one()
+
+
+def test_a_routine_a_library_skill_already_covers_is_not_suggested(db):
+    """A skill naming every tool of the routine, in order, covers it."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email", "create_task"])
+    _skill(
+        db, "invoice-triage", "1. Call `search_mail`.\n2. Open each hit with read_email.\n3. create_task per invoice."
+    )
+    assert skill_proposer.suggestions(db, user.id) == []
+
+
+def test_a_routine_that_grows_a_library_skill_is_offered_as_an_extension(db):
+    """A skill naming part of the routine is offered for extension, and the brief says so."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email", "create_task"])
+    skill = _skill(db, "mail-reading", "Use search_mail, then read_email for the details.")
+    _skill(db, "unrelated", "Use create_task, then search_mail.")  # wrong order: no match beyond one tool
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.extends == skill_proposer.SkillRef(id=skill.id, name="mail-reading")
+    assert 'existing skill "mail-reading"' in suggestion.brief
+
+
+def test_tool_names_match_as_whole_words_only(db):
+    """`search_mail_v2` does not mention `search_mail`."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email"])
+    _skill(db, "other", "Use search_mail_v2 and then read_email_raw.")
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.extends is None
+
+
+def test_the_brief_fits_the_design_assistant_limit(db):
+    """Long titles and requests never push the brief past the designer's 2000-character goal limit."""
+    user = _user(db)
+    for index in range(3):
+        _turn(db, user, ["search_mail", "create_task"], title="t" * 80 + str(index), request="r" * 500 + str(index))
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert len(suggestion.brief) <= skill_proposer.BRIEF_CHARS
+
+
+class _FakeLLM:
+    def __init__(self, answer):
+        self.answer = answer
+        self.prompts: list[str] = []
+
+    def invoke(self, prompt):
+        self.prompts.append(prompt)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return SimpleNamespace(content=self.answer)
+
+
+def _fake_llm(monkeypatch, answer) -> _FakeLLM:
+    fake = _FakeLLM(answer)
+    monkeypatch.setattr(skill_proposer.llm_service, "LLMService", lambda **_: SimpleNamespace(llm=fake))
+    return fake
+
+
+def test_intents_are_written_once_and_cached(db, monkeypatch):
+    """One model call writes the missing intent lines; the next call and the list reuse the cache."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "create_task"], request="Turn invoice mails into tasks")
+    fake = _fake_llm(monkeypatch, '```json\n{"r1": "  Turn invoice mails into planner tasks.  "}\n```')
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert skill_proposer.generate_intents(db, user.id) == {suggestion.key: "Turn invoice mails into planner tasks"}
+    db.commit()
+    assert len(fake.prompts) == 1 and '"Turn invoice mails into tasks"' in fake.prompts[0]
+    assert skill_proposer.generate_intents(db, user.id) == {suggestion.key: "Turn invoice mails into planner tasks"}
+    assert len(fake.prompts) == 1
+    (listed,) = skill_proposer.suggestions(db, user.id)
+    assert listed.intent == "Turn invoice mails into planner tasks"
+    assert listed.brief.startswith("Goal (as Janus understood it): Turn invoice mails into planner tasks.")
+
+
+def test_intents_expire_with_the_window(db, monkeypatch):
+    """A cached line older than the window is written again."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "create_task"])
+    _fake_llm(monkeypatch, '{"r1": "Old goal"}')
+    skill_proposer.generate_intents(db, user.id)
+    db.commit()
+    row = db.query(models.SkillSuggestionIntent).one()
+    row.created_at = (time_utils.utcnow() - timedelta(days=skill_proposer.WINDOW_DAYS + 1)).replace(tzinfo=None)
+    db.commit()
+    assert skill_proposer.suggestions(db, user.id)[0].intent is None
+    _fake_llm(monkeypatch, '{"r1": "New goal"}')
+    assert list(skill_proposer.generate_intents(db, user.id).values()) == ["New goal"]
+    db.commit()
+    assert db.query(models.SkillSuggestionIntent).one().intent == "New goal"
+
+
+@pytest.mark.parametrize("answer", [ValueError("no model configured"), "not json", '["r1"]', '{"r1": 3}'])
+def test_without_a_usable_model_answer_no_intent_is_stored(db, monkeypatch, answer):
+    """A missing model, a failing call or an unusable answer leaves the suggestions without intent."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "create_task"])
+    _fake_llm(monkeypatch, answer)
+    assert skill_proposer.generate_intents(db, user.id) == {}
+    assert db.query(models.SkillSuggestionIntent).count() == 0
+
+
 # --- API -------------------------------------------------------------------------------------
 
 
@@ -143,3 +311,37 @@ def test_api_lists_and_dismisses_suggestions(auth_client, db):
     assert row["tools"] == ["list_events", "draft_reply"] and row["turns"] == 3 and "list_events" in row["brief"]
     assert auth_client.post("/api/skills/suggestions/dismiss", json={"key": row["key"]}).status_code == 204
     assert auth_client.get("/api/skills/suggestions").json() == []
+
+
+def test_api_returns_routine_details_and_writes_intents(auth_client, db, monkeypatch):
+    """The list carries optional steps, requests and the library match; POST intents fills the intent."""
+    user = db.query(models.User).filter_by(username="skill-api-user").one()
+    for _ in range(3):
+        _turn(db, user, ["list_events", "draft_reply", "send_reply"], request="Answer the invite")
+    _skill(db, "replies", "Call draft_reply, then send_reply.")
+    (row,) = auth_client.get("/api/skills/suggestions").json()
+    assert row["optional"] == [False, False, False] and row["requests"] == ["Answer the invite"]
+    assert row["extends"]["name"] == "replies" and row["intent"] is None
+    _fake_llm(monkeypatch, '{"r1": "Answer meeting invites"}')
+    response = auth_client.post("/api/skills/suggestions/intents")
+    assert response.status_code == 200, response.text
+    assert response.json() == {"intents": {row["key"]: "Answer meeting invites"}}
+    assert auth_client.get("/api/skills/suggestions").json()[0]["intent"] == "Answer meeting invites"
+
+
+def test_deleting_a_user_removes_their_cached_intents_and_dismissals(auth_client, db, monkeypatch):
+    """A later user that reuses the id never sees the deleted user's request-derived goal lines."""
+    admin = db.query(models.User).filter_by(username="skill-api-user").one()
+    admin.is_admin = True
+    gone = _user(db, "skill-gone")
+    for _ in range(3):
+        _turn(db, gone, ["search_mail", "create_task"], request="private request")
+    _fake_llm(monkeypatch, '{"r1": "Private goal"}')
+    skill_proposer.generate_intents(db, gone.id)
+    skill_proposer.dismiss(db, gone.id, "other-key")
+    db.commit()
+    gone_id = gone.id
+    assert auth_client.delete("/api/auth/users/skill-gone").status_code == 200
+    db.expire_all()
+    assert db.query(models.SkillSuggestionIntent).filter_by(user_id=gone_id).count() == 0
+    assert db.query(models.SkillSuggestionDismissal).filter_by(user_id=gone_id).count() == 0
