@@ -7890,6 +7890,8 @@ export interface components {
             license?: string | null;
             /** Content */
             content: string;
+            /** Source Tools */
+            source_tools?: string[] | null;
         };
         /**
          * SkillDesignAssistRequest
@@ -7946,6 +7948,8 @@ export interface components {
             updated_at: string;
             /** Content */
             content: string;
+            /** Source Routines */
+            source_routines?: string[][] | null;
         };
         /**
          * SkillImportRequest
@@ -8051,6 +8055,8 @@ export interface components {
             license?: string | null;
             /** Content */
             content?: string | null;
+            /** Source Tools */
+            source_tools?: string[] | null;
         };
         /**
          * StatsSummary

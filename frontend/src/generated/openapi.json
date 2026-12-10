@@ -32772,6 +32772,24 @@
             "type": "string",
             "minLength": 1,
             "title": "Content"
+          },
+          "source_tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 8,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tools"
           }
         },
         "type": "object",
@@ -32909,6 +32927,23 @@
           "content": {
             "type": "string",
             "title": "Content"
+          },
+          "source_routines": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Routines"
           }
         },
         "type": "object",
@@ -33207,6 +33242,24 @@
               }
             ],
             "title": "Content"
+          },
+          "source_tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 8,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tools"
           }
         },
         "type": "object",

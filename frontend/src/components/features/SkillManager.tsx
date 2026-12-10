@@ -21,6 +21,8 @@ type FormState = {
   description: string;
   license: string;
   content: string;
+  /** The suggestion routine the draft came from; recorded on the skill when it is saved. */
+  source_tools?: string[];
 };
 
 const EMPTY_FORM: FormState = {
@@ -31,6 +33,20 @@ const EMPTY_FORM: FormState = {
 };
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
+
+const skillFormErrors = (form: FormState): FormErrors => {
+  const errors: FormErrors = {};
+  const name = form.name.trim();
+  if (!name) {
+    errors.name = 'Name is required';
+  } else if (!SKILL_NAME_PATTERN.test(name)) {
+    errors.name = 'Use lowercase letters, numbers, and hyphens only';
+  }
+  if (!form.content.trim()) {
+    errors.content = 'Content is required';
+  }
+  return errors;
+};
 
 /** The skill library is shared by the whole instance: everyone reads it, only admins change it. */
 export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
@@ -91,9 +107,9 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     onSuccess: (response) => {
       setDesignError(null);
       setForm({
+        ...form,
         name: response.data.suggested_name || form.name,
         description: response.data.suggested_description || form.description,
-        license: form.license,
         content: response.data.suggested_content || form.content,
       });
     },
@@ -103,28 +119,15 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   });
 
   const validateForm = (): boolean => {
-    const nextErrors: FormErrors = {};
-    const name = form.name.trim();
-    const content = form.content.trim();
-
-    if (!name) {
-      nextErrors.name = 'Name is required';
-    } else if (!SKILL_NAME_PATTERN.test(name)) {
-      nextErrors.name = 'Use lowercase letters, numbers, and hyphens only';
-    }
-
-    if (!content) {
-      nextErrors.content = 'Content is required';
-    }
-
+    const nextErrors = skillFormErrors(form);
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
-  /** Clears the editor; ``goal`` prefills the designer (a skill suggestion passes its brief, JAN-407). */
-  const resetEditor = (goal = '') => {
+  /** Clears the editor; a skill suggestion passes its brief as ``goal`` and its routine as ``tools`` (JAN-407). */
+  const resetEditor = (goal = '', tools?: string[]) => {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, source_tools: tools });
     setErrors({});
     setDesignGoal(goal);
     setDesignError(null);
@@ -136,13 +139,13 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     resetEditor();
   };
 
-  const openCreate = (goal = '') => {
-    resetEditor(goal);
+  const openCreate = (goal = '', tools?: string[]) => {
+    resetEditor(goal, tools);
     setShowModal(true);
   };
 
   /** Opens a skill for editing; ``goal`` prefills the designer (a suggestion that extends this skill). */
-  const openEdit = async (skillId: number, goal = '') => {
+  const openEdit = async (skillId: number, goal = '', tools?: string[]) => {
     setEditingId(skillId);
     setErrors({});
     setShowModal(true);
@@ -155,6 +158,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         description: detail.description,
         license: detail.license ?? '',
         content: detail.content,
+        source_tools: tools,
       });
       setDesignGoal(goal);
       setDesignError(null);
@@ -172,6 +176,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       description: form.description.trim(),
       license: form.license.trim() || undefined,
       content: form.content.trim(),
+      source_tools: form.source_tools,
     };
 
     if (editingId !== null) {
@@ -206,7 +211,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         Manage reusable skill instructions. Every skill applies to Janus in chat and in every trigger run.
         {isAdmin ? null : ' The library is shared by everyone on this instance, so only admins can change it.'}
       </p>
-      {isAdmin ? <SkillSuggestions onDraft={openCreate} onExtend={(skillId, brief) => void openEdit(skillId, brief)} /> : null}
+      {isAdmin ? <SkillSuggestions onDraft={openCreate} onExtend={(skillId, brief, tools) => void openEdit(skillId, brief, tools)} /> : null}
       {skillsFetching && !skillsLoading ? (
         <p className="text-xs text-gray-500 dark:text-gray-400">Refreshing skills list…</p>
       ) : null}
