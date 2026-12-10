@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.21.0](https://github.com/thomasniebler/janus/compare/v1.20.0...v1.21.0) (2026-12-10)
+
+
+### Features
+
+* **chat:** keep chatting while Janus works, stop and steer replies, talk mode ([#38](https://github.com/thomasniebler/janus/issues/38)) ([c01401c](https://github.com/thomasniebler/janus/commit/c01401c218cb2ad37e54d18b6bc0016262b22f68))
+* **skills:** merge overlapping skill suggestions and say what each routine is for ([#37](https://github.com/thomasniebler/janus/issues/37)) ([9152c9b](https://github.com/thomasniebler/janus/commit/9152c9bf59524cd0c2145de1446b33dba275cf0d))
+* **skills:** record which routine a skill was drafted from ([#42](https://github.com/thomasniebler/janus/issues/42)) ([77c3a59](https://github.com/thomasniebler/janus/commit/77c3a59bbf69eb24821f79cb68737147657c5756)), closes [#40](https://github.com/thomasniebler/janus/issues/40) [#41](https://github.com/thomasniebler/janus/issues/41)
+
 ## [1.20.0](https://github.com/thomasniebler/janus/compare/v1.19.0...v1.20.0) (2026-12-02)
 
 
