@@ -50,7 +50,7 @@ test('a repeated tool routine is offered as a skill, drafted, and dismissed', as
   await expect(page.getByTestId('skill-suggestions')).toHaveCount(0);
 });
 
-test('a routine that grows a library skill opens that skill with the routine as the goal', async ({ page, account }) => {
+test('a routine that grows a library skill is extended into it and then covered', async ({ page, account }) => {
   const skillName = `e2e-extend-${Date.now()}`;
   await runBackendPython(
     `
@@ -80,7 +80,18 @@ print("ok")
   await card.getByRole('button', { name: `Extend ${skillName}` }).click();
   await expect(page.getByLabel('What should this skill do?')).toHaveValue(new RegExp(`existing skill "${skillName}"`));
   await expect(page.getByLabel('Name')).toHaveValue(skillName);
-  await page.keyboard.press('Escape');
+  // Saving records the routine on the skill, which then covers it: the suggestion is gone.
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByTestId('skill-suggestions')).toHaveCount(0);
+  const recorded = await runBackendPython(
+    `
+from janus import models
+print(db.query(models.AgentSkill).filter_by(name="${skillName}").one().source_routines)
+`,
+    [],
+    { as: account.username }
+  );
+  expect(recorded.trim()).toBe("[['e2e_x_search', 'e2e_x_read', 'e2e_x_file']]");
   await runBackendPython(`
 from janus import models
 db.query(models.AgentSkill).filter_by(name="${skillName}").delete()

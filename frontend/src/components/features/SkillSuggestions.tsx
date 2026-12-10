@@ -19,8 +19,9 @@ const Chain: React.FC<{ suggestion: SkillSuggestion }> = ({ suggestion }) => (
  * Drafting only prefills the skill designer; nothing is saved until you save it.
  */
 export const SkillSuggestions: React.FC<{
-  onDraft: (brief: string) => void;
-  onExtend: (skillId: number, brief: string) => void;
+  /** ``tools`` is the routine, recorded on the skill when it is saved. */
+  onDraft: (brief: string, tools: string[]) => void;
+  onExtend: (skillId: number, brief: string, tools: string[]) => void;
 }> = ({ onDraft, onExtend }) => {
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ['skill-suggestions'], queryFn: async () => (await skillSuggestionsApi.list()).data });
@@ -74,11 +75,11 @@ export const SkillSuggestions: React.FC<{
             </div>
             <div className="flex gap-2">
               {suggestion.extends ? (
-                <Button size="sm" onClick={() => suggestion.extends && onExtend(suggestion.extends.id, suggestion.brief)}>
+                <Button size="sm" onClick={() => suggestion.extends && onExtend(suggestion.extends.id, suggestion.brief, suggestion.tools)}>
                   Extend {suggestion.extends.name}
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => onDraft(suggestion.brief)}>Draft skill</Button>
+                <Button size="sm" onClick={() => onDraft(suggestion.brief, suggestion.tools)}>Draft skill</Button>
               )}
               <Button size="sm" variant="ghost" isLoading={dismiss.isPending && dismiss.variables === suggestion.key} onClick={() => dismiss.mutate(suggestion.key)}>
                 Not now

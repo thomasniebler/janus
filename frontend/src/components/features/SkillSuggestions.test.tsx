@@ -54,7 +54,7 @@ describe('SkillSuggestions', () => {
     expect(screen.getByText('Turn invoice mails into tasks')).toBeInTheDocument();
     expect(screen.getByText(/In 4 chats, e.g. Invoices, Travel/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Draft skill' }));
-    expect(onDraft).toHaveBeenCalledWith(suggestion.brief);
+    expect(onDraft).toHaveBeenCalledWith(suggestion.brief, ['search_mail', 'create_task']);
     expect(skillSuggestionsApi.intents).not.toHaveBeenCalled();
   });
 
@@ -72,7 +72,7 @@ describe('SkillSuggestions', () => {
     const { onDraft, onExtend } = renderIt();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Extend mail-triage' }));
-    expect(onExtend).toHaveBeenCalledWith(7, suggestion.brief);
+    expect(onExtend).toHaveBeenCalledWith(7, suggestion.brief, ['search_mail', 'create_task']);
     expect(onDraft).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Draft skill' })).not.toBeInTheDocument();
   });

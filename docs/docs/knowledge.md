@@ -294,7 +294,8 @@ Every signed-in user can read the library on Settings → Skills. Admins can als
 - **One routine, one suggestion.** A shorter routine that is part of a longer one is folded into it, and routines that continue each other are joined. Steps that only sometimes belong to a routine are shown in parentheses, for example `search_mail → create_task → (notify)`.
 - **What it is for.** Each suggestion shows what you asked in those chats, and a one-line goal that your configured model writes once per routine. Without a model, or if the call fails, you see your requests only.
 - **Draft skill** hands the routine and its purpose to the design assistant. Nothing joins the library until you save the draft.
-- **Extend a skill.** If a skill in the library already names part of the routine's tools, in order, the suggestion offers **Extend <skill>** instead: it opens that skill with the missing steps as the designer's goal. A routine that a skill already names completely is not suggested.
+- **Extend a skill.** If a skill in the library already covers part of the routine, the suggestion offers **Extend** followed by the skill name instead: it opens that skill with the missing steps as the designer's goal. A routine that a skill already covers completely is not suggested.
+- **How Janus knows what a skill covers.** Saving a skill you drafted or extended from a suggestion records that routine on the skill, so it keeps covering it however its text describes the steps. For other skills, Janus checks whether the text names the routine's tools in order.
 - A dismissed suggestion stays hidden for 30 days.
 
 Finding suggestions uses no model call; only the goal line does, and it sends the request excerpts and chat titles of that routine to your configured model.

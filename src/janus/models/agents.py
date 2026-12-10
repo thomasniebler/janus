@@ -57,5 +57,7 @@ class AgentSkill(database.Base):
     description = Column(String, nullable=False)
     license = Column(String, nullable=True)
     content = Column(Text, nullable=False)
+    #: Tool routines (lists of tool names) the skill was drafted or extended from, via skill suggestions.
+    source_routines = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

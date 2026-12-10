@@ -912,6 +912,7 @@ export interface SkillCreate {
   description: string;
   license?: string | null;
   content: string;
+  source_tools?: string[];
 }
 
 export interface SkillUpdate {
@@ -919,6 +920,7 @@ export interface SkillUpdate {
   description?: string;
   license?: string | null;
   content?: string;
+  source_tools?: string[];
 }
 
 export interface LinearSettings {

@@ -20,4 +20,3 @@ Gaps verified in the code, without a spec yet:
 - **Remote tools in trigger runs:** remote MCP and A2A tools reach unattended runs only under **Allow everything**, not through a per-tool switch (JAN-344).
 - **Skill refinement:** skill suggestions draft new skills or extend a library skill with steps seen in chats; refining existing skills against how their past runs went is not built.
 - **Action inbox:** no APNs push and no quick reply from a notification.
-- **Skills page permissions:** the `skills` toolbox is admin-only, but the Settings → Skills API lets any signed-in user change the shared library.

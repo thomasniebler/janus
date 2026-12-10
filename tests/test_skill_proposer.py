@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from janus import models, security, time_utils
-from janus.services import skill_proposer
+from janus.services import skill_library_match, skill_proposer
 
 
 def _user(db, name="skill-user") -> models.User:
@@ -345,3 +345,96 @@ def test_deleting_a_user_removes_their_cached_intents_and_dismissals(auth_client
     db.expire_all()
     assert db.query(models.SkillSuggestionIntent).filter_by(user_id=gone_id).count() == 0
     assert db.query(models.SkillSuggestionDismissal).filter_by(user_id=gone_id).count() == 0
+
+
+# --- Provenance: the routines a skill was drafted from (#41) ------------------------------------
+
+
+def test_recording_a_routine_keeps_only_the_longest_overlapping_ones(db):
+    """A contained routine adds nothing, a containing one replaces, and only the latest few are kept."""
+    skill = _skill(db, "recorded", "Some steps.")
+    skill_library_match.record_source(skill, ["a", "b"])
+    skill_library_match.record_source(skill, ["a", "b", "c"])
+    skill_library_match.record_source(skill, ["b", "c"])
+    assert skill.source_routines == [["a", "b", "c"]]
+    for index in range(skill_library_match.MAX_RECORDED_ROUTINES + 2):
+        skill_library_match.record_source(skill, [f"x{index}", f"y{index}"])
+    assert len(skill.source_routines) == skill_library_match.MAX_RECORDED_ROUTINES
+    assert skill.source_routines[-1] == [
+        f"x{skill_library_match.MAX_RECORDED_ROUTINES + 1}",
+        f"y{skill_library_match.MAX_RECORDED_ROUTINES + 1}",
+    ]
+
+
+def test_a_skill_drafted_from_a_routine_covers_it_whatever_its_text_says(db):
+    """The recorded routine counts even when the skill's text describes the steps without naming the tools."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email", "create_task"])
+    skill = _skill(db, "invoice-triage", "Find the invoice mails, read them, and file one task each.")
+    skill_library_match.record_source(skill, ["search_mail", "read_email", "create_task"])
+    db.commit()
+    assert skill_proposer.suggestions(db, user.id) == []
+
+
+def test_recorded_routines_take_precedence_over_tool_names_in_the_text(db):
+    """A skill with recorded routines is matched by them only, so naming tools in passing no longer counts."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email"])
+    skill = _skill(db, "calendar", "Unlike search_mail and read_email, this skill is about the calendar.")
+    skill_library_match.record_source(skill, ["list_events", "draft_reply"])
+    db.commit()
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.tools == ("search_mail", "read_email") and suggestion.extends is None
+
+
+def test_a_routine_growing_a_recorded_one_offers_that_skill_for_extension(db):
+    """A routine sharing a recorded stretch of at least two tools extends the skill it was recorded on."""
+    user = _user(db)
+    for _ in range(3):
+        _turn(db, user, ["search_mail", "read_email", "create_task"])
+    skill = _skill(db, "mail-reading", "Read the mails that matter.")
+    skill_library_match.record_source(skill, ["search_mail", "read_email"])
+    db.commit()
+    (suggestion,) = skill_proposer.suggestions(db, user.id)
+    assert suggestion.extends == skill_proposer.SkillRef(id=skill.id, name="mail-reading")
+
+
+def test_api_records_the_routine_on_create_and_extend(auth_client, db):
+    """Creating from a suggestion records its routine; extending adds one; detail returns them."""
+    admin = db.query(models.User).filter_by(username="skill-api-user").one()
+    admin.is_admin = True
+    db.commit()
+    created = auth_client.post(
+        "/api/skills",
+        json={
+            "name": "mail-reading",
+            "description": "d",
+            "content": "c",
+            "source_tools": ["search_mail", "read_email"],
+        },
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["source_routines"] == [["search_mail", "read_email"]]
+    skill_id = created.json()["id"]
+    updated = auth_client.put(
+        f"/api/skills/{skill_id}", json={"content": "c2", "source_tools": ["list_events", "draft_reply"]}
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["source_routines"] == [["search_mail", "read_email"], ["list_events", "draft_reply"]]
+    plain = auth_client.put(f"/api/skills/{skill_id}", json={"content": "c3"})
+    assert plain.json()["source_routines"] == [["search_mail", "read_email"], ["list_events", "draft_reply"]]
+    assert auth_client.get(f"/api/skills/{skill_id}").json()["source_routines"] == plain.json()["source_routines"]
+
+
+@pytest.mark.parametrize("tools", [["only_one"], [f"t{i}" for i in range(9)], ["", "b"]])
+def test_api_rejects_a_routine_that_is_not_two_to_eight_named_tools(auth_client, db, tools):
+    """``source_tools`` is validated like the routines suggestions produce."""
+    admin = db.query(models.User).filter_by(username="skill-api-user").one()
+    admin.is_admin = True
+    db.commit()
+    response = auth_client.post(
+        "/api/skills", json={"name": "bad-routine", "description": "d", "content": "c", "source_tools": tools}
+    )
+    assert response.status_code == 422

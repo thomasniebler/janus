@@ -16,11 +16,12 @@ A suggestion counts every turn of the runs folded into it. Its *core* is the
 most repeated of them; the steps outside the core are marked optional ("often
 followed by C").
 
-A suggestion is then compared with the shared skill library: a skill whose
-text names every tool of the routine, in order, already covers it, and the
-suggestion is dropped; a skill that names part of it is offered for extension
-instead of a new skill. Patterns the user dismissed stay hidden for
-:data:`DISMISS_DAYS` days.
+A suggestion is then compared with the shared skill library
+(:mod:`janus.services.skill_library_match`): a skill that covers the whole
+routine drops the suggestion, and one that covers part of it is offered for
+extension instead of a new skill. A skill drafted from a suggestion is matched
+by the routines it recorded; other skills by their text naming the tools in
+order. Patterns the user dismissed stay hidden for :data:`DISMISS_DAYS` days.
 
 To say what a routine is *for*, a suggestion carries the user's own requests
 from those turns, and, once :func:`generate_intents` has run, a one-line goal
@@ -38,7 +39,6 @@ from __future__ import annotations
 import bisect
 import hashlib
 import json
-import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -48,6 +48,7 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, llm_service, models, time_utils
 from janus.services.llm_messages import message_text
+from janus.services.skill_library_match import SkillRef, contains, library, match
 
 WINDOW_DAYS = 30
 MIN_LENGTH = 2
@@ -64,14 +65,6 @@ INTENT_CHARS = 120
 INTENT_TIMEOUT = 30
 #: The design assistant accepts goals up to 2000 characters.
 BRIEF_CHARS = 2000
-
-
-@dataclass(frozen=True)
-class SkillRef:
-    """A library skill a suggestion would extend."""
-
-    id: int
-    name: str
 
 
 @dataclass
@@ -216,10 +209,6 @@ def _requests(db: Session, turns: list[_Turn]) -> dict[int, str]:
     return result
 
 
-def _contains(longer: tuple[str, ...], shorter: tuple[str, ...]) -> bool:
-    return any(longer[i : i + len(shorter)] == shorter for i in range(len(longer) - len(shorter) + 1))
-
-
 def _join(first: tuple[str, ...], second: tuple[str, ...]) -> tuple[str, ...] | None:
     """``first`` continued by ``second`` when the end of one is the start of the other, else ``None``."""
     for overlap in range(min(len(first), len(second)) - 1, MIN_LENGTH - 1, -1):
@@ -231,7 +220,7 @@ def _join(first: tuple[str, ...], second: tuple[str, ...]) -> tuple[str, ...] | 
 
 def _routines(frequent: dict[tuple[str, ...], set[int]]) -> list[tuple[str, ...]]:
     """The frequent runs merged into routines: contained runs fold, chaining runs join."""
-    chains = [gram for gram in frequent if not any(len(o) > len(gram) and _contains(o, gram) for o in frequent)]
+    chains = [gram for gram in frequent if not any(len(o) > len(gram) and contains(o, gram) for o in frequent)]
     chains.sort()
     merged = True
     while merged:
@@ -246,35 +235,6 @@ def _routines(frequent: dict[tuple[str, ...], set[int]]) -> list[tuple[str, ...]
             if merged:
                 break
     return chains
-
-
-def _tool_pattern(tool: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![\w.-]){re.escape(tool)}(?![\w-])")
-
-
-def _mentions_in_order(text: str, tools: tuple[str, ...]) -> bool:
-    position = 0
-    for tool in tools:
-        found = _tool_pattern(tool).search(text, position)
-        if found is None:
-            return False
-        position = found.end()
-    return True
-
-
-def _library_match(skills: list[tuple[int, str, str]], tools: tuple[str, ...]) -> tuple[bool, SkillRef | None]:
-    """``(covered, skill to extend)``: the skill naming the longest stretch of the routine, in order."""
-    best: tuple[int, SkillRef] | None = None
-    for skill_id, name, content in skills:
-        if _mentions_in_order(content, tools):
-            return True, None
-        for length in range(len(tools) - 1, MIN_LENGTH - 1, -1):
-            if best is not None and best[0] >= length:
-                break
-            if any(_mentions_in_order(content, tools[s : s + length]) for s in range(len(tools) - length + 1)):
-                best = (length, SkillRef(id=skill_id, name=name))
-                break
-    return False, best[1] if best else None
 
 
 def _cached_intents(db: Session, user_id: int, keys: list[str], now) -> dict[str, str]:
@@ -314,18 +274,11 @@ def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
             )
         )
     )
-    library = [
-        (skill_id, name, f"{description}\n{content}")
-        for skill_id, name, description, content in db.execute(
-            select(
-                models.AgentSkill.id, models.AgentSkill.name, models.AgentSkill.description, models.AgentSkill.content
-            )
-        )
-    ]
+    skills = library(db)
 
     result: list[Suggestion] = []
     for chain in _routines(frequent):
-        members = [gram for gram in frequent if _contains(chain, gram)]
+        members = [gram for gram in frequent if contains(chain, gram)]
         indexes = sorted(set().union(*(frequent[gram] for gram in members)))
         core = max(members, key=lambda gram: (len(frequent[gram]), len(gram), gram))
         start = next(i for i in range(len(chain)) if chain[i : i + len(core)] == core)
@@ -333,7 +286,7 @@ def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
         key = pattern_key(chain)
         if key in dismissed:
             continue
-        covered, extends = _library_match(library, chain)
+        covered, extends = match(skills, chain)
         if covered:
             continue
         examples: list[str] = []

@@ -2620,3 +2620,34 @@ def test_skill_suggestion_intents_migration_is_additive_and_downgrades_cleanly(t
             assert conn.execute(text("SELECT COUNT(*) FROM skill_suggestion_dismissals")).scalar() == 1
     finally:
         engine.dispose()
+
+
+def test_skill_source_routines_migration_keeps_existing_skills_and_downgrades_cleanly(tmp_path):
+    """#41: existing skills get no recorded routine; the downgrade drops only the new column."""
+    db_path = tmp_path / "skill-routines.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "d2f6a8c4e1b7")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO agent_skills (name, description, content, created_at, updated_at) "
+                    "VALUES ('old-skill', 'd', 'c', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                )
+            )
+
+        command.upgrade(alembic_config, "a7c3e9f1b5d2")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT name, source_routines FROM agent_skills")).one() == ("old-skill", None)
+            conn.execute(text("""UPDATE agent_skills SET source_routines = '[["a", "b"]]'"""))
+
+        command.downgrade(alembic_config, "d2f6a8c4e1b7")
+        assert "source_routines" not in {column["name"] for column in inspect(engine).get_columns("agent_skills")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name, content FROM agent_skills")).one() == ("old-skill", "c")
+    finally:
+        engine.dispose()
