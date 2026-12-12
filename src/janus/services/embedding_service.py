@@ -29,6 +29,12 @@ DEFAULT_EMBEDDING_MODELS = {
 #: ``DeadlineEmbeddings`` because not every provider SDK honours a timeout option.
 EMBEDDING_TIMEOUT_SECONDS = 30
 
+#: Most embedding calls that may be running at once, process-wide. A call
+#: abandoned after its deadline keeps its thread until the provider answers, so
+#: without this cap a persistent outage would pile up threads and connections.
+MAX_OUTSTANDING_EMBEDDING_CALLS = 8
+_outstanding_calls = threading.BoundedSemaphore(MAX_OUTSTANDING_EMBEDDING_CALLS)
+
 #: Texts are truncated to this many characters before embedding; facts and
 #: topics are short, so this only guards against pathological input.
 MAX_EMBEDDING_INPUT_CHARS = 8000
@@ -90,7 +96,11 @@ def _call_with_deadline[T](func: Callable[[], T], timeout: float) -> T:
 
     The abandoned call keeps running until the provider answers or the process
     exits, but the caller gets an ``EmbeddingTimeoutError`` instead of hanging.
+    Once ``MAX_OUTSTANDING_EMBEDDING_CALLS`` calls are running (abandoned ones
+    included), further calls fail at once instead of starting another thread.
     """
+    if not _outstanding_calls.acquire(blocking=False):
+        raise EmbeddingTimeoutError("too many embedding calls are still outstanding; the provider looks unresponsive")
     outcome: dict[str, object] = {}
 
     def run() -> None:
@@ -98,9 +108,15 @@ def _call_with_deadline[T](func: Callable[[], T], timeout: float) -> T:
             outcome["value"] = func()
         except BaseException as exc:  # re-raised in the caller below
             outcome["error"] = exc
+        finally:
+            _outstanding_calls.release()
 
     worker = threading.Thread(target=run, name="embedding-call", daemon=True)
-    worker.start()
+    try:
+        worker.start()
+    except BaseException:
+        _outstanding_calls.release()
+        raise
     worker.join(timeout)
     if worker.is_alive():
         raise EmbeddingTimeoutError(f"embedding call timed out after {timeout:g}s")

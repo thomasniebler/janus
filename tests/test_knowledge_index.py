@@ -421,6 +421,38 @@ def test_embedding_calls_fail_after_the_deadline_instead_of_hanging():
         release.set()
 
 
+def test_abandoned_embedding_calls_are_capped_process_wide(monkeypatch):
+    """A persistent outage cannot pile up threads: past the cap, calls fail at once."""
+    monkeypatch.setattr(embedding_service, "_outstanding_calls", threading.BoundedSemaphore(2))
+    release = threading.Event()
+    started = []
+
+    class Hanging:
+        def embed_query(self, text):
+            started.append(text)
+            release.wait(10)
+            return [1.0]
+
+    try:
+        for _ in range(2):
+            with pytest.raises(embedding_service.EmbeddingTimeoutError, match="timed out"):
+                embedding_service.DeadlineEmbeddings(Hanging(), timeout=0.1).embed_query("hi")
+        with pytest.raises(embedding_service.EmbeddingTimeoutError, match="outstanding"):
+            embedding_service.DeadlineEmbeddings(Hanging(), timeout=0.1).embed_query("hi")
+        assert len(started) == 2  # the third call never started a thread
+        release.set()
+        for _ in range(100):  # slots free up once the provider answers
+            try:
+                assert embedding_service.DeadlineEmbeddings(Hanging(), timeout=1).embed_query("ok") == [1.0]
+                break
+            except embedding_service.EmbeddingTimeoutError:
+                threading.Event().wait(0.05)
+        else:
+            pytest.fail("slots were never released")
+    finally:
+        release.set()
+
+
 def test_deadline_embeddings_pass_results_and_errors_through():
     """Results and provider errors reach the caller unchanged."""
 
