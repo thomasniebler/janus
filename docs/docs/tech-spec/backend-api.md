@@ -63,7 +63,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/runtime/triggers` | `runtime_triggers.py` | queue an ad-hoc trigger, run history, worker status |
 | `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
 | `/api/runtime/tasks` | `runtime_tasks.py` | Agent Tasks: trigger, automation and delegated runs with step traces |
-| `/api/tools` | `tools.py` | tool registry, tool policies, policy modes, injection classifier, remote MCP servers and OAuth |
+| `/api/tools` | `tools.py` | tool registry (each entry with its Tools page category, service card and line, from `tool_catalog.py`), tool policies, policy modes, injection classifier, remote MCP servers and OAuth |
 | `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret); `pending` answers still awaited |
 | `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, answer tier, rotate secret, switch off, unpair; `questions` with approve and decline |
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC (bearer token) |

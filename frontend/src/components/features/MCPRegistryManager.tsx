@@ -154,7 +154,7 @@ export const MCPRegistryManager: React.FC = () => {
           </CardContent>
         )}
         <CardContent>
-          <ToolPermissions tools={data.builtins} />
+          <ToolPermissions tools={data.builtins} categories={data.categories} />
         </CardContent>
       </Card>
 

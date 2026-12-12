@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from janus import database, models, security, tool_policy
+from janus import database, models, security, tool_catalog, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_policy_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.schemas import mcp as mcp_schemas
@@ -61,21 +61,30 @@ def get_registry(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Return built-in registry metadata (with the user's unattended switch) and the user's remote servers."""
+    """Return built-in registry metadata (page placement, user switches) and the user's remote servers."""
     policies = {
         row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, DEFAULT_TOOL_REGISTRY.entries())
     }
     connected = user_connected_capabilities(db, user)
-    builtins = [
-        {
-            **entry,
-            **{key: value for key, value in policies[entry["id"]].items() if key not in {"tool_id", "overridden"}},
-            "connected": set(entry["required_capabilities"]) <= connected,
-        }
-        for entry in DEFAULT_TOOL_REGISTRY.describe()
-    ]
+    builtins = []
+    for entry in DEFAULT_TOOL_REGISTRY.describe():
+        placement = tool_catalog.placement_for(entry["id"], entry["display_name"])
+        builtins.append(
+            {
+                **entry,
+                **{key: value for key, value in policies[entry["id"]].items() if key not in {"tool_id", "overridden"}},
+                "connected": set(entry["required_capabilities"]) <= connected,
+                "category": placement.category,
+                "service": placement.service,
+                "capability": placement.capability,
+            }
+        )
     return {
         "builtins": builtins,
+        "categories": [
+            {"id": category.id, "name": category.name, "description": category.description}
+            for category in tool_catalog.CATEGORIES
+        ],
         "remote_servers": [_server_response(server) for server in MCPService(db).list_servers(user.id)],
     }
 

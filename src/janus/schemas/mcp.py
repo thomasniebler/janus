@@ -133,6 +133,19 @@ class MCPBuiltinResponse(BaseModel):
     withheld_unattended_tools: list[str] = []
     #: Whether the integrations this capability needs are connected for the user.
     connected: bool = True
+    #: Where the Tools page files it (``janus.tool_catalog``): a category id from ``MCPRegistryResponse.categories``,
+    #: the service card it belongs to, and its line on that card.
+    category: str
+    service: str
+    capability: str
+
+
+class MCPToolCategory(BaseModel):
+    """One group of the Tools page, in display order."""
+
+    id: str
+    name: str
+    description: str
 
 
 class ToolPolicyUpdate(BaseModel):
@@ -209,6 +222,7 @@ class MCPRegistryResponse(BaseModel):
     """Combined built-in and owner-scoped remote registry response."""
 
     builtins: list[MCPBuiltinResponse]
+    categories: list[MCPToolCategory]
     remote_servers: list[MCPServerResponse]
 
 

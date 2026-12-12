@@ -1,10 +1,27 @@
 # Tools and permissions
 
 Janus acts through **toolboxes**. Each toolbox has a registry id (such as
-`mail.send`), holds one or more tools, and is one row on **Settings → Tools &
-Safety → Built-in Janus tools**. Each toolbox section below is the page
-its `docs_ref` points to, so a `BLOCKED` answer names the section that
+`mail.send`) and holds one or more tools. Each toolbox section below is the
+page its `docs_ref` points to, so a `BLOCKED` answer names the section that
 explains it.
+
+**Settings → Tools & Safety → Built-in Janus tools** files the toolboxes
+under categories (Messaging, Planning, Knowledge & memory, Web, Automation,
+Developer, Janus itself). Click a category's heading to collapse it. Inside a
+category, one card stands for one service, and each toolbox of that service is
+a line on it: the card *WhatsApp* has the lines *Read*, *Send* and *Alerts to
+me*. Every line keeps its own switches, so you can allow reading and keep
+sending off.
+
+Each line shows what it does and how risky it is, by icon or colour and
+always by word:
+
+| Mark | Meaning |
+| --- | --- |
+| eye, **read** | Only looks at things. |
+| pencil, **write** | Changes something or sends something out. |
+| eye and pencil, **read / write** | Does both; one toolbox holds reading and writing tools. |
+| **low / medium / high risk** (green, amber, red) | How much harm a wrong call can do. |
 
 Every toolbox has a **confirmation level**:
 

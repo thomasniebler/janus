@@ -9357,7 +9357,7 @@
           "tools"
         ],
         "summary": "Get Registry",
-        "description": "Return built-in registry metadata (with the user's unattended switch) and the user's remote servers.",
+        "description": "Return built-in registry metadata (page placement, user switches) and the user's remote servers.",
         "operationId": "get_registry_api_tools_registry_get",
         "parameters": [
           {
@@ -27776,6 +27776,18 @@
             "type": "boolean",
             "title": "Connected",
             "default": true
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "capability": {
+            "type": "string",
+            "title": "Capability"
           }
         },
         "type": "object",
@@ -27787,7 +27799,10 @@
           "operation",
           "risk_level",
           "confirmation",
-          "docs_ref"
+          "docs_ref",
+          "category",
+          "service",
+          "capability"
         ],
         "title": "MCPBuiltinResponse",
         "description": "Stable built-in registry metadata for the management UI."
@@ -27835,6 +27850,13 @@
             "type": "array",
             "title": "Builtins"
           },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/MCPToolCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
           "remote_servers": {
             "items": {
               "$ref": "#/components/schemas/MCPServerResponse"
@@ -27846,6 +27868,7 @@
         "type": "object",
         "required": [
           "builtins",
+          "categories",
           "remote_servers"
         ],
         "title": "MCPRegistryResponse",
@@ -28170,6 +28193,30 @@
         "type": "object",
         "title": "MCPServerUpdate",
         "description": "Mutable settings for one MCP server; the bearer token is write-only."
+      },
+      "MCPToolCategory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "MCPToolCategory",
+        "description": "One group of the Tools page, in display order."
       },
       "MCPToolResponse": {
         "properties": {

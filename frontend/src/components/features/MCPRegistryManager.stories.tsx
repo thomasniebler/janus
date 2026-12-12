@@ -11,6 +11,7 @@ const registry: MCPRegistry = {
   builtins: toolRegistrySample.builtins.map((tool) =>
     tool.id === 'mail.send' ? { ...tool, unattended_allowed: true } : tool
   ),
+  categories: toolRegistrySample.categories,
   remote_servers: [
     {
       id: 1,

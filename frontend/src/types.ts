@@ -571,7 +571,8 @@ export interface MCPServer extends Pick<ApiSchemas['MCPServerResponse'], 'creden
   updated_at: string;
 }
 
-export interface MCPBuiltin {
+/** `category`, `service` and `capability` say where the Tools page files it (`MCPRegistry.categories` ids). */
+export interface MCPBuiltin extends Pick<ApiSchemas['MCPBuiltinResponse'], 'category' | 'service' | 'capability'> {
   id: string;
   display_name: string;
   description: string;
@@ -594,6 +595,8 @@ export interface MCPBuiltin {
   /** Whether the integrations this capability needs are connected. */
   connected?: boolean;
 }
+
+export type MCPToolCategory = ApiSchemas['MCPToolCategory'];
 
 /** In chat: runs without asking (`allowed`/`always`), asks before every call (`ask`), or is withheld from chat (`off`). */
 export type ToolChatMode = ApiSchemas['ToolPolicyResponse']['chat_mode'];
@@ -620,6 +623,7 @@ export type WebhookSecret = ApiSchemas['WebhookSecretResponse'];
 
 export interface MCPRegistry {
   builtins: MCPBuiltin[];
+  categories: MCPToolCategory[];
   remote_servers: MCPServer[];
 }
 
