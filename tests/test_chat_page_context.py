@@ -7,6 +7,7 @@ import pytest
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus import models, security
+from janus.services.llm_messages import HistoryTurn
 
 # db, client and testing_session_local fixtures are provided by conftest.py
 
@@ -140,7 +141,7 @@ def test_snapshot_is_never_stored_or_replayed(auth_client, prompts, db):
     )
 
     turns = [entry for entry in prompts if "user_msg" in entry]
-    assert turns[1]["history"] == [("what am I looking at?", "You are looking at a page.")]
+    assert turns[1]["history"] == [HistoryTurn("what am I looking at?", "You are looking at a page.")]
     # The second turn carries only its own page, not the first one's.
     assert _block(turns[1]["user_msg"])["page"] == "Dashboard"
     assert "Invoice overdue" not in turns[1]["user_msg"].split("<page_context>", 1)[0]

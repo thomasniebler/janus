@@ -595,9 +595,11 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
 
     prefix = "__TOOL_EVENT__:"
     plan_prefix = "__PLAN_EVENT__:"
+    history_prefix = "__TOOL_HISTORY__:"
     tool_events = [json.loads(token[len(prefix) :]) for token in tokens if token.startswith(prefix)]
     plan_events = [json.loads(token[len(plan_prefix) :]) for token in tokens if token.startswith(plan_prefix)]
-    text_and_legacy = [token for token in tokens if not token.startswith((prefix, plan_prefix))]
+    history_records = [json.loads(token[len(history_prefix) :]) for token in tokens if token.startswith(history_prefix)]
+    text_and_legacy = [token for token in tokens if not token.startswith((prefix, plan_prefix, history_prefix))]
     # The deprecated one-word markers keep streaming unchanged for older clients.
     assert text_and_legacy == [
         "__TOOL_CALL__:list_memory_facts",
@@ -623,6 +625,10 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
     assert end["result_preview"] == "fact"
     assert end["args"] == start["args"]
     assert isinstance(end["duration_ms"], int)
+    # The finished call's private record for later turns: full, redacted arguments and the answer.
+    assert history_records == [
+        {"call_id": "run-1", "args": {"query": "plans", "api_key": "[redacted]"}, "output": "fact"}
+    ]
     assert captured["executor_args"] == ("fake-agent", ["tool-a"], False)
     assert captured["astream_version"] == "v2"
     assert captured["astream_payload"]["input"] == "What should I do next?"

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
-from janus.services.llm_messages import history_to_messages
+from janus.services.llm_messages import History, history_to_messages
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
 from janus.triggers import TerminalTriggerError
@@ -953,7 +953,7 @@ class LLMService:
         self,
         system_prompt: str,
         tools,
-        history: list[tuple[str, str]],
+        history: History,  # turns with their tool calls, replayed as tool messages while tools are bound
         user_message: str,
         message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
     ):
@@ -961,10 +961,10 @@ class LLMService:
 
         Yields:
             str: Chat text tokens and protocol markers: ``__TOOL_EVENT__:<json>``
-                (see ``services/tool_call_events.py``), ``__PLAN_EVENT__:<json>``
-                for the turn's steps (JAN-316, ``services/plan_step_events.py``),
-                and the deprecated ``__TOOL_CALL__:<tool_name>`` /
-                ``__TOOL_RESULT__:<tool_name>``.
+                and private ``__TOOL_HISTORY__:<json>`` (``services/tool_call_events.py``),
+                ``__PLAN_EVENT__:<json>`` for the turn's steps (JAN-316,
+                ``services/plan_step_events.py``), and the deprecated
+                ``__TOOL_CALL__:<tool_name>`` / ``__TOOL_RESULT__:<tool_name>``.
         """
         prompt = ChatPromptTemplate.from_messages(
             [
@@ -974,7 +974,7 @@ class LLMService:
                 MessagesPlaceholder("agent_scratchpad"),
             ]
         )
-        history_messages = history_to_messages(history)
+        history_messages = history_to_messages(history, replay_tool_calls=bool(tools))
 
         turn = plan_step_events.TurnEventStream()
         try:

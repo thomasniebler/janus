@@ -1,7 +1,7 @@
 """Add per-category tool policies.
 
 Revision ID: b4d8f2a6c1e9
-Revises: a7c3e9f1b5d2
+Revises: e3b9c1d7a4f2
 Create Date: 2026-12-12 18:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b4d8f2a6c1e9"
-down_revision: str | Sequence[str] | None = "a7c3e9f1b5d2"
+down_revision: str | Sequence[str] | None = "e3b9c1d7a4f2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
