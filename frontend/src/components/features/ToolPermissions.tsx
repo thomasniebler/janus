@@ -3,7 +3,7 @@ import { ChevronDown, Eye, Lock, Pencil, RotateCcw, Shield, Wrench } from 'lucid
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mcpApi } from '../../api';
 import type { components } from '../../generated/api';
-import type { MCPBuiltin as RegistryBuiltin, MCPToolCategory, ToolPolicyChanges } from '../../types';
+import type { MCPBuiltin as RegistryBuiltin, ToolPolicyChanges } from '../../types';
 
 type ToolPolicyModes = components['schemas']['ToolPolicyModes'];
 type ToolPolicyModesChanges = components['schemas']['ToolPolicyModesUpdate'];
@@ -11,7 +11,7 @@ type ToolPolicyModesChanges = components['schemas']['ToolPolicyModesUpdate'];
 type MCPBuiltin = RegistryBuiltin & { effective_unattended_allowed?: boolean; effective_chat_asks?: boolean };
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { groupTools } from './toolGroups';
+import { groupTools, type MCPToolCategory } from './toolGroups';
 
 const writeWarning = (tool: MCPBuiltin) =>
   `Janus will be able to use "${tool.display_name}" (${tool.description}) with nobody watching. ` +

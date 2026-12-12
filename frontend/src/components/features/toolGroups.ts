@@ -1,4 +1,7 @@
-import type { MCPBuiltin, MCPToolCategory } from '../../types';
+import type { components } from '../../generated/api';
+import type { MCPBuiltin } from '../../types';
+
+export type MCPToolCategory = components['schemas']['MCPToolCategory'];
 
 export interface ToolService<T extends MCPBuiltin = MCPBuiltin> {
   name: string;

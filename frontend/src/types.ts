@@ -596,8 +596,6 @@ export interface MCPBuiltin extends Pick<ApiSchemas['MCPBuiltinResponse'], 'cate
   connected?: boolean;
 }
 
-export type MCPToolCategory = ApiSchemas['MCPToolCategory'];
-
 /** In chat: runs without asking (`allowed`/`always`), asks before every call (`ask`), or is withheld from chat (`off`). */
 export type ToolChatMode = ApiSchemas['ToolPolicyResponse']['chat_mode'];
 /** Fields of `PUT /api/tools/policies/{tool_id}`: an omitted field is left unchanged, `null` resets it. */
@@ -621,11 +619,7 @@ export type Webhook = ApiSchemas['WebhookResponse'];
 /** Returned once, at creation (with `path`) or after a secret rotation. */
 export type WebhookSecret = ApiSchemas['WebhookSecretResponse'];
 
-export interface MCPRegistry {
-  builtins: MCPBuiltin[];
-  categories: MCPToolCategory[];
-  remote_servers: MCPServer[];
-}
+export interface MCPRegistry { builtins: MCPBuiltin[]; categories: ApiSchemas['MCPToolCategory'][]; remote_servers: MCPServer[] }
 
 export interface CharacterTrait {
   name: string;
