@@ -1,6 +1,6 @@
 # Data Model and Migrations
 
-Janus keeps all durable state in one SQL database through SQLAlchemy 2.0: SQLite by default, PostgreSQL optionally. Files outside the database are the Fernet key, generated images, the Microsoft token cache, logs and update bookkeeping.
+Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite by default, PostgreSQL optionally. Files outside the database are the Fernet key, generated images, the Microsoft token cache, logs and update bookkeeping.
 
 ## Where the models live
 
@@ -72,7 +72,7 @@ Optional SQLite capabilities, probed once at startup (`startup.prepare_knowledge
 
 ## PostgreSQL
 
-`DATABASE_URL` may point at PostgreSQL (the `postgres` extra). Vector search is unavailable there (keyword search uses `ILIKE`). `janus db copy` (`services/database_copy_service.py`) copies all data from one database to another while Janus is stopped; the Fernet key file moves with it.
+`DATABASE_URL` may point at PostgreSQL (the `postgres` extra, which installs psycopg2). A plain `postgresql://` URL is pinned to psycopg2 (`database.pin_postgres_driver`, used by the app engine, `janus db copy` and `alembic/env.py`), because SQLAlchemy 2.1 would otherwise pick psycopg 3; a URL that names its driver is used as given. Vector search is unavailable there (keyword search uses `ILIKE`). `janus db copy` (`services/database_copy_service.py`) copies all data from one database to another while Janus is stopped; the Fernet key file moves with it.
 
 ## Migration rules
 

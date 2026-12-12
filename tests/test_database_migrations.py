@@ -2706,3 +2706,49 @@ def test_tool_category_policies_migration_keeps_existing_policies_and_downgrades
             assert conn.execute(text("SELECT COUNT(*) FROM tool_policies")).scalar() == 1
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("url", "pinned"),
+    [
+        ("postgresql://janus:p%40ss@localhost:5432/janus", "postgresql+psycopg2://janus:p%40ss@localhost:5432/janus"),
+        ("postgresql+psycopg2://janus@localhost/janus", "postgresql+psycopg2://janus@localhost/janus"),
+        ("postgresql+psycopg://janus@localhost/janus", "postgresql+psycopg://janus@localhost/janus"),
+        ("sqlite:///./janus.db", "sqlite:///./janus.db"),
+    ],
+)
+def test_pin_postgres_driver_names_psycopg2_only_for_a_plain_postgresql_url(url, pinned):
+    """A plain postgresql:// URL gets psycopg2 (SQLAlchemy 2.1 would pick psycopg v3); other URLs stay as they are."""
+    assert database.pin_postgres_driver(url) == pinned
+
+
+def test_pinned_postgres_url_resolves_to_the_psycopg2_driver():
+    """The driver the postgres extra installs, on every SQLAlchemy version (2.1 defaults to psycopg v3)."""
+    from sqlalchemy.engine import make_url
+
+    pinned = database.pin_postgres_driver("postgresql://janus:secret@localhost/janus")
+
+    assert make_url(pinned).get_dialect().driver == "psycopg2"
+
+
+def test_get_engine_reuses_the_engine_for_a_postgres_url_with_a_password(monkeypatch):
+    """``str(engine.url)`` masks the password, so comparing it to the URL used to rebuild the engine on every call."""
+    from sqlalchemy.engine import make_url
+
+    created: list[str] = []
+
+    def fake_create_app_engine(url):
+        created.append(url)
+        return SimpleNamespace(url=make_url(database.pin_postgres_driver(url)))
+
+    monkeypatch.setattr(database, "engine", None)
+    monkeypatch.setattr(database, "create_app_engine", fake_create_app_engine)
+    monkeypatch.setattr(database.runtime, "prepare_runtime_paths", lambda: None)
+    monkeypatch.setattr(database._session_factory, "configure", lambda **_: None)
+    url = "postgresql://janus:secret@localhost/janus"
+
+    first = database.get_engine(url)
+    second = database.get_engine(url)
+
+    assert first is second
+    assert created == [url]

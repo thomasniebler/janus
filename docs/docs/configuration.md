@@ -171,7 +171,7 @@ If extension loading is missing, search falls back to keywords. Without FTS5, ke
 
 ### PostgreSQL
 
-1. Install the driver: the `postgres` extra (see [Optional features](quickstart.md#optional-features)).
+1. Install the driver: the `postgres` extra (see [Optional features](quickstart.md#optional-features)). It provides psycopg2, which Janus uses for a plain `postgresql://` URL.
 2. Create an empty database.
 3. Stop Janus and copy your data into it:
 
