@@ -98,9 +98,25 @@ def _configure_sqlite_connection(dbapi_connection, _connection_record) -> None:
         cursor.close()
 
 
+_PLAIN_POSTGRES_SCHEME = "postgresql://"
+_PSYCOPG2_POSTGRES_SCHEME = "postgresql+psycopg2://"
+
+
+def pin_postgres_driver(url: str) -> str:
+    """Names psycopg2 in a plain ``postgresql://`` URL, leaving every other URL untouched.
+
+    SQLAlchemy 2.1 picks psycopg (v3) for that scheme, SQLAlchemy 2.0 picks psycopg2, and the
+    ``postgres`` extra installs psycopg2 only. Naming the driver keeps both versions on it.
+    """
+    if url.startswith(_PLAIN_POSTGRES_SCHEME):
+        return _PSYCOPG2_POSTGRES_SCHEME + url[len(_PLAIN_POSTGRES_SCHEME) :]
+    return url
+
+
 def create_app_engine(url: str):
     """Creates an engine for ``url``, with lock-tolerant pragmas for on-disk SQLite databases."""
-    created = create_engine(url, **_engine_kwargs(url))
+    pinned_url = pin_postgres_driver(url)
+    created = create_engine(pinned_url, **_engine_kwargs(pinned_url))
     if _persistent_sqlite_database_path(url) is not None:
         event.listen(created, "connect", _configure_sqlite_connection)
     return created
@@ -119,7 +135,8 @@ def get_engine(database_url: str | None = None):
     global engine
 
     target_url = database_url or config.settings.database_url
-    if engine is None or str(engine.url) != target_url:
+    # ``str(url)`` masks the password, so only the unmasked form can equal the configured URL.
+    if engine is None or engine.url.render_as_string(hide_password=False) != pin_postgres_driver(target_url):
         runtime.prepare_runtime_paths()
         engine = create_app_engine(target_url)
         _session_factory.configure(bind=engine)
