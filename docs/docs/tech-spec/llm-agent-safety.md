@@ -75,7 +75,8 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 - **Off is visible.** An *Off* tool is still offered, answers `BLOCKED: <tool> was not run because the user has switched it off ...`, logs a `WARNING`, and is listed under "Refused tool calls". A tool that raises is listed under "Failed tool calls". Run guidance tells the model to report both plainly.
 - **User-authored definitions are consent.** The tools a user selects on a definition they wrote (`origin="user"`) run even when *Off*. A Janus-drafted definition gets the same only while its approval is valid (below). Built-ins, ad-hoc API triggers and Janus follow-ups never get this exception; editing a built-in's tools does not confirm them.
 - **Withheld names.** Ad-hoc `trigger` runs never get `delete_fact`, `set_dashboard_widget_prompt` or `clear_dashboard_widget_prompt`.
-- **Allow everything.** The owner's *Unattended: Allow everything* mode confirms every offered tool and lifts the `images` and remote-tool locks. It never lifts the other locks, the self-evolution switch, delegated narrowing, the chain guard or injection escalation.
+- **Category settings.** The owner may set a category's *reading* or *writing* tools On or Off for unattended runs (and their chat value). A toolbox's own setting beats its category's. A category setting never lifts a lock and never reaches the self-evolution switch. Allowing a category's writes asks for confirmation, like allowing one write toolbox.
+- **Allow everything.** The owner's *Unattended: Allow everything* mode confirms every offered tool that no toolbox or category setting turns off, and lifts the `images` and remote-tool locks. It is the weakest layer: an explicit *Off* stays off. It never lifts the other locks, the self-evolution switch, delegated narrowing, the chain guard or injection escalation.
 - **No client authority.** A trigger payload cannot supply tools, policy or confirmations. Event data is untrusted `<event_data>`.
 
 **Locked tools** (`tool_policy.LOCKED_UNATTENDED`) are never offered unattended, cannot be switched (`422`), and no definition can list them:
@@ -90,7 +91,7 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 | `character.propose` | character changes are proposed only while the user chats |
 | `mcp.*`, `a2a.*` | remote tools are chat-only (lifted by *Allow everything*) |
 
-**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool. Injection escalation still refuses consequential tools after a detection.
+**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
 
 ## Follow-up chain guard
 

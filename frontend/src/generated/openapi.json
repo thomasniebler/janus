@@ -9620,6 +9620,116 @@
         }
       }
     },
+    "/api/tools/category-policies/{category}/{scope}": {
+      "put": {
+        "tags": [
+          "tools"
+        ],
+        "summary": "Update Category Policy",
+        "description": "Set or clear a category's reading or writing switches; they apply to its toolboxes without their own setting.\n\nOnly the fields present in the body change; ``null`` clears one. An unknown category or scope is ``404``.\n``chat_mode`` reaches only the toolboxes that ask before every call in chat.",
+        "operationId": "update_category_policy_api_tools_category_policies__category___scope__put",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryPolicyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MCPToolCategory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tools/policy-modes": {
       "get": {
         "tags": [
@@ -24155,6 +24265,74 @@
         "title": "BriefingEmailWindow",
         "description": "Supported preset windows for briefing email context."
       },
+      "CategoryPolicyUpdate": {
+        "properties": {
+          "unattended_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Allowed"
+          },
+          "chat_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ask",
+                  "always",
+                  "off"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Mode"
+          }
+        },
+        "type": "object",
+        "title": "CategoryPolicyUpdate",
+        "description": "Change one category scope's switches; an omitted field is left unchanged, ``None`` clears it."
+      },
+      "CategoryScopePolicy": {
+        "properties": {
+          "unattended_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Allowed"
+          },
+          "chat_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ask",
+                  "always",
+                  "off"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Mode"
+          }
+        },
+        "type": "object",
+        "title": "CategoryScopePolicy",
+        "description": "A category's stored setting for its reading or writing toolboxes; ``None`` means not set."
+      },
       "CharacterProfilePayload": {
         "properties": {
           "name": {
@@ -27859,6 +28037,28 @@
             "title": "Connected",
             "default": true
           },
+          "unattended_source": {
+            "type": "string",
+            "enum": [
+              "tool",
+              "category",
+              "default",
+              "locked"
+            ],
+            "title": "Unattended Source",
+            "default": "default"
+          },
+          "chat_source": {
+            "type": "string",
+            "enum": [
+              "tool",
+              "category",
+              "default",
+              "locked"
+            ],
+            "title": "Chat Source",
+            "default": "default"
+          },
           "category": {
             "type": "string",
             "title": "Category"
@@ -28289,6 +28489,14 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "read": {
+            "$ref": "#/components/schemas/CategoryScopePolicy",
+            "default": {}
+          },
+          "write": {
+            "$ref": "#/components/schemas/CategoryScopePolicy",
+            "default": {}
           }
         },
         "type": "object",
@@ -28298,7 +28506,7 @@
           "description"
         ],
         "title": "MCPToolCategory",
-        "description": "One group of the Tools page, in display order."
+        "description": "One group of the Tools page, in display order, with the user's category settings."
       },
       "MCPToolResponse": {
         "properties": {
@@ -34043,6 +34251,28 @@
             "type": "array",
             "title": "Withheld Unattended Tools",
             "default": []
+          },
+          "unattended_source": {
+            "type": "string",
+            "enum": [
+              "tool",
+              "category",
+              "default",
+              "locked"
+            ],
+            "title": "Unattended Source",
+            "default": "default"
+          },
+          "chat_source": {
+            "type": "string",
+            "enum": [
+              "tool",
+              "category",
+              "default",
+              "locked"
+            ],
+            "title": "Chat Source",
+            "default": "default"
           }
         },
         "type": "object",

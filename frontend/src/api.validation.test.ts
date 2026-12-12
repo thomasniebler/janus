@@ -615,6 +615,8 @@ const toolPolicy = {
   effective_unattended_allowed: true,
   effective_chat_asks: true,
   withheld_unattended_tools: [],
+  unattended_source: 'tool',
+  chat_source: 'default',
 };
 const builtin = {
   id: 'mail',
@@ -633,8 +635,18 @@ const builtin = {
   category: 'messaging',
   service: 'Mailbox',
   capability: 'Read',
+  unattended_source: 'default',
+  chat_source: 'default',
 };
-const toolCategories = [{ id: 'messaging', name: 'Messaging', description: 'Mail and chat apps' }];
+const toolCategories = [
+  {
+    id: 'messaging',
+    name: 'Messaging',
+    description: 'Mail and chat apps',
+    read: {},
+    write: { unattended_allowed: false, chat_mode: null },
+  },
+];
 const characterProfile = {
   constitution_id: 'janus-core',
   version: 2,
@@ -732,6 +744,16 @@ describe('tool registry, policy and MCP server responses', () => {
     await expect(apiModule.mcpApi.setToolEnabled(2, 1, false)).resolves.toMatchObject({ data: { enabled: false } });
     nextBody = { authorization_url: 'https://auth.example.com/authorize' };
     await expect(apiModule.mcpApi.startOAuth(2)).resolves.toMatchObject({ data: { authorization_url: expect.any(String) } });
+  });
+
+  it('parses a category policy change and rejects an unknown source', async () => {
+    nextBody = toolCategories[0];
+    await expect(apiModule.mcpApi.setCategoryPolicy('messaging', 'write', { unattended_allowed: false })).resolves.toMatchObject({
+      data: { id: 'messaging', write: { unattended_allowed: false } },
+    });
+    expect(requests.at(-1)).toEqual({ method: 'PUT', url: '/api/tools/category-policies/messaging/write' });
+    nextBody = { ...toolPolicy, unattended_source: 'mode' };
+    await expectInvalid(() => apiModule.mcpApi.setToolPolicy('mail', {}), 'PUT', '/api/tools/policies/mail', ['unattended_source']);
   });
 
   it('rejects an unknown chat mode, a builtin from another source and a server whose tools are missing', async () => {

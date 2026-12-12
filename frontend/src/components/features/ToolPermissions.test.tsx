@@ -88,6 +88,20 @@ describe('ToolPermissions', () => {
     expect(within(mailbox).getAllByText(/Not connected yet \(mail\)/)).toHaveLength(1);
   });
 
+  it('shows each category its general settings and marks a line that takes its value from them', () => {
+    const tools = toolRegistrySample.builtins.map((tool) =>
+      tool.id === 'mail.send' ? { ...tool, unattended_source: 'category' as const } : tool,
+    );
+    renderTable(tools);
+
+    expect(screen.getByLabelText('Messaging general settings')).toBeInTheDocument();
+    expect(screen.getByLabelText('Planning general settings')).toBeInTheDocument();
+    const send = screen.getByRole('heading', { level: 5, name: 'Send' }).closest('li') as HTMLElement;
+    expect(within(send).getByText(/Set by the category.s general settings/)).toBeInTheDocument();
+    const read = screen.getByRole('heading', { level: 5, name: 'Process incoming mail' }).closest('li') as HTMLElement;
+    expect(within(read).queryByText(/Set by the category/)).not.toBeInTheDocument();
+  });
+
   it('lets a category be collapsed without losing its switches from the page', async () => {
     renderTable();
     const messaging = screen.getByRole('heading', { level: 3, name: 'Messaging' }).closest('details') as HTMLDetailsElement;

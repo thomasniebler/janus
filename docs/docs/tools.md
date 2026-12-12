@@ -82,17 +82,40 @@ A client that cannot show approval cards (the iOS app) gets `BLOCKED` for
 these toolboxes. Other toolboxes have no In chat switch and run without
 asking.
 
+### Category settings
+
+Each category on the page opens with a **general settings** card for its
+*reading* tools and its *writing and sending* tools. Each of the two has an
+**In chat** and an **Unattended** value, or **Inherit**.
+
+- A category value applies to every tool of that category and kind that has no
+  setting of its own. Example: set *Messaging → Writing and sending →
+  Unattended: Off*, and no unattended run sends mail or WhatsApp messages,
+  except from a tool you switched to Allowed yourself.
+- **Which setting wins:** the tool's own setting, then its category's, then the
+  mode below, then the tool's default. **Reset** on a line goes back to the
+  category's value (or the default when the category says Inherit).
+- A line that takes its value from its category says so.
+- Allowing the writing tools of a category unattended asks you to confirm
+  first, like allowing one writing tool.
+- **In chat** only reaches tools that ask before every call. *Off in chat*
+  hides them from chat; *Always allow* lets them run without a card.
+- Locked toolboxes stay locked and *Self-evolution* keeps its own switch,
+  whatever a category says.
+
 ### Modes: per_tool and allow_all
 
 Above the list sit two modes, one per switch. Both default to `per_tool`,
 which follows each toolbox's own switch. Settings asks you to confirm before
 `allow_all`.
 
-- **Unattended: Allow everything** confirms every toolbox for unattended runs,
-  Off ones included. It also unlocks *Image generation*, *Remote MCP tools*
-  and *Remote agents* for those runs.
+- **Unattended: Allow everything** confirms every toolbox for unattended runs
+  that you have not switched Off, on the toolbox or on its category. It also
+  unlocks *Image generation*, *Remote MCP tools* and *Remote agents* for those
+  runs. It is the weakest setting: an Off you set stays Off.
 - **In chat: Allow all** runs every toolbox in chat without an approval card.
-  Toolboxes set to *Off in chat* stay off.
+  Toolboxes or categories set to *Ask every time* or *Off in chat* keep that
+  setting.
 
 ### Locked for unattended runs
 

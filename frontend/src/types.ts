@@ -572,7 +572,7 @@ export interface MCPServer extends Pick<ApiSchemas['MCPServerResponse'], 'creden
 }
 
 /** `category`, `service` and `capability` say where the Tools page files it (`MCPRegistry.categories` ids). */
-export interface MCPBuiltin extends Pick<ApiSchemas['MCPBuiltinResponse'], 'category' | 'service' | 'capability'> {
+export interface MCPBuiltin extends Pick<ApiSchemas['MCPBuiltinResponse'], 'category' | 'service' | 'capability' | 'unattended_source' | 'chat_source'> {
   id: string;
   display_name: string;
   description: string;
