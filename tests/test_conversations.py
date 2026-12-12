@@ -8,6 +8,7 @@ import pytest
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus import models, planner_service, security
+from janus.services.llm_messages import HistoryTurn
 
 # db and client fixtures are provided by conftest.py
 
@@ -674,7 +675,7 @@ def test_ws_chat_reconstructs_unpaired_trailing_user_message(auth_client, db, mo
         assert websocket.receive_text() == "Follow-up response"
         assert websocket.receive_text() == "__END__"
 
-    assert captured["history"] == [("Previous question", "")]
+    assert captured["history"] == [HistoryTurn("Previous question", "")]
 
 
 def _fake_chat_helpers(monkeypatch, testing_session_local):

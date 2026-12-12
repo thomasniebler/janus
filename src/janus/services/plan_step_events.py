@@ -228,7 +228,10 @@ class TurnEventStream:
         finished = tool_call_events.parse_marker(marker)
         if finished is None or finished.phase not in tool_call_events.TERMINAL_PHASES:
             return [marker]
-        return [marker, *self.steps.call_finished(finished.phase)]
+        # The private history record goes first: once the terminal frame is seen the call counts as finished,
+        # and a stopped reply may end the stream right after it (``chat_turn_control.stoppable``).
+        history = self.tools.history_frame(finished.call_id)
+        return [*([history] if history is not None else []), marker, *self.steps.call_finished(finished.phase)]
 
     def finish(self, *, failed: bool = False) -> list[str]:
         """Return the frame closing a step still open when the stream ends (``failed`` on a stream error)."""

@@ -20,6 +20,7 @@ from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus import models, security
 from janus.runtime_adapter import ToolCallLog
+from janus.services.llm_messages import HistoryTurn
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, TOOL_EVENT_PREFIX, ToolEventTracker
 from janus.websocket import chat_turn_control
@@ -170,7 +171,9 @@ def test_stop_ends_the_reply_keeps_what_was_said_and_the_connection(auth_client,
         frames = _until_end(ws)
     assert "Hi." in frames
     assert chat_turn_control.STOPPED_FRAME not in frames
-    assert fake_llm.seen[-1]["history"] == [("tell me a long story", "Part one. " + chat_turn_control.STOPPED_NOTE)]
+    assert fake_llm.seen[-1]["history"] == [
+        HistoryTurn("tell me a long story", "Part one. " + chat_turn_control.STOPPED_NOTE)
+    ]
 
 
 def test_stop_between_turns_changes_nothing(auth_client, fake_llm):
@@ -319,7 +322,7 @@ def test_a_steer_reaches_the_running_turn_and_is_stored_before_the_reply(auth_cl
         ws.send_text("thanks")
         _until_end(ws)
     assert fake_llm.seen[-1]["history"] == [
-        ("summarise my week\n\nand include the weekend", "Working. Saw: and include the weekend")
+        HistoryTurn("summarise my week\n\nand include the weekend", "Working. Saw: and include the weekend")
     ]
 
 
