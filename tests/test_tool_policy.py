@@ -286,6 +286,11 @@ def test_policy_api_and_registry_report_the_effective_policy(client, db):
         assert send["connected"] is True
         assert builtins["github"]["connected"] is False
         assert builtins["triggers"]["locked_reason"] is None
+        # Each entry says where the Tools page files it, and the categories come in display order.
+        assert (send["category"], send["service"], send["capability"]) == ("messaging", "Mailbox", "Send")
+        assert builtins["whatsapp"]["service"] == builtins["whatsapp.send"]["service"] == "WhatsApp"
+        assert [category["id"] for category in registry["categories"]][:2] == ["messaging", "planning"]
+        assert {entry["category"] for entry in registry["builtins"]} <= {c["id"] for c in registry["categories"]}
 
         updated = client.put("/api/tools/policies/mail.send", json={"unattended_allowed": True})
         assert updated.status_code == 200

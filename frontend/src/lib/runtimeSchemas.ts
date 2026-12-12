@@ -242,8 +242,12 @@ export const mcpRegistrySchema = z.looseObject({
       effective_chat_asks: z.boolean().optional(),
       withheld_unattended_tools: z.array(z.string()).optional(),
       connected: z.boolean().optional(),
+      category: z.string(),
+      service: z.string(),
+      capability: z.string(),
     })
   ),
+  categories: z.array(z.looseObject({ id: z.string(), name: z.string(), description: z.string() })),
   remote_servers: z.array(mcpServerSchema),
 });
 

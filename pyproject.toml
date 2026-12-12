@@ -210,6 +210,7 @@ source_modules = [
   "janus.startup",
   "janus.status_service",
   "janus.time_utils",
+  "janus.tool_catalog",
   "janus.tool_policy",
   "janus.tool_registry",
   "janus.toolset_selection",
@@ -532,6 +533,7 @@ files = [
   "src/janus/services/ui_blocks.py",
   "src/janus/services/ui_introspection.py",
   "src/janus/time_utils.py",
+  "src/janus/tool_catalog.py",
   "src/janus/tool_registry.py",
   "src/janus/trigger_adapters.py",
   "src/janus/trigger_events.py"

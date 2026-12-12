@@ -630,7 +630,11 @@ const builtin = {
   chat_mode: 'allowed',
   withheld_unattended_tools: [],
   connected: true,
+  category: 'messaging',
+  service: 'Mailbox',
+  capability: 'Read',
 };
+const toolCategories = [{ id: 'messaging', name: 'Messaging', description: 'Mail and chat apps' }];
 const characterProfile = {
   constitution_id: 'janus-core',
   version: 2,
@@ -715,7 +719,7 @@ describe('runtime trigger, definition and proposal responses', () => {
 
 describe('tool registry, policy and MCP server responses', () => {
   it('parses the registry, a policy change, servers, discovery, a tool toggle and the OAuth start', async () => {
-    nextBody = { builtins: [builtin], remote_servers: [mcpServer] };
+    nextBody = { builtins: [builtin], categories: toolCategories, remote_servers: [mcpServer] };
     await expect(apiModule.mcpApi.getRegistry()).resolves.toMatchObject({ data: { builtins: [builtin] } });
     nextBody = toolPolicy;
     await expect(apiModule.mcpApi.setToolPolicy('mail', { chat_mode: 'ask' })).resolves.toMatchObject({ data: toolPolicy });
@@ -733,7 +737,7 @@ describe('tool registry, policy and MCP server responses', () => {
   it('rejects an unknown chat mode, a builtin from another source and a server whose tools are missing', async () => {
     nextBody = { ...toolPolicy, chat_mode: 'never' };
     await expectInvalid(() => apiModule.mcpApi.setToolPolicy('mail', {}), 'PUT', '/api/tools/policies/mail', ['chat_mode']);
-    nextBody = { builtins: [{ ...builtin, source: 'remote' }], remote_servers: [] };
+    nextBody = { builtins: [{ ...builtin, source: 'remote' }], categories: toolCategories, remote_servers: [] };
     await expectInvalid(() => apiModule.mcpApi.getRegistry(), 'GET', '/api/tools/registry', ['builtins.0.source']);
     nextBody = { ...mcpServer, tools: undefined };
     await expectInvalid(() => apiModule.mcpApi.createServer({ provider_name: 'Docs', endpoint: 'x' }), 'POST', '/api/tools/servers', [
