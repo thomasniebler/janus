@@ -96,7 +96,9 @@ class ConversationToolCall(database.Base):
     """One tool call of an assistant chat message, as streamed in its last ``__TOOL_EVENT__`` (JAN-249).
 
     ``args`` are redacted and ``result_preview`` is untrusted, truncated text;
-    see ``services/tool_call_events.py``.
+    see ``services/tool_call_events.py``. ``model_args`` and ``model_output``
+    keep what the model saw of the call (larger caps, never sent by the API),
+    so later turns can replay it (``services/chat_history.py``).
     """
 
     __tablename__ = "conversation_tool_calls"
@@ -114,6 +116,8 @@ class ConversationToolCall(database.Base):
     result_truncated = Column(Boolean, default=False, server_default="0", nullable=False)
     duration_ms = Column(Integer, nullable=True)
     approval = Column(String, nullable=True)  # JAN-254 chat approval decision; NULL when none was asked
+    model_args = Column(JSON, nullable=True)  # redacted arguments as replayed to the model; NULL on older rows
+    model_output = Column(Text, nullable=True)  # the answer as the model saw it (spotlighted); NULL on older rows
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
 
     message = relationship("ConversationMessage", back_populates="tool_calls")

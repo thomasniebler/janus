@@ -24,6 +24,7 @@ from janus import builtin_triggers, config, database, models, security
 from janus import trigger_definition_service as trigger_definitions
 from janus.database import Base, get_db
 from janus.main import api
+from janus.services.llm_messages import HistoryTurn
 
 # ---------------------------------------------------------------------------
 # In-memory database wiring
@@ -468,7 +469,7 @@ def test_ws_chat_keeps_janus_opening_message_in_history(auth_client, db):
             _collect_messages(ws)
             ws.close()
 
-    assert captured_history == [("", "Shall I move your dentist appointment?")]
+    assert captured_history == [HistoryTurn("", "Shall I move your dentist appointment?")]
 
 
 def test_ws_chat_history_skips_orphan_assistant_message_after_a_reply(auth_client, db):
@@ -502,7 +503,7 @@ def test_ws_chat_history_skips_orphan_assistant_message_after_a_reply(auth_clien
             _collect_messages(ws)
             ws.close()
 
-    assert captured_history == [("U1", "A1")]
+    assert captured_history == [HistoryTurn("U1", "A1")]
 
 
 def test_ws_chat_omits_skills_section_when_no_skills(auth_client, db):

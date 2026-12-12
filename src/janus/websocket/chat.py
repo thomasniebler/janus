@@ -40,7 +40,7 @@ from collections import deque
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.exc import StaleDataError
 
 from janus import (
@@ -63,6 +63,7 @@ from janus.capability_profile import user_connected_capabilities
 from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TOOL_IDS, PreparedStep, RuntimeAdapter
 from janus.services import (
     character_state_service,
+    chat_history,
     image_store,
     memory_curation,
     page_context,
@@ -73,6 +74,7 @@ from janus.services import (
 )
 from janus.services.character_service import get_memory_instructions
 from janus.services.conversation_service import ConversationService
+from janus.services.llm_messages import HistoryTurn
 from janus.services.memory_service import MemoryService
 from janus.services.tool_approval import ToolApprovalBroker
 from janus.services.ui_actions import UIActionBroker
@@ -162,7 +164,7 @@ async def _suggest_memory_fact(  # noqa: PLR0913 - one turn's state, passed thro
     utility_llm,
     prepared: PreparedStep,
     recorder: tool_call_events.ToolCallRecorder,
-    history: list[tuple[str, str]],
+    history: list[HistoryTurn],
     user_msg: str,
     full_response: str,
     conversation_id: int,
@@ -186,7 +188,8 @@ async def _suggest_memory_fact(  # noqa: PLR0913 - one turn's state, passed thro
             raise RuntimeError("suspected prompt injection in this turn; memory suggestion skipped")
         candidate = await asyncio.to_thread(
             utility_llm.suggest_memory_fact,
-            history,
+            # Text only: earlier tool results (untrusted mail, web pages) never reach the memory suggester.
+            [(turn.user, turn.assistant) for turn in history],
             user_msg,
             full_response,
             instructions=get_memory_instructions(db, user.id),
@@ -383,7 +386,7 @@ async def ws_chat(  # noqa: C901
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
-    history: list[tuple[str, str]] = []
+    history: list[HistoryTurn] = []
     db = database.SessionLocal()
     # The authenticated user arrives detached; attach it to this handler's session
     # (without a query) so relationships load through the one session the socket uses.
@@ -408,23 +411,14 @@ async def ws_chat(  # noqa: C901
         if conversation is not None:
             stored_messages = (
                 db.query(models.ConversationMessage)
+                .options(selectinload(models.ConversationMessage.tool_calls))
                 .filter(models.ConversationMessage.conversation_id == conversation.id)
                 .order_by(models.ConversationMessage.created_at)
                 .all()
             )
 
-        pending_user: str | None = None
-        for msg in stored_messages:
-            if msg.role == models.MessageRole.USER:
-                # A message added to a running reply (a steer) is stored as a second user message before it.
-                pending_user = msg.content if pending_user is None else f"{pending_user}\n\n{msg.content}"
-            elif msg.role == models.MessageRole.ASSISTANT and (pending_user is not None or not history):
-                # A conversation's first message may be Janus's own opening (JAN-319): keep it,
-                # paired with an empty user turn.
-                history.append((pending_user or "", msg.content))
-                pending_user = None
-        if pending_user is not None:
-            history.append((pending_user, ""))
+        # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
+        history = chat_history.load_history(stored_messages)
 
         # Chat and the small per-turn helpers (title, memory suggestion) may
         # each run on their own model (JAN-233). An unusable explicit choice
@@ -608,6 +602,9 @@ async def ws_chat(  # noqa: C901
                     if tool_events:
                         await send(token)
                     continue
+                if recorder.observe_history(token):
+                    # What the model saw of a finished call, kept for later turns; never sent to the client.
+                    continue
                 if token.startswith(tool_call_events.TOOL_EVENT_PREFIX):
                     frame = recorder.observe(token)
                     if frame is not None and tool_events:
@@ -674,7 +671,9 @@ async def ws_chat(  # noqa: C901
 
             is_first_message = False
             turn_text = "\n\n".join([user_msg, *(steer.text for steer in turn_control.placed_steers())])
-            history.append((turn_text, full_response))
+            history.append(
+                HistoryTurn(turn_text, full_response, chat_history.stored_tool_calls(assistant_record.tool_calls))
+            )
 
     except WebSocketDisconnect:
         logger.info("WebSocket chat disconnected")

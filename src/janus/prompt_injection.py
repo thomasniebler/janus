@@ -433,6 +433,40 @@ def spotlight(tool_name: str, rendered: str, scan: InjectionScan) -> str:
     return f"{SUSPECTED_INJECTION_WARNING}\n{wrapped}" if scan.suspected else wrapped
 
 
+_CLOSING_TAG = f"</{UNTRUSTED_TOOL_OUTPUT_TAG}>"
+_OPENING_TAG = f"<{UNTRUSTED_TOOL_OUTPUT_TAG} "
+#: Ends a spotlighted output that was cut to fit, before the boundary is closed again.
+TRUNCATED_OUTPUT_NOTE = "\n[… output cut to fit the conversation history]"
+
+
+def truncate_spotlighted(text: str, limit: int) -> str:
+    """Cut ``text`` to about ``limit`` characters, closing a :func:`spotlight` boundary the cut left open.
+
+    The body of a spotlighted output cannot contain the boundary tag (it is
+    escaped), so an opening tag without its closing tag means the cut removed
+    the closing tag; it is added back so the rest of a prompt never reads as
+    part of the untrusted output.
+    """
+    if len(text) <= limit:
+        return text
+    cut = text[: max(limit - len(TRUNCATED_OUTPUT_NOTE) - len(_CLOSING_TAG) - 1, 0)] + TRUNCATED_OUTPUT_NOTE
+    if _OPENING_TAG in cut and _CLOSING_TAG not in cut:
+        cut += "\n" + _CLOSING_TAG
+    return cut
+
+
+def close_open_boundary(text: str) -> str:
+    """Return ``text`` with a :func:`spotlight` boundary closed when it was cut off (stored previews)."""
+    if _OPENING_TAG in text and _CLOSING_TAG not in text:
+        return text + TRUNCATED_OUTPUT_NOTE + "\n" + _CLOSING_TAG
+    return text
+
+
+def is_suspected_output(text: str) -> bool:
+    """Whether a tool answer as the model saw it carries :func:`spotlight`'s suspected-injection warning."""
+    return text.lstrip().startswith(SUSPECTED_INJECTION_WARNING)
+
+
 def describe_rules(rules: Iterable[str]) -> str:
     """Return rule ids as readable words, e.g. ``instruction override``."""
     return ", ".join(rule.replace("_", " ") for rule in rules)
@@ -463,6 +497,10 @@ def chat_safety_notice(detections: Iterable[tuple[str, Iterable[str]]], blocked_
 
 
 __all__ = [
+    "TRUNCATED_OUTPUT_NOTE",
+    "close_open_boundary",
+    "is_suspected_output",
+    "truncate_spotlighted",
     "INJECTION_RULES",
     "InjectionRule",
     "InjectionScan",

@@ -40,6 +40,14 @@ Every chat is saved as a conversation.
 Each browser tab remembers its own open conversation, so two tabs can hold two
 different chats.
 
+Janus keeps what its tools found earlier in the conversation, not only what
+was said. If it read a mail and drafted an answer, you can correct the draft in
+your next message and Janus still has the mail. This also holds after
+reopening the conversation later. Results from the last six messages are kept
+in full, up to a size limit; for older ones Janus knows which tool it called
+and calls it again if it needs the result. A result that looked like a prompt
+injection is not repeated in later messages.
+
 ### Conversations Janus starts
 
 A trigger run can open a new conversation with you when it finds something you
