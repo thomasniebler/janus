@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.22.0](https://github.com/thomasniebler/janus/compare/v1.21.0...v1.22.0) (2026-12-12)
+
+
+### Features
+
+* **tools:** category settings for unattended and in-chat tool switches ([#50](https://github.com/thomasniebler/janus/issues/50)) ([644d576](https://github.com/thomasniebler/janus/commit/644d57613952fe931004bcb60f6100e07db07ec0))
+* **tools:** group the Tools page by category, one card per service ([#46](https://github.com/thomasniebler/janus/issues/46)) ([2ccd75d](https://github.com/thomasniebler/janus/commit/2ccd75dbb132d94ee33ec061af32b27b88793d21))
+
+
+### Bug Fixes
+
+* **chat:** keep tool results across turns so Janus remembers what it read ([#48](https://github.com/thomasniebler/janus/issues/48)) ([303991f](https://github.com/thomasniebler/janus/commit/303991f97f11b525592a84821aac6a52de82b93d))
+* **db:** pin psycopg2 for postgresql:// URLs and move to SQLAlchemy 2.1 ([#49](https://github.com/thomasniebler/janus/issues/49)) ([bf2b483](https://github.com/thomasniebler/janus/commit/bf2b483eec399116b9812895a8fcf15add7e1900))
+* **deps:** clear the ws advisory and accept unpatched orjson findings until 2027-03-12 ([#44](https://github.com/thomasniebler/janus/issues/44)) ([6a9dc07](https://github.com/thomasniebler/janus/commit/6a9dc071a5ac94a224abde606673fb1bf81372fe))
+* **embeddings:** enforce a hard deadline on every embedding call ([#51](https://github.com/thomasniebler/janus/issues/51)) ([481131b](https://github.com/thomasniebler/janus/commit/481131bba4d0eb17b33acdfd546205841811907b)), closes [#45](https://github.com/thomasniebler/janus/issues/45)
+
 ## [1.21.0](https://github.com/thomasniebler/janus/compare/v1.20.0...v1.21.0) (2026-12-10)
 
 
