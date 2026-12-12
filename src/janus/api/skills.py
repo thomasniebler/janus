@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from janus import database, models, security, time_utils
 from janus.llm_service import LLMService
 from janus.schemas import skill as skill_schemas
-from janus.services import skill_catalog_service
+from janus.services import skill_catalog_service, skill_library_match
 from janus.services.llm_messages import message_text
 
 router = APIRouter(prefix="/api", tags=["skills"])
@@ -211,6 +211,8 @@ def create_skill(
         created_at=now,
         updated_at=now,
     )
+    if body.source_tools:
+        skill_library_match.record_source(skill, body.source_tools)
     db.add(skill)
     db.commit()
     db.refresh(skill)
@@ -229,7 +231,9 @@ def update_skill(
     if skill is None:
         raise HTTPException(status_code=404, detail="Skill not found")
 
-    updates = body.model_dump(exclude_unset=True)
+    updates = body.model_dump(exclude_unset=True, exclude={"source_tools"})
+    if body.source_tools:
+        skill_library_match.record_source(skill, body.source_tools)
     new_name = updates.get("name")
     if new_name and new_name != skill.name:
         existing = db.query(models.AgentSkill).filter(models.AgentSkill.name == new_name).first()

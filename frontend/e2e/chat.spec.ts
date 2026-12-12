@@ -180,10 +180,12 @@ chatTest.describe('Chat against the real backend (JAN-220)', () => {
     // The first token is on screen while the model still holds back the rest.
     await expect(chat.getByText('First half of the streamed reply.')).toBeVisible();
     await expect(chat.getByText('arrived later.')).toHaveCount(0);
-    await expect(input).toBeDisabled();
+    // The input never locks while Janus replies; Stop is offered until the reply ends.
+    await expect(input).toBeEnabled();
+    await expect(chat.getByRole('button', { name: 'Stop reply' })).toBeVisible();
     gate.release();
     await expect(chat.getByText('First half of the streamed reply. Second half arrived later.')).toBeVisible();
-    await expect(input).toBeEnabled();
+    await expect(chat.getByRole('button', { name: 'Stop reply' })).toHaveCount(0);
 
     // The tools the backend selected for this turn: this account has no mail, calendar,
     // Jira, GitHub, Linear, or web-search connection, so those are withheld, and the
@@ -271,14 +273,15 @@ chatTest.describe('Chat against the real backend (JAN-220)', () => {
         const last = chat.getByText(LONG_REPLY_LINES.at(-1)!, { exact: true });
 
         // The reply streams in this shell too: its first line renders while the model
-        // still holds back the rest, and the composer waits for the turn to end.
+        // still holds back the rest, and the composer stays usable, offering Stop.
         await expect(first).toBeVisible();
         await expect(last).toHaveCount(0);
-        await expect(input).toBeDisabled();
+        await expect(input).toBeEnabled();
+        await expect(chat.getByRole('button', { name: 'Stop reply' })).toBeVisible();
         gate.release();
 
         await expect(last).toBeVisible();
-        await expect(input).toBeEnabled();
+        await expect(chat.getByRole('button', { name: 'Stop reply' })).toHaveCount(0);
 
         // The transcript followed the reply to its end, and the composer stayed on screen.
         await expect(last).toBeInViewport();

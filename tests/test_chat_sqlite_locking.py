@@ -115,7 +115,7 @@ def test_first_chat_turn_tool_write_does_not_hit_database_lock(monkeypatch, file
     monkeypatch.setattr(database, "SessionLocal", file_sessions)
     tool_results: list[object] = []
 
-    async def fake_stream_agent_chat(_system_prompt, tools, _history, _user_msg):
+    async def fake_stream_agent_chat(_system_prompt, tools, _history, _user_msg, **_kwargs):
         add_memory_fact = next(tool for tool in tools if tool.name == "add_memory_fact")
         # The tool runs synchronously inside the turn, while ws_chat's own
         # session is still open -- exactly where the lock race would bite.

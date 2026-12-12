@@ -27,7 +27,7 @@ export interface StubRequest {
 export interface StubReply {
   /** Streamed in this order; joined for a non-streaming request. */
   chunks: string[];
-  /** When set, only the first chunk is sent until this resolves. */
+  /** When set, only the first chunk is sent until this resolves; tool calls wait for it entirely. */
   gate?: Promise<void>;
   /** Answer with this HTTP error status instead (a provider outage). */
   failStatus?: number;
@@ -205,6 +205,7 @@ export class LLMStub {
 
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
     if (toolCalls.length) {
+      if (reply.gate) await reply.gate;
       res.write(chunkFrame({ role: 'assistant', content: null, tool_calls: toolCalls }, null));
       res.write(chunkFrame({}, 'tool_calls'));
       res.end('data: [DONE]\n\n');

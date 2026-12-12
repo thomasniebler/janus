@@ -44,6 +44,7 @@ const APPROVAL_LABELS: Record<ToolApprovalDecision, string> = {
   timeout: 'not answered in time',
   disconnected: 'not answered (disconnected)',
   unavailable: 'needs approval in the web UI',
+  stopped: 'not run (you stopped the reply)',
 };
 
 /** "850 ms", "1.2 s", "2 min 5 s"; empty while the call is still running. */

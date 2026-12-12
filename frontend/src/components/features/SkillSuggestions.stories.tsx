@@ -9,11 +9,25 @@ const suggestions: SkillSuggestion[] = [
   {
     key: 'a',
     tools: ['search_mail', 'read_email', 'create_task'],
+    optional: [false, false, true],
     turns: 5,
     examples: ['Invoices from ACME', 'Travel receipts', 'Contract renewal'],
-    brief: 'In recent chats Janus repeatedly used the tools search_mail -> read_email -> create_task ...',
+    requests: ['Make tasks from the new invoices', 'Anything to pay this week?'],
+    intent: 'Turn incoming invoices into planner tasks',
+    extends: null,
+    brief: 'Goal (as Janus understood it): Turn incoming invoices into planner tasks. ...',
   },
-  { key: 'b', tools: ['list_events', 'draft_reply'], turns: 3, examples: ['Meeting reschedule'], brief: '...' },
+  {
+    key: 'b',
+    tools: ['list_events', 'draft_reply', 'send_reply'],
+    optional: [false, false, false],
+    turns: 3,
+    examples: ['Meeting reschedule'],
+    requests: ['Move my 3pm and tell them'],
+    intent: null,
+    extends: { id: 4, name: 'meeting-replies' },
+    brief: '...',
+  },
 ];
 
 const seed = (data: SkillSuggestion[]) => (queryClient: QueryClient) => {
@@ -23,14 +37,14 @@ const seed = (data: SkillSuggestion[]) => (queryClient: QueryClient) => {
 const meta = {
   title: 'Features/SkillSuggestions',
   component: SkillSuggestions,
-  args: { onDraft: fn() },
+  args: { onDraft: fn(), onExtend: fn() },
 } satisfies Meta<typeof SkillSuggestions>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Two routines Janus noticed. */
+/** A new routine with its goal and an optional last step, and one that extends a library skill (goal not written yet). */
 export const WithSuggestions: Story = { decorators: [withQueryData(seed(suggestions))] };
 
 /** No routine repeated often enough: the card is not shown at all. */

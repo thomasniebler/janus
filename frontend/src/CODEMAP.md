@@ -10,7 +10,7 @@ React app source. Behavior: `docs/docs/tech-spec/frontend.md`.
 | `pages/` | Route-level pages |
 | `components/` | [`components/CODEMAP.md`](components/CODEMAP.md) |
 | `contexts/`, `hooks/` | Providers (UI shell, chat session, page context/actions) and shared hooks |
-| `lib/` | HTTP client, zod response schemas (`lib/*Schemas.ts`, `lib/apiValidation.ts`), chat frame parsing, helpers |
+| `lib/` | HTTP client, zod response schemas (`lib/*Schemas.ts`, `lib/apiValidation.ts`), chat frame parsing, `lib/speech/` (speech engine adapter), helpers |
 | `generated/` | OpenAPI types; never edit (`task openapi:generate`) |
 | `test/`, `assets/` | Test setup and mocks; imported static assets |
 

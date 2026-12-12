@@ -106,7 +106,7 @@ describe('startDomainChangeSync', () => {
     expect(invalidate).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(50);
-    expect(invalidatedKeys()).toEqual([['memory-facts'], ['memory-compaction-latest'], ['skills']]);
+    expect(invalidatedKeys()).toEqual([['memory-facts'], ['memory-compaction-latest'], ['skills'], ['skill-suggestions']]);
     stop();
   });
 

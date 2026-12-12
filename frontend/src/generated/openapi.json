@@ -15868,7 +15868,7 @@
           "skills"
         ],
         "summary": "List Suggestions",
-        "description": "The user's current suggestions (computed on request, no model call).",
+        "description": "The user's current suggestions (computed on request, no model call; cached intents included).",
         "operationId": "list_suggestions_api_skills_suggestions_get",
         "parameters": [
           {
@@ -15931,6 +15931,88 @@
                     "$ref": "#/components/schemas/SkillSuggestionResponse"
                   },
                   "title": "Response List Suggestions Api Skills Suggestions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skills/suggestions/intents": {
+      "post": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Generate Intents",
+        "description": "Write the missing intent lines with one model call; without a model, only cached lines come back.",
+        "operationId": "generate_intents_api_skills_suggestions_intents_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillSuggestionIntents"
                 }
               }
             }
@@ -24047,7 +24129,7 @@
           "character"
         ],
         "title": "ApprovalStats",
-        "description": "How often the user accepts what Janus proposes.\n\n``automations``: proposed/approved/rejected/withdrawn/superseded trigger definitions\nJanus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable chat\napproval cards (no decision time is recorded). ``character``: proposed/approved/rejected\ncharacter state proposals."
+        "description": "How often the user accepts what Janus proposes.\n\n``automations``: proposed/approved/rejected/withdrawn/superseded trigger definitions\nJanus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable/stopped chat\napproval cards (no decision time is recorded). ``character``: proposed/approved/rejected\ncharacter state proposals."
       },
       "Body_upload_document_api_knowledge_uploads_post": {
         "properties": {
@@ -32737,6 +32819,24 @@
             "type": "string",
             "minLength": 1,
             "title": "Content"
+          },
+          "source_tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 8,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tools"
           }
         },
         "type": "object",
@@ -32874,6 +32974,23 @@
           "content": {
             "type": "string",
             "title": "Content"
+          },
+          "source_routines": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Routines"
           }
         },
         "type": "object",
@@ -32963,6 +33080,42 @@
         "title": "SkillSuggestionDismiss",
         "description": "Hide one suggestion for a while."
       },
+      "SkillSuggestionExtends": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SkillSuggestionExtends",
+        "description": "A library skill that already covers part of the routine."
+      },
+      "SkillSuggestionIntents": {
+        "properties": {
+          "intents": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Intents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intents"
+        ],
+        "title": "SkillSuggestionIntents",
+        "description": "Intent lines by suggestion key."
+      },
       "SkillSuggestionResponse": {
         "properties": {
           "key": {
@@ -32976,6 +33129,13 @@
             "type": "array",
             "title": "Tools"
           },
+          "optional": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Optional"
+          },
           "turns": {
             "type": "integer",
             "title": "Turns"
@@ -32987,6 +33147,34 @@
             "type": "array",
             "title": "Examples"
           },
+          "requests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "extends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkillSuggestionExtends"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "brief": {
             "type": "string",
             "title": "Brief"
@@ -32996,12 +33184,14 @@
         "required": [
           "key",
           "tools",
+          "optional",
           "turns",
           "examples",
+          "requests",
           "brief"
         ],
         "title": "SkillSuggestionResponse",
-        "description": "A repeated tool sequence the user could turn into a skill."
+        "description": "A repeated tool routine the user could turn into a skill, or add to an existing one."
       },
       "SkillSummary": {
         "properties": {
@@ -33099,6 +33289,24 @@
               }
             ],
             "title": "Content"
+          },
+          "source_tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 8,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tools"
           }
         },
         "type": "object",

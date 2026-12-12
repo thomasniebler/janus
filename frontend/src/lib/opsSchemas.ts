@@ -170,7 +170,7 @@ const MAIL_KEYS = ['important', 'digest', 'ignore', 'spam'] as const;
 const RUN_KEYS = ['completed', 'failed', 'cancelled', 'pending'] as const;
 const MESSAGING_KEYS = ['whatsapp_in', 'whatsapp_out', 'chat_user', 'chat_assistant'] as const;
 const AUTOMATION_DECISION_KEYS = ['proposed', 'approved', 'rejected', 'withdrawn', 'superseded'] as const;
-const CHAT_TOOL_DECISION_KEYS = ['approved', 'denied', 'timeout', 'disconnected', 'unavailable'] as const;
+const CHAT_TOOL_DECISION_KEYS = ['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped'] as const;
 const CHARACTER_DECISION_KEYS = ['proposed', 'approved', 'rejected'] as const;
 
 const decisionsOf = <K extends string>(keys: readonly [K, ...K[]]) =>

@@ -63,7 +63,7 @@ export interface StatsSummary {
   };
   approvals: {
     automations: DecisionStats<'proposed' | 'approved' | 'rejected' | 'withdrawn' | 'superseded'>;
-    chat_tools: DecisionStats<'approved' | 'denied' | 'timeout' | 'disconnected' | 'unavailable'>;
+    chat_tools: DecisionStats<'approved' | 'denied' | 'timeout' | 'disconnected' | 'unavailable' | 'stopped'>;
     character: DecisionStats<'proposed' | 'approved' | 'rejected'>;
   };
   /** LLM calls and tokens (JAN-408); days follow UTC. */

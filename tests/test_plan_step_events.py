@@ -222,7 +222,7 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
             yield _tool("on_tool_start", "list_memory_facts", "call-1")
             raise RuntimeError("provider went away")
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt: "agent")
+    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt, **_kwargs: "agent")
     monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
 
     async def _collect():

@@ -57,8 +57,8 @@ export const resetUtilityModel = (admin: Session) =>
 /**
  * Counts the page's `/ws/chat` sockets that reached OPEN. Call before navigating;
  * `waitForOpenChatSocket` then waits for one. A message sent while the socket is
- * still connecting is not sent (the composer keeps the draft), so a spec that talks
- * to the real backend waits for the socket first.
+ * still connecting waits in the queue and goes to whichever conversation the socket
+ * opens for, so a spec that talks to the real backend waits for the socket first.
  */
 export const trackChatSocketOpen = (page: Page) =>
   page.addInitScript(() => {

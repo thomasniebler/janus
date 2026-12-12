@@ -14,7 +14,7 @@ const PHASES: readonly ToolCallPhase[] = ['start', 'end', 'error', 'blocked'];
 const isPhase = (value: unknown): value is ToolCallPhase =>
   typeof value === 'string' && (PHASES as readonly string[]).includes(value);
 
-const DECISIONS: readonly ToolApprovalDecision[] = ['approved', 'denied', 'timeout', 'disconnected', 'unavailable'];
+const DECISIONS: readonly ToolApprovalDecision[] = ['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped'];
 
 const toDecision = (value: unknown): ToolApprovalDecision | null =>
   typeof value === 'string' && (DECISIONS as readonly string[]).includes(value) ? (value as ToolApprovalDecision) : null;

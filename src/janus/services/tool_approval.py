@@ -57,6 +57,7 @@ DENIED = "denied"
 TIMEOUT = "timeout"
 DISCONNECTED = "disconnected"
 UNAVAILABLE = "unavailable"
+STOPPED = "stopped"
 
 _CLIENT_DECISIONS = {"approve": APPROVED, "deny": DENIED, "always": APPROVED}
 #: Client decision that approves the call *and* switches the capability to *Always allow* (JAN-359).
@@ -73,6 +74,7 @@ _REFUSAL_REASONS = {
     TIMEOUT: "the user declined (no answer to the approval request in time)",
     DISCONNECTED: "the user declined (the chat connection closed before they answered)",
     UNAVAILABLE: "this chat client cannot ask the user for approval",
+    STOPPED: "the user stopped this reply",
 }
 
 
@@ -142,6 +144,8 @@ class ToolApprovalBroker:
         self._pending: dict[str, asyncio.Future[str]] = {}
         self._started: dict[str, asyncio.Event] = {}
         self._closed = False
+        #: Set by :meth:`stop_turn` until the next :meth:`begin_turn`: every request is refused.
+        self._turn_stopped = False
         #: Decision by ``call_id`` for every call that needed one on this connection.
         self.decisions: dict[str, str] = {}
 
@@ -158,6 +162,8 @@ class ToolApprovalBroker:
             return self._decide(call_id, UNAVAILABLE)
         if self._closed:  # no point waiting for a start event on a closed connection
             return self._decide(call_id, DISCONNECTED)
+        if self._turn_stopped:
+            return self._decide(call_id, STOPPED)
         try:
             started = self._started.setdefault(call_id, asyncio.Event())
             try:  # noqa: SIM105
@@ -166,6 +172,8 @@ class ToolApprovalBroker:
                 pass
             if self._closed:
                 return self._decide(call_id, DISCONNECTED)
+            if self._turn_stopped:  # stopped while waiting for the start event
+                return self._decide(call_id, STOPPED)
             future: asyncio.Future[str] = self._loop.create_future()
             self._pending[call_id] = future
             try:
@@ -221,6 +229,19 @@ class ToolApprovalBroker:
                 {"user_id": self._user_id, "tool_id": entry.id},
                 user_id=self._user_id,
             )
+
+    def begin_turn(self) -> None:
+        """Start a new turn: requests are asked again after a stopped one."""
+        self._turn_stopped = False
+
+    def stop_turn(self) -> None:
+        """Refuse every waiting call as ``stopped``, and every later one until :meth:`begin_turn`."""
+        self._turn_stopped = True
+        for started in self._started.values():
+            started.set()  # a request still waiting for its start event sees the stop at once
+        for future in list(self._pending.values()):
+            if not future.done():
+                future.set_result(STOPPED)
 
     def close(self) -> None:
         """Refuse every waiting call as ``disconnected``; later requests are refused at once."""
@@ -298,6 +319,7 @@ __all__ = [
     "APPROVED",
     "DENIED",
     "DISCONNECTED",
+    "STOPPED",
     "TIMEOUT",
     "TOOL_APPROVAL_FRAME_TYPE",
     "TOOL_APPROVAL_PREFIX",

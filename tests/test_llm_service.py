@@ -525,7 +525,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
 
     captured: dict[str, object] = {}
 
-    def fake_create_tool_calling_agent(llm, tools, prompt):
+    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
         captured["create_args"] = (llm, tools, prompt)
         return "fake-agent"
 
@@ -646,7 +646,7 @@ def _stream_text(monkeypatch, events) -> str:
             for event in events:
                 yield event
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt: "fake-agent")
+    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt, **_kwargs: "fake-agent")
     monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
 
     async def _collect():
@@ -704,7 +704,7 @@ def test_stream_agent_chat_yields_error_message_when_agent_construction_fails(mo
     service.llm = object()
     log_calls = []
 
-    def fake_create_tool_calling_agent(llm, tools, prompt):
+    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
         raise RuntimeError("agent build exploded")
 
     def fake_log(event_type, source, message, details=None):
@@ -736,7 +736,7 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
     service.llm = object()
     log_calls = []
 
-    def fake_create_tool_calling_agent(llm, tools, prompt):
+    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
         return "fake-agent"
 
     class _Chunk:

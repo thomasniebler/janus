@@ -40,7 +40,7 @@ export const NoProposals: Story = {
         median_hours_to_decision: null,
       },
       chat_tools: {
-        totals: { approved: 0, denied: 0, timeout: 0, disconnected: 0, unavailable: 0 },
+        totals: { approved: 0, denied: 0, timeout: 0, disconnected: 0, unavailable: 0, stopped: 0 },
         total: 0,
         approval_rate: null,
         median_hours_to_decision: null,
@@ -66,7 +66,7 @@ export const UndecidedAndFast: Story = {
         median_hours_to_decision: null,
       },
       chat_tools: {
-        totals: { approved: 0, denied: 0, timeout: 4, disconnected: 1, unavailable: 0 },
+        totals: { approved: 0, denied: 0, timeout: 4, disconnected: 1, unavailable: 0, stopped: 0 },
         total: 5,
         approval_rate: null,
         median_hours_to_decision: null,

@@ -39,7 +39,7 @@ _MAIL_BUCKETS = tuple(priority.value for priority in models.Priority)
 #: Review outcomes of automations Janus drafted (JAN-235), counted by proposal date.
 _AUTOMATION_OUTCOMES = tuple(status.value for status in models.TriggerProposalStatus)
 #: Chat approval decisions on ``confirmation="required"`` tool calls (JAN-254).
-_CHAT_TOOL_OUTCOMES = ("approved", "denied", "timeout", "disconnected", "unavailable")
+_CHAT_TOOL_OUTCOMES = ("approved", "denied", "timeout", "disconnected", "unavailable", "stopped")
 #: Character state proposals Janus filed from chat (JAN-301).
 _CHARACTER_OUTCOMES = ("proposed", "approved", "rejected")
 

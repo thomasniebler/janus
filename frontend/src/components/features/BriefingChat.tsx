@@ -1,6 +1,6 @@
 import { formatServerDateTime } from '../../lib/serverTime';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Bot, ExternalLink, MessageSquare, Plus, RefreshCw, Send, Sparkles, User } from 'lucide-react';
+import { AlertCircle, Bot, ExternalLink, MessageSquare, Plus, RefreshCw, Sparkles, User } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { characterApi, linearApi } from '../../api';
 import { useChatSession } from '../../contexts/chatSession';
@@ -12,6 +12,7 @@ import { Modal } from '../ui/Modal';
 import { ToolCallInspector } from './ToolCallInspector';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ChatTurnStatus } from './TurnTimeline';
+import { ChatInput } from './ChatInput';
 import { DelegatedTasksPanel } from './DelegatedTasksPanel';
 import { TypingDots } from './TypingDots';
 import { UIBlockList } from './ui-blocks/UIBlockView';
@@ -50,14 +51,11 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
   const { confirm, dialog } = useConfirmDialog();
   const {
     messages,
-    draft,
-    setDraft,
     isChatting,
     activeToolCalls,
     connectionError,
     activeConversationId,
     deletingConversationId,
-    sendMessage,
     sendText,
     newConversation,
     selectConversation,
@@ -118,11 +116,6 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    sendMessage();
-  };
 
   const openIssueModal = () => {
     // Pre-fill body with the last assistant message for convenience
@@ -332,19 +325,7 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
             })}
           </div>
 
-          <form
-            onSubmit={handleSendMessage}
-            className="flex gap-2 border-t border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/50"
-          >
-            <Input
-              placeholder="Ask a question..."
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              disabled={isChatting}
-              className="bg-white dark:bg-dark-bg"
-            />
-            <Button type="submit" disabled={!draft.trim() || isChatting} icon={<Send size={20} />} />
-          </form>
+          <ChatInput characterName={characterName} />
         </Card>
       </div>
 

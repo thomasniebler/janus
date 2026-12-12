@@ -17,7 +17,8 @@ export const DOMAIN_QUERY_KEYS = {
   rules: [['email-rules']],
   emails: [['emails-list'], ['dashboard', 'important-emails']],
   planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner']],
-  skills: [['skills']],
+  // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
+  skills: [['skills'], ['skill-suggestions']],
   dashboard_widgets: [['dashboard', 'widgets']],
   // Janus's suggested automations are trigger_definitions rows too (JAN-235): list, history, and the nav-badge count.
   trigger_definitions: [['trigger-definitions'], ['trigger-proposals']],

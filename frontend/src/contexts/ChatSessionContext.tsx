@@ -3,16 +3,19 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { conversationApi } from '../api';
 import { buildWebSocketUrl } from '../lib/network';
-import { parseToolEvent, TOOL_EVENT_PREFIX, upsertToolCall } from '../lib/toolCallEvents';
 import type { ToolCallRecord } from '../types';
 import {
   activeConversationStorageKey,
   ChatSessionContext,
+  chatDraftStorageKey,
   type ChatMessage,
   type ChatSessionValue,
   type ToolApprovalAnswer,
   type ToolSelectionEvent,
 } from './chatSession';
+import { readStoredConversationId, readStoredDraft, writeStoredConversationId, writeStoredDraft } from './chatStorage';
+import { useOutbox } from './useOutbox';
+import { useTurnState } from './useTurnState';
 import { currentPageContext, usePageContextStore } from './pageContext';
 import { useChatSideFrames } from '../hooks/useUIActions';
 import {
@@ -32,31 +35,6 @@ const openConversation = async (queryClient: QueryClient, conversationId: number
   const detail = (await conversationApi.get(conversationId)).data;
   if (detail.origin === 'janus') queryClient.invalidateQueries({ queryKey: ['conversations'] });
   return detail;
-};
-
-// sessionStorage can be missing or throw (private mode, blocked storage); the
-// session then simply does not survive a reload.
-const readStoredConversationId = (key: string): number | null => {
-  try {
-    const raw = window.sessionStorage.getItem(key);
-    if (raw == null) return null;
-    const parsed = Number.parseInt(raw, 10);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  } catch {
-    return null;
-  }
-};
-
-const writeStoredConversationId = (key: string, conversationId: number | null) => {
-  try {
-    if (conversationId == null) {
-      window.sessionStorage.removeItem(key);
-    } else {
-      window.sessionStorage.setItem(key, String(conversationId));
-    }
-  } catch {
-    // Ignore: persistence is a convenience, not a requirement.
-  }
 };
 
 interface ChatSessionProviderProps {
@@ -83,14 +61,14 @@ export const ChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ childr
 
 const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId }) => {
   const storageKey = activeConversationStorageKey(userId);
+  const draftKey = chatDraftStorageKey(userId);
   const pageContextStore = usePageContextStore();
   const consumeSideFrame = useChatSideFrames();
   const [restoreConversationId] = useState(() => readStoredConversationId(storageKey));
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
-  const [isChatting, setIsChatting] = useState(false);
-  const [activeToolCalls, setActiveToolCalls] = useState<string[]>([]);
+  const [draft, setDraft] = useState(() => readStoredDraft(draftKey));
+  const [socketOpenCount, setSocketOpenCount] = useState(0);
   const [toolSelection, setToolSelection] = useState<ToolSelectionEvent | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
@@ -106,6 +84,9 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const appendMessages = useCallback((updater: (previous: ChatMessage[]) => ChatMessage[]) => {
     setMessages((previous) => updater(previous).slice(-MAX_RETAINED_MESSAGES));
   }, []);
+  const refreshConversations = useCallback(() => queryClient.invalidateQueries({ queryKey: ['conversations'] }), [queryClient]);
+  const turn = useTurnState(appendMessages, setMessages, refreshConversations);
+  const { isChatting, isBusy, isStopping, activeToolCalls, applyTurnFrame, resetTurn, markStopping, clearToolCalls } = turn;
 
   /** Applies `update` to the tool calls of every message that has any. */
   const updateToolCalls = useCallback(
@@ -125,15 +106,29 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     []
   );
 
+  const pageContext = useCallback(() => currentPageContext(pageContextStore), [pageContextStore]);
+  const outbox = useOutbox({
+    socketRef: chatSocketRef,
+    isBusy,
+    socketOpenCount,
+    pageContext,
+    appendMessages,
+    setDraft,
+    markAwaitingReply: turn.markAwaitingReply,
+    markStopping,
+  });
+  const { applySteered, requeueSteering, clearQueue } = outbox;
+  const { sendText } = outbox.api;
+
   const resetTurnState = useCallback(() => {
-    setIsChatting(false);
-    setActiveToolCalls([]);
+    resetTurn();
+    requeueSteering();
     setToolSelection(null);
     // The backend refuses every call still waiting for approval once the socket
     // is gone, and a reconnect never asks again (JAN-254); no closing step frame
     // will arrive either, so an unfinished step failed (JAN-316).
     setMessages(closeInterruptedTurn);
-  }, []);
+  }, [requeueSteering, resetTurn]);
 
   const socketMatchesDesiredState = useCallback((socket: WebSocket | null, conversationId: number | null) => {
     if (!socket) return false;
@@ -166,7 +161,11 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       socketMetadataRef.current.set(socket, { conversationId: conversationId ?? null });
       setConnectionError(null);
 
-      socket.onopen = () => chatSocketRef.current === socket && setConnectionError(null);
+      socket.onopen = () => {
+        if (chatSocketRef.current !== socket) return;
+        setConnectionError(null);
+        setSocketOpenCount((count) => count + 1);
+      };
 
       socket.onmessage = (event) => {
         if (chatSocketRef.current !== socket) return;
@@ -187,32 +186,10 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
           if (selection) {
             setToolSelection(selection);
           }
-        } else if (message === '__START__') {
-          // Do not clear toolSelection here: its __TOOL_SELECTION__ event for
-          // this turn arrives immediately before __START__ and should stay
-          // visible for the duration of (and after) this turn.
-          setIsChatting(true);
-          setActiveToolCalls([]);
-          appendMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
-        } else if (message === '__END__') {
-          setIsChatting(false);
-          setActiveToolCalls([]);
-          queryClient.invalidateQueries({ queryKey: ['conversations'] });
-        } else if (message.startsWith(TOOL_EVENT_PREFIX)) {
-          // Structured tool-call lifecycle (JAN-249): kept on the streaming assistant
-          // message for its tool chips, never appended as text. Tool mutations refresh
-          // other views through `/ws/changes` once committed (JAN-104).
-          const toolEvent = parseToolEvent(message.slice(TOOL_EVENT_PREFIX.length));
-          if (!toolEvent) return;
-          const toolName = toolEvent.tool_name;
-          if (toolEvent.phase === 'start') {
-            setActiveToolCalls((previous) => (previous.includes(toolName) ? previous : [...previous, toolName]));
-          } else {
-            setActiveToolCalls((previous) => previous.filter((name) => name !== toolName));
-          }
-          appendMessages((prev) =>
-            updateLastAssistant(prev, (last) => ({ ...last, toolCalls: upsertToolCall(last.toolCalls, toolEvent) }))
-          );
+        } else if (applyTurnFrame(message)) {
+          // __START__ / __END__, __STOPPED__, and tool-call events of the turn.
+        } else if (applySteered(message)) {
+          // __STEERED__: a queued message the user sent into this reply (read by it, or the next turn).
         } else if (applyAssistantFrame(message, appendMessages)) {
           // A confirmation-required call paused for Approve / Deny (JAN-254), shown as an inline
           // card on its call until its next tool event, a UI block of the reply (JAN-252), or a
@@ -256,7 +233,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
         }
       };
     },
-    [appendMessages, closeSocket, consumeSideFrame, queryClient, resetTurnState]
+    [appendMessages, applySteered, applyTurnFrame, closeSocket, consumeSideFrame, queryClient, resetTurnState]
   );
 
   // Restore the tab's active conversation (persisted below) before the first
@@ -324,19 +301,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     [closeSocket]
   );
 
-  const sendText = useCallback(
-    (raw: string) => {
-      const text = raw.trim();
-      const socket = chatSocketRef.current;
-      if (!text || !socket || socket.readyState !== WebSocket.OPEN) return false;
-      appendMessages((prev) => [...prev, { role: 'user', content: text }]);
-      // Every message says which page the user is on (JAN-250): the page's
-      // published snapshot, or at least the route and page name.
-      socket.send(JSON.stringify({ type: 'message', text, page_context: currentPageContext(pageContextStore) }));
-      return true;
-    },
-    [appendMessages, pageContextStore]
-  );
+  useEffect(() => writeStoredDraft(draftKey, draft), [draft, draftKey]);
 
   const sendMessage = useCallback(() => {
     if (!sendText(draft)) return false;
@@ -351,15 +316,16 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       if (loadSequenceRef.current !== sequence) return;
       setIsRestoring(false);
       setMessages([]);
+      clearQueue();
       setActiveConversationId(conversation.id);
-      setActiveToolCalls([]);
+      clearToolCalls();
       setToolSelection(null);
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
     } catch (error) {
       console.error('Failed to create conversation:', error);
       setConnectionError('Failed to create new conversation. Please try again.');
     }
-  }, [queryClient]);
+  }, [clearQueue, clearToolCalls, queryClient]);
 
   const selectConversation = useCallback(async (conversationId: number) => {
     const sequence = ++loadSequenceRef.current;
@@ -368,14 +334,15 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       if (loadSequenceRef.current !== sequence) return;
       setIsRestoring(false);
       setMessages(toChatMessages(detail.messages));
+      clearQueue();
       setActiveConversationId(conversationId);
-      setActiveToolCalls([]);
+      clearToolCalls();
       setToolSelection(null);
     } catch {
       if (loadSequenceRef.current !== sequence) return;
       setConnectionError('Failed to load conversation.');
     }
-  }, [queryClient]);
+  }, [clearQueue, clearToolCalls, queryClient]);
 
   const deleteMutation = useMutation({
     mutationFn: (conversationId: number) => conversationApi.delete(conversationId),
@@ -396,13 +363,14 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
         closeSocket(chatSocketRef.current);
         setActiveConversationId(null);
         setMessages([]);
-        setActiveToolCalls([]);
+        clearQueue();
+        clearToolCalls();
         setToolSelection(null);
         setConnectionError(null);
       }
       mutateDelete(conversationId);
     },
-    [activeConversationId, closeSocket, mutateDelete]
+    [activeConversationId, clearQueue, clearToolCalls, closeSocket, mutateDelete]
   );
 
   const reconnect = useCallback(() => {
@@ -432,6 +400,8 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       draft,
       setDraft,
       isChatting,
+      isBusy,
+      isStopping,
       activeToolCalls,
       toolSelection,
       connectionError,
@@ -439,7 +409,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       isRestoring,
       deletingConversationId,
       sendMessage,
-      sendText,
+      ...outbox.api,
       newConversation,
       selectConversation,
       deleteConversation,
@@ -450,6 +420,8 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       messages,
       draft,
       isChatting,
+      isBusy,
+      isStopping,
       activeToolCalls,
       toolSelection,
       connectionError,
@@ -457,7 +429,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       isRestoring,
       deletingConversationId,
       sendMessage,
-      sendText,
+      outbox.api,
       newConversation,
       selectConversation,
       deleteConversation,

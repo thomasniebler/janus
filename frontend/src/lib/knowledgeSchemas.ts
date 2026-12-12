@@ -91,7 +91,7 @@ const storedToolCallSchema = z.looseObject({
   result_preview: z.string().nullable(),
   result_truncated: z.boolean(),
   duration_ms: z.number().nullable(),
-  approval: z.enum(['approved', 'denied', 'timeout', 'disconnected', 'unavailable']).nullable().optional(),
+  approval: z.enum(['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped']).nullable().optional(),
 });
 
 export const conversationDetailSchema = conversationSummarySchema.extend({

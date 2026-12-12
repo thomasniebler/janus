@@ -60,7 +60,7 @@ def test_closing_a_websocket_waits_for_its_handler(client, db, monkeypatch, test
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
     monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
 
-    async def reply(self, system_prompt, tools, history, user_msg):
+    async def reply(self, system_prompt, tools, history, user_msg, **_kwargs):
         yield "Hi"
 
     async def slow_title(self, msg):
