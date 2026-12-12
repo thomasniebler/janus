@@ -6,7 +6,8 @@ answer, after the user corrects a draft. :func:`load_history` rebuilds the
 turns of a stored conversation; :func:`stored_tool_calls` turns one reply's
 rows into :class:`~janus.services.llm_messages.HistoryToolCall`, both when
 loading and right after a turn is stored. ``services/llm_messages.py`` decides
-how much of it the model gets.
+how much of it the model gets; :func:`replayed_untrusted_reads` names the
+untrusted results among it for the turn trace.
 
 Rows from before ``model_args``/``model_output`` existed fall back to the
 display copies (``args``, ``result_preview``). A result that carried the
@@ -20,7 +21,7 @@ from typing import Any
 
 from janus import models, prompt_injection
 from janus.services import tool_call_events
-from janus.services.llm_messages import WITHHELD_RESULT, HistoryToolCall, HistoryTurn
+from janus.services.llm_messages import WITHHELD_RESULT, HistoryToolCall, HistoryTurn, replay_plan
 
 
 def _args(row: models.ConversationToolCall) -> dict[str, Any]:
@@ -50,7 +51,10 @@ def _output(row: models.ConversationToolCall) -> str | None:
 def stored_tool_calls(rows: Iterable[models.ConversationToolCall]) -> tuple[HistoryToolCall, ...]:
     """Return one reply's stored tool calls, in call order, as the model made and read them."""
     ordered = sorted(rows, key=lambda row: row.position)
-    return tuple(HistoryToolCall(name=row.tool_name, args=_args(row), output=_output(row)) for row in ordered)
+    return tuple(
+        HistoryToolCall(name=row.tool_name, args=_args(row), output=_output(row), tool_id=row.tool_id)
+        for row in ordered
+    )
 
 
 def load_history(stored_messages: Sequence[models.ConversationMessage]) -> list[HistoryTurn]:
@@ -75,4 +79,23 @@ def load_history(stored_messages: Sequence[models.ConversationMessage]) -> list[
     return history
 
 
-__all__ = ["load_history", "stored_tool_calls"]
+def replayed_untrusted_reads(history: Sequence[HistoryTurn]) -> list[HistoryToolCall]:
+    """Return the earlier calls whose untrusted result this turn's model call gets again, in full.
+
+    The chat turn records them in its trace like reads of this turn, so a
+    draft automation made from, say, a mail read earlier is still labelled as
+    made after untrusted content (JAN-235). They carry no injection rules: a
+    flagged result is never replayed.
+    """
+    plan = replay_plan(history)
+    return [
+        call
+        for turn_index, turn in enumerate(history)
+        for position, call in enumerate(turn.tool_calls)
+        if (turn_index, position) in plan.full
+        and call.output is not None
+        and prompt_injection.is_spotlighted(call.output)
+    ]
+
+
+__all__ = ["load_history", "replayed_untrusted_reads", "stored_tool_calls"]

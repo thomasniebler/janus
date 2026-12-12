@@ -443,23 +443,31 @@ def truncate_spotlighted(text: str, limit: int) -> str:
     """Cut ``text`` to about ``limit`` characters, closing a :func:`spotlight` boundary the cut left open.
 
     The body of a spotlighted output cannot contain the boundary tag (it is
-    escaped), so an opening tag without its closing tag means the cut removed
-    the closing tag; it is added back so the rest of a prompt never reads as
-    part of the untrusted output.
+    escaped), so a spotlighted text without its closing tag lost it to the cut;
+    it is added back so the rest of a prompt never reads as part of the
+    untrusted output. Text that does not start with the boundary is only cut.
     """
     if len(text) <= limit:
         return text
     cut = text[: max(limit - len(TRUNCATED_OUTPUT_NOTE) - len(_CLOSING_TAG) - 1, 0)] + TRUNCATED_OUTPUT_NOTE
-    if _OPENING_TAG in cut and _CLOSING_TAG not in cut:
+    if is_spotlighted(text) and _CLOSING_TAG not in cut:
         cut += "\n" + _CLOSING_TAG
     return cut
 
 
 def close_open_boundary(text: str) -> str:
     """Return ``text`` with a :func:`spotlight` boundary closed when it was cut off (stored previews)."""
-    if _OPENING_TAG in text and _CLOSING_TAG not in text:
+    if is_spotlighted(text) and _CLOSING_TAG not in text:
         return text + TRUNCATED_OUTPUT_NOTE + "\n" + _CLOSING_TAG
     return text
+
+
+def is_spotlighted(text: str) -> bool:
+    """Whether a tool answer as the model saw it is a :func:`spotlight` boundary (untrusted content)."""
+    stripped = text.lstrip()
+    if stripped.startswith(SUSPECTED_INJECTION_WARNING):
+        stripped = stripped[len(SUSPECTED_INJECTION_WARNING) :].lstrip()
+    return stripped.startswith(_OPENING_TAG)
 
 
 def is_suspected_output(text: str) -> bool:
@@ -499,6 +507,7 @@ def chat_safety_notice(detections: Iterable[tuple[str, Iterable[str]]], blocked_
 __all__ = [
     "TRUNCATED_OUTPUT_NOTE",
     "close_open_boundary",
+    "is_spotlighted",
     "is_suspected_output",
     "truncate_spotlighted",
     "INJECTION_RULES",

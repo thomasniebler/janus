@@ -45,7 +45,8 @@ was said. If it read a mail and drafted an answer, you can correct the draft in
 your next message and Janus still has the mail. This also holds after
 reopening the conversation later. Results from the last six messages are kept
 in full, up to a size limit; for older ones Janus knows which tool it called
-and calls it again if it needs the result. A result that looked like a prompt
+and calls it again if it needs the result. Very old messages keep only their
+text. A result that looked like a prompt
 injection is not repeated in later messages.
 
 ### Conversations Janus starts

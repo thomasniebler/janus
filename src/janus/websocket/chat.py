@@ -561,6 +561,9 @@ async def ws_chat(  # noqa: C901
             # The snapshot is untrusted data for this turn only: never stored,
             # never in the history or objective (JAN-250).
             llm_user_msg = _with_page_context(prepared, user_msg, inbound.page_context)
+            # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
+            for call in chat_history.replayed_untrusted_reads(history):
+                prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
             if inbound.voice:
                 llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
 

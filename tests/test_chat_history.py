@@ -14,10 +14,14 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus import models, prompt_injection, security
+from janus.agent_toolboxes.shared import TurnTrace
 from janus.prompt_injection import InjectionScan
-from janus.services import chat_history
+from janus.services import chat_history, plan_step_events
 from janus.services.llm_messages import (
     JANUS_OPENED_PLACEHOLDER,
+    LISTED_ARGS_MAX_CHARS,
+    LISTED_MAX_CALLS,
+    LISTED_MAX_TURNS,
     NO_REPLY_PLACEHOLDER,
     NO_RESULT,
     OMITTED_RESULT,
@@ -140,6 +144,49 @@ def test_only_the_newest_turns_keep_full_results():
     assert results[oldest_kept:] == [f"mail {i}" for i in range(oldest_kept, len(turns))]
 
 
+def test_inside_a_turn_the_newest_call_wins_the_budget():
+    """A large early result in the newest turn does not push out the call after it (often the one that matters)."""
+    search = HistoryToolCall("search_emails", {}, "s" * (REPLAY_MAX_CHARS - 5))
+    read = HistoryToolCall("read_email", {}, "the mail")
+
+    results = [
+        m.content for m in history_to_messages([HistoryTurn("u", "a", (search, read))]) if isinstance(m, ToolMessage)
+    ]
+
+    assert results == [OMITTED_RESULT, "the mail"]
+
+
+def test_arguments_count_against_the_budget_and_are_shortened_when_listed():
+    """Old calls keep only shortened arguments, so long drafts are not resent with every message."""
+    old = HistoryTurn("u0", "a0", (HistoryToolCall("send_email", {"body": DRAFT * 10}, "BLOCKED"),))
+    turns = [old, *(HistoryTurn(f"u{i}", f"a{i}") for i in range(1, REPLAY_MAX_TURNS + 1))]
+
+    messages = history_to_messages(turns)
+
+    (listed,) = [call for m in messages if isinstance(m, AIMessage) for call in m.tool_calls]
+    assert len(json.dumps(listed["args"])) <= LISTED_ARGS_MAX_CHARS + 10
+    assert listed["args"]["body"].endswith("…")
+    assert [m.content for m in messages if isinstance(m, ToolMessage)] == [OMITTED_RESULT]
+
+    huge = HistoryTurn("u", "a", (HistoryToolCall("send_email", {"body": "b" * (REPLAY_MAX_CHARS + 1)}, "ok"),))
+    (call,) = [c for m in history_to_messages([huge]) if isinstance(m, AIMessage) for c in m.tool_calls]
+    assert call["args"] != huge.tool_calls[0].args  # too large for the budget even in the newest turn
+
+
+def test_the_oldest_turns_and_calls_past_the_cap_are_text_only():
+    """Turns past the listing window, or past the listed-call cap, keep no tool messages at all."""
+    call = HistoryToolCall("read_email", {}, "x")
+    turns = [HistoryTurn(f"u{i}", f"a{i}", (call,)) for i in range(LISTED_MAX_TURNS + 5)]
+    messages = history_to_messages(turns)
+    assert sum(isinstance(m, ToolMessage) for m in messages) == LISTED_MAX_TURNS
+
+    crowded = [HistoryTurn(f"u{i}", f"a{i}", (call,) * (LISTED_MAX_CALLS // 2)) for i in range(3)]
+    crowded += [HistoryTurn(f"n{i}", f"b{i}") for i in range(REPLAY_MAX_TURNS)]
+    messages = history_to_messages(crowded)
+    assert sum(isinstance(m, ToolMessage) for m in messages) == LISTED_MAX_CALLS
+    assert [type(m) for m in messages[:2]] == [HumanMessage, AIMessage]  # the oldest turn: text only
+
+
 def test_full_results_stay_within_the_character_budget_newest_first():
     """When results are large, the newest ones are kept and older ones are left out."""
     big = "x" * (REPLAY_MAX_CHARS // 2 + 1)
@@ -178,6 +225,41 @@ def test_rows_from_before_the_upgrade_fall_back_to_the_display_copies():
     assert call.output is not None
     assert call.output.startswith(preview)
     assert call.output.rstrip().endswith(f"</{prompt_injection.UNTRUSTED_TOOL_OUTPUT_TAG}>")
+
+
+def test_only_a_leading_boundary_is_closed_again():
+    """Plain output that merely mentions the tag (the docs page) gets no stray closing tag."""
+    mention = 'Docs: the tag <untrusted_tool_output tool="x"> marks data. ' + "z" * HISTORY_OUTPUT_MAX_CHARS
+
+    assert "</untrusted_tool_output>" not in history_output(mention)
+    assert prompt_injection.close_open_boundary(mention) == mention
+    assert prompt_injection.is_spotlighted(_spotlighted("x"))
+    assert not prompt_injection.is_spotlighted(mention)
+
+
+def test_replayed_untrusted_results_are_named_for_the_turn_trace():
+    """Only untrusted results the model gets in full again count as read in the new turn."""
+    untrusted = HistoryToolCall("read_email", {}, _spotlighted("mail"), tool_id="mail")
+    trusted = HistoryToolCall("list_memory_facts", {}, "facts", tool_id="memory")
+    old = HistoryTurn("old", "a", (HistoryToolCall("read_email", {}, _spotlighted("old mail"), tool_id="mail"),))
+    turns = [
+        old,
+        *(HistoryTurn(f"u{i}", f"a{i}") for i in range(REPLAY_MAX_TURNS - 1)),
+        HistoryTurn("u", "a", (untrusted, trusted)),
+    ]
+
+    assert chat_history.replayed_untrusted_reads(turns) == [untrusted]
+
+
+def test_the_history_record_comes_before_the_terminal_frame():
+    """A stopped reply can end right after a call's terminal frame, so its history record must already be there."""
+    stream = plan_step_events.TurnEventStream()
+    stream.observe({"event": "on_tool_start", "name": "read_email", "run_id": "r", "data": {"input": {}}})
+
+    frames = stream.observe({"event": "on_tool_end", "name": "read_email", "run_id": "r", "data": {"output": "m"}})
+
+    assert frames[0].startswith(TOOL_HISTORY_PREFIX)
+    assert frames[1].startswith("__TOOL_EVENT__:")
 
 
 def test_a_result_that_looked_like_an_injection_is_never_replayed():
@@ -264,11 +346,19 @@ def _login(client, db, username: str):
 def mail_chat(monkeypatch, testing_session_local):
     """The first turn reads a mail and is refused sending the draft; every turn's history is captured."""
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
+    recorded: list = []
+    original_record = TurnTrace.record
+
+    def record(self, call):
+        recorded.append(call)
+        original_record(self, call)
+
+    monkeypatch.setattr(TurnTrace, "record", record)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
     seen: list[dict] = []
 
     async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, **_kwargs):
-        seen.append({"history": list(history), "messages": history_to_messages(history), "tools": tools})
+        seen.append({"history": list(history), "messages": history_to_messages(history), "trace": list(recorded)})
         if len(seen) > 1:
             yield "Updated draft."
             return
@@ -337,6 +427,9 @@ def test_the_mail_read_in_one_turn_is_still_there_after_a_correction(client, db,
         assert MAIL_BODY in results[0]
         assert results[0].startswith(f"<{prompt_injection.UNTRUSTED_TOOL_OUTPUT_TAG} ")
         assert results[1].startswith("BLOCKED: send_email was not run")
+        # The replayed mail counts as untrusted content read in this turn (labels a draft automation).
+        assert any(call.tool_name == "read_email" and call.reads_untrusted_content for call in entry["trace"])
+    assert not any(call.tool_name == "read_email" for call in mail_chat[0]["trace"])
     assert mail_chat[1]["history"] == mail_chat[2]["history"][:1]
 
     # The API still serves only the display copies.
