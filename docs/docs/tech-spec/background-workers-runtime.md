@@ -102,7 +102,16 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 
 ## Tool policy mechanics
 
-`tool_policy.py` decides what an unattended run may use and what chat runs without asking. Storage: `tool_policies` (one optional override row per user and entry: `unattended_allowed`, `chat_mode`) and `tool_policy_modes` (per user: `unattended_mode`, `chat_mode`, each `per_tool` or `allow_all`).
+`tool_policy.py` decides what an unattended run may use and what chat runs without asking (`tool_category_policy.py` stores the category settings it reads). Storage: `tool_policies` (one optional override row per user and entry: `unattended_allowed`, `chat_mode`), `tool_category_policies` (one optional row per user, category and operation class, same two columns) and `tool_policy_modes` (per user: `unattended_mode`, `chat_mode`, each `per_tool` or `allow_all`).
+
+**Layers.** For one entry and one switch, the first of these that has a value wins; a locked entry never gets past the lock:
+
+1. the entry's own override (`tool_policies`);
+2. its category's setting for the entry's class (`tool_category_policies`): the category comes from `tool_catalog.PLACEMENTS` (an entry outside it, such as a remote tool, has no category layer), and the class is `read` for `operation="read"` and `write` for `write`, `mixed` and `admin`;
+3. the user's mode (`allow_all`);
+4. the registry default (`default_unattended_allowed`, `default_chat_mode`).
+
+So a specific setting beats its category's, which beats the blanket mode. *Allow everything* is the weakest layer: an entry or category that is explicitly *Off* (or, in chat, *Ask every time*) stays so. `describe_policies` reports which layer sets the shown switch as `unattended_source` and `chat_source` (`tool`, `category`, `default`, `locked`), and its `default_*` fields are what a Reset returns to (the category's value, else the registry default); `effective_*` also count the mode.
 
 **Unattended.** `unattended_tool_sets(db, user_id, entries, task_mode=, narrowed_to=, definition=)` returns `(offered, confirmed)`:
 
@@ -112,9 +121,11 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 
 The default switch value is *Allowed* unless the entry is `confirmation="required"` (`default_unattended_allowed`). `PUT /api/tools/policies/{tool_id}` with `{"unattended_allowed": true|false|null}` overrides it (`null` resets); a locked entry answers `422`. `SWITCH_GOVERNED` entries (`self_evolution`) have no override: their allowance is their own feature switch, and a definition naming them never overrides it.
 
-With `unattended_mode = "allow_all"`, *offered* also includes `images` (`ALLOW_ALL_UNLOCKS`) and the remote ids (the run then builds the managed registry and sets `ToolBuildContext.unattended_allow_all`), and *confirmed* is every offered entry except a switch-governed one whose switch is off. Delegated narrowing, withheld names, the chain guard and injection escalation still apply.
+With `unattended_mode = "allow_all"`, *offered* also includes `images` (`ALLOW_ALL_UNLOCKS`) and the remote ids (the run then builds the managed registry and sets `ToolBuildContext.unattended_allow_all`), and *confirmed* is every offered entry that no entry or category setting turns off, except a switch-governed one whose switch is off. Delegated narrowing, withheld names, the chain guard and injection escalation still apply.
 
-**Chat.** `chat_preconfirmed_tool_ids` = every non-`required` entry, plus `required` entries set to *Always allow* (`chat_mode = "always"`), or everything while the user's chat mode is `allow_all`. `chat_withheld_tool_ids` = `required` entries set to *Off in chat*; they are removed from the request, so they are neither built nor offered. An approval card's **Always allow** answer stores `always` for that entry.
+**Chat.** Only `required` entries have a chat value (`ask`, `always`, `off`), taken from the layers above (the mode counts as `always` while the user's chat mode is `allow_all`; the default is `ask`). `chat_preconfirmed_tool_ids` = every non-`required` entry plus `required` entries whose value is `always`. `chat_withheld_tool_ids` = `required` entries whose value is `off`; they are removed from the request, so they are neither built nor offered. An approval card's **Always allow** answer stores `always` for that entry.
+
+**Category settings.** `PUT /api/tools/category-policies/{category}/{scope}` (`scope` = `read` or `write`) with `{"unattended_allowed": true|false|null, "chat_mode": "ask"|"always"|"off"|null}` sets or (`null`) resets a field; an unknown category or scope answers `404`. `GET /api/tools/registry` returns each category with its stored `read` and `write` values. A category setting never changes a locked entry and never reaches a switch-governed one.
 
 ## Chat
 

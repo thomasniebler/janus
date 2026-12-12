@@ -99,6 +99,8 @@ class MCPServerResponse(BaseModel):
 
 #: Effective *In chat* value of a capability (JAN-306); ``"allowed"`` means it has no switch.
 ChatModeValue = Literal["allowed", "ask", "always", "off"]
+#: Which layer sets a shown switch: the toolbox's own setting, its category's, the registry default, or a lock.
+PolicySource = Literal["tool", "category", "default", "locked"]
 
 
 class MCPBuiltinResponse(BaseModel):
@@ -133,6 +135,9 @@ class MCPBuiltinResponse(BaseModel):
     withheld_unattended_tools: list[str] = []
     #: Whether the integrations this capability needs are connected for the user.
     connected: bool = True
+    #: Which layer sets the Unattended and In chat switches shown above.
+    unattended_source: PolicySource = "default"
+    chat_source: PolicySource = "default"
     #: Where the Tools page files it (``janus.tool_catalog``): a category id from ``MCPRegistryResponse.categories``,
     #: the service card it belongs to, and its line on that card.
     category: str
@@ -140,12 +145,28 @@ class MCPBuiltinResponse(BaseModel):
     capability: str
 
 
+class CategoryScopePolicy(BaseModel):
+    """A category's stored setting for its reading or writing toolboxes; ``None`` means not set."""
+
+    unattended_allowed: bool | None = None
+    chat_mode: Literal["ask", "always", "off"] | None = None
+
+
 class MCPToolCategory(BaseModel):
-    """One group of the Tools page, in display order."""
+    """One group of the Tools page, in display order, with the user's category settings."""
 
     id: str
     name: str
     description: str
+    read: CategoryScopePolicy = CategoryScopePolicy()
+    write: CategoryScopePolicy = CategoryScopePolicy()
+
+
+class CategoryPolicyUpdate(BaseModel):
+    """Change one category scope's switches; an omitted field is left unchanged, ``None`` clears it."""
+
+    unattended_allowed: bool | None = None
+    chat_mode: Literal["ask", "always", "off"] | None = None
 
 
 class ToolPolicyUpdate(BaseModel):
@@ -174,6 +195,8 @@ class ToolPolicyResponse(BaseModel):
     effective_unattended_allowed: bool = False
     effective_chat_asks: bool = False
     withheld_unattended_tools: list[str] = []
+    unattended_source: PolicySource = "default"
+    chat_source: PolicySource = "default"
 
 
 ToolPolicyModeValue = Literal["per_tool", "allow_all"]

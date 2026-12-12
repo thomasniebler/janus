@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from janus import database, models, security, tool_catalog, tool_policy
+from janus import database, models, security, tool_catalog, tool_category_policy, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_policy_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.schemas import mcp as mcp_schemas
@@ -81,10 +81,7 @@ def get_registry(
         )
     return {
         "builtins": builtins,
-        "categories": [
-            {"id": category.id, "name": category.name, "description": category.description}
-            for category in tool_catalog.CATEGORIES
-        ],
+        "categories": tool_category_policy.describe_category_policies(db, user.id),
         "remote_servers": [_server_response(server) for server in MCPService(db).list_servers(user.id)],
     }
 
@@ -120,6 +117,27 @@ def update_tool_policy(
     except (tool_policy.LockedToolError, tool_policy.ChatSwitchError) as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     return next(row for row in tool_policy.describe_policies(db, user.id, entries) if row["tool_id"] == tool_id)
+
+
+@router.put("/category-policies/{category}/{scope}", response_model=mcp_schemas.MCPToolCategory)
+def update_category_policy(
+    category: str,
+    scope: str,
+    body: mcp_schemas.CategoryPolicyUpdate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Set or clear a category's reading or writing switches; they apply to its toolboxes without their own setting.
+
+    Only the fields present in the body change; ``null`` clears one. An unknown category or scope is ``404``.
+    ``chat_mode`` reaches only the toolboxes that ask before every call in chat.
+    """
+    changes = {field: getattr(body, field) for field in body.model_fields_set}
+    try:
+        tool_category_policy.update_category_policy(db, user.id, category, scope, **changes)
+    except tool_policy.CategoryError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return next(item for item in tool_category_policy.describe_category_policies(db, user.id) if item["id"] == category)
 
 
 @router.get("/policy-modes", response_model=mcp_schemas.ToolPolicyModes)

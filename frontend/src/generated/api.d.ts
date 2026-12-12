@@ -1777,6 +1777,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tools/category-policies/{category}/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Category Policy
+         * @description Set or clear a category's reading or writing switches; they apply to its toolboxes without their own setting.
+         *
+         *     Only the fields present in the body change; ``null`` clears one. An unknown category or scope is ``404``.
+         *     ``chat_mode`` reaches only the toolboxes that ask before every call in chat.
+         */
+        put: operations["update_category_policy_api_tools_category_policies__category___scope__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tools/policy-modes": {
         parameters: {
             query?: never;
@@ -4601,6 +4624,26 @@ export interface components {
          */
         BriefingEmailWindow: "today" | "yesterday" | "last_24_hours";
         /**
+         * CategoryPolicyUpdate
+         * @description Change one category scope's switches; an omitted field is left unchanged, ``None`` clears it.
+         */
+        CategoryPolicyUpdate: {
+            /** Unattended Allowed */
+            unattended_allowed?: boolean | null;
+            /** Chat Mode */
+            chat_mode?: ("ask" | "always" | "off") | null;
+        };
+        /**
+         * CategoryScopePolicy
+         * @description A category's stored setting for its reading or writing toolboxes; ``None`` means not set.
+         */
+        CategoryScopePolicy: {
+            /** Unattended Allowed */
+            unattended_allowed?: boolean | null;
+            /** Chat Mode */
+            chat_mode?: ("ask" | "always" | "off") | null;
+        };
+        /**
          * CharacterProfilePayload
          * @description Validated user-editable constitution fields.
          */
@@ -6141,6 +6184,18 @@ export interface components {
              * @default true
              */
             connected: boolean;
+            /**
+             * Unattended Source
+             * @default default
+             * @enum {string}
+             */
+            unattended_source: "tool" | "category" | "default" | "locked";
+            /**
+             * Chat Source
+             * @default default
+             * @enum {string}
+             */
+            chat_source: "tool" | "category" | "default" | "locked";
             /** Category */
             category: string;
             /** Service */
@@ -6287,7 +6342,7 @@ export interface components {
         };
         /**
          * MCPToolCategory
-         * @description One group of the Tools page, in display order.
+         * @description One group of the Tools page, in display order, with the user's category settings.
          */
         MCPToolCategory: {
             /** Id */
@@ -6296,6 +6351,10 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+            /** @default {} */
+            read: components["schemas"]["CategoryScopePolicy"];
+            /** @default {} */
+            write: components["schemas"]["CategoryScopePolicy"];
         };
         /**
          * MCPToolResponse
@@ -8383,6 +8442,18 @@ export interface components {
              * @default []
              */
             withheld_unattended_tools: string[];
+            /**
+             * Unattended Source
+             * @default default
+             * @enum {string}
+             */
+            unattended_source: "tool" | "category" | "default" | "locked";
+            /**
+             * Chat Source
+             * @default default
+             * @enum {string}
+             */
+            chat_source: "tool" | "category" | "default" | "locked";
         };
         /**
          * ToolPolicyUpdate
@@ -13661,6 +13732,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolPolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_policy_api_tools_category_policies__category___scope__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                category: string;
+                scope: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MCPToolCategory"];
                 };
             };
             /** @description Validation Error */

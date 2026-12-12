@@ -305,6 +305,8 @@ def test_policy_api_and_registry_report_the_effective_policy(client, db):
             "effective_unattended_allowed": True,
             "effective_chat_asks": True,
             "withheld_unattended_tools": [],
+            "unattended_source": "tool",
+            "chat_source": "default",
         }
         reset = client.put("/api/tools/policies/mail.send", json={"unattended_allowed": None})
         assert reset.json()["unattended_allowed"] is False

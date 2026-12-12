@@ -195,6 +195,28 @@ class ToolPolicy(database.Base):
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ToolCategoryPolicy(database.Base):
+    """Per-user setting for the reading or writing toolboxes of one Tools page category.
+
+    ``scope`` is ``"read"`` or ``"write"`` (see ``janus.tool_policy.scope_of``). ``NULL`` columns and absent rows
+    mean "no category setting": the toolbox falls through to the mode and the registry default. A toolbox's own
+    ``tool_policies`` row beats this one; see ``janus.tool_policy``.
+    """
+
+    __tablename__ = "tool_category_policies"
+    __table_args__ = (
+        UniqueConstraint("user_id", "category", "scope", name="uq_tool_category_policies_user_category_scope"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    category = Column(String, nullable=False)
+    scope = Column(String, nullable=False)
+    unattended_allowed = Column(Boolean, nullable=True)
+    chat_mode = Column(String, nullable=True)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class ToolPolicyMode(database.Base):
     """Per-user blanket permission modes over the per-tool switches (JAN-359).
 

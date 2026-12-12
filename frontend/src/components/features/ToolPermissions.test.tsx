@@ -88,6 +88,20 @@ describe('ToolPermissions', () => {
     expect(within(mailbox).getAllByText(/Not connected yet \(mail\)/)).toHaveLength(1);
   });
 
+  it('shows each category its general settings and marks a line that takes its value from them', () => {
+    const tools = toolRegistrySample.builtins.map((tool) =>
+      tool.id === 'mail.send' ? { ...tool, unattended_source: 'category' as const } : tool,
+    );
+    renderTable(tools);
+
+    expect(screen.getByLabelText('Messaging general settings')).toBeInTheDocument();
+    expect(screen.getByLabelText('Planning general settings')).toBeInTheDocument();
+    const send = screen.getByRole('heading', { level: 5, name: 'Send' }).closest('li') as HTMLElement;
+    expect(within(send).getByText(/Set by the category.s general settings/)).toBeInTheDocument();
+    const read = screen.getByRole('heading', { level: 5, name: 'Process incoming mail' }).closest('li') as HTMLElement;
+    expect(within(read).queryByText(/Set by the category/)).not.toBeInTheDocument();
+  });
+
   it('lets a category be collapsed without losing its switches from the page', async () => {
     renderTable();
     const messaging = screen.getByRole('heading', { level: 3, name: 'Messaging' }).closest('details') as HTMLDetailsElement;
@@ -151,10 +165,22 @@ describe('ToolPermissions', () => {
 
   it('resets a changed tool to its default', async () => {
     renderTable(
-      toolRegistrySample.builtins.map((tool) => (tool.id === 'memory' ? { ...tool, unattended_allowed: false } : tool)),
+      toolRegistrySample.builtins.map((tool) => (tool.id === 'memory' ? { ...tool, unattended_allowed: false, unattended_source: 'tool' as const } : tool)),
     );
 
     expect(screen.getByText('changed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Memory tools' }));
+
+    await waitFor(() => expect(mcpApi.setToolPolicy).toHaveBeenCalledWith('memory', { unattended_allowed: null }));
+  });
+
+  it('offers Reset for a tool setting that happens to equal its category setting', async () => {
+    renderTable(
+      toolRegistrySample.builtins.map((tool) =>
+        tool.id === 'memory' ? { ...tool, unattended_allowed: true, unattended_source: 'tool' as const } : tool,
+      ),
+    );
+
     await userEvent.click(screen.getByRole('button', { name: 'Reset Memory tools' }));
 
     await waitFor(() => expect(mcpApi.setToolPolicy).toHaveBeenCalledWith('memory', { unattended_allowed: null }));
@@ -215,7 +241,7 @@ describe('ToolPermissions', () => {
 
   it('resets only the switch that changed', async () => {
     renderTable(
-      toolRegistrySample.builtins.map((tool) => (tool.id === 'mail.send' ? { ...tool, chat_mode: 'off' as const } : tool)),
+      toolRegistrySample.builtins.map((tool) => (tool.id === 'mail.send' ? { ...tool, chat_mode: 'off' as const, chat_source: 'tool' as const } : tool)),
     );
 
     expect(screen.getByText('changed')).toBeInTheDocument();

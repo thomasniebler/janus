@@ -76,7 +76,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from janus import event_logger, models
+from janus import event_logger, models, tool_catalog
 from janus.delegation_service import DELEGATED_TASK_MODE
 from janus.services.mcp_metadata import is_remote_tool_id
 from janus.tool_registry import ToolRegistryEntry
@@ -252,6 +252,79 @@ def _chat_overrides(db: Session, user_id: int) -> dict[str, str]:
     return {row.tool_id: row.chat_mode for row in _rows(db, user_id) if row.chat_mode in CHAT_MODES}
 
 
+#: The two operation classes a category setting distinguishes: toolboxes that only read, and every other one.
+SCOPE_READ = "read"
+SCOPE_WRITE = "write"
+SCOPES = frozenset({SCOPE_READ, SCOPE_WRITE})
+
+#: Which layer decided a switch: the toolbox's own setting, its category's, or the registry default; or the lock.
+SOURCE_TOOL = "tool"
+SOURCE_CATEGORY = "category"
+SOURCE_DEFAULT = "default"
+SOURCE_LOCKED = "locked"
+
+
+class CategoryError(ValueError):
+    """Raised for an unknown category or scope."""
+
+
+def scope_of(entry: ToolRegistryEntry) -> str:
+    """Return ``read`` for a read-only toolbox and ``write`` for every other one (write, mixed, admin)."""
+    return SCOPE_READ if entry.operation == "read" else SCOPE_WRITE
+
+
+def _category_rows(db: Session, user_id: int) -> dict[tuple[str, str], models.ToolCategoryPolicy]:
+    rows = db.scalars(select(models.ToolCategoryPolicy).where(models.ToolCategoryPolicy.user_id == user_id))
+    return {(row.category, row.scope): row for row in rows}
+
+
+def _category_row(
+    entry: ToolRegistryEntry, rows: dict[tuple[str, str], models.ToolCategoryPolicy]
+) -> models.ToolCategoryPolicy | None:
+    """Return the category row that applies to the entry; entries outside the catalog (remote tools) have none."""
+    category = tool_catalog.category_of(entry.id)
+    return rows.get((category, scope_of(entry))) if category else None
+
+
+def _inherited_unattended(
+    entry: ToolRegistryEntry, rows: dict[tuple[str, str], models.ToolCategoryPolicy]
+) -> tuple[bool, str]:
+    """Return what the switch is without the toolbox's own row: the category's setting, else the registry default."""
+    row = _category_row(entry, rows)
+    if row is not None and row.unattended_allowed is not None:
+        return bool(row.unattended_allowed), SOURCE_CATEGORY
+    return default_unattended_allowed(entry), SOURCE_DEFAULT
+
+
+def _inherited_chat(
+    entry: ToolRegistryEntry, rows: dict[tuple[str, str], models.ToolCategoryPolicy]
+) -> tuple[str, str]:
+    """Return the In chat value without the toolbox's own row: the category's setting, else the default.
+
+    Only a toolbox with an In chat switch (``confirmation="required"``) takes the category's value.
+    """
+    row = _category_row(entry, rows) if has_chat_switch(entry) else None
+    if row is not None and row.chat_mode in CHAT_MODES:
+        return str(row.chat_mode), SOURCE_CATEGORY
+    return default_chat_mode(entry), SOURCE_DEFAULT
+
+
+def _chat_value(
+    entry: ToolRegistryEntry,
+    own: dict[str, str],
+    rows: dict[tuple[str, str], models.ToolCategoryPolicy],
+    *,
+    allow_all: bool,
+) -> str:
+    """Return ``ask``/``always``/``off`` for a ``required`` entry: own setting, category, the mode, then ``ask``."""
+    if entry.id in own:
+        return own[entry.id]
+    inherited, source = _inherited_chat(entry, rows)
+    if source == SOURCE_CATEGORY:
+        return inherited
+    return CHAT_MODE_ALWAYS if allow_all else inherited
+
+
 def chat_withheld_tool_ids(db: Session, user_id: int, entries: Iterable[ToolRegistryEntry]) -> frozenset[str]:
     """Return the ids of ``required`` entries this user switched *Off in chat* (JAN-306).
 
@@ -260,7 +333,12 @@ def chat_withheld_tool_ids(db: Session, user_id: int, entries: Iterable[ToolRegi
     other entry is ignored.
     """
     chat = _chat_overrides(db, user_id)
-    return frozenset(entry.id for entry in entries if has_chat_switch(entry) and chat.get(entry.id) == CHAT_MODE_OFF)
+    rows = _category_rows(db, user_id)
+    return frozenset(
+        entry.id
+        for entry in entries
+        if has_chat_switch(entry) and _chat_value(entry, chat, rows, allow_all=False) == CHAT_MODE_OFF
+    )
 
 
 def chat_preconfirmed_tool_ids(db: Session, user_id: int, entries: Iterable[ToolRegistryEntry]) -> frozenset[str]:
@@ -273,14 +351,11 @@ def chat_preconfirmed_tool_ids(db: Session, user_id: int, entries: Iterable[Tool
     """
     entry_list = list(entries)
     chat = _chat_overrides(db, user_id)
+    rows = _category_rows(db, user_id)
     allow_all = get_modes(db, user_id)["chat_mode"] == MODE_ALLOW_ALL
     preconfirmed = set()
     for entry in entry_list:
-        if not has_chat_switch(entry):
-            preconfirmed.add(entry.id)
-        elif chat.get(entry.id) == CHAT_MODE_OFF:
-            continue
-        elif allow_all or chat.get(entry.id) == CHAT_MODE_ALWAYS:
+        if not has_chat_switch(entry) or _chat_value(entry, chat, rows, allow_all=allow_all) == CHAT_MODE_ALWAYS:
             preconfirmed.add(entry.id)
     return frozenset(preconfirmed)
 
@@ -288,22 +363,31 @@ def chat_preconfirmed_tool_ids(db: Session, user_id: int, entries: Iterable[Tool
 def unattended_allowed_tool_ids(db: Session, user_id: int, entries: Iterable[ToolRegistryEntry]) -> frozenset[str]:
     """Return the ids of registry entries the user allows in unattended runs (locked ones never).
 
-    Under *Allow everything* (JAN-359) that is every entry not locked for it,
-    except a switch-governed entry whose own switch is off.
+    A toolbox's own switch beats its category's setting, which beats the
+    user's mode, which beats the registry default. *Allow everything*
+    (JAN-359) is the weakest layer: it allows every entry not locked for it
+    that nothing more specific turns off, and never a switch-governed entry
+    whose own switch is off.
     """
     switches = _switch_states(db, user_id)
-    if unattended_allow_all(db, user_id):
-        return frozenset(
-            entry.id
-            for entry in entries
-            if unattended_locked_reason(entry.id, allow_all=True) is None and switches.get(entry.id, True)
-        )
-    overrides = {**_overrides(db, user_id), **switches}
-    return frozenset(
-        entry.id
-        for entry in entries
-        if locked_reason(entry.id) is None and overrides.get(entry.id, default_unattended_allowed(entry))
-    )
+    allow_all = unattended_allow_all(db, user_id)
+    overrides = _overrides(db, user_id)
+    rows = _category_rows(db, user_id)
+    allowed = set()
+    for entry in entries:
+        if unattended_locked_reason(entry.id, allow_all=allow_all) is not None:
+            continue
+        if entry.id in switches:
+            if switches[entry.id]:
+                allowed.add(entry.id)
+        elif entry.id in overrides:
+            if overrides[entry.id]:
+                allowed.add(entry.id)
+        else:
+            inherited, source = _inherited_unattended(entry, rows)
+            if inherited or (allow_all and source == SOURCE_DEFAULT):
+                allowed.add(entry.id)
+    return frozenset(allowed)
 
 
 def describe_policies(db: Session, user_id: int, entries: Iterable[ToolRegistryEntry]) -> list[dict[str, object]]:
@@ -314,23 +398,31 @@ def describe_policies(db: Session, user_id: int, entries: Iterable[ToolRegistryE
     entries = list(entries)
     overrides = _overrides(db, user_id)
     chat = _chat_overrides(db, user_id)
+    category_rows = _category_rows(db, user_id)
     switches = _switch_states(db, user_id)
     effective = unattended_allowed_tool_ids(db, user_id, entries)
     chat_preconfirmed = chat_preconfirmed_tool_ids(db, user_id, entries)
     rows = []
     for entry in entries:
         locked = locked_reason(entry.id)
-        default = default_unattended_allowed(entry) and locked is None
+        # What a Reset returns to: the category's setting, else the registry default.
+        inherited, inherited_source = _inherited_unattended(entry, category_rows)
+        default = inherited and locked is None
+        source = SOURCE_LOCKED if locked else inherited_source
         if entry.id in SWITCH_GOVERNED:
             # Changed on its own settings card, never here: while that switch is off the row is shown
             # locked (so no definition editor offers it); while on it is allowed, and set_policy refuses.
             allowed, default, overridden = switches[entry.id], False, False
             locked = None if allowed else SWITCH_GOVERNED[entry.id]
+            source = SOURCE_LOCKED if locked else SOURCE_DEFAULT
         else:
             allowed = locked is None and overrides.get(entry.id, default)
             overridden = locked is None and entry.id in overrides
-        chat_default = default_chat_mode(entry)
+            if overridden:
+                source = SOURCE_TOOL
+        chat_default, chat_inherited_source = _inherited_chat(entry, category_rows)
         chat_mode = chat.get(entry.id, chat_default) if has_chat_switch(entry) else chat_default
+        chat_source = SOURCE_TOOL if has_chat_switch(entry) and entry.id in chat else chat_inherited_source
         rows.append(
             {
                 "tool_id": entry.id,
@@ -338,6 +430,8 @@ def describe_policies(db: Session, user_id: int, entries: Iterable[ToolRegistryE
                 "default_unattended_allowed": default,
                 "chat_mode": chat_mode,
                 "default_chat_mode": chat_default,
+                "unattended_source": source,
+                "chat_source": chat_source,
                 "overridden": overridden or (has_chat_switch(entry) and entry.id in chat),
                 "locked_reason": locked,
                 # What actually applies once the blanket modes are taken into account (JAN-359).
@@ -449,6 +543,11 @@ def unattended_tool_sets(
 
 __all__ = [
     "ALLOW_ALL_UNLOCKS",
+    "SCOPES",
+    "SCOPE_READ",
+    "SCOPE_WRITE",
+    "CategoryError",
+    "scope_of",
     "CHAT_MODES",
     "CHAT_MODE_ALWAYS",
     "MODES",

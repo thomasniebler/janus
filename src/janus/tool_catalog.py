@@ -106,6 +106,13 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "images": _P("janus", "Image generation", "Generate"),
 }
 
+
+def category_of(entry_id: str) -> str | None:
+    """Return the category id of a placed entry, or ``None`` (remote tools and other unplaced entries have none)."""
+    placement = PLACEMENTS.get(entry_id)
+    return placement.category if placement else None
+
+
 #: Where an entry that is not listed lands (it should not happen: a test requires every entry placed).
 FALLBACK = ToolPlacement("janus", "Other tools", "Use")
 

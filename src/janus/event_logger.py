@@ -61,12 +61,15 @@ class _DatetimeEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
+_EMAIL_PATTERN = re.compile(r"[\w.-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+")
+
+
 def mask_pii(data):
     """Simple PII masker for logging."""
     if isinstance(data, str):
-        # Mask email addresses
-
-        return re.sub(r"[\w\.-]+@[\w\.-]+\.\w+", "[REDACTED_EMAIL]", data)
+        # Mask email addresses. Every repetition is bounded (RFC 5321 limits: 64-char local part,
+        # 63-char labels) so the match stays linear on long untrusted strings (CodeQL py/polynomial-redos).
+        return _EMAIL_PATTERN.sub("[REDACTED_EMAIL]", data)
     elif isinstance(data, dict):
         return {k: mask_pii(v) for k, v in data.items()}
     elif isinstance(data, list):

@@ -13,7 +13,7 @@ export interface ToolGroup<T extends MCPBuiltin = MCPBuiltin> {
   services: ToolService<T>[];
 }
 
-const OTHER: MCPToolCategory = { id: 'other', name: 'Other tools', description: 'Tools no category claims' };
+const OTHER: MCPToolCategory = { id: 'other', name: 'Other tools', description: 'Tools no category claims', read: {}, write: {} };
 
 /**
  * Files tools under their category and service card, keeping the server's order (categories as listed,

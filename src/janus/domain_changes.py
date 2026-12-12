@@ -214,6 +214,7 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.MCPServer: _Tracked(TOOLS),
     models.MCPDiscoveredTool: _Tracked(TOOLS, owner_attr=None, via=_MCP_TOOL_OWNER),
     models.ToolPolicy: _Tracked(TOOLS),
+    models.ToolCategoryPolicy: _Tracked(TOOLS),
     # Connection status flips (connected/degraded) come from the connector thread (JAN-223).
     models.WhatsAppAccount: _Tracked(WHATSAPP),
     models.WhatsAppConversation: _Tracked(WHATSAPP),

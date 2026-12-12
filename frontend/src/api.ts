@@ -304,6 +304,9 @@ export const mcpApi = {
   /** Change a tool's Unattended and/or In chat switch; omitted fields stay, `null` resets one. */
   setToolPolicy: (toolId: string, changes: ToolPolicyChanges): Parsed<ToolPolicy> =>
     parseResponse(rt.toolPolicySchema)(api.put(`/api/tools/policies/${encodeURIComponent(toolId)}`, changes)),
+  /** Set or (with `null`) clear a category's switches for its `read` or `write` toolboxes. */
+  setCategoryPolicy: (category: string, scope: 'read' | 'write', changes: components['schemas']['CategoryPolicyUpdate']) =>
+    parseResponse(rt.mcpToolCategorySchema)(api.put(`/api/tools/category-policies/${category}/${scope}`, changes)),
   /** The blanket Unattended / In chat modes (JAN-359). */
   getPolicyModes: (): Parsed<components['schemas']['ToolPolicyModes']> =>
     parseResponse(rt.toolPolicyModesSchema)(api.get('/api/tools/policy-modes')),

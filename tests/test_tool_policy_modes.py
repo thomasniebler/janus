@@ -58,12 +58,11 @@ def test_modes_default_to_per_tool_and_reject_unknown_values(db):
 
 
 def test_allow_everything_confirms_every_switchable_tool_and_unlocks_images_and_mcp(db):
-    """Allow everything overrides Off switches and lifts the image/MCP locks, but not the page-bound ones."""
+    """Allow everything confirms what nothing turns off and lifts the image/MCP locks, but not the page-bound ones."""
     user = _user(db)
     entries = [*DEFAULT_TOOL_REGISTRY.entries(), _remote_entry()]
-    tool_policy.set_policy(db, user.id, "memory", False)
     offered, confirmed = _sets(db, user, entries=entries)
-    assert "mail.send" not in confirmed and "memory" not in confirmed
+    assert "mail.send" not in confirmed and "github" not in confirmed
     assert "images" not in offered and "mcp.1.search" not in offered
 
     tool_policy.set_modes(db, user.id, unattended_mode="allow_all")
@@ -76,10 +75,27 @@ def test_allow_everything_confirms_every_switchable_tool_and_unlocks_images_and_
     assert "self_evolution" not in confirmed
 
     rows = {row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, entries)}
-    assert rows["memory"]["unattended_allowed"] is False
-    assert rows["memory"]["effective_unattended_allowed"] is True
+    assert rows["mail.send"]["unattended_allowed"] is False
+    assert rows["mail.send"]["effective_unattended_allowed"] is True
     assert rows["images"]["effective_unattended_allowed"] is True
     assert rows["ui_blocks"]["effective_unattended_allowed"] is False
+
+
+def test_allow_everything_is_the_weakest_layer_an_explicit_off_stays_off(db):
+    """A toolbox the owner switched Off keeps its Off under Allow everything; everything else is allowed."""
+    user = _user(db)
+    entries = DEFAULT_TOOL_REGISTRY.entries()
+    tool_policy.set_policy(db, user.id, "memory", False)
+    tool_policy.set_modes(db, user.id, unattended_mode="allow_all")
+
+    _, confirmed = _sets(db, user, entries=entries)
+
+    assert "memory" not in confirmed
+    assert "mail.send" in confirmed
+    rows = {row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, entries)}
+    assert rows["memory"]["effective_unattended_allowed"] is False
+    tool_policy.set_policy(db, user.id, "memory", None)
+    assert "memory" in _sets(db, user, entries=entries)[1]
 
 
 def test_allow_everything_keeps_delegated_children_read_only(db):
@@ -109,6 +125,19 @@ def test_chat_preconfirmation_follows_always_allow_and_the_chat_mode(db):
     assert {"mail.send", "github", "whatsapp.send"} <= preconfirmed
     assert "linear" not in preconfirmed
     assert "linear" in tool_policy.chat_withheld_tool_ids(db, user.id, entries)
+
+
+def test_in_chat_allow_all_does_not_override_an_explicit_ask(db):
+    """An entry set to Ask every time keeps asking under In chat: Allow all; the others stop asking."""
+    user = _user(db)
+    entries = DEFAULT_TOOL_REGISTRY.entries()
+    tool_policy.update_policy(db, user.id, "mail.send", chat_mode="ask", entry=_entry("mail.send"))
+    tool_policy.set_modes(db, user.id, chat_mode="allow_all")
+
+    preconfirmed = tool_policy.chat_preconfirmed_tool_ids(db, user.id, entries)
+
+    assert "mail.send" not in preconfirmed
+    assert {"github", "whatsapp.send"} <= preconfirmed
 
 
 def test_policy_modes_api_and_always_allow_switch(client, db):

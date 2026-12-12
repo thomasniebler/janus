@@ -157,6 +157,11 @@ export const triggerEventCatalogSchema = z.array(
 // --- Tool registry, policies and MCP servers ---------------------------------
 
 const chatModeSchema = z.enum(['allowed', 'ask', 'always', 'off']);
+const policySourceSchema = z.enum(['tool', 'category', 'default', 'locked']);
+const categoryScopeSchema = z.looseObject({
+  unattended_allowed: z.boolean().nullable().optional(),
+  chat_mode: z.enum(['ask', 'always', 'off']).nullable().optional(),
+});
 const policyModeSchema = z.enum(['per_tool', 'allow_all']);
 
 /** The user's blanket permission modes (JAN-359). */
@@ -176,6 +181,8 @@ export const toolPolicySchema = z.looseObject({
   effective_unattended_allowed: z.boolean(),
   effective_chat_asks: z.boolean(),
   withheld_unattended_tools: z.array(z.string()),
+  unattended_source: policySourceSchema,
+  chat_source: policySourceSchema,
 });
 
 export const mcpToolSchema = z.looseObject({
@@ -221,6 +228,14 @@ export const mcpDiscoverySchema = z.looseObject({
 
 export const mcpOAuthStartSchema = z.looseObject({ authorization_url: z.string() });
 
+export const mcpToolCategorySchema = z.looseObject({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  read: categoryScopeSchema,
+  write: categoryScopeSchema,
+});
+
 export const mcpRegistrySchema = z.looseObject({
   builtins: z.array(
     z.looseObject({
@@ -242,12 +257,14 @@ export const mcpRegistrySchema = z.looseObject({
       effective_chat_asks: z.boolean().optional(),
       withheld_unattended_tools: z.array(z.string()).optional(),
       connected: z.boolean().optional(),
+      unattended_source: policySourceSchema,
+      chat_source: policySourceSchema,
       category: z.string(),
       service: z.string(),
       capability: z.string(),
     })
   ),
-  categories: z.array(z.looseObject({ id: z.string(), name: z.string(), description: z.string() })),
+  categories: z.array(mcpToolCategorySchema),
   remote_servers: z.array(mcpServerSchema),
 });
 

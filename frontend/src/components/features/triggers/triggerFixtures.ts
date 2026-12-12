@@ -135,6 +135,8 @@ const builtinTool = (
   chat_mode: confirmation === 'required' ? 'ask' : 'allowed',
   default_chat_mode: confirmation === 'required' ? 'ask' : 'allowed',
   locked_reason: null,
+  unattended_source: 'default',
+  chat_source: 'default',
   withheld_unattended_tools: id === 'memory' ? ['delete_fact'] : [],
   connected: id !== 'calendar',
 });
@@ -142,11 +144,11 @@ const builtinTool = (
 /** A trimmed built-in tool registry with real capability ids, for Storybook previews. */
 export const toolRegistrySample: MCPRegistry = {
   categories: [
-    { id: 'messaging', name: 'Messaging', description: 'Mail, chat apps and alerts to you' },
-    { id: 'planning', name: 'Planning', description: 'Calendars, your own planner and task trackers' },
-    { id: 'knowledge', name: 'Knowledge & memory', description: 'What Janus remembers, searches and reads up on' },
-    { id: 'automation', name: 'Automation', description: 'Triggers, mail rules, delegation and started conversations' },
-    { id: 'janus', name: 'Janus itself', description: 'Character, skills, the interface, images and self-evolution' },
+    { id: 'messaging', name: 'Messaging', description: 'Mail, chat apps and alerts to you', read: {}, write: {} },
+    { id: 'planning', name: 'Planning', description: 'Calendars, your own planner and task trackers', read: {}, write: {} },
+    { id: 'knowledge', name: 'Knowledge & memory', description: 'What Janus remembers, searches and reads up on', read: {}, write: {} },
+    { id: 'automation', name: 'Automation', description: 'Triggers, mail rules, delegation and started conversations', read: {}, write: {} },
+    { id: 'janus', name: 'Janus itself', description: 'Character, skills, the interface, images and self-evolution', read: {}, write: {} },
   ],
   builtins: [
     builtinTool('core', 'Core tools', 'Always-available Janus utility tools.', 'never', 'low', 'read'),

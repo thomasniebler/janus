@@ -2736,3 +2736,58 @@ def test_get_engine_reuses_the_engine_for_a_postgres_url_with_a_password(monkeyp
 
     assert first is second
     assert created == [url]
+
+
+def test_tool_category_policies_migration_keeps_existing_policies_and_downgrades_cleanly(tmp_path):
+    """Upgrading adds an empty category table and leaves the toolbox overrides and modes as they were."""
+    db_path = tmp_path / "tool-category-policies.db"
+    database_url = f"sqlite:///{db_path}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e3b9c1d7a4f2")
+        with engine.begin() as conn:
+            user_id = conn.execute(
+                text(
+                    "INSERT INTO users (username, hashed_password, is_admin, session_generation) "
+                    "VALUES ('category-user', 'hashed', 0, 0)"
+                )
+            ).lastrowid
+            conn.execute(
+                text(
+                    "INSERT INTO tool_policies (user_id, tool_id, unattended_allowed, chat_mode, updated_at) "
+                    "VALUES (:user_id, 'mail.send', 1, 'off', CURRENT_TIMESTAMP)"
+                ),
+                {"user_id": user_id},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO tool_policy_modes (user_id, unattended_mode, chat_mode, updated_at) "
+                    "VALUES (:user_id, 'allow_all', 'per_tool', CURRENT_TIMESTAMP)"
+                ),
+                {"user_id": user_id},
+            )
+
+        command.upgrade(alembic_config, "b4d8f2a6c1e9")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT COUNT(*) FROM tool_category_policies")).scalar() == 0
+            assert conn.execute(text("SELECT tool_id, unattended_allowed, chat_mode FROM tool_policies")).all() == [
+                ("mail.send", 1, "off")
+            ]
+            assert conn.execute(text("SELECT unattended_mode FROM tool_policy_modes")).scalar() == "allow_all"
+            insert = text(
+                "INSERT INTO tool_category_policies (user_id, category, scope, unattended_allowed, updated_at) "
+                "VALUES (:user_id, 'messaging', 'write', 0, CURRENT_TIMESTAMP)"
+            )
+            conn.execute(insert, {"user_id": user_id})
+            with pytest.raises(IntegrityError):
+                conn.execute(insert, {"user_id": user_id})
+
+        command.downgrade(alembic_config, "e3b9c1d7a4f2")
+        with engine.connect() as conn:
+            assert "tool_category_policies" not in inspect(conn).get_table_names()
+            assert conn.execute(text("SELECT COUNT(*) FROM tool_policies")).scalar() == 1
+    finally:
+        engine.dispose()

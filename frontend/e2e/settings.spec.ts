@@ -497,6 +497,39 @@ test.describe('Settings page: per-user settings', () => {
     await expect(messaging).toHaveCount(1);
   });
 
+  test('a category setting applies to its tools, a tool setting beats it, and Inherit clears it', async ({ page }) => {
+    await page.goto('/settings?tab=tools');
+    const tools = page.getByRole('list', { name: 'Built-in tool permissions' });
+    const card = tools.getByLabel('Messaging general settings');
+    const sendMail = tools.getByRole('combobox', { name: 'Unattended: Send mail' });
+    const sendWhatsApp = tools.getByRole('combobox', { name: 'Unattended: Send WhatsApp' });
+    await expect(sendMail).toHaveValue('off');
+
+    // Allowing a category's writing tools asks first, then applies to every writing tool without its own setting.
+    await card.getByRole('combobox', { name: 'Unattended: Messaging writing and sending' }).selectOption('allowed');
+    const confirm = page.getByRole('dialog', { name: 'Allow unattended use?' });
+    await expect(confirm).toContainText('Every Messaging tool that writes or sends');
+    await confirm.getByRole('button', { name: 'Allow' }).click();
+    await expect(sendMail).toHaveValue('allowed');
+    await expect(sendWhatsApp).toHaveValue('allowed');
+    await expect(tools.getByText(/Set by the category.s general settings/).first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('combobox', { name: 'Unattended: Send mail' })).toHaveValue('allowed');
+
+    // A tool's own setting wins; Reset hands the decision back to the category.
+    await sendMail.selectOption('off');
+    await expect(sendMail).toHaveValue('off');
+    await expect(sendWhatsApp).toHaveValue('allowed');
+    await tools.getByRole('button', { name: 'Reset Send mail' }).click();
+    await expect(sendMail).toHaveValue('allowed');
+
+    // Inherit clears the category setting: the registry defaults apply again.
+    await card.getByRole('combobox', { name: 'Unattended: Messaging writing and sending' }).selectOption('');
+    await expect(sendMail).toHaveValue('off');
+    await expect(sendWhatsApp).toHaveValue('off');
+    await expect(card.getByRole('combobox', { name: 'Unattended: Messaging writing and sending' })).toHaveValue('');
+  });
+
   test('switches a tool for unattended runs, warns for write tools, and resets', async ({ page }) => {
     await page.goto('/settings?tab=tools');
     const tools = page.getByRole('list', { name: 'Built-in tool permissions' });
