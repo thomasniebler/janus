@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(not _POSTGRES_URL, reason="JANUS_TEST_POSTGRES_U
 @pytest.fixture
 def postgres_engine():
     """Yield an engine on an empty ``public`` schema of the disposable test database."""
-    engine = sa.create_engine(_POSTGRES_URL)
+    engine = sa.create_engine(database.pin_postgres_driver(_POSTGRES_URL))
     with engine.begin() as conn:
         conn.execute(sa.text("DROP SCHEMA public CASCADE"))
         conn.execute(sa.text("CREATE SCHEMA public"))
