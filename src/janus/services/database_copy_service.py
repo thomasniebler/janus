@@ -84,8 +84,8 @@ def copy_database(
         raise DatabaseCopyError("Source and target databases must differ.")
 
     head = ScriptDirectory.from_config(_alembic_config(source_url)).get_current_head()
-    source_engine = sa.create_engine(source_url)
-    target_engine = sa.create_engine(target_url)
+    source_engine = sa.create_engine(database.pin_postgres_driver(source_url))
+    target_engine = sa.create_engine(database.pin_postgres_driver(target_url))
     try:
         source_revisions = _current_revisions(source_engine)
         if source_revisions != {head}:

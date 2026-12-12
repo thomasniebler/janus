@@ -571,7 +571,8 @@ export interface MCPServer extends Pick<ApiSchemas['MCPServerResponse'], 'creden
   updated_at: string;
 }
 
-export interface MCPBuiltin {
+/** `category`, `service` and `capability` say where the Tools page files it (`MCPRegistry.categories` ids). */
+export interface MCPBuiltin extends Pick<ApiSchemas['MCPBuiltinResponse'], 'category' | 'service' | 'capability'> {
   id: string;
   display_name: string;
   description: string;
@@ -618,10 +619,7 @@ export type Webhook = ApiSchemas['WebhookResponse'];
 /** Returned once, at creation (with `path`) or after a secret rotation. */
 export type WebhookSecret = ApiSchemas['WebhookSecretResponse'];
 
-export interface MCPRegistry {
-  builtins: MCPBuiltin[];
-  remote_servers: MCPServer[];
-}
+export interface MCPRegistry { builtins: MCPBuiltin[]; categories: ApiSchemas['MCPToolCategory'][]; remote_servers: MCPServer[] }
 
 export interface CharacterTrait {
   name: string;

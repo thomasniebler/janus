@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Lock, RotateCcw, Shield } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, Eye, Lock, Pencil, RotateCcw, Shield, Wrench } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mcpApi } from '../../api';
 import type { components } from '../../generated/api';
@@ -11,6 +11,7 @@ type ToolPolicyModesChanges = components['schemas']['ToolPolicyModesUpdate'];
 type MCPBuiltin = RegistryBuiltin & { effective_unattended_allowed?: boolean; effective_chat_asks?: boolean };
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { groupTools, type MCPToolCategory } from './toolGroups';
 
 const writeWarning = (tool: MCPBuiltin) =>
   `Janus will be able to use "${tool.display_name}" (${tool.description}) with nobody watching. ` +
@@ -172,12 +173,154 @@ const PolicyModes: React.FC = () => {
   );
 };
 
+/** What a line does: read (eye), write (pencil), both (eye and pencil), or administer (wrench). */
+const OPERATIONS: Record<string, { label: string; icons: React.ElementType[]; color: string }> = {
+  read: { label: 'read', icons: [Eye], color: 'text-sky-300' },
+  write: { label: 'write', icons: [Pencil], color: 'text-orange-300' },
+  mixed: { label: 'read / write', icons: [Eye, Pencil], color: 'text-violet-300' },
+  admin: { label: 'admin', icons: [Wrench], color: 'text-gray-300' },
+};
+
+/** Risk by colour and by word, so the colour never carries the meaning alone. */
+const RISK_STYLES: Record<string, string> = {
+  low: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  medium: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+  high: 'border-red-500/40 bg-red-500/10 text-red-300',
+};
+
+const OperationBadge: React.FC<{ operation: string }> = ({ operation }) => {
+  const { label, icons, color } = OPERATIONS[operation] ?? { label: operation, icons: [], color: 'text-gray-300' };
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] uppercase tracking-wide ${color}`}>
+      {icons.map((Icon, index) => (
+        <Icon key={index} size={13} aria-hidden="true" />
+      ))}
+      {label}
+    </span>
+  );
+};
+
+const RiskBadge: React.FC<{ risk: string }> = ({ risk }) => (
+  <span
+    className={`rounded-full border px-2 py-px text-[11px] ${RISK_STYLES[risk] ?? 'border-white/15 text-gray-300'}`}
+  >
+    {risk} risk
+  </span>
+);
+
+const ToolLegend: React.FC = () => (
+  <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400" aria-label="Legend">
+    {['read', 'write', 'mixed'].map((operation) => (
+      <OperationBadge key={operation} operation={operation} />
+    ))}
+    {['low', 'medium', 'high'].map((risk) => (
+      <RiskBadge key={risk} risk={risk} />
+    ))}
+  </div>
+);
+
+const missingIntegrations = (tool: MCPBuiltin) => tool.required_capabilities.join(', ');
+const notConnectedMessage = (tool: MCPBuiltin) =>
+  `Not connected yet (${missingIntegrations(tool)}); Janus cannot use it anywhere until it is.`;
+
+/** The tool that speaks for a whole card when every line of it is missing the same integration. */
+const sharedNotConnected = (tools: MCPBuiltin[]): MCPBuiltin | null =>
+  tools.length > 1 &&
+  tools.every((tool) => tool.connected === false && missingIntegrations(tool) === missingIntegrations(tools[0]))
+    ? tools[0]
+    : null;
+
+/** One capability of a service card: what it does and its own In chat and Unattended switches. */
+const ToolLine: React.FC<{
+  tool: MCPBuiltin;
+  busy: boolean;
+  onChat: (mode: ChatSwitchMode) => void;
+  onUnattended: (allowed: boolean) => void;
+  onReset: (changes: ToolPolicyChanges) => void;
+  /** The card header already says the service is not connected, so the line does not repeat it. */
+  cardSaysNotConnected: boolean;
+}> = ({ tool, busy, onChat, onUnattended, onReset, cardSaysNotConnected }) => {
+  const allowed = tool.unattended_allowed ?? false;
+  const resetChanges = resetFor(tool);
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-start md:justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h5 className="text-sm font-semibold">{tool.capability}</h5>
+          <OperationBadge operation={tool.operation} />
+          <RiskBadge risk={tool.risk_level} />
+        </div>
+        <p className="mt-1 break-words text-sm text-gray-400">{tool.description}</p>
+        {tool.locked_reason && (
+          <p className="mt-1 flex items-start gap-1.5 text-xs text-gray-400" aria-label={`Unattended: ${tool.display_name}`}>
+            <Lock size={13} className="mt-0.5 shrink-0" /> {tool.locked_reason}
+          </p>
+        )}
+        {tool.connected === false && !cardSaysNotConnected && (
+          <p className="mt-1 text-xs text-amber-400">{notConnectedMessage(tool)}</p>
+        )}
+        {tool.effective_unattended_allowed && !allowed && (
+          <p className="mt-1 text-xs text-amber-400">Allowed unattended by “Allow everything”.</p>
+        )}
+        {hasChatSwitch(tool) && tool.chat_mode === 'ask' && tool.effective_chat_asks === false && (
+          <p className="mt-1 text-xs text-amber-400">Runs in chat without asking (“Allow all”).</p>
+        )}
+        {!!tool.withheld_unattended_tools?.length && (
+          <p className="mt-1 text-xs text-gray-500">
+            Triggers Janus schedules itself never get: {tool.withheld_unattended_tools.join(', ')}.
+          </p>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1 md:items-end">
+        <ChatSwitch tool={tool} busy={busy} onChange={onChat} />
+        {!tool.locked_reason && (
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-400" htmlFor={`unattended-${tool.id}`}>
+              Unattended
+            </label>
+            <select
+              id={`unattended-${tool.id}`}
+              aria-label={`Unattended: ${tool.display_name}`}
+              className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm"
+              value={allowed ? 'allowed' : 'off'}
+              disabled={busy}
+              onChange={(event) => onUnattended(event.target.value === 'allowed')}
+            >
+              <option value="allowed">Allowed</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+        )}
+        {resetChanges && (
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] uppercase text-amber-400">changed</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<RotateCcw size={13} />}
+              aria-label={`Reset ${tool.display_name}`}
+              disabled={busy}
+              onClick={() => onReset(resetChanges)}
+            >
+              Reset
+            </Button>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+};
+
 /**
  * Per built-in tool: may unattended runs use it (JAN-255), and, for a tool that asks before every call,
  * does it ask, run without asking, or stay out of chat (JAN-306, JAN-359)? The blanket modes sit on top.
  */
-export const ToolPermissions: React.FC<{ tools: MCPBuiltin[] }> = ({ tools }) => {
+export const ToolPermissions: React.FC<{ tools: MCPBuiltin[]; categories: MCPToolCategory[] }> = ({
+  tools,
+  categories,
+}) => {
   const queryClient = useQueryClient();
+  const groups = useMemo(() => groupTools(tools, categories), [tools, categories]);
   const mutation = useMutation({
     mutationFn: ({ toolId, changes }: { toolId: string; changes: ToolPolicyChanges }) =>
       mcpApi.setToolPolicy(toolId, changes),
@@ -224,86 +367,45 @@ export const ToolPermissions: React.FC<{ tools: MCPBuiltin[] }> = ({ tools }) =>
           {errorMessage(mutation.error)}
         </p>
       )}
-      <ul className="divide-y divide-white/10 rounded-xl border border-white/10" aria-label="Built-in tool permissions">
-        {tools.map((tool) => {
-          const allowed = tool.unattended_allowed ?? false;
-          const resetChanges = resetFor(tool);
-          const busy = mutation.isPending && mutation.variables?.toolId === tool.id;
-          return (
-            <li key={tool.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-start md:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold">{tool.display_name}</h3>
-                  <span className="text-[10px] uppercase text-gray-500">
-                    {tool.operation} · {tool.risk_level} risk
-                  </span>
-                </div>
-                <p className="mt-1 break-words text-sm text-gray-400">{tool.description}</p>
-                {tool.connected === false && (
-                  <p className="mt-1 text-xs text-amber-400">
-                    Not connected yet ({tool.required_capabilities.join(', ')}); Janus cannot use it anywhere until it
-                    is.
-                  </p>
-                )}
-                {tool.effective_unattended_allowed && !allowed && (
-                  <p className="mt-1 text-xs text-amber-400">Allowed unattended by “Allow everything”.</p>
-                )}
-                {hasChatSwitch(tool) && tool.chat_mode === 'ask' && tool.effective_chat_asks === false && (
-                  <p className="mt-1 text-xs text-amber-400">Runs in chat without asking (“Allow all”).</p>
-                )}
-                {!!tool.withheld_unattended_tools?.length && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Triggers Janus schedules itself never get: {tool.withheld_unattended_tools.join(', ')}.
-                  </p>
-                )}
-              </div>
-              <div className="flex shrink-0 flex-col gap-1 md:items-end">
-                <ChatSwitch
-                  tool={tool}
-                  busy={busy}
-                  onChange={(mode) => mutation.mutate({ toolId: tool.id, changes: { chat_mode: mode } })}
-                />
-                {tool.locked_reason ? (
-                  <p className="flex items-center gap-1.5 text-xs text-gray-400" aria-label={`Unattended: ${tool.display_name}`}>
-                    <Lock size={13} /> {tool.locked_reason}
-                  </p>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs text-gray-400" htmlFor={`unattended-${tool.id}`}>
-                      Unattended
-                    </label>
-                    <select
-                      id={`unattended-${tool.id}`}
-                      aria-label={`Unattended: ${tool.display_name}`}
-                      className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm"
-                      value={allowed ? 'allowed' : 'off'}
-                      disabled={busy}
-                      onChange={(event) => change(tool, event.target.value === 'allowed')}
-                    >
-                      <option value="allowed">Allowed</option>
-                      <option value="off">Off</option>
-                    </select>
-                  </div>
-                )}
-                {resetChanges && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] uppercase text-amber-400">changed</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={<RotateCcw size={13} />}
-                      aria-label={`Reset ${tool.display_name}`}
-                      disabled={busy}
-                      onClick={() => mutation.mutate({ toolId: tool.id, changes: resetChanges })}
-                    >
-                      Reset
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
+      <ToolLegend />
+      <ul className="space-y-6" aria-label="Built-in tool permissions">
+        {groups.map(({ category, services }) => (
+          <li key={category.id}>
+            <details open className="group">
+              <summary className="flex cursor-pointer list-none items-baseline gap-2 border-b border-white/10 pb-1.5 [&::-webkit-details-marker]:hidden">
+                <ChevronDown size={14} className="self-center text-gray-400 transition-transform group-not-open:-rotate-90" aria-hidden="true" />
+                <h3 className="text-base font-semibold">{category.name}</h3>
+                <span className="text-xs text-gray-400">{category.description}</span>
+              </summary>
+              <ul className="mt-3 space-y-3">
+                {services.map((service) => {
+                  const shared = sharedNotConnected(service.tools);
+                  return (
+                  <li key={service.name} className="overflow-hidden rounded-xl border border-white/10">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/[0.03] px-4 py-3">
+                      <h4 className="text-sm font-semibold">{service.name}</h4>
+                      {shared && <span className="text-xs text-amber-400">{notConnectedMessage(shared)}</span>}
+                    </div>
+                    <ul className="divide-y divide-white/10 border-t border-white/10">
+                      {service.tools.map((tool) => (
+                        <ToolLine
+                          key={tool.id}
+                          tool={tool}
+                          busy={mutation.isPending && mutation.variables?.toolId === tool.id}
+                          onChat={(mode) => mutation.mutate({ toolId: tool.id, changes: { chat_mode: mode } })}
+                          onUnattended={(allowed) => change(tool, allowed)}
+                          onReset={(changes) => mutation.mutate({ toolId: tool.id, changes })}
+                          cardSaysNotConnected={shared !== null}
+                        />
+                      ))}
+                    </ul>
+                  </li>
+                  );
+                })}
+              </ul>
+            </details>
+          </li>
+        ))}
       </ul>
       <ConfirmDialog
         isOpen={pendingTool !== null}

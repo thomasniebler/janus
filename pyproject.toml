@@ -210,6 +210,7 @@ source_modules = [
   "janus.startup",
   "janus.status_service",
   "janus.time_utils",
+  "janus.tool_catalog",
   "janus.tool_policy",
   "janus.tool_registry",
   "janus.toolset_selection",
@@ -320,6 +321,24 @@ branches = 72.0
 # baseline rounded down, gated separately. Raise them when coverage improves; never lower
 # them to make a PR pass.
 statements = 88.0
+
+[[tool.janus.dependency_audit.exceptions]]
+expires = 2027-03-12
+id = "PYSEC-2026-4403"
+package = "orjson"
+reason = "No patched orjson exists: the advisory lists no fixed version and the newest release (3.13.0) is affected too, so neither `uv lock --upgrade-package` nor any other bump clears it. Janus never calls orjson; it only gets it as a dependency of langsmith (the LangChain tracing client), and LangSmith tracing is off by default. Revisit when orjson ships a fix; the exception expires so it cannot be forgotten."
+
+[[tool.janus.dependency_audit.exceptions]]
+expires = 2027-03-12
+id = "PYSEC-2026-4405"
+package = "orjson"
+reason = "No patched orjson exists: the advisory lists no fixed version and the newest release (3.13.0) is affected too, so neither `uv lock --upgrade-package` nor any other bump clears it. Janus never calls orjson; it only gets it as a dependency of langsmith (the LangChain tracing client), and LangSmith tracing is off by default. Revisit when orjson ships a fix; the exception expires so it cannot be forgotten."
+
+[[tool.janus.dependency_audit.exceptions]]
+expires = 2027-03-12
+id = "PYSEC-2026-4406"
+package = "orjson"
+reason = "No patched orjson exists: the advisory lists no fixed version and the newest release (3.13.0) is affected too, so neither `uv lock --upgrade-package` nor any other bump clears it. Janus never calls orjson; it only gets it as a dependency of langsmith (the LangChain tracing client), and LangSmith tracing is off by default. Revisit when orjson ships a fix; the exception expires so it cannot be forgotten."
 
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04
@@ -515,6 +534,7 @@ files = [
   "src/janus/services/ui_blocks.py",
   "src/janus/services/ui_introspection.py",
   "src/janus/time_utils.py",
+  "src/janus/tool_catalog.py",
   "src/janus/tool_registry.py",
   "src/janus/trigger_adapters.py",
   "src/janus/trigger_events.py"

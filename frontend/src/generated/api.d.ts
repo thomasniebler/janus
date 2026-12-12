@@ -1723,7 +1723,7 @@ export interface paths {
         };
         /**
          * Get Registry
-         * @description Return built-in registry metadata (with the user's unattended switch) and the user's remote servers.
+         * @description Return built-in registry metadata (page placement, user switches) and the user's remote servers.
          */
         get: operations["get_registry_api_tools_registry_get"];
         put?: never;
@@ -6141,6 +6141,12 @@ export interface components {
              * @default true
              */
             connected: boolean;
+            /** Category */
+            category: string;
+            /** Service */
+            service: string;
+            /** Capability */
+            capability: string;
         };
         /**
          * MCPDiscoveryResponse
@@ -6169,6 +6175,8 @@ export interface components {
         MCPRegistryResponse: {
             /** Builtins */
             builtins: components["schemas"]["MCPBuiltinResponse"][];
+            /** Categories */
+            categories: components["schemas"]["MCPToolCategory"][];
             /** Remote Servers */
             remote_servers: components["schemas"]["MCPServerResponse"][];
         };
@@ -6276,6 +6284,18 @@ export interface components {
              * @default false
              */
             clear_access_token: boolean;
+        };
+        /**
+         * MCPToolCategory
+         * @description One group of the Tools page, in display order.
+         */
+        MCPToolCategory: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
         };
         /**
          * MCPToolResponse

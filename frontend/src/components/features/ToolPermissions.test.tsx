@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mcpApi } from '../../api';
@@ -14,7 +14,7 @@ vi.mock('../../api', async (importOriginal) => {
 const renderTable = (tools = toolRegistrySample.builtins) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ToolPermissions tools={tools} />
+      <ToolPermissions tools={tools} categories={toolRegistrySample.categories} />
     </QueryClientProvider>,
   );
 
@@ -42,6 +42,60 @@ describe('ToolPermissions', () => {
     expect(screen.getByText(/a run that schedules runs can loop/)).toBeInTheDocument();
     expect(screen.getByText(/Not connected yet/)).toBeInTheDocument();
     expect(screen.getByText(/never get: delete_fact/)).toBeInTheDocument();
+  });
+
+  it('groups tools under their category and puts the lines of one service on one card', () => {
+    renderTable();
+
+    const list = screen.getByRole('list', { name: 'Built-in tool permissions' });
+    expect(within(list).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Messaging',
+      'Planning',
+      'Knowledge & memory',
+      'Automation',
+      'Janus itself',
+    ]);
+    const mailbox = within(list).getByRole('heading', { level: 4, name: 'Mailbox' }).closest('li') as HTMLElement;
+    expect(within(mailbox).getAllByRole('heading', { level: 5 }).map((heading) => heading.textContent)).toEqual([
+      'Read',
+      'Process incoming mail',
+      'Send',
+    ]);
+    // Each line keeps its own switches.
+    expect(within(mailbox).getByRole('combobox', { name: 'Unattended: Read mail' })).toBeInTheDocument();
+    expect(within(mailbox).getByRole('combobox', { name: 'Unattended: Send mail' })).toBeInTheDocument();
+    expect(within(mailbox).getByRole('combobox', { name: 'In chat: Send mail' })).toBeInTheDocument();
+  });
+
+  it('names the operation and the risk in words next to their icon and colour', () => {
+    renderTable();
+    const send = screen.getByRole('heading', { level: 5, name: 'Send' }).closest('li') as HTMLElement;
+    const memory = screen.getByRole('heading', { level: 4, name: 'Memory' }).closest('li') as HTMLElement;
+
+    expect(within(send).getByText('write')).toBeInTheDocument();
+    expect(within(send).getByText('high risk')).toHaveClass('text-red-300');
+    expect(within(memory).getByText('read / write')).toBeInTheDocument();
+    expect(within(memory).getByText('medium risk')).toHaveClass('text-amber-300');
+  });
+
+  it('says once on the card, not on every line, that a whole service is not connected', () => {
+    const disconnected = toolRegistrySample.builtins.map((tool) =>
+      tool.service === 'Mailbox' ? { ...tool, connected: false, required_capabilities: ['mail'] } : tool,
+    );
+    renderTable(disconnected);
+
+    const mailbox = screen.getByRole('heading', { level: 4, name: 'Mailbox' }).closest('li') as HTMLElement;
+    expect(within(mailbox).getAllByText(/Not connected yet \(mail\)/)).toHaveLength(1);
+  });
+
+  it('lets a category be collapsed without losing its switches from the page', async () => {
+    renderTable();
+    const messaging = screen.getByRole('heading', { level: 3, name: 'Messaging' }).closest('details') as HTMLDetailsElement;
+
+    expect(messaging.open).toBe(true);
+    await userEvent.click(screen.getByRole('heading', { level: 3, name: 'Messaging' }));
+
+    expect(messaging.open).toBe(false);
   });
 
   it('turns a read tool off without asking', async () => {

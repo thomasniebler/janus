@@ -6,6 +6,7 @@ import { toolRegistrySample } from './triggers/triggerFixtures';
 const meta = {
   title: 'Features/ToolPermissions',
   component: ToolPermissions,
+  args: { categories: toolRegistrySample.categories },
   decorators: [
     withQueryData((queryClient) => {
       queryClient.setQueryData(['tool-policy-modes'], { unattended_mode: 'per_tool', chat_mode: 'per_tool' });

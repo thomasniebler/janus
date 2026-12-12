@@ -42,7 +42,7 @@ const server = (overrides: Partial<MCPServer>): MCPServer => ({
   ...overrides,
 });
 
-const registry = (servers: MCPServer[]): MCPRegistry => ({ builtins: [], remote_servers: servers });
+const registry = (servers: MCPServer[]): MCPRegistry => ({ builtins: [], categories: [], remote_servers: servers });
 
 const renderManager = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
