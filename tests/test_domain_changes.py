@@ -310,3 +310,15 @@ def test_agent_proposal_lifecycle_publishes_trigger_definitions(db):
         assert changes() == {"trigger_definitions"}
         proposals.reject_proposal(db, draft, reason="No")
         assert changes() == {"trigger_definitions"}
+
+
+def test_category_policy_changes_are_published_as_tools(db):
+    """A category setting refreshes open Tools pages and cached automation proposals."""
+    from janus import tool_category_policy
+
+    owner = _user(db, "owner")
+    other = _user(db, "other")
+    with subscribed(owner.id) as owner_changes, subscribed(other.id) as other_changes:
+        tool_category_policy.update_category_policy(db, owner.id, "messaging", "write", unattended_allowed=False)
+        assert owner_changes() == {"tools"}
+        assert other_changes() == set()

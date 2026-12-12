@@ -4,11 +4,10 @@ import type { ToolPolicyChanges } from '../../types';
 import { Button } from '../ui/Button';
 import { hasChatSwitch, notConnectedMessage, type PolicyTool } from './toolPolicyShared';
 
-/** What differs from the defaults, and the PUT body that resets exactly that (a locked unattended switch is never sent). */
+/** Which switches carry the tool's own stored setting, and the PUT body that clears exactly those (a locked unattended switch is never sent). */
 const resetFor = (tool: PolicyTool): ToolPolicyChanges | null => {
-  const unattendedChanged =
-    !tool.locked_reason && (tool.unattended_allowed ?? false) !== (tool.default_unattended_allowed ?? false);
-  const chatChanged = hasChatSwitch(tool) && tool.chat_mode !== undefined && tool.chat_mode !== tool.default_chat_mode;
+  const unattendedChanged = !tool.locked_reason && tool.unattended_source === 'tool';
+  const chatChanged = hasChatSwitch(tool) && tool.chat_source === 'tool';
   if (!unattendedChanged && !chatChanged) return null;
   return {
     ...(unattendedChanged ? { unattended_allowed: null } : {}),
