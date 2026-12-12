@@ -139,3 +139,16 @@ def test_case_varying_patterns_stay_case_insensitive_and_owner_scoped(db):
     assert proc._evaluate_rules(_mail(alice_account, "news@shared.example")) == models.Priority.IGNORE
     assert proc._evaluate_rules(_mail(bob_account, "News@SHARED.example")) is None
     assert proc._evaluate_rules(_mail(bob_account, "x@y.example", subject="urgent: reply")) == models.Priority.IMPORTANT
+
+
+def test_mask_pii_masks_emails_and_stays_fast_on_hostile_input():
+    """The PII masker redacts addresses and does not go quadratic on long runs without an '@'."""
+    from janus import event_logger
+
+    assert event_logger.mask_pii("mail ana.b-c_1@mail.example.co.uk now") == "mail [REDACTED_EMAIL] now"
+    assert event_logger.mask_pii({"to": ["a@b.io"]}) == {"to": ["[REDACTED_EMAIL]"]}
+
+    started_at = time.perf_counter()
+    event_logger.mask_pii("-" * 50_000)
+    event_logger.mask_pii("a@" + "-" * 50_000)
+    assert time.perf_counter() - started_at < 1.0
