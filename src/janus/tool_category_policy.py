@@ -74,16 +74,16 @@ def update_category_policy(
         )
         db.add(row)
     if unattended_allowed is not UNCHANGED:
-        row.unattended_allowed = unattended_allowed  # type: ignore[assignment]
+        row.unattended_allowed = unattended_allowed
     if chat_mode is not UNCHANGED:
-        row.chat_mode = chat_mode  # type: ignore[assignment]
+        row.chat_mode = chat_mode
     if row.unattended_allowed is None and row.chat_mode is None:
         if row in db.new:
             db.expunge(row)
         else:
             db.delete(row)
     else:
-        row.updated_at = datetime.now(UTC).replace(tzinfo=None)  # type: ignore[assignment]
+        row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     db.commit()
     event_logger.log(
         models.EventType.WARNING
