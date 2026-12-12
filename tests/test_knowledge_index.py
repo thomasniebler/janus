@@ -1,6 +1,7 @@
 """Tests for semantic memory/topic search (JAN-241): keyword index, embeddings, fallbacks."""
 
 import re
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -393,7 +394,47 @@ def test_build_embeddings_requires_the_provider_key(db):
         embedding_service.build_embeddings(settings, embedding_service.configured_choice(settings))
     settings.openai_api_key = security.security_service.encrypt("sk-test")
     client = embedding_service.build_embeddings(settings, embedding_service.configured_choice(settings))
-    assert client.model == "text-embedding-3-small"
+    assert isinstance(client, embedding_service.DeadlineEmbeddings)
+    assert client._inner.model == "text-embedding-3-small"
+
+
+def test_embedding_calls_fail_after_the_deadline_instead_of_hanging():
+    """A provider SDK that ignores its timeout option cannot block the caller (issue #45)."""
+    release = threading.Event()
+
+    class Hanging:
+        def embed_query(self, text):
+            release.wait(10)
+            return [1.0]
+
+        def embed_documents(self, texts):
+            release.wait(10)
+            return [[1.0] for _ in texts]
+
+    client = embedding_service.DeadlineEmbeddings(Hanging(), timeout=0.2)
+    try:
+        with pytest.raises(embedding_service.EmbeddingTimeoutError):
+            client.embed_query("hi")
+        with pytest.raises(embedding_service.EmbeddingTimeoutError):
+            client.embed_documents(["hi"])
+    finally:
+        release.set()
+
+
+def test_deadline_embeddings_pass_results_and_errors_through():
+    """Results and provider errors reach the caller unchanged."""
+
+    class Fine:
+        def embed_query(self, text):
+            return [0.5]
+
+        def embed_documents(self, texts):
+            raise RuntimeError("provider down")
+
+    client = embedding_service.DeadlineEmbeddings(Fine(), timeout=5)
+    assert client.embed_query("x") == [0.5]
+    with pytest.raises(RuntimeError, match="provider down"):
+        client.embed_documents(["x"])
 
 
 def test_settings_api_configures_embeddings(client, db):
