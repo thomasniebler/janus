@@ -7,6 +7,8 @@ provider with the same name, so there is no second credential to manage.
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from langchain_core.embeddings import Embeddings
@@ -23,8 +25,15 @@ DEFAULT_EMBEDDING_MODELS = {
     models.LLMProvider.GEMINI.value: "gemini-embedding-001",
 }
 
-#: Per-request timeout for embedding calls, in seconds.
+#: Hard deadline for one embedding call, in seconds. Enforced by
+#: ``DeadlineEmbeddings`` because not every provider SDK honours a timeout option.
 EMBEDDING_TIMEOUT_SECONDS = 30
+
+#: Most embedding calls that may be running at once, process-wide. A call
+#: abandoned after its deadline keeps its thread until the provider answers, so
+#: without this cap a persistent outage would pile up threads and connections.
+MAX_OUTSTANDING_EMBEDDING_CALLS = 8
+_outstanding_calls = threading.BoundedSemaphore(MAX_OUTSTANDING_EMBEDDING_CALLS)
 
 #: Texts are truncated to this many characters before embedding; facts and
 #: topics are short, so this only guards against pathological input.
@@ -78,8 +87,71 @@ def _decrypt(value: str | None) -> str | None:
     return security.security_service.decrypt(value) if value else None
 
 
+class EmbeddingTimeoutError(TimeoutError):
+    """Raised when an embedding call exceeds its deadline."""
+
+
+def _call_with_deadline[T](func: Callable[[], T], timeout: float) -> T:
+    """Runs ``func`` on a daemon thread and gives up after ``timeout`` seconds.
+
+    The abandoned call keeps running until the provider answers or the process
+    exits, but the caller gets an ``EmbeddingTimeoutError`` instead of hanging.
+    Once ``MAX_OUTSTANDING_EMBEDDING_CALLS`` calls are running (abandoned ones
+    included), further calls fail at once instead of starting another thread.
+    """
+    if not _outstanding_calls.acquire(blocking=False):
+        raise EmbeddingTimeoutError("too many embedding calls are still outstanding; the provider looks unresponsive")
+    outcome: dict[str, object] = {}
+
+    def run() -> None:
+        try:
+            outcome["value"] = func()
+        except BaseException as exc:  # re-raised in the caller below
+            outcome["error"] = exc
+        finally:
+            _outstanding_calls.release()
+
+    worker = threading.Thread(target=run, name="embedding-call", daemon=True)
+    try:
+        worker.start()
+    except BaseException:
+        _outstanding_calls.release()
+        raise
+    worker.join(timeout)
+    if worker.is_alive():
+        raise EmbeddingTimeoutError(f"embedding call timed out after {timeout:g}s")
+    error = outcome.get("error")
+    if isinstance(error, BaseException):
+        raise error
+    return outcome["value"]  # type: ignore[return-value]
+
+
+class DeadlineEmbeddings(Embeddings):
+    """Wraps an ``Embeddings`` client so every call fails after a fixed deadline."""
+
+    def __init__(self, inner: Embeddings, timeout: float = EMBEDDING_TIMEOUT_SECONDS) -> None:
+        """Wraps ``inner``; every call is abandoned after ``timeout`` seconds."""
+        self._inner = inner
+        self._timeout = timeout
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Embeds ``texts`` or raises ``EmbeddingTimeoutError``."""
+        return _call_with_deadline(lambda: self._inner.embed_documents(texts), self._timeout)
+
+    def embed_query(self, text: str) -> list[float]:
+        """Embeds ``text`` or raises ``EmbeddingTimeoutError``."""
+        return _call_with_deadline(lambda: self._inner.embed_query(text), self._timeout)
+
+
 def build_embeddings(settings: models.Settings, choice: EmbeddingChoice) -> Embeddings:
-    """Builds the LangChain ``Embeddings`` client for ``choice`` from stored credentials."""
+    """Builds the LangChain ``Embeddings`` client for ``choice`` from stored credentials.
+
+    Every call on the returned client is bounded by ``EMBEDDING_TIMEOUT_SECONDS``.
+    """
+    return DeadlineEmbeddings(_build_provider_embeddings(settings, choice))
+
+
+def _build_provider_embeddings(settings: models.Settings, choice: EmbeddingChoice) -> Embeddings:
     if choice.provider == models.LLMProvider.OPENAI.value:
         api_key = _decrypt(settings.openai_api_key)
         if not api_key:
@@ -102,7 +174,6 @@ def build_embeddings(settings: models.Settings, choice: EmbeddingChoice) -> Embe
         return GoogleGenerativeAIEmbeddings(
             model=model_name,
             google_api_key=api_key,
-            request_options={"timeout": EMBEDDING_TIMEOUT_SECONDS},
         )
     if choice.provider == models.LLMProvider.OLLAMA.value:
         client_kwargs = {
