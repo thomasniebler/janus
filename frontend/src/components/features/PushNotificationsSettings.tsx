@@ -39,9 +39,9 @@ const header = (
         Notifications
       </h2>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        Janus can notify this device when something new lands in your action inbox: a reply in a conversation, a
-        suggestion, a proposed trigger or a question from a peer. The notification shows the item's title. It travels
-        encrypted through your browser vendor's push service, which cannot read it.
+        Janus can notify this device when something new lands in your action inbox: a conversation Janus started, a
+        planner suggestion, a proposed automation or a question from a peer. The notification shows the item's title.
+        It travels encrypted through your browser vendor's push service, which cannot read it.
       </p>
     </div>
   </CardHeader>
