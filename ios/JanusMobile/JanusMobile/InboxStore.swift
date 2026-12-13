@@ -10,6 +10,9 @@ final class InboxStore: ObservableObject {
 
     private let client: APIClient
     private let notifications: NotificationService
+    /// Bumped by `reset()`: a poll that started before it belongs to the previous
+    /// account and must not write anything when it completes.
+    private var generation = 0
 
     init(client: APIClient, notifications: NotificationService) {
         self.client = client
@@ -22,8 +25,11 @@ final class InboxStore: ObservableObject {
         guard TokenStore.load(kind: .device) != nil || TokenStore.load(kind: .session) != nil else {
             return
         }
+        let started = generation
         do {
-            guard let current = try await client.getInbox() else {
+            let polled = try await client.getInbox()
+            guard started == generation else { return }
+            guard let current = polled else {
                 hasLoaded = true
                 return  // HTTP 304: unchanged since the last poll
             }
@@ -33,12 +39,15 @@ final class InboxStore: ObservableObject {
             hasLoaded = true
             errorMessage = nil
             await notifications.announce(fresh)
+            guard started == generation else { return }
             await notifications.sync(openItems: current)
         } catch APIClientError.unauthorized {
+            guard started == generation else { return }
             // A revoked device token: drop it, the next poll falls back to the session.
             TokenStore.clear(kind: .device)
             client.resetInboxCache()
         } catch {
+            guard started == generation else { return }
             errorMessage = error.localizedDescription
         }
     }
@@ -54,6 +63,7 @@ final class InboxStore: ObservableObject {
     }
 
     func reset() async {
+        generation += 1
         items = []
         hasLoaded = false
         errorMessage = nil

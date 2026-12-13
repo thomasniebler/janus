@@ -22,7 +22,7 @@ struct ChatView: View {
                         .foregroundStyle(.red)
                     Spacer()
                     Button("Reconnect") {
-                        chatStore.connect()
+                        Task { await chatStore.retry() }
                     }
                     .font(.footnote)
                 }

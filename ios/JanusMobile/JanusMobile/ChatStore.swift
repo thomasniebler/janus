@@ -13,6 +13,9 @@ final class ChatStore: ObservableObject {
     @Published private(set) var isConnected = false
 
     private let client: APIClient
+    /// The stored conversation this screen is for, until its history has loaded.
+    /// While it is set, connecting would start a new conversation instead.
+    private var pendingHistoryId: Int?
     private var task: URLSessionWebSocketTask? {
         didSet { isConnected = task != nil }
     }
@@ -26,15 +29,36 @@ final class ChatStore: ObservableObject {
     func open(conversationId: Int?) async {
         disconnect()
         transcript = ChatTranscript()
-        if let conversationId {
+        isLoadingHistory = false
+        pendingHistoryId = conversationId
+        await loadPendingHistoryAndConnect()
+    }
+
+    /// The error banner's action: finishes a failed history load first, then reconnects the socket.
+    func retry() async {
+        await loadPendingHistoryAndConnect()
+    }
+
+    private func loadPendingHistoryAndConnect() async {
+        if let conversationId = pendingHistoryId {
             isLoadingHistory = true
-            defer { isLoadingHistory = false }
+            transcript.errorMessage = nil
+            var detail: ConversationDetail?
+            var failure: String?
             do {
-                transcript = ChatTranscript(detail: try await client.getConversation(conversationId))
+                detail = try await client.getConversation(conversationId)
             } catch {
-                transcript.errorMessage = error.localizedDescription
+                failure = error.localizedDescription
+            }
+            // Another conversation was opened, or the store was reset, while this one loaded.
+            guard pendingHistoryId == conversationId else { return }
+            isLoadingHistory = false
+            guard let detail else {
+                transcript.errorMessage = failure
                 return
             }
+            transcript = ChatTranscript(detail: detail)
+            pendingHistoryId = nil
         }
         connect()
     }
@@ -77,6 +101,8 @@ final class ChatStore: ObservableObject {
     /// Clears all chat state, on sign-out or a server change.
     func reset() {
         disconnect()
+        pendingHistoryId = nil
+        isLoadingHistory = false
         transcript = ChatTranscript()
     }
 
