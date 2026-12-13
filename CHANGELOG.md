@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.23.0](https://github.com/thomasniebler/janus/compare/v1.22.1...v1.23.0) (2026-12-13)
+
+
+### Features
+
+* **security:** audit the Rust lockfile of the todo-chat sidebar ([#56](https://github.com/thomasniebler/janus/issues/56)) ([0c2e558](https://github.com/thomasniebler/janus/commit/0c2e55847fc34e5a71e88e00a41f77b8f216a8ba))
+
 ## [1.22.1](https://github.com/thomasniebler/janus/compare/v1.22.0...v1.22.1) (2026-12-13)
 
 
