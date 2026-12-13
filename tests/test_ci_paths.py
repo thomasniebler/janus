@@ -56,6 +56,7 @@ SG, DA, OA = ci_paths.SEMGREP, ci_paths.DEPENDENCY_AUDIT, ci_paths.OPENAPI
         pytest.param(["scripts/export_openapi.py"], {B, SG, OA}, id="openapi-export"),
         pytest.param(["package-lock.json"], {DA}, id="root-npm-deps"),
         pytest.param(["modules/todo-chat/frontend/package-lock.json"], {DA, B}, id="module-deps"),
+        pytest.param(["modules/todo-chat/src-tauri/Cargo.lock"], {DA, B}, id="module-rust-deps"),
         pytest.param([".semgrep/janus.yml"], {SG, B}, id="semgrep-rules"),
         pytest.param([".github/workflows/semgrep.yml"], {SG, B}, id="semgrep-workflow"),
         pytest.param([".github/workflows/deploy-uberspace.yml"], {B}, id="deploy-workflow"),
