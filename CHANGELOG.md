@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.22.1](https://github.com/thomasniebler/janus/compare/v1.22.0...v1.22.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** update vulnerable Rust crates in the todo-chat sidebar lockfile ([#52](https://github.com/thomasniebler/janus/issues/52)) ([80198e3](https://github.com/thomasniebler/janus/commit/80198e3da52d0181b97a4d6689501a2ccbbda149))
+
 ## [1.22.0](https://github.com/thomasniebler/janus/compare/v1.21.0...v1.22.0) (2026-12-12)
 
 
