@@ -152,7 +152,7 @@ RULES: tuple[Rule, ...] = (
     _rule("tests/conftest.py", (BACKEND, MIGRATIONS), "shared test fixtures"),
     _rule("tests/**/*.md", NONE, "test documentation"),
     _rule("tests/**", (BACKEND,), "backend tests"),
-    _rule("scripts/ios_test.sh", (IOS,), "iOS build and test script"),
+    _rule("scripts/ios_test.sh", (IOS, SEMGREP), "iOS build and test script, in the Semgrep scan scope"),
     _rule("scripts/**/*.md", NONE, "script documentation"),
     _rule("scripts/**", (BACKEND, SEMGREP), "scripts and their tests"),
     _rule(".env.example", (BACKEND,), "example environment"),
