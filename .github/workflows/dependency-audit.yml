@@ -1,6 +1,6 @@
 name: Dependency audit
 
-# Known-vulnerability scan of uv.lock (pip-audit) and the npm lockfiles (npm audit), JAN-268.
+# Known-vulnerability scan of uv.lock (pip-audit), the npm lockfiles (npm audit) and Cargo.lock (OSV), JAN-268.
 # Runs daily on main, because advisories appear without any code change. On pull requests
 # ci.yml calls it when a dependency definition, the audit or its policy changes
 # (scripts/ci_paths.py, JAN-313). It only reports and blocks; fixes are reviewed lockfile

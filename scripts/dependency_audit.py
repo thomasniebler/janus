@@ -1,4 +1,4 @@
-"""Dependency vulnerability audit for Python (pip-audit) and npm (npm audit), JAN-268.
+"""Dependency vulnerability audit for Python (pip-audit), npm (npm audit) and Rust (OSV), JAN-268.
 
 Audits exactly what the lockfiles pin, never what happens to be installed:
 
@@ -9,6 +9,9 @@ Audits exactly what the lockfiles pin, never what happens to be installed:
 * npm: ``npm audit --package-lock-only`` over each lockfile in :data:`NPM_PROJECTS`. A
   finding blocks at :data:`NPM_BLOCKING_SEVERITIES`; lower severities are reported only.
   A second ``--omit=dev`` pass tells production findings from dev-only ones.
+* Rust: every registry crate pinned in the ``Cargo.lock`` files of :data:`CARGO_LOCKFILES` is
+  looked up on OSV.dev (RustSec advisories). A vulnerability blocks; an advisory that only
+  says a crate is unmaintained is reported without blocking.
 
 Accepted findings live in ``[[tool.janus.dependency_audit.exceptions]]`` in pyproject.toml,
 each with the advisory ``id``, the ``package``, a ``reason``, and an ``expires`` date. An
@@ -29,6 +32,8 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -51,6 +56,14 @@ NPM_PROJECTS: dict[str, str] = {
     "modules/todo-chat/frontend": "todo-chat desktop module",
 }
 NPM_BLOCKING_SEVERITIES = frozenset({"high", "critical"})
+
+#: Cargo lockfiles in scope (relative to the repo root) -> what they build.
+CARGO_LOCKFILES: dict[str, str] = {
+    "modules/todo-chat/src-tauri/Cargo.lock": "todo-chat desktop sidebar",
+}
+OSV_API = "https://api.osv.dev/v1"
+#: Crates per ``querybatch`` request; OSV accepts at most 1000.
+OSV_BATCH_SIZE = 500
 
 
 @dataclass
@@ -224,6 +237,90 @@ def audit_npm() -> list[Finding]:
     return findings
 
 
+def registry_crates(lockfile: Path) -> list[tuple[str, str]]:
+    """The (name, version) of every crates.io package pinned in a ``Cargo.lock``."""
+    packages = tomllib.loads(lockfile.read_text()).get("package", [])
+    return [(p["name"], p["version"]) for p in packages if str(p.get("source", "")).startswith("registry+")]
+
+
+def _osv_post(path: str, body: dict) -> dict:
+    request = urllib.request.Request(
+        f"{OSV_API}/{path}", json.dumps(body).encode(), {"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - fixed https URL
+            return json.load(response)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        raise AuditError(f"OSV request {path} failed: {error}") from error
+
+
+def _osv_vulnerability(vuln_id: str) -> dict:
+    try:
+        with urllib.request.urlopen(f"{OSV_API}/vulns/{vuln_id}", timeout=60) as response:  # noqa: S310
+            return json.load(response)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        raise AuditError(f"OSV lookup of {vuln_id} failed: {error}") from error
+
+
+def parse_osv_vulnerability(record: dict, package: str, version: str, scope: str) -> Finding:
+    """Turn one OSV record into a finding; an advisory that only says "unmaintained" does not block."""
+    fixed = sorted(
+        {
+            event["fixed"]
+            for affected in record.get("affected", [])
+            if affected.get("package", {}).get("name") == package
+            for range_ in affected.get("ranges", [])
+            for event in range_.get("events", [])
+            if "fixed" in event
+        }
+    )
+    summary = record.get("summary", "")
+    unmaintained = "unmaintained" in summary.lower()
+    return Finding(
+        ecosystem="rust",
+        package=package,
+        version=version,
+        advisory=record["id"],
+        aliases=list(record.get("aliases", [])),
+        fix=", ".join(fixed) or "none available",
+        severity="unmaintained" if unmaintained else "unrated",
+        blocking=not unmaintained,
+        scopes=[scope],
+    )
+
+
+def audit_cargo() -> list[Finding]:
+    """Audit every Cargo lockfile in scope against OSV.dev."""
+    findings = []
+    for lockfile, scope in CARGO_LOCKFILES.items():
+        path = ROOT / lockfile
+        try:
+            crates = registry_crates(path)
+        except (OSError, tomllib.TOMLDecodeError) as error:
+            raise AuditError(f"cannot read {lockfile}: {error}") from error
+        hits: dict[str, list[tuple[str, str]]] = {}
+        for start in range(0, len(crates), OSV_BATCH_SIZE):
+            batch = crates[start : start + OSV_BATCH_SIZE]
+            queries = [
+                {"package": {"name": name, "ecosystem": "crates.io"}, "version": version} for name, version in batch
+            ]
+            for crate, result in zip(
+                batch, _osv_post("querybatch", {"queries": queries}).get("results", []), strict=True
+            ):
+                for vuln in result.get("vulns", []):
+                    hits.setdefault(vuln["id"], []).append(crate)
+        seen: set[tuple[str, str, str]] = set()  # OSV lists one advisory under its RUSTSEC and GHSA id
+        for vuln_id, affected in hits.items():
+            record = _osv_vulnerability(vuln_id)
+            ids = {record["id"], *record.get("aliases", [])}
+            for name, version in affected:
+                if any((name, version, known) in seen for known in ids):
+                    continue
+                seen.update((name, version, known) for known in ids)
+                findings.append(parse_osv_vulnerability(record, name, version, scope))
+    return findings
+
+
 def merge(findings: list[Finding]) -> list[Finding]:
     """Collapse the same advisory on the same package version across scopes."""
     merged: dict[tuple[str, str, str, str], Finding] = {}
@@ -287,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", type=Path, help="also write the findings as JSON to this path")
     args = parser.parse_args(argv)
     try:
-        findings = audit_python() + audit_npm()
+        findings = audit_python() + audit_npm() + audit_cargo()
     except AuditError as error:
         print(f"dependency audit could not run: {error}", file=sys.stderr)
         return 2

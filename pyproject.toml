@@ -341,6 +341,12 @@ id = "PYSEC-2026-4406"
 package = "orjson"
 reason = "No patched orjson exists: the advisory lists no fixed version and the newest release (3.13.0) is affected too, so neither `uv lock --upgrade-package` nor any other bump clears it. Janus never calls orjson; it only gets it as a dependency of langsmith (the LangChain tracing client), and LangSmith tracing is off by default. Revisit when orjson ships a fix; the exception expires so it cannot be forgotten."
 
+[[tool.janus.dependency_audit.exceptions]]
+id = "RUSTSEC-2024-0429"
+package = "glib"
+reason = "Unsoundness in glib::VariantStrIter; the fix is glib 0.20, but 0.18 is pinned by the GTK bindings of Tauri 2 in the todo-chat sidebar, so it needs a Tauri upgrade. Whether the sidebar reaches VariantStrIter is not verified."
+expires = 2027-03-13
+
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04
 line = "@router.post(\"/login\")"

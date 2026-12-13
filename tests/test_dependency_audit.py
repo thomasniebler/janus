@@ -129,3 +129,98 @@ def test_load_exceptions_validates_entries(tmp_path):
 def test_the_repository_exception_list_is_valid():
     """The checked-in exception list parses."""
     audit.load_exceptions()
+
+
+OSV_RECORD = {
+    "id": "RUSTSEC-2026-0592",
+    "aliases": ["CVE-2026-1"],
+    "summary": "Stack overflow in `Url::origin()` on nested `blob:` URLs",
+    "affected": [
+        {
+            "package": {"name": "url", "ecosystem": "crates.io"},
+            "ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.5.9"}]}],
+        },
+        {"package": {"name": "other", "ecosystem": "crates.io"}, "ranges": [{"events": [{"fixed": "9.9.9"}]}]},
+    ],
+}
+
+
+def test_registry_crates_skips_path_and_git_packages(tmp_path):
+    """Only crates.io packages are looked up; the workspace crate itself has no source."""
+    lock = tmp_path / "Cargo.lock"
+    lock.write_text(
+        '[[package]]\nname = "app"\nversion = "0.1.0"\n\n'
+        '[[package]]\nname = "url"\nversion = "2.5.8"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+        '[[package]]\nname = "g"\nversion = "1.0.0"\nsource = "git+https://example.org/g"\n'
+    )
+
+    assert audit.registry_crates(lock) == [("url", "2.5.8")]
+
+
+def test_rust_vulnerabilities_block_and_unmaintained_notices_do_not():
+    """A real advisory blocks with its fix version; an "is unmaintained" notice is only reported."""
+    vulnerable = audit.parse_osv_vulnerability(OSV_RECORD, "url", "2.5.8", "todo-chat")
+    unmaintained = audit.parse_osv_vulnerability(
+        {"id": "RUSTSEC-2025-0075", "summary": "`unic-char-range` is unmaintained"},
+        "unic-char-range",
+        "0.9.0",
+        "todo-chat",
+    )
+
+    assert (vulnerable.ecosystem, vulnerable.fix, vulnerable.blocking, vulnerable.aliases) == (
+        "rust",
+        "2.5.9",
+        True,
+        ["CVE-2026-1"],
+    )
+    assert (unmaintained.blocking, unmaintained.fix, unmaintained.severity) == (False, "none available", "unmaintained")
+    assert audit.evaluate([vulnerable], [], TODAY)[0] == 1
+    assert audit.evaluate([unmaintained], [], TODAY)[0] == 0
+
+
+def test_cargo_audit_queries_osv_per_lockfile_and_reports_findings(monkeypatch, tmp_path):
+    """The lockfile's crates go to OSV in batches and each hit becomes a finding."""
+    lock = tmp_path / "Cargo.lock"
+    lock.write_text(
+        '[[package]]\nname = "url"\nversion = "2.5.8"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+        '[[package]]\nname = "serde"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n'
+    )
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    monkeypatch.setattr(audit, "CARGO_LOCKFILES", {"Cargo.lock": "demo"})
+    sent = []
+
+    def fake_post(path, body):
+        sent.append((path, [q["package"]["name"] for q in body["queries"]]))
+        return {"results": [{"vulns": [{"id": "RUSTSEC-2026-0592"}]}, {}]}
+
+    monkeypatch.setattr(audit, "_osv_post", fake_post)
+    monkeypatch.setattr(audit, "_osv_vulnerability", lambda vuln_id: OSV_RECORD)
+
+    findings = audit.audit_cargo()
+
+    assert sent == [("querybatch", ["url", "serde"])]
+    assert len(findings) == 1
+    assert [(f.package, f.version, f.advisory, f.scopes) for f in findings] == [
+        ("url", "2.5.8", "RUSTSEC-2026-0592", ["demo"])
+    ]
+
+
+def test_cargo_audit_reports_an_advisory_once_when_osv_lists_it_under_two_ids(monkeypatch, tmp_path):
+    """The same advisory under its RUSTSEC and GHSA ids is one finding."""
+    lock = tmp_path / "Cargo.lock"
+    lock.write_text(
+        '[[package]]\nname = "url"\nversion = "2.5.8"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n'
+    )
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    monkeypatch.setattr(audit, "CARGO_LOCKFILES", {"Cargo.lock": "demo"})
+    twin = {**OSV_RECORD, "id": "GHSA-aaaa-bbbb-cccc", "aliases": ["RUSTSEC-2026-0592"]}
+    monkeypatch.setattr(
+        audit,
+        "_osv_post",
+        lambda path, body: {"results": [{"vulns": [{"id": "RUSTSEC-2026-0592"}, {"id": "GHSA-aaaa-bbbb-cccc"}]}]},
+    )
+    monkeypatch.setattr(
+        audit, "_osv_vulnerability", lambda vuln_id: OSV_RECORD if vuln_id.startswith("RUSTSEC") else twin
+    )
+
+    assert [f.advisory for f in audit.audit_cargo()] == ["RUSTSEC-2026-0592"]
