@@ -11,8 +11,7 @@ from threading import Lock
 from sqlalchemy.exc import IntegrityError
 
 from janus import config, event_logger, models, security
-from janus.services import base
-from janus.services.device_token_service import DeviceTokenService
+from janus.services import base, device_access
 
 logger = logging.getLogger(__name__)
 _SETUP_TOKEN_LIFETIME_MINUTES = 15
@@ -417,7 +416,7 @@ class AuthService(base.BaseService):
 
         user.hashed_password = security.security_service.get_password_hash(new_password)
         user.session_generation += 1
-        DeviceTokenService(self.db).revoke_all(user.id)
+        device_access.revoke_all(self.db, user.id)
         self.db.commit()
         event_logger.log(
             models.EventType.INFO,
@@ -431,7 +430,7 @@ class AuthService(base.BaseService):
         """Invalidates all existing sessions for the given user."""
         maybe_prune_expired_revoked_sessions(self.db)
         user.session_generation += 1
-        DeviceTokenService(self.db).revoke_all(user.id)
+        device_access.revoke_all(self.db, user.id)
         self.db.commit()
         details = {"action": "revoke_sessions", "reason": reason, "username": user.username}
         details.update({"actor": actor} if actor else {})

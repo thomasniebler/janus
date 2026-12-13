@@ -32,7 +32,7 @@ The only setting is the API base URL (default `http://localhost:8080`). `BaseURL
 
 ## Inbox and notifications
 
-Janus has no push service. The app polls `GET /api/inbox` with `If-None-Match` and creates notifications on the device, so item titles never pass through a third party.
+The app does not use Apple Push Notifications (the [web app](frontend.md#installable-web-app-and-web-push) offers Web Push instead). It polls `GET /api/inbox` with `If-None-Match` and creates notifications on the device, so item titles never pass through a third party.
 
 - **Foreground.** While the app is active it polls every 60 seconds.
 - **Background.** `BackgroundRefresh` registers the `BGAppRefreshTask` `dev.janus.mobile.inbox-refresh` (declared in `project.yml` with the `fetch` background mode) and requests the next run at least 15 minutes ahead. iOS decides when a run happens: typically a few times a day for an app in regular use, and never after the user force-quits it. Delivery is therefore delayed, and not guaranteed.

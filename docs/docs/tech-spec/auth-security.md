@@ -35,6 +35,16 @@ Scripts and small devices that cannot hold a browser session use a device token 
 - It can read the inbox and run `mark_read` or `dismiss`. Approvals and token management need the web session.
 - Password change and session revocation revoke all device tokens; deleting a user deletes them.
 
+## Web Push
+
+A Web Push subscription lets the server send notifications to one browser through that browser vendor's push service (`services/web_push.py`, `push_subscriptions`).
+
+- **Outbound requests are fenced.** The endpoint is a URL the browser supplies, so `web_push.validate_endpoint` accepts only `https` on the default port, without credentials, on a known push service host (`ALLOWED_ENDPOINT_HOSTS`: Apple, Google FCM, Mozilla, Windows). It runs when a subscription is stored and again before every send, and redirects are not followed.
+- **Content is end-to-end encrypted.** The push service sees the endpoint, the timing and the size of a message, not its text. The VAPID token names the instance's `base_url` as contact when that is `https`, otherwise the project URL.
+- **Server key.** The VAPID private key is a P-256 key in `.janus_vapid_key` beside the Fernet key, mode `0600`, created on first use. Losing it invalidates every subscription.
+- **Lifecycle.** A subscription grants nothing on the server; it only receives. Password change and session revocation delete all of the user's subscriptions together with the device tokens (`services/device_access.py`), as does deleting the user.
+- **Service worker.** `frontend/public/sw.js` opens only same-origin paths from a notification and has no fetch handler, so it cannot serve stale or altered app code.
+
 ## Proxy, host, origin and cookie policy
 
 `TrustedProxyHeadersMiddleware` (`request_origin.py`) runs before routing:

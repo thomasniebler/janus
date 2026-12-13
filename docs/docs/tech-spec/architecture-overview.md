@@ -8,7 +8,7 @@ Janus is one Python process per installation. It serves the REST API, three WebS
 
 1. calls `startup.ensure_runtime_initialized()`: configure logging, take the single-instance lock (`runtime.enforce_single_instance`), require a real `JANUS_SECRET_KEY`, migrate the database (`database.ensure_schema_up_to_date`), print a setup token when public setup is on, then start the durable trigger worker, the knowledge-index worker and one Telegram worker per linked bot;
 2. starts one mail worker per active mail account and one WhatsApp worker per enabled account;
-3. starts the `error-compaction`, `planner` and `llm-status-probe` workers and, when eligible, the auto-update worker;
+3. starts the `error-compaction`, `planner`, `llm-status-probe` and `web-push` workers and, when eligible, the auto-update worker;
 4. optionally starts the tray icon (`--tray`, the `desktop` extra; ignored in server mode);
 5. runs uvicorn on the FastAPI app from `app_factory.py`, with `proxy_headers=False` so `TrustedProxyHeadersMiddleware` alone decides forwarded-header trust.
 
@@ -30,6 +30,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `planner` | `cli.start` | sync every planner account every 30 minutes, emit `planner.*` events |
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
+| `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications for new inbox items to subscribed browsers |
 | `auto-update` | `workers/update.py` | check GitHub releases every `AUTO_UPDATE_INTERVAL_MINUTES` |
 
 Two pools are not `worker_manager` threads: delegated child tasks run on a bounded `ThreadPoolTaskRunner` (`background_tasks.py`), and the toolset selector runs its model call on short-lived daemon threads. Neither is durable; durability comes from the database rows they work on.

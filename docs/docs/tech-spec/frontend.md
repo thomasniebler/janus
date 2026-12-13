@@ -46,7 +46,7 @@ Settings pages, grouped in the navigation (`pages/Settings.tsx`; ids and sub-tab
 | Setup | Tools & Safety (`tools`) | tool permissions, remote MCP, remote agents, injection classifier, self-evolution |
 | Assistant | Character (`character`), Skills (`skills`) | |
 | Automation | Triggers (`runtime`), Daily Briefing (`briefing`, with the secretary) | |
-| Account | Security (`security`, with device tokens), Appearance (`appearance`) | |
+| Account | Security (`security`, with Web Push notifications and device tokens), Appearance (`appearance`) | |
 | Monitoring | System Status, Stats, System Events, Error Groups (admins) | |
 
 A page without sub-tabs has no `sub` parameter; an unknown `sub` falls back to the page's first sub-tab. The first-run default is AI & Models. `LEGACY_TABS` keeps the earlier top-level ids working (`accounts`, `mail-ingestion`, `whatsapp`, `github`, `linear`, `planner`): they resolve to their Connections sub-tab and the URL is rewritten. The OAuth callbacks land on `?tab=connections` (Google and Microsoft, which opens Calendar & tasks) and `?tab=tools` (MCP). The backend's `SETTINGS_TABS` allowlist for `ui_navigate` (`services/ui_actions.py`, mirrored in `contexts/uiActions.ts`) lists the page ids and the earlier top-level ids; `ui_navigate` takes a single `tab`, so an earlier id is how Janus reaches a Connections sub-tab.
@@ -67,6 +67,17 @@ Three shells share every page and component; only the chrome differs.
 - **Theming.** Every shell is dark (`dark` on `<html>`); `ui-v2` or `ui-v3` adds the identity. Shared primitives are reskinned with the Tailwind variants `uiv2:` and `uiv3:`, never forked.
 - **UIv2 layout.** The sidebars and the content form one group that is centred, so spare width on an ultrawide screen ends up at the screen edges. Content stops growing at 1800 px (plus gutters). The chat drawer (23 rem, 26 rem from `xl`) sits right of the content, sticky below the top bar. From `xl` (1280 px) the shell adds page sidebars on `/chat` (conversations on the left, plan steps on the right, 20 rem) and `/settings` (section list on the left, 220 px). Pages fill them through `ShellRail` (`layout-v2/ShellRail.tsx`), which portals into the sidebar when the shell offers one and renders its `fallback` otherwise, so UIv1, UIv3 and narrow screens keep the inline layout and there is always one copy. The top bar is icon-only: the active page also shows its name, the others show it in a tooltip.
 - **Code splitting.** Each shell and each page is a lazy chunk. `src/lib/staleChunkReload.ts` reloads once (at most every 30 s) when a chunk from an older deploy is gone.
+
+## Installable web app and Web Push
+
+The app can be added to a Home Screen and receive notifications there; it does not work offline.
+
+- **Manifest.** `public/manifest.webmanifest` (`display: standalone`, icons in `public/icons/`) and the `apple-touch-icon` and manifest links in `index.html`.
+- **Service worker.** `public/sw.js` is plain JavaScript served at `/sw.js`, outside the bundle. It handles `push` (always shows a notification, sets the app badge where the browser can) and `notificationclick` (focuses the open window and navigates it, or opens one; same-origin paths only). It has no `fetch` handler and no cache, so the app always loads from the server. It is registered only when the user turns notifications on.
+- **Browser side.** `src/lib/webPush.ts` detects support (`ready`, `needs-install` for an iPhone or iPad browser tab, `unsupported`), asks for permission and subscribes with the server's VAPID key. `subscribe()` is called synchronously from the click handler, because Safari grants the permission prompt only inside a user gesture; the key is therefore loaded before the click.
+- **Settings card.** `components/features/PushNotificationsSettings.tsx` (Settings → Security) lists the user's devices through `src/lib/pushApi.ts`, marks the current browser by its endpoint, and offers a test and removal. It takes the browser as a `PushBrowser` prop so stories and tests run without push APIs.
+
+The server side is described in [backend API](backend-api.md#web-push).
 
 ## Provider tree
 

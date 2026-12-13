@@ -16,6 +16,7 @@ from janus.models.auth import (
     DeviceToken,
     OAuthConnection,
     OAuthState,
+    PushSubscription,
     RevokedSession,
 )
 from janus.models.conversations import (
@@ -206,6 +207,7 @@ __all__ = [
     "DashboardWidgetKey",
     "DashboardWidgetPreference",
     "DeviceToken",
+    "PushSubscription",
     "EmailAccount",
     "EmailClarificationRequest",
     "EmailRecord",

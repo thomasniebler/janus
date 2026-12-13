@@ -5,7 +5,7 @@ Backend pytest suite: app, runtime, connectors, and repository tooling. Behavior
 | Area | Files |
 | --- | --- |
 | Harness | `conftest.py` (isolation, outbound-network guard, recorded mailbox workers, adversarial-email fixtures), `asgi_client.py` (in-process ASGI HTTP/WebSocket client), `runtime_task_fixtures.py` (Agent Tasks seed helpers), `fixtures/`, `test_asgi_client_teardown.py`, `test_fixture_isolation.py` |
-| App, API, auth | `test_api.py`, `test_auth.py`, `test_main.py` (CLI, startup, config doctor), `test_startup.py`, `test_config.py`, `test_cli_client.py`, `test_request_origin.py`, `test_tenant_isolation.py`, `test_dev_storybook.py`, `test_domain_changes.py`, `test_inbox.py` |
+| App, API, auth | `test_api.py`, `test_auth.py`, `test_main.py` (CLI, startup, config doctor), `test_startup.py`, `test_config.py`, `test_cli_client.py`, `test_request_origin.py`, `test_tenant_isolation.py`, `test_dev_storybook.py`, `test_domain_changes.py`, `test_inbox.py`, `test_web_push.py` |
 | Storage | `test_database_*.py`, `test_postgres_migrations.py` (runs only with JANUS_TEST_POSTGRES_URL set) |
 | Status, events | `test_error_*.py`, `test_event*.py`, `test_stats.py`, `test_dashboard_service.py`, `test_status_service.py`, `test_changelog_service.py` |
 | Mail | `test_processor.py`, `test_redos.py` (regex rule safety), `test_imap_service.py`, `test_graph_mail_service.py`, `test_outlook_mail_flow.py`, `test_mailbox_workers.py`, `test_email_*.py`, `test_mail_processing_tools.py`, `test_reminder_service.py` |

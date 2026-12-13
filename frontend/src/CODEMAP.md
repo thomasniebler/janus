@@ -20,3 +20,4 @@ Tests and stories sit next to their sources.
 
 - `ApiValidationError`: `lib/schemas.ts` and siblings, then `lib/apiValidation.ts`
 - Live cache invalidation: `lib/domainChanges.ts`, `hooks/useDomainChangeSync.ts`
+- Web Push: `lib/webPush.ts` (browser), `lib/pushApi.ts`, `components/features/PushNotificationsSettings.tsx`; the worker is `../public/sw.js`

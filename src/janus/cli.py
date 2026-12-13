@@ -26,6 +26,8 @@ from janus.workers import update as update_worker
 from janus.workers.email import start_mailbox_worker
 from janus.workers.errors import error_compaction_loop
 from janus.workers.planner import planner_sync_loop
+from janus.workers.push import WORKER_LABEL as WEB_PUSH_WORKER_LABEL
+from janus.workers.push import web_push_loop
 from janus.workers.whatsapp import start_account_connector
 
 logger = logging.getLogger("janus")
@@ -174,6 +176,7 @@ def _serve(host: str, port: int, tray: bool, server_mode: bool) -> None:
     worker_manager.start("error-compaction", error_compaction_loop, restart_policy=True)
     worker_manager.start("planner", planner_sync_loop, restart_policy=True)
     worker_manager.start("llm-status-probe", status_service.llm_status_probe_loop, restart_policy=True)
+    worker_manager.start(WEB_PUSH_WORKER_LABEL, web_push_loop, restart_policy=True)
     update_worker.start_if_eligible()
     if tray:
         threading.Thread(target=create_tray_icon, daemon=True).start()

@@ -107,7 +107,7 @@ The automatic restart interrupts running chats and trigger runs, as any restart 
 
 Everything Janus keeps lives in two places:
 
-- `~/.local/share/janus/`: the database, the encryption key (`.janus_key`), generated images, WhatsApp sessions (`whatsapp_sessions/`) and the Microsoft token cache.
+- `~/.local/share/janus/`: the database, the encryption key (`.janus_key`), the push key (`.janus_vapid_key`, created when notifications are first used), generated images, WhatsApp sessions (`whatsapp_sessions/`) and the Microsoft token cache.
 - `~/.config/janus/settings.toml`: your instance settings.
 
 Back up both. The database is useless without the key: stored passwords and API keys are encrypted with it.

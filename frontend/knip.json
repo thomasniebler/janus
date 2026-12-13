@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "ignore": ["src/generated/**"],
+  "ignore": ["src/generated/**", "public/sw.js"],
   "ignoreBinaries": ["uv"]
 }
