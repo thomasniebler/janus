@@ -100,6 +100,7 @@ User rules are compiled and matched with `re2` (linear time), and patterns are v
 
 - **Python:** `uv export --frozen` per scope (production, dev group, and the `documents`, `whatsapp` and `desktop` extras), checked by a pinned `pip-audit` through `uvx`. Every Python finding blocks (the data has no severity).
 - **npm:** `npm audit --package-lock-only` over the root, `frontend/` and `modules/todo-chat/frontend/` lockfiles. High and critical findings block.
+- **Rust:** every crates.io package pinned in `modules/todo-chat/src-tauri/Cargo.lock` is looked up on OSV.dev (RustSec advisories; needs network access to `api.osv.dev`). A vulnerability blocks; an advisory that only says a crate is unmaintained is reported without blocking. Only the lockfile is read, so the audit needs no Rust toolchain.
 - **Exceptions:** `[[tool.janus.dependency_audit.exceptions]]` in `pyproject.toml` with advisory id, package, reason and `expires`. An expired or unmatched entry fails the audit.
 - A scanner that cannot run exits 2 and fails the job.
 

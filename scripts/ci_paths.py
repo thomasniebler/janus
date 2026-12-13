@@ -167,6 +167,7 @@ RULES: tuple[Rule, ...] = (
     # The companion module has its own toolchain; its installer is tested by the backend suite.
     _rule("modules/**/package.json", (DEPENDENCY_AUDIT, BACKEND), "companion module dependencies"),
     _rule("modules/**/package-lock.json", (DEPENDENCY_AUDIT, BACKEND), "companion module dependency lock"),
+    _rule("modules/**/Cargo.lock", (DEPENDENCY_AUDIT, BACKEND), "companion module Rust dependency lock"),
     _rule("modules/**/*.md", NONE, "companion module documentation"),
     _rule("modules/**", (BACKEND,), "companion module, read by tests/test_todo_chat_installer.py"),
     # Root npm project: only builds Tailwind CSS for the server-rendered pages, which no CI job does.
