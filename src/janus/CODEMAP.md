@@ -21,4 +21,4 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | LLM | `llm_service.py`, `llm_usage.py` |
 | Persistence | `database.py`, `models_*.py` (re-exported by `models/`), `schemas/` (Pydantic) |
 | Workers | `workers/`, `worker_manager.py`, `background_tasks.py` |
-| Config/infra | `config.py`, `security.py` (auth, encryption), `request_origin.py`, `resources.py` (shipped-file paths), `runtime.py` (paths, logging, lock), `status_service.py`, `domain_changes.py` (feeds `/ws/changes`), `notifications.py`, `event_logger.py`, `time_utils.py`, `desktop/` (tray) |
+| Config/infra | `config.py`, `security.py` (auth, encryption), `request_origin.py`, `resources.py` (shipped-file paths), `runtime.py` (paths, logging, lock), `status_service.py`, `domain_changes.py` (feeds `/ws/changes`), `notifications.py`, `event_logger.py`, `time_utils.py`, `desktop/` (tray, owl icon `janus-tray.png`) |

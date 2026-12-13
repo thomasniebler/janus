@@ -19,5 +19,5 @@ Tests and stories sit next to their sources.
 ## Where to look
 
 - `ApiValidationError`: `lib/schemas.ts` and siblings, then `lib/apiValidation.ts`
-- Tab title, favicon and the owl mark: `../index.html`, `../public/assets/janus.svg`, `components/ui/JanusMark.tsx`; guarded by `pageHead.test.ts`
+- Tab title and the owl per shell: `../index.html`, `../public/assets/janus-v*.svg`, `UI_VERSION_ICONS` in `contexts/uiVersion.ts`, `components/ui/JanusMark.tsx`; guarded by `pageHead.test.ts`
 - Live cache invalidation: `lib/domainChanges.ts`, `hooks/useDomainChangeSync.ts`

@@ -6,6 +6,7 @@ import importlib.util
 import inspect
 import json
 import multiprocessing
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -216,7 +217,30 @@ def test_create_tray_icon_uses_pystray_in_graphical_sessions(monkeypatch):
     main.create_tray_icon()
 
     pystray_stub.Icon.assert_called_once()
+    image = pystray_stub.Icon.call_args.args[1]
+    assert image.size == (128, 128)
     icon.run.assert_called_once()
+
+
+def test_tray_icon_is_the_classic_owl_from_the_frontend():
+    """The tray shows the default shell's owl; a stale PNG (owl changed, not re-rendered) fails here."""
+    pil_image = pytest.importorskip("PIL.Image", reason="needs the optional 'desktop' extra")
+    from janus.desktop.tray import TRAY_ICON_PATH
+
+    svg = (Path(__file__).resolve().parents[1] / "frontend/public/assets/janus-v1.svg").read_text()
+    palette = {tuple(int(hex_[i : i + 2], 16) for i in (0, 2, 4)) for hex_ in re.findall(r'="#([0-9a-f]{6})"', svg)}
+
+    with pil_image.open(TRAY_ICON_PATH) as image:
+        rgba = image.convert("RGBA")
+    assert rgba.size == (128, 128)
+    # Rounded corners stay transparent; the tile itself is opaque.
+    assert rgba.getpixel((0, 0))[3] == 0
+    assert rgba.getpixel((64, 64))[3] == 255
+    # Ignoring anti-aliased edges, every colour the PNG uses in bulk comes from the SVG.
+    counts = sorted(rgba.getcolors(maxcolors=128 * 128), reverse=True)
+    bulk = {colour[:3] for count, colour in counts if colour[3] == 255 and count >= 40}
+    assert bulk <= palette, bulk - palette
+    assert len(bulk) == len(palette)
 
 
 def test_start_registers_error_compaction_worker(monkeypatch):

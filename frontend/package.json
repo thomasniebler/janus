@@ -20,7 +20,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "render:tray-icon": "node scripts/render-tray-icon.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

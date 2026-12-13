@@ -1,6 +1,6 @@
-// Applies the cached UI shell before the React bundle loads so the page never
-// flashes the wrong chrome. `?ui=<version>` overrides the cache.
-// Keep the shell table in sync with `src/contexts/uiVersion.ts`.
+// Applies the cached UI shell and its owl favicon before the React bundle loads so
+// the page never flashes the wrong chrome. `?ui=<version>` overrides the cache.
+// Keep both tables in sync with `src/contexts/uiVersion.ts`.
 //
 // A separate same-origin file, loaded by a blocking <script src> in index.html's
 // <head>, not an inline script: the backend's Content-Security-Policy
@@ -9,6 +9,7 @@
 (function () {
   // Every shell is dark; only the per-shell identity class is optional.
   var SHELL_CLASSES = { v1: null, v2: 'ui-v2', v3: 'ui-v3' };
+  var SHELL_ICONS = { v1: '/assets/janus-v1.svg', v2: '/assets/janus-v2.svg', v3: '/assets/janus-v3.svg' };
   var root = document.documentElement;
   root.classList.add('dark');
 
@@ -46,4 +47,10 @@
       root.classList.toggle(SHELL_CLASSES[key], key === version);
     }
   });
+
+  // index.html links its <link rel="icon"> before this script, so it already exists.
+  var icon = document.querySelector('link[rel~="icon"]');
+  if (icon) {
+    icon.setAttribute('href', SHELL_ICONS[version]);
+  }
 })();

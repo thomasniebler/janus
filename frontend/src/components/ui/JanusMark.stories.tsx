@@ -19,6 +19,17 @@ export const Labelled: Story = {
   args: { label: 'Janus' },
 };
 
+/** One owl per shell: Classic, Terminal and Rusty Console. */
+export const Shells: Story = {
+  render: (args) => (
+    <div className="flex items-end gap-4">
+      <JanusMark {...args} version="v1" />
+      <JanusMark {...args} version="v2" />
+      <JanusMark {...args} version="v3" />
+    </div>
+  ),
+};
+
 /** Favicon and header sizes, where the split face has to survive. */
 export const SmallSizes: Story = {
   render: () => (

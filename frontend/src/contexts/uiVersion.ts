@@ -18,6 +18,21 @@ export const UI_VERSION_HTML_CLASSES: Record<UIVersion, string | null> = {
   v3: 'ui-v3',
 };
 
+/**
+ * The owl favicon and in-app mark per shell, under `public/assets/`. Mirrored by the
+ * anti-flash bootstrap `public/ui-shell-bootstrap.js`; `index.html` links the default one.
+ */
+export const UI_VERSION_ICONS: Record<UIVersion, string> = {
+  v1: '/assets/janus-v1.svg',
+  v2: '/assets/janus-v2.svg',
+  v3: '/assets/janus-v3.svg',
+};
+
+/** Points the page's favicon at the given shell's owl. */
+export const applyShellIcon = (version: UIVersion, doc: Document = document): void => {
+  doc.querySelector('link[rel~="icon"]')?.setAttribute('href', UI_VERSION_ICONS[version]);
+};
+
 /** localStorage key mirrored by the anti-flash bootstrap `public/ui-shell-bootstrap.js`. */
 export const UI_VERSION_STORAGE_KEY = 'ui_version';
 

@@ -49,8 +49,9 @@ test.describe('Login page', () => {
     await page.goto('/login');
 
     await expect(page).toHaveTitle('Janus');
+    // No cached shell yet, so the Classic owl.
     const href = await page.locator('link[rel~="icon"]').getAttribute('href');
-    expect(href).toBe('/assets/janus.svg');
+    expect(href).toBe('/assets/janus-v1.svg');
     // Served as the SVG itself, not the SPA's index.html fallback.
     const icon = await request.get(href!);
     expect(icon.ok()).toBeTruthy();
