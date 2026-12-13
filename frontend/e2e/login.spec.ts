@@ -45,6 +45,22 @@ test.describe('Login page', () => {
     await expect(page.getByRole('button', { name: /sign in with google/i })).toBeVisible();
   });
 
+  test('names the tab Janus and shows the owl the backend serves as the favicon', async ({ page, request }) => {
+    await page.goto('/login');
+
+    await expect(page).toHaveTitle('Janus');
+    const href = await page.locator('link[rel~="icon"]').getAttribute('href');
+    expect(href).toBe('/assets/janus.svg');
+    // Served as the SVG itself, not the SPA's index.html fallback.
+    const icon = await request.get(href!);
+    expect(icon.ok()).toBeTruthy();
+    expect(icon.headers()['content-type']).toContain('image/svg+xml');
+
+    const mark = page.locator(`img[src="${href}"]`);
+    await expect(mark).toBeVisible();
+    await expect.poll(() => mark.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  });
+
   test('shows an error message for invalid credentials', async ({ page }) => {
     await page.goto('/login');
 
