@@ -9,6 +9,7 @@ import { AppSidebar } from './AppSidebar';
 import { isChatRoute, isNavItemActive, useNavItems } from './useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { JanusMark } from '../ui/JanusMark';
 import type { User } from '../../types';
 
 interface LayoutProps {
@@ -83,7 +84,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
           <div className="w-full h-full px-4 sm:px-5 lg:px-6 flex items-center justify-between">
             <div className="flex items-center gap-4 lg:gap-6">
               <Link to="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
-                <span className="text-[22px] leading-none">🦉</span>
+                <JanusMark size={24} />
                 <span className="leading-tight">
                   <span
                     className="block text-[19px] font-bold tracking-tight"
