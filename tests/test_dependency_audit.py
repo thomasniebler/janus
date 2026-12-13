@@ -223,4 +223,6 @@ def test_cargo_audit_reports_an_advisory_once_when_osv_lists_it_under_two_ids(mo
         audit, "_osv_vulnerability", lambda vuln_id: OSV_RECORD if vuln_id.startswith("RUSTSEC") else twin
     )
 
-    assert [f.advisory for f in audit.audit_cargo()] == ["RUSTSEC-2026-0592"]
+    (finding,) = audit.audit_cargo()
+    assert finding.advisory == "RUSTSEC-2026-0592"
+    assert {"CVE-2026-1", "GHSA-aaaa-bbbb-cccc"} <= finding.ids  # an exception may name either id

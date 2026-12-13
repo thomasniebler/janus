@@ -309,15 +309,18 @@ def audit_cargo() -> list[Finding]:
             ):
                 for vuln in result.get("vulns", []):
                     hits.setdefault(vuln["id"], []).append(crate)
-        seen: set[tuple[str, str, str]] = set()  # OSV lists one advisory under its RUSTSEC and GHSA id
+        seen: dict[tuple[str, str, str], Finding] = {}  # OSV lists one advisory under its RUSTSEC and GHSA id
         for vuln_id, affected in hits.items():
             record = _osv_vulnerability(vuln_id)
             ids = {record["id"], *record.get("aliases", [])}
             for name, version in affected:
-                if any((name, version, known) in seen for known in ids):
-                    continue
-                seen.update((name, version, known) for known in ids)
-                findings.append(parse_osv_vulnerability(record, name, version, scope))
+                known = next((seen[(name, version, i)] for i in ids if (name, version, i) in seen), None)
+                if known is None:
+                    known = parse_osv_vulnerability(record, name, version, scope)
+                    findings.append(known)
+                else:  # keep every id, so an exception may name any of them whatever OSV's order
+                    known.aliases += sorted(ids - known.ids)
+                seen.update({(name, version, i): known for i in ids})
     return findings
 
 
