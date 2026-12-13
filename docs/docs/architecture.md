@@ -1,13 +1,13 @@
 # Architecture
 
-Janus is one program you run on your own machine or server. It holds your mail, calendar, notes and chats in a local database, and runs one personal agent for each user. You talk to it through the web app, the `janus` command line, or the iOS prototype. Everything else, from the morning briefing to processing new mail, happens in the background as **triggers**.
+Janus is one program you run on your own machine or server. It holds your mail, calendar, notes and chats in a local database, and runs one personal agent for each user. You talk to it through the web app, the `janus` command line, or the iOS app. Everything else, from the morning briefing to processing new mail, happens in the background as **triggers**.
 
 ```mermaid
 flowchart LR
     subgraph Surfaces
         WEB[Web app]
         CLI[janus CLI]
-        IOS[iOS prototype]
+        IOS[iOS app]
     end
     subgraph Janus["Janus process"]
         API[REST API and WebSockets]
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Surfaces
 
-The **web app** is the main way to use Janus: dashboard, chat, Emails, Planner, Memory & Knowledge, Agent Tasks and Settings, in one of three looks (Classic, Terminal, Rusty Console). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS prototype** can log in, show the dashboard and chat. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
+The **web app** is the main way to use Janus: dashboard, chat, Emails, Planner, Memory & Knowledge, Agent Tasks and Settings, in one of three looks (Classic, Terminal, Rusty Console). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS app** shows the inbox, chats (including approval requests), today's dashboard, background tasks and skills, and notifies you about new inbox items by polling your instance. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
 
 ## REST API and WebSockets
 

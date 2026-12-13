@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Janus is one Python process per installation. It serves the REST API, three WebSockets and the built web app, and runs every background job as a daemon thread in the same process. State lives in one SQL database (SQLite by default). Clients are the web app, the `janus` CLI, and an iOS prototype.
+Janus is one Python process per installation. It serves the REST API, three WebSockets and the built web app, and runs every background job as a daemon thread in the same process. State lives in one SQL database (SQLite by default). Clients are the web app, the `janus` CLI, and the iOS app.
 
 ## Process model
 
@@ -120,7 +120,8 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 | `docs/**`, `TECH_SPEC.md` | docs |
 | `pyproject.toml`, `uv.lock` | everything, narrowed when only `[tool.*]` tables or the version changed |
 | `ci.yml`, `Taskfile.yml` | everything |
-| agent files, Markdown outside `docs/`, `ios/` | no suite |
+| `ios/**` (not its Markdown), `scripts/ios_test.sh` | iOS build and unit tests (macOS runner) |
+| agent files, Markdown outside `docs/` | no suite |
 | anything unmatched | everything |
 
 `tests/test_ci_paths.py` checks that every tracked file matches a rule. Detection fails closed: an API error or a file count mismatch fails the `changes` job. The nightly run selects every job and skips itself when `main` has not moved since the last nightly run.

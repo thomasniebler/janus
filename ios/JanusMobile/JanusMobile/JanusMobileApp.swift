@@ -1,28 +1,35 @@
 import SwiftUI
 
 @main
+@MainActor
 struct JanusMobileApp: App {
-    @StateObject private var settings: AppSettings
-    @StateObject private var sessionStore: SessionStore
-    @StateObject private var chatStore: ChatStore
+    @Environment(\.scenePhase) private var scenePhase
+    private let services = AppServices.shared
 
     init() {
-        let appSettings = AppSettings()
-        let client = APIClient(settings: appSettings)
-        _settings = StateObject(wrappedValue: appSettings)
-        _sessionStore = StateObject(wrappedValue: SessionStore(client: client))
-        _chatStore = StateObject(wrappedValue: ChatStore(settings: appSettings))
+        services.notifications.configure()
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environmentObject(settings)
-                .environmentObject(sessionStore)
-                .environmentObject(chatStore)
+                .environmentObject(services.settings)
+                .environmentObject(services.session)
+                .environmentObject(services.inbox)
+                .environmentObject(services.chat)
+                .environmentObject(services.notifications)
+                .environmentObject(services.router)
                 .task {
-                    await sessionStore.bootstrap()
+                    await services.session.bootstrap()
                 }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                BackgroundRefresh.schedule()
+            }
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.taskIdentifier)) {
+            await BackgroundRefresh.run()
         }
     }
 }

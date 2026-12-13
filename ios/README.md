@@ -28,33 +28,38 @@ than `localhost`/`127.0.0.1`. A real iPhone has no `localhost` Janus server of
 its own, so **you must put an HTTPS endpoint in front of your Janus backend**
 before the app is useful off the simulator — see below.
 
-## Chat
+## What the app does
 
-The **Chat** tab talks to the same plan-driven agent runtime as the web
-dashboard's "Chat with Janus" panel, over `/ws/chat`, and speaks as the
-user's Janus character (Settings → Character in the web app). REST calls keep using the cookie session set on
-login; the chat WebSocket authenticates separately via the JWT from the login
-response (kept in the Keychain, see `TokenStore.swift`), since cookie
-forwarding on a WebSocket handshake isn't as reliable as on plain HTTP
-requests. Only one conversation is shown at a time — tap the compose icon to
-start a new one; conversation history (visible on the web dashboard) isn't in
-this first mobile version.
+- **Inbox**: what waits for you (conversations Janus started, planner suggestions, automation proposals, peer questions). Swipe to dismiss or mark read; items that need a review say "Review in the web app".
+- **Chat**: your conversations, with history. Tool calls show in the reply, and a tool that needs your approval shows a card with Approve, Deny and "Always allow in chat".
+- **Today**: today's schedule, tasks and recent mail.
+- **Tasks**: runs of your automations and delegated tasks, with their steps.
+- **More**: your skills and skill suggestions, the notification status, the server URL and sign-out.
 
-**Backend requirement — allow-list the app's origin:** the backend rejects any
-WebSocket handshake whose `Origin` header isn't in its `allowed_origins`
-setting (`janus/request_origin.py`); a browser sends this automatically, but a
-native client doesn't, so the app sends one derived from the configured API
-URL itself (e.g. `http://localhost:8080`, or `https://janus.example.com`). If
-Chat shows "Chat disconnected: Invalid Origin header", add that exact origin
-to `allowed_origins` in the backend's `settings.toml` and restart it. A
-deployment that already serves its web dashboard from that same origin (the
-usual case — see the `allowed_origins` comment in `settings.toml`) needs no
-extra configuration.
+## Notifications
+
+The app notifies you about new inbox items. It does so by polling your Janus instance, not through Apple's push service: nothing about your inbox leaves your server except to your phone.
+
+- While the app is open it checks every minute.
+- In the background iOS decides when the app may check, usually a few times a day. A notification can therefore arrive hours after the item appeared.
+- If you force-quit the app (swipe it away in the app switcher), iOS stops background checks until you open it again.
+- Allow notifications when the app asks after sign-in, or later under **More → Notifications**. Background App Refresh must be on for Janus in the iOS Settings app.
+
+## Backend requirement: allow-list the app's origin
+
+The backend rejects a chat connection whose `Origin` header is not allowed. A browser sends one automatically; the app sends the origin of the configured API URL (such as `https://janus.example.com`). If Chat shows "Chat disconnected: Invalid Origin header", add that exact origin to `allowed_origins` in the backend's `settings.toml` and restart it. A deployment that serves its web app from that same origin needs no extra configuration.
+
+## Tests
+
+```bash
+scripts/ios_test.sh   # from the repository root: generate, build, run the unit tests on a simulator
+```
+
+CI runs the same script on a macOS runner whenever `ios/` changes.
 
 ## Running on a physical iPhone
 
-You need a Mac with Xcode; this repo/CLI environment cannot build or sign iOS
-apps. Steps on your Mac:
+You need a Mac with Xcode. Steps on your Mac:
 
 1. Install [Xcode](https://apps.apple.com/app/xcode/id497799835) (App Store)
    and `brew install xcodegen`.

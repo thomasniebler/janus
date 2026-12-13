@@ -28,7 +28,7 @@ Login and setup throttle repeated failures per client IP and per submitted usern
 
 ## Device tokens
 
-Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`):
+Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`). The [iOS app](mobile-ios.md#authentication) creates one per sign-in for its inbox poll:
 
 - `POST /api/inbox/tokens` returns the plaintext `jdt_...` token once; only its SHA-256, a display prefix, `last_used_at` and `revoked_at` are stored. At most ten active tokens per user.
 - Only `api/inbox.get_inbox_user` accepts it, and only when no valid web session is present. Every other route parses bearers as JWTs, so a device token gets `401` there.

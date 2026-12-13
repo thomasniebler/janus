@@ -81,10 +81,12 @@ JOB_SELECTION_KEYS: dict[str, str] = {
     "openapi-check": ci_paths.OPENAPI,
     "semgrep": ci_paths.SEMGREP,
     "dependency-audit": ci_paths.DEPENDENCY_AUDIT,
+    "ios-build": ci_paths.IOS,
 }
 #: Jobs every pull request update ran before path selection (ci.yml plus the two security
-#: workflows); the baseline policy prices each update with all of them.
-BASELINE_PR_JOBS = ("pr-title", *JOB_SELECTION_KEYS)
+#: workflows); the baseline policy prices each update with all of them. The iOS build did not
+#: exist then.
+BASELINE_PR_JOBS = ("pr-title", *(job for job in JOB_SELECTION_KEYS if job != "ios-build"))
 
 GetJson = Callable[[str], object]
 GetText = Callable[[str], "str | None"]

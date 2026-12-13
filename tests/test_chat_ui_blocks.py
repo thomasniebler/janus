@@ -216,3 +216,20 @@ def test_blocks_are_owner_scoped_and_deleted_with_the_conversation(auth_client, 
     assert owner.delete(f"/api/conversations/{conversation_id}").status_code == 204
     db.expire_all()
     assert db.query(models.ConversationUIBlock).count() == 0
+
+
+def test_client_without_a_page_keeps_tool_events_but_gets_no_blocks(auth_client, script, db):
+    """``page_ui=0`` (a native client): the call's events stream, the block is refused for a Markdown answer."""
+    script.extend([("render_ui", {"block": CARD}), ("text", "**Invoice overdue**")])
+    frames = _turn(auth_client, "show my invoice", url="/ws/chat?tool_events=1&page_ui=0")
+
+    assert _blocks(frames) == []
+    assert [(event["tool_name"], event["phase"]) for event in _events(frames)] == [
+        ("render_ui", "start"),
+        ("render_ui", "error"),
+    ]
+    db.expire_all()
+    assert db.query(models.ConversationUIBlock).count() == 0
+    assert db.query(models.ConversationToolCall).one().result_preview == (
+        "ERROR: render_ui failed: this client cannot render UI blocks; answer in Markdown instead"
+    )

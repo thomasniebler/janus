@@ -40,6 +40,7 @@ jobs:
       e2e: ${{ steps.select.outputs.e2e }}
       docs: ${{ steps.select.outputs.docs }}
       openapi: ${{ steps.select.outputs.openapi }}
+      ios: ${{ steps.select.outputs.ios }}
       semgrep: ${{ steps.select.outputs.semgrep }}
       dependency_audit: ${{ steps.select.outputs.dependency_audit }}
       full: ${{ steps.select.outputs.full }}
@@ -376,6 +377,20 @@ jobs:
         # Fix a failure with `task openapi:generate` and commit the result.
         run: task openapi:check
 
+  # The iOS client (ios/): generate the Xcode project, build the app and run its unit tests on a
+  # simulator. Runs only when ios/ changed (and nightly); nothing is signed or uploaded.
+  ios-build:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build and test
+        run: scripts/ios_test.sh
+
   semgrep:
     needs: changes
     if: needs.changes.outputs.semgrep == 'true'
@@ -400,6 +415,7 @@ jobs:
       - e2e-report
       - docs-build
       - openapi-check
+      - ios-build
       - semgrep
       - dependency-audit
     if: ${{ always() }}

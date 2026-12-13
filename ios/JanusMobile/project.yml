@@ -13,7 +13,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.janus.mobile
         PRODUCT_NAME: JanusMobile
-        SWIFT_VERSION: 5.10
+        SWIFT_VERSION: "5.0"
     info:
       path: JanusMobile/Info.plist
       properties:
@@ -21,3 +21,29 @@ targets:
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # The periodic inbox poll (BackgroundRefresh in AppServices.swift).
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - dev.janus.mobile.inbox-refresh
+  JanusMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - JanusMobileTests
+    dependencies:
+      - target: JanusMobile
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.janus.mobile.tests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  JanusMobile:
+    build:
+      targets:
+        JanusMobile: all
+        JanusMobileTests: [test]
+    test:
+      targets:
+        - JanusMobileTests
