@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.24.0](https://github.com/thomasniebler/janus/compare/v1.23.0...v1.24.0) (2026-12-14)
+
+
+### Features
+
+* **frontend:** give Janus a minimalist owl favicon and tab title ([#55](https://github.com/thomasniebler/janus/issues/55)) ([a4cde5e](https://github.com/thomasniebler/janus/commit/a4cde5ea317bcf7cc253e50c6818a1206824004d))
+* **mobile:** iOS app features and an installable web app with Web Push ([#54](https://github.com/thomasniebler/janus/issues/54)) ([c355336](https://github.com/thomasniebler/janus/commit/c355336b9b4acf323eddf7e9ebf65ccbbaf32e6a))
+* one owl per shell as favicon, in-app mark and tray icon ([#57](https://github.com/thomasniebler/janus/issues/57)) ([9472f4d](https://github.com/thomasniebler/janus/commit/9472f4df4a354ec8745551617d8761fcb14d59d9))
+
 ## [1.23.0](https://github.com/thomasniebler/janus/compare/v1.22.1...v1.23.0) (2026-12-13)
 
 
