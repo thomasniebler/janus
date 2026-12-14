@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { Lock, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { authApi } from '../api';
+import { JanusMark } from '../components/ui/JanusMark';
 
 const GoogleIcon: React.FC = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -75,9 +76,7 @@ const Login: React.FC = () => {
 
       <div className="relative z-10 max-w-md w-full space-y-8 animate-in zoom-in duration-300">
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/90 dark:bg-dark-card/90 backdrop-blur shadow-xl shadow-primary/10 mb-6 group">
-            <span className="text-4xl group-hover:scale-110 transition-transform duration-200">🦉</span>
-          </div>
+          <JanusMark size={80} className="mx-auto mb-6 shadow-xl shadow-black/40" />
           <h2 className="text-3xl font-extrabold tracking-tight text-white">Welcome back</h2>
           <p className="mt-2 text-sm text-slate-200">Please sign in to your account</p>
         </div>

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_UI_VERSION,
   readForcedUIVersion,
+  applyShellIcon,
   readStoredUIVersion,
   UI_VERSION_HTML_CLASSES,
   UIVersionContext,
@@ -23,7 +24,7 @@ interface UIVersionProviderProps {
 }
 
 /**
- * Owns which app shell is rendered and keeps the `<html>` classes in sync.
+ * Owns which app shell is rendered and keeps the `<html>` classes and the favicon in sync.
  *
  * Precedence: a `?ui=` query override wins for the current page load, otherwise the
  * localStorage cache seeds the value and the backend (`/api/auth/me`) reconciles it.
@@ -46,6 +47,7 @@ export const UIVersionProvider: React.FC<UIVersionProviderProps> = ({ children, 
     for (const shellClass of ALL_SHELL_CLASSES) {
       classList.toggle(shellClass, shellClass === activeClass);
     }
+    applyShellIcon(uiVersion);
   }, [uiVersion]);
 
   const setUIVersion = useCallback((version: UIVersion) => {

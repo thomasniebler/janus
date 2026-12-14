@@ -6,6 +6,7 @@ The React/Vite dashboard project.
 | --- | --- |
 | `src/` | [`src/CODEMAP.md`](src/CODEMAP.md) |
 | `e2e/` | [`e2e/CODEMAP.md`](e2e/CODEMAP.md) |
-| `index.html`, `public/` | Vite entry; static assets incl. `public/assets/janus.svg` (favicon) and `public/ui-shell-bootstrap.js` (mirrors `src/contexts/uiVersion.ts`) |
+| `index.html`, `public/` | Vite entry; static assets incl. `public/assets/janus-v*.svg` (owl favicon per shell) and `public/ui-shell-bootstrap.js` (mirrors `src/contexts/uiVersion.ts`) |
+| `scripts/` | `render-tray-icon.mjs` (`npm run render:tray-icon`: Classic owl → `src/janus/desktop/janus-tray.png`) |
 | `.storybook/` | Storybook config |
 | `*.config.*`, `tsconfig*.json`, `package.json`, `knip.json`, `eslint.baseline.json` | Tooling config |

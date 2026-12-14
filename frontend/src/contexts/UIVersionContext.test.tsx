@@ -6,6 +6,7 @@ import { UIVersionProvider } from './UIVersionContext';
 import {
   clearStoredUIVersion,
   readStoredUIVersion,
+  UI_VERSION_ICONS,
   UI_VERSION_STORAGE_KEY,
   useSyncUIVersionFromServer,
   useUIVersion,
@@ -117,6 +118,24 @@ describe('UIVersionContext', () => {
     // The previous shell's identity class must not survive the swap.
     expect(document.documentElement).not.toHaveClass('ui-v2');
     expect(document.documentElement).toHaveClass('dark');
+  });
+
+  it('swaps the favicon to the active shell’s owl', async () => {
+    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v1.svg" />';
+    const favicon = () => document.head.querySelector('link[rel~="icon"]')?.getAttribute('href');
+    const user = userEvent.setup();
+    render(
+      <UIVersionProvider>
+        <Probe />
+      </UIVersionProvider>
+    );
+    expect(favicon()).toBe(UI_VERSION_ICONS.v1);
+
+    await user.click(screen.getByRole('button', { name: 'use v2' }));
+    expect(favicon()).toBe(UI_VERSION_ICONS.v2);
+
+    await user.click(screen.getByRole('button', { name: 'use v3' }));
+    expect(favicon()).toBe(UI_VERSION_ICONS.v3);
   });
 
   it('seeds the rusty console shell from the localStorage cache', () => {
