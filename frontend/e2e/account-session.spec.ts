@@ -11,7 +11,9 @@ test.describe('Account and session', () => {
   test.use({ asThrowawayUser: true });
 
   test('switches the app shell, keeps it across a reload, and switches back', async ({ page }) => {
+    const favicon = page.locator('link[rel~="icon"]');
     await page.goto('/settings?tab=appearance');
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v1.svg');
     const classic = page.getByRole('radio', { name: /Classic \(UIv1\)/ });
     const terminal = page.getByRole('radio', { name: /Terminal \(UIv2\)/ });
     await expect(classic).toHaveAttribute('aria-checked', 'true');
@@ -23,6 +25,7 @@ test.describe('Account and session', () => {
     expect((await saved).ok()).toBeTruthy();
     await expect(terminal).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).toHaveClass(/\bui-v2\b/);
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v2.svg');
     await expect(page.getByText('Could not save your appearance preference.', { exact: false })).toHaveCount(0);
 
     // The server's /api/auth/me answer, not only the local cache, carries the choice.
@@ -30,10 +33,12 @@ test.describe('Account and session', () => {
     await page.reload();
     await expect(page.getByRole('radio', { name: /Terminal \(UIv2\)/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).toHaveClass(/\bui-v2\b/);
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v2.svg');
 
     await page.getByRole('radio', { name: /Classic \(UIv1\)/ }).click();
     await expect(page.getByRole('radio', { name: /Classic \(UIv1\)/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).not.toHaveClass(/\bui-v2\b/);
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v1.svg');
   });
 
   test('changes the password of a separate account and signs in with the new one', async ({ browser, adminRequest }) => {

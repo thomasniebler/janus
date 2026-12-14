@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
 import bootstrapSource from '../public/ui-shell-bootstrap.js?raw';
-import { UI_VERSIONS, UI_VERSION_HTML_CLASSES, UI_VERSION_STORAGE_KEY, type UIVersion } from './contexts/uiVersion';
+import {
+  UI_VERSIONS,
+  UI_VERSION_HTML_CLASSES,
+  UI_VERSION_ICONS,
+  UI_VERSION_STORAGE_KEY,
+  type UIVersion,
+} from './contexts/uiVersion';
 
 const shellClasses = Object.values(UI_VERSION_HTML_CLASSES).filter((name): name is string => Boolean(name));
 
@@ -35,7 +41,10 @@ const appliedShell = (): UIVersion => {
 describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () => {
   beforeEach(() => {
     document.documentElement.className = '';
+    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v1.svg" />';
   });
+
+  const favicon = () => document.head.querySelector('link[rel~="icon"]')?.getAttribute('href');
 
   // JAN-225: the backend's CSP (`script-src 'self'`) blocks inline scripts, so an
   // inline bootstrap silently never ran and every reload painted without the shell class.
@@ -60,6 +69,16 @@ describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () 
     for (const name of shellClasses) {
       expect(document.documentElement.classList.contains(name)).toBe(name === expected);
     }
+  });
+
+  it.each(UI_VERSIONS)('shows the %s owl as the favicon', (version) => {
+    runBootstrap({ cached: version });
+    expect(favicon()).toBe(UI_VERSION_ICONS[version]);
+  });
+
+  it('follows a ?ui= override with the favicon', () => {
+    runBootstrap({ search: '?ui=v3', cached: 'v2' });
+    expect(favicon()).toBe(UI_VERSION_ICONS.v3);
   });
 
   it('lets ?ui= win over the cache and ignores unknown values', () => {
@@ -92,5 +111,9 @@ describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () 
     const table = /SHELL_CLASSES\s*=\s*(\{[^}]*\})/.exec(bootstrapSource)?.[1];
     expect(table).toBeDefined();
     expect(new Function(`return ${table}`)()).toEqual(UI_VERSION_HTML_CLASSES);
+
+    const icons = /SHELL_ICONS\s*=\s*(\{[^}]*\})/.exec(bootstrapSource)?.[1];
+    expect(icons).toBeDefined();
+    expect(new Function(`return ${icons}`)()).toEqual(UI_VERSION_ICONS);
   });
 });

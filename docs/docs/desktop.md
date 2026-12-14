@@ -20,7 +20,7 @@ session. `--desktop-mode` overrides the setting for one start.
 
 ## Tray icon
 
-`janus start --tray` adds a tray icon with two entries:
+`janus start --tray` adds a tray icon, the Janus owl, with two entries:
 
 - **Open Dashboard** opens Janus in your browser.
 - **Quit** stops Janus.

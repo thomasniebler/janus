@@ -2,12 +2,17 @@
 
 import logging
 import os
+from pathlib import Path
 
 from janus.config import settings
 
 logger = logging.getLogger("janus")
 
 _tray_dashboard_url = settings.base_url
+
+#: The Classic shell's owl, rendered from frontend/public/assets/janus-v1.svg by
+#: `npm run render:tray-icon` (Pillow cannot read SVG).
+TRAY_ICON_PATH = Path(__file__).with_name("janus-tray.png")
 
 #: What a failed tray import needs, per session type (docs/docs/desktop.md, "Tray icon").
 _DESKTOP_EXTRA_HINT = (
@@ -40,16 +45,13 @@ def create_tray_icon():
 
     try:
         import pystray
-        from PIL import Image, ImageDraw
+        from PIL import Image
     except Exception as exc:
         hint = _WAYLAND_TRAY_HINT if wayland else _DESKTOP_EXTRA_HINT
         logger.warning("Skipping Janus tray icon because desktop dependencies are unavailable (%s); %s", exc, hint)
         return
 
-    width, height = 64, 64
-    image = Image.new("RGB", (width, height), "blue")
-    dc = ImageDraw.Draw(image)
-    dc.ellipse((10, 10, 54, 54), fill="white")
+    image = Image.open(TRAY_ICON_PATH)
 
     def on_open_dashboard(icon, item):
         import webbrowser

@@ -12,12 +12,13 @@ React app source. Behavior: `docs/docs/tech-spec/frontend.md`.
 | `contexts/`, `hooks/` | Providers (UI shell, chat session, page context/actions) and shared hooks |
 | `lib/` | HTTP client, zod response schemas (`lib/*Schemas.ts`, `lib/apiValidation.ts`), chat frame parsing, `lib/speech/` (speech engine adapter), helpers |
 | `generated/` | OpenAPI types; never edit (`task openapi:generate`) |
-| `test/`, `assets/` | Test setup and mocks; imported static assets |
+| `test/` | Test setup and mocks |
 
 Tests and stories sit next to their sources.
 
 ## Where to look
 
 - `ApiValidationError`: `lib/schemas.ts` and siblings, then `lib/apiValidation.ts`
+- Tab title and the owl per shell: `../index.html`, `../public/assets/janus-v*.svg`, `UI_VERSION_ICONS` in `contexts/uiVersion.ts`, `components/ui/JanusMark.tsx`; guarded by `pageHead.test.ts`
 - Live cache invalidation: `lib/domainChanges.ts`, `hooks/useDomainChangeSync.ts`
 - Web Push: `lib/webPush.ts` (browser), `lib/pushApi.ts`, `components/features/PushNotificationsSettings.tsx`; the worker is `../public/sw.js`
