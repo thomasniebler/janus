@@ -81,3 +81,25 @@ class DeviceToken(database.Base):
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
     last_used_at = Column(DateTime, nullable=True)
     revoked_at = Column(DateTime, nullable=True)
+
+
+class PushSubscription(database.Base):
+    """A browser's Web Push subscription: where and with which keys to notify one device (see the spec).
+
+    ``seen_keys`` is the JSON list of inbox item keys the device has been told about; ``None`` until the
+    first check, which only records the baseline.
+    """
+
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    endpoint = Column(String(1000), unique=True, nullable=False)
+    p256dh = Column(String(128), nullable=False)
+    auth = Column(String(64), nullable=False)
+    seen_keys = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
+    last_success_at = Column(DateTime, nullable=True)
+    failure_count = Column(Integer, default=0, server_default="0", nullable=False)
+    last_error = Column(String(200), nullable=True)

@@ -78,9 +78,9 @@ The **approval card** shows the tool, the reason, and the exact arguments
 - No answer within 5 minutes (`chat_tool_approval_timeout_seconds`), a closed
   tab or a lost connection also means no run.
 
-A client that cannot show approval cards (the iOS app) gets `BLOCKED` for
-these toolboxes. Other toolboxes have no In chat switch and run without
-asking.
+The iOS app shows the same approval cards. A client that cannot show them
+gets `BLOCKED` for these toolboxes. Other toolboxes have no In chat switch and
+run without asking.
 
 ### Category settings
 

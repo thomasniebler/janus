@@ -23,6 +23,9 @@ vi.mock('../components/features/LinearConfig', () => ({ LinearConfig: () => <div
 vi.mock('../components/features/CapabilitySettings', () => ({ CapabilitySettings: () => <div>Mock capability settings</div> }));
 vi.mock('../components/features/TelegramConfig', () => ({ TelegramConfig: () => <div>Mock telegram config</div> }));
 vi.mock('../components/features/DeviceAccessSettings', () => ({ DeviceAccessSettings: () => <div>Mock device access</div> }));
+vi.mock('../components/features/PushNotificationsSettings', () => ({
+  PushNotificationsSettings: () => <div>Mock push notifications</div>,
+}));
 vi.mock('../components/features/SelfEvolutionConfig', () => ({ SelfEvolutionConfig: () => <div>Mock self-evolution config</div> }));
 vi.mock('../components/features/ConnectionsConfig', () => ({ ConnectionsConfig: () => <div>Mock connections config</div> }));
 vi.mock('../components/features/MailIngestionConfig', () => ({

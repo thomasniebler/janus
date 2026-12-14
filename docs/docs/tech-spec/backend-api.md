@@ -52,6 +52,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/errors` | `errors.py` | error groups (admin) |
 | `/api/events` | `events.py` | event log, owner-scoped (admins see all), paginated, filterable |
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
+| `/api/push` | `push.py` | Web Push subscriptions of the signed-in user |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/images` | `images.py` | generated images, owner-scoped, `no-store` |
 | `/api/memory` | `memory.py` | memory facts (with their review state), compaction, `PUT /{id}/pin` (pin into or hide from the memory index) |
@@ -104,7 +105,7 @@ One connection per browser tab (`websocket/chat.py`, inbound reader `websocket/c
 | `__STOPPED__` | the reply was stopped; its `__END__` follows |
 | `__ERROR__:<message>` | the turn failed; the socket closes |
 
-The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others (the iOS prototype) get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. Inbound frames are a plain-text message, a JSON message with `page_context` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
+The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
 
 The socket runs one turn at a time. A message sent during a turn is queued and runs after it (the web client holds its own queue and sends the next message once `__END__` arrived). `stop` ends the running turn: a call waiting for approval is refused (`stopped`), calls that have not started are refused, and a call already running finishes first; the partial reply is stored with a closing `_Stopped._`. `steer` adds a message to the running turn: the agent reads it at its next step, and it is stored as a user message before the reply; one the turn did not reach runs as the next message. Outside a turn, `steer` is an ordinary message. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
 
@@ -125,6 +126,25 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 ## Action inbox
 
 `services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions, proposed trigger definitions and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions); anything else is `404`. Trigger proposals and peer questions are listed but can only be approved in the web app. Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+
+## Web Push
+
+A browser, or the web app installed to a Home Screen, subscribes to notifications about new inbox items. All routes need the web session.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/push/config` | the VAPID public key for `pushManager.subscribe` |
+| `GET /api/push/subscriptions` | the user's subscriptions, with their endpoints so a browser recognizes its own |
+| `POST /api/push/subscriptions` | store a subscription (`name`, `endpoint`, `keys.p256dh`, `keys.auth`); `422` for an endpoint outside the allowlist, malformed keys, or an eleventh device |
+| `DELETE /api/push/subscriptions/{id}` | remove one; `404` for another user's |
+| `POST /api/push/subscriptions/{id}/test` | send a test notification now; returns `{ok, error}` |
+
+- **Sending.** `services/web_push.py` implements the protocol on `cryptography`, `pyjwt` and `httpx`: the payload is encrypted for the browser with `aes128gcm` (RFC 8291) and the request is signed with a VAPID ES256 token (RFC 8292). Redirects are not followed. `404` and `410` mean the subscription is gone.
+- **What is sent.** The `web-push` worker checks each subscribed user's inbox every 60 seconds (`services/push_subscription_service.py`). Each subscription stores the inbox item keys it has seen (`seen_keys`); the first check only records them. Later checks send one message per new item (`title` by kind, `body` the item title, `url` its `open_url`, `tag`, `badge` the open count), or a single summary for more than three.
+- **Failures.** A gone subscription is deleted. Any other failure is recorded on the row (`failure_count`, `last_error`) and the same items are retried on the next check; after three failed checks they are given up.
+- **Limits.** Ten subscriptions per user. An endpoint that is subscribed again replaces its row, also across users, so a browser belongs to the user who subscribed last.
+
+The browser side is covered in [frontend](frontend.md#installable-web-app-and-web-push), the trust boundary in [auth and security](auth-security.md#web-push).
 
 ## Status and events
 

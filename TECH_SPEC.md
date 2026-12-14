@@ -11,7 +11,7 @@ Janus is a local-first personal AI agent: one always-on agent per user, a plan-d
 | [`llm-agent-safety.md`](docs/docs/tech-spec/llm-agent-safety.md) | LLM providers, prompt assembly, prompt-injection defenses, unattended fences, locked tools, chain guard, delegation limits, approval fingerprint, shell and coding-agent guards, self-evolution gates. |
 | [`data-model-migrations.md`](docs/docs/tech-spec/data-model-migrations.md) | Table groups, ownership columns, Alembic, startup migration, SQLite settings, PostgreSQL. |
 | [`frontend.md`](docs/docs/tech-spec/frontend.md) | React app: shells, routing, chat session, state, API client, generated types, tests, in-app docs reader. |
-| [`mobile-ios.md`](docs/docs/tech-spec/mobile-ios.md) | SwiftUI prototype: login, dashboard, chat transport, what is missing. |
+| [`mobile-ios.md`](docs/docs/tech-spec/mobile-ios.md) | SwiftUI app: authentication, inbox polling and local notifications, chat with approvals, what is missing. |
 | [`deployment-operations.md`](docs/docs/tech-spec/deployment-operations.md) | Packaging, install modes, Uberspace deploy, release workflow, self-update, release validation, ops metrics, capability checks. |
 | [`delivery-artifacts.md`](docs/docs/tech-spec/delivery-artifacts.md) | Which docs ship with a change, and the Status / Linear / Depends-on convention. |
 

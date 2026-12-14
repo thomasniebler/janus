@@ -165,4 +165,5 @@ An unknown item, another user's item, or an action that kind does not offer
 answers `404`.
 
 For a ready-made desktop popup, see
-[Desktop](desktop.md#action-inbox-popups).
+[Desktop](desktop.md#action-inbox-popups). To be notified on your phone, see
+[Phone and notifications](mobile.md).

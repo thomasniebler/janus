@@ -45,7 +45,7 @@ TOOL_EVENT_PREFIX = "__TOOL_EVENT__:"
 #: Private frame with a finished call's full arguments and answer for the model's later turns; never sent to clients.
 TOOL_HISTORY_PREFIX = "__TOOL_HISTORY__:"
 #: Deprecated one-word markers (JAN-249): still streamed for one release so the
-#: iOS scaffold keeps working, never part of the stored reply.
+#: clients without ``tool_events=1`` keep working, never part of the stored reply.
 LEGACY_TOOL_MARKER_PREFIXES = ("__TOOL_CALL__:", "__TOOL_RESULT__:")
 
 PHASE_START = "start"

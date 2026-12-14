@@ -1,8 +1,10 @@
-import Foundation
 import Combine
+import Foundation
 
 @MainActor
 final class SessionStore: ObservableObject {
+    private static let lastUsernameKey = "janus.lastUsername"
+
     @Published private(set) var currentUser: User?
     @Published private(set) var dashboard: DashboardData?
     @Published private(set) var isLoading = false
@@ -15,16 +17,17 @@ final class SessionStore: ObservableObject {
     }
 
     func bootstrap() async {
-        do {
-            let user = try await client.getCurrentUser()
-            currentUser = user
-            await refreshDashboard()
-        } catch APIClientError.unauthorized {
+        guard TokenStore.load(kind: .session) != nil else {
             currentUser = nil
+            return
+        }
+        do {
+            try await adopt(client.getCurrentUser())
+        } catch APIClientError.unauthorized {
+            sessionExpired()
         } catch {
-            // Surface connectivity/configuration issues (unlike a plain "not logged
-            // in yet" 401) so a misconfigured server URL is diagnosable from the
-            // login screen rather than failing silently.
+            // A connectivity or configuration problem, unlike a plain expired
+            // session, is shown on the login screen so a wrong URL is diagnosable.
             currentUser = nil
             errorMessage = error.localizedDescription
         }
@@ -37,8 +40,7 @@ final class SessionStore: ObservableObject {
 
         do {
             try await client.login(username: username, password: password)
-            currentUser = try await client.getCurrentUser()
-            await refreshDashboard()
+            try await adopt(client.getCurrentUser())
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -50,9 +52,7 @@ final class SessionStore: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
-        currentUser = nil
-        dashboard = nil
-        client.clearSession()
+        forgetEverything()
     }
 
     func refreshDashboard() async {
@@ -63,15 +63,44 @@ final class SessionStore: ObservableObject {
 
         do {
             dashboard = try await client.getDashboard()
+        } catch APIClientError.unauthorized {
+            sessionExpired()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func resetSessionForBaseURLChange() {
+    /// The session JWT is no longer accepted: back to the login screen. The
+    /// device token stays, so the inbox keeps refreshing in the background.
+    func sessionExpired() {
+        TokenStore.clear(kind: .session)
         currentUser = nil
         dashboard = nil
+    }
+
+    func resetSessionForBaseURLChange() {
         errorMessage = nil
+        forgetEverything()
+    }
+
+    private func adopt(_ user: User) async {
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: Self.lastUsernameKey) != user.username {
+            // Another account signed in on this device: its inbox must not use the previous one's token.
+            TokenStore.clear(kind: .device)
+            InboxDiff.clearSeen()
+            defaults.set(user.username, forKey: Self.lastUsernameKey)
+        }
+        currentUser = user
+        await client.ensureDeviceToken()
+        await refreshDashboard()
+    }
+
+    private func forgetEverything() {
+        currentUser = nil
+        dashboard = nil
         client.clearSession()
+        InboxDiff.clearSeen()
+        UserDefaults.standard.removeObject(forKey: Self.lastUsernameKey)
     }
 }

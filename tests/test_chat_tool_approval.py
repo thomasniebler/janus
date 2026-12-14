@@ -418,3 +418,18 @@ def test_switching_off_in_chat_applies_from_the_next_message(auth_client, offere
         server_reads.wait_for(3)
         assert len(offered_names) == 2
         assert "create_local_task" not in offered_names[-1]
+
+
+def test_client_without_a_page_still_approves_calls(auth_client, script, db):
+    """``page_ui=0`` (a native client) switches off page features only: approval requests still arrive."""
+    script.append(("create_local_task", {"title": "From the phone"}))
+    with auth_client.websocket_connect("/ws/chat?tool_events=1&page_ui=0") as ws:
+        ws.send_text("add a task")
+        _frames, request = _until_approval(ws)
+        assert _tasks(db) == []
+
+        _answer(ws, request["call_id"], "approve")
+        _until_end(ws)
+
+    assert _tasks(db) == ["From the phone"]
+    assert _stored_calls(db) == [("create_local_task", "end", "approved")]

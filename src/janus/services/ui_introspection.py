@@ -382,9 +382,9 @@ class UIIntrospectionBroker:
     """Asks one chat connection's client about its page and waits for the answer.
 
     ``send`` streams a frame to the client; ``None`` means the client cannot
-    answer (it did not open ``/ws/chat?tool_events=1``: the iOS scaffold, the
-    CLI), so every request answers ``unavailable`` at once. Construct it
-    inside the connection's event loop.
+    answer (it did not open ``/ws/chat?tool_events=1``, or it has no web page,
+    ``page_ui=0``: the CLI, the iOS app), so every request answers ``unavailable``
+    at once. Construct it inside the connection's event loop.
     """
 
     def __init__(self, send: Callable[[str], Awaitable[None]] | None, *, timeout_seconds: float) -> None:

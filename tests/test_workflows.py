@@ -64,6 +64,7 @@ def test_ci_jobs_follow_the_selection():
         "e2e-tests": "e2e",
         "docs-build": "docs",
         "openapi-check": "openapi",
+        "ios-build": "ios",
         "semgrep": "semgrep",
         "dependency-audit": "dependency_audit",
     }

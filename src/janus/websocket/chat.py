@@ -364,6 +364,7 @@ async def ws_chat(  # noqa: C901
     websocket: WebSocket,
     conversation_id: int | None = None,
     tool_events: bool = False,
+    page_ui: bool = True,
     user: models.User | None = Depends(security.get_websocket_user_or_none),
 ):
     """Stream interactive chat responses through the plan-driven task runtime.
@@ -375,11 +376,16 @@ async def ws_chat(  # noqa: C901
     frames (JAN-249), the ``__PLAN_EVENT__`` step timeline (JAN-316), the
     ``__TOOL_APPROVAL__`` requests (JAN-254), the
     ``__UI_ACTION__`` page actions (JAN-251), the ``__UI_BLOCK__`` blocks
-    (JAN-252), and the ``__UI_INTROSPECT__`` requests (JAN-284); older clients
-    (the iOS scaffold) never receive them, a confirmation-required tool answers
+    (JAN-252), and the ``__UI_INTROSPECT__`` requests (JAN-284); other clients
+    never receive them, a confirmation-required tool answers
     ``BLOCKED`` for them instead of running unasked, and a page action, UI
     block, or introspection request errors. Tool calls and UI blocks
     are stored with the assistant message.
+
+    ``&page_ui=0`` is for an opted-in client that has no web page (the iOS
+    app): it keeps tool events, the step timeline and approval requests, while
+    page actions, UI blocks and introspection requests error as they do for a
+    client that did not opt in.
     """
     await websocket.accept()
     if not user:
@@ -396,6 +402,8 @@ async def ws_chat(  # noqa: C901
     surface_token = llm_usage.bind_surface("chat")  # usage accounting (JAN-408)
     inbox = ChatInbox(websocket)
     send = inbox.send
+    # What needs a web page on the client: page actions, UI blocks and introspection.
+    page_send = send if tool_events and page_ui else None
     try:
         conversation: models.Conversation | None = None
         if conversation_id is not None:
@@ -435,12 +443,10 @@ async def ws_chat(  # noqa: C901
             timeout_seconds=config.settings.chat_tool_approval_timeout_seconds,
             on_always_allow=lambda entry: _remember_always_allow(user.id, entry),
         )
-        ui_broker = UIActionBroker(
-            send if tool_events else None, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
-        )
+        ui_broker = UIActionBroker(page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds)
         # Answers only on this, the user's own authenticated connection (JAN-283).
         introspection_broker = UIIntrospectionBroker(
-            send if tool_events else None, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
+            page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
         )
         turn_control = TurnControl()
         turn_control.on_stop(broker.stop_turn)
@@ -513,7 +519,7 @@ async def ws_chat(  # noqa: C901
             preconfirmed_tool_ids = tool_policy.chat_preconfirmed_tool_ids(db, user.id, registry_entries)
             chat_withheld = tool_policy.chat_withheld_tool_ids(db, user.id, registry_entries)
             requested_tool_ids = tuple(tool_id for tool_id in catalog_tool_ids if tool_id not in chat_withheld)
-            block_turn = ui_blocks.UIBlockTurn(available=tool_events)
+            block_turn = ui_blocks.UIBlockTurn(available=page_send is not None)
             step_id = f"{task_id}::message-{message_index}"
             toolset = await _select_chat_toolset(
                 db,

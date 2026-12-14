@@ -12,7 +12,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 
 | Group | Tables |
 | --- | --- |
-| Users and auth | `users`, `revoked_sessions`, `device_tokens`, `oauth_connections`, `oauth_states` |
+| Users and auth | `users`, `revoked_sessions`, `device_tokens`, `push_subscriptions`, `oauth_connections`, `oauth_states` |
 | Settings | `settings` (one instance-wide row: LLM providers and keys, embeddings, images, web search, GitHub, Linear, mail sync limit, topic defaults), `notification_preferences`, `dashboard_widget_preferences` |
 | Mail | `email_accounts`, `emails`, `rules`, `email_clarification_requests` |
 | Planner | `planner_accounts`, `calendar_events`, `tasks` (imported, read-only); `planner_tasks`, `planner_events`, `planner_links`, `planner_suggestions` (Janus-owned) |

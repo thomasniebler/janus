@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Janus is one Python process per installation. It serves the REST API, three WebSockets and the built web app, and runs every background job as a daemon thread in the same process. State lives in one SQL database (SQLite by default). Clients are the web app, the `janus` CLI, and an iOS prototype.
+Janus is one Python process per installation. It serves the REST API, three WebSockets and the built web app, and runs every background job as a daemon thread in the same process. State lives in one SQL database (SQLite by default). Clients are the web app, the `janus` CLI, and the iOS app.
 
 ## Process model
 
@@ -8,7 +8,7 @@ Janus is one Python process per installation. It serves the REST API, three WebS
 
 1. calls `startup.ensure_runtime_initialized()`: configure logging, take the single-instance lock (`runtime.enforce_single_instance`), require a real `JANUS_SECRET_KEY`, migrate the database (`database.ensure_schema_up_to_date`), print a setup token when public setup is on, then start the durable trigger worker, the knowledge-index worker and one Telegram worker per linked bot;
 2. starts one mail worker per active mail account and one WhatsApp worker per enabled account;
-3. starts the `error-compaction`, `planner` and `llm-status-probe` workers and, when eligible, the auto-update worker;
+3. starts the `error-compaction`, `planner`, `llm-status-probe` and `web-push` workers and, when eligible, the auto-update worker;
 4. optionally starts the tray icon (`--tray`, the `desktop` extra; ignored in server mode);
 5. runs uvicorn on the FastAPI app from `app_factory.py`, with `proxy_headers=False` so `TrustedProxyHeadersMiddleware` alone decides forwarded-header trust.
 
@@ -30,6 +30,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `planner` | `cli.start` | sync every planner account every 30 minutes, emit `planner.*` events |
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
+| `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications for new inbox items to subscribed browsers |
 | `auto-update` | `workers/update.py` | check GitHub releases every `AUTO_UPDATE_INTERVAL_MINUTES` |
 
 Two pools are not `worker_manager` threads: delegated child tasks run on a bounded `ThreadPoolTaskRunner` (`background_tasks.py`), and the toolset selector runs its model call on short-lived daemon threads. Neither is durable; durability comes from the database rows they work on.
@@ -120,7 +121,8 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 | `docs/**`, `TECH_SPEC.md` | docs |
 | `pyproject.toml`, `uv.lock` | everything, narrowed when only `[tool.*]` tables or the version changed |
 | `ci.yml`, `Taskfile.yml` | everything |
-| agent files, Markdown outside `docs/`, `ios/` | no suite |
+| `ios/**` (not its Markdown), `scripts/ios_test.sh` | iOS build and unit tests (macOS runner) |
+| agent files, Markdown outside `docs/` | no suite |
 | anything unmatched | everything |
 
 `tests/test_ci_paths.py` checks that every tracked file matches a rule. Detection fails closed: an API error or a file count mismatch fails the `changes` job. The nightly run selects every job and skips itself when `main` has not moved since the last nightly run.

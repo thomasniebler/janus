@@ -55,11 +55,12 @@ FRONTEND = "frontend"
 E2E = "e2e"
 DOCS = "docs"
 OPENAPI = "openapi"
+IOS = "ios"
 SEMGREP = "semgrep"
 DEPENDENCY_AUDIT = "dependency_audit"
 
 #: Jobs ``ci.yml`` runs on the nightly ``main`` run and on a manual dispatch.
-CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI)
+CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS)
 #: Security scans that also run on a schedule; on pull requests they follow the selection.
 SECURITY_JOBS: tuple[str, ...] = (SEMGREP, DEPENDENCY_AUDIT)
 ALL_JOBS: tuple[str, ...] = CI_JOBS + SECURITY_JOBS
@@ -151,6 +152,7 @@ RULES: tuple[Rule, ...] = (
     _rule("tests/conftest.py", (BACKEND, MIGRATIONS), "shared test fixtures"),
     _rule("tests/**/*.md", NONE, "test documentation"),
     _rule("tests/**", (BACKEND,), "backend tests"),
+    _rule("scripts/ios_test.sh", (IOS, SEMGREP), "iOS build and test script, in the Semgrep scan scope"),
     _rule("scripts/**/*.md", NONE, "script documentation"),
     _rule("scripts/**", (BACKEND, SEMGREP), "scripts and their tests"),
     _rule(".env.example", (BACKEND,), "example environment"),
@@ -174,6 +176,9 @@ RULES: tuple[Rule, ...] = (
     _rule("package.json", (DEPENDENCY_AUDIT,), "root npm dependencies"),
     _rule("package-lock.json", (DEPENDENCY_AUDIT,), "root npm dependency lock"),
     _rule("tailwind.config.js", NONE, "Tailwind build for server-rendered pages, not built in CI"),
+    # The iOS client: built and unit-tested on a macOS runner.
+    _rule("ios/**/*.md", NONE, "iOS documentation"),
+    _rule("ios/**", (IOS,), "iOS client"),
     # Documentation.
     _rule("docs/**", (DOCS,), "documentation site"),
     _rule("TECH_SPEC.md", (DOCS,), "root technical spec, part of the docs site"),
@@ -184,7 +189,6 @@ RULES: tuple[Rule, ...] = (
     _rule(".codex/**", NONE, "Codex agent definitions"),
     _rule(".agents/**", NONE, "agent skills"),
     _rule(".gemini/**", NONE, "Gemini skills"),
-    _rule("ios/**", NONE, "iOS client, not built in CI"),
     _rule(".jscpd*.json", NONE, "weekly duplication report"),
     _rule("prek.toml", NONE, "local pre-commit hooks"),
     _rule("release-please-config.json", NONE, "release automation"),

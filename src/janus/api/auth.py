@@ -14,6 +14,7 @@ from janus.schemas import auth as auth_schemas
 from janus.services import (
     auth_service,
     character_state_service,
+    device_access,
     google_client,
     google_connect_service,
     google_oauth,
@@ -23,7 +24,6 @@ from janus.services import (
 )
 from janus.services import oauth_connection_service as connection_service
 from janus.services.a2a_service import A2AService
-from janus.services.device_token_service import DeviceTokenService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
@@ -253,7 +253,7 @@ async def delete_user(
     # remote-agent tokens (JAN-406, JAN-404), Telegram bots and skill-suggestion caches (they quote requests) go.
     db.query(models.Event).filter(models.Event.user_id == user.id).update({models.Event.user_id: None})
     character_state_service.delete_for_user(db, user.id)
-    DeviceTokenService(db).delete_all(user.id)
+    device_access.delete_all(db, user.id)
     webhook_service.delete_all_for_user(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
     telegram_service.delete_all_for_user(db, user.id)
