@@ -556,6 +556,8 @@ async def ws_chat(  # noqa: C901
                 # Delegated children run on the chat model.
                 model_choice=chat_model_choice,
                 toolset=toolset,
+                # The user's own messages name whom Janus may message without a card (outbound_guard).
+                trusted_text="\n".join([*(turn.user for turn in history if turn.user), user_msg or ""]),
             )
             cached_tools = list(prepared.tools)
             cached_tools.extend(

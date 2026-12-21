@@ -2,6 +2,7 @@
 
 import re
 import smtplib
+import ssl
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from typing import Any
@@ -368,11 +369,8 @@ class EmailService(BaseService):
             raise ValueError("multiple active email accounts exist; provide account_id explicitly")
         return active_accounts[0]
 
-    def _resolve_smtp_host(self, account: models.EmailAccount, smtp_server: str | None) -> str:
-        """Resolve the SMTP host to use for an outgoing email."""
-        if smtp_server:
-            return smtp_server
-
+    def _resolve_smtp_host(self, account: models.EmailAccount) -> str:
+        """Resolve the SMTP host to use for an outgoing email from the account's own settings."""
         imap_host = (account.imap_server or "").strip()
         if not imap_host:
             raise ValueError("selected email account is missing an IMAP server")
@@ -406,11 +404,12 @@ class EmailService(BaseService):
         account_id: int | None = None,
         cc: list[str] | None = None,
         bcc: list[str] | None = None,
-        smtp_server: str | None = None,
-        smtp_port: int | None = None,
-        use_ssl: bool = False,
     ) -> dict[str, Any]:
-        """Send a plain-text email from one of ``user_id``'s own active accounts."""
+        """Send a plain-text email from one of ``user_id``'s own active accounts.
+
+        The SMTP server always comes from the account (never a caller), over verified
+        STARTTLS on port 587: the account's password is sent to it.
+        """
         if not to:
             raise ValueError("at least one recipient is required")
 
@@ -419,8 +418,8 @@ class EmailService(BaseService):
         if not username:
             raise ValueError("selected email account is missing a username")
         password = security.security_service.decrypt(account.password)
-        host = self._resolve_smtp_host(account, smtp_server)
-        port = smtp_port if smtp_port is not None else (465 if use_ssl else 587)
+        host = self._resolve_smtp_host(account)
+        port = 587
         sender = (account.email or "").strip()
         if not sender:
             raise ValueError("selected email account is missing a sender email address")
@@ -434,13 +433,11 @@ class EmailService(BaseService):
         message.set_content(body)
 
         recipients = [*to, *(cc or []), *(bcc or [])]
-        smtp_cls = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
         try:
-            with smtp_cls(host, port, timeout=30) as smtp:
-                if not use_ssl:
-                    smtp.ehlo()
-                    smtp.starttls()
-                    smtp.ehlo()
+            with smtplib.SMTP(host, port, timeout=30) as smtp:
+                smtp.ehlo()
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
                 smtp.login(username, password)
                 smtp.send_message(message, from_addr=sender, to_addrs=recipients)
         except (smtplib.SMTPException, OSError) as exc:
@@ -452,7 +449,6 @@ class EmailService(BaseService):
                     "account_id": account.id,
                     "smtp_server": host,
                     "smtp_port": port,
-                    "use_ssl": use_ssl,
                     "error_type": type(exc).__name__,
                     "error": str(exc),
                 },
@@ -470,7 +466,6 @@ class EmailService(BaseService):
             "subject": subject,
             "smtp_server": host,
             "smtp_port": port,
-            "use_ssl": use_ssl,
         }
 
     def update_email_priority_for_user(

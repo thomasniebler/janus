@@ -261,11 +261,12 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         account_id: int | None = None,
         cc: list[str] | None = None,
         bcc: list[str] | None = None,
-        smtp_server: str | None = None,
-        smtp_port: int | None = None,
-        use_ssl: bool = False,
     ) -> dict[str, Any]:
-        """Sends a plain-text email using a configured Janus mail account."""
+        """Sends a plain-text email using a configured Janus mail account.
+
+        The SMTP server comes from the account, never from the model: the
+        account's password is sent to it.
+        """
         normalized_to = _normalize_recipients(to)
         normalized_cc = _normalize_recipients(cc)
         normalized_bcc = _normalize_recipients(bcc)
@@ -283,9 +284,6 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
             body=body,
             cc=normalized_cc,
             bcc=normalized_bcc,
-            smtp_server=smtp_server.strip() if smtp_server else None,
-            smtp_port=smtp_port,
-            use_ssl=use_ssl,
         )
 
     return [

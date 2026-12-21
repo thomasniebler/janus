@@ -548,6 +548,7 @@ def _mail_step_tools(db, user: models.User, task_mode: str, tool_ids: tuple[str,
             objective="Check my mail",
             requested_tool_ids=tool_ids,
             task_mode="chat",
+            trusted_text="Mail someone@example.com",
             granted_capabilities=capabilities,
             confirmed_tool_ids=frozenset(tool_ids),
             guard_tool_errors=True,
@@ -567,6 +568,7 @@ def _mail_step_tools(db, user: models.User, task_mode: str, tool_ids: tuple[str,
             blocked_tool_ids=offered - confirmed,
             refusal_stubs=True,
             guard_tool_errors=True,
+            trusted_text="Mail someone@example.com",
         )
     assert prepared.denials == ()
     return {tool.name: tool for tool in prepared.tools}
@@ -614,7 +616,7 @@ class _RecordingSMTP:
     def ehlo(self):
         return None
 
-    def starttls(self):
+    def starttls(self, context=None):
         return None
 
     def login(self, username, password):

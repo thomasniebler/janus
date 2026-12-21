@@ -297,6 +297,8 @@ def test_blocked_answer_cites_the_docs_page(db):
     assert "text" in _resolve_ref("tools.md#janus-documentation")
     # The prompt-injection refusal cites the general permissions section.
     assert "text" in _resolve_ref("tools.md#how-permissions-work")
+    # The recipient check cites its own section.
+    assert "text" in _resolve_ref("tools.md#recipient-check")
 
 
 def test_unattended_run_reads_docs_by_default(db):

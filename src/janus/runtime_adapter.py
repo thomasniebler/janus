@@ -33,8 +33,8 @@ from dataclasses import dataclass, field, replace
 from langchain_core.tools import BaseTool, StructuredTool
 from sqlalchemy.orm import Session
 
-from janus import event_logger, injection_guard, models
-from janus.agent_toolboxes.shared import ToolContext, TurnToolCall, TurnTrace
+from janus import event_logger, injection_guard, models, outbound_guard
+from janus.agent_toolboxes.shared import ToolContext, TurnToolCall, TurnTrace, is_human_approved_call
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.capability_profile import user_connected_capabilities
 from janus.plan_graph import PlanStep, TaskContext
@@ -227,11 +227,25 @@ def _traced(
     log: ToolCallLog,
     audit: dict[str, object],
     classifier: InjectionClassifier | None = None,
+    recipients: Callable[[str, Mapping[str, object]], list[str]] | None = None,
 ) -> BaseTool:
-    """Record calls, spotlight and scan untrusted output (``injection_guard``), escalate (JAN-127)."""
+    """Record calls, check recipients (``outbound_guard``), scan untrusted output (``injection_guard``), escalate."""
     escalates = injection_guard.escalates_on_injection(entry, tool)
+    checks_recipients = recipients is not None and tool.name in outbound_guard.RECIPIENT_TOOL_NAMES
 
     def run(**kwargs):
+        if checks_recipients and recipients is not None and not is_human_approved_call():
+            untrusted = recipients(tool.name, kwargs)
+            if untrusted:
+                reason = outbound_guard.UNTRUSTED_RECIPIENT_REASON
+                log.records.append(ToolCallRecord(tool.name, entry.id, "refused", reason))
+                event_logger.log(
+                    models.EventType.WARNING,
+                    "OutboundGuard",
+                    f"Refused tool call {tool.name}: recipient not named by the user",
+                    {**audit, "tool_id": entry.id, "reason": reason, "recipients": len(untrusted)},
+                )
+                return outbound_guard.refusal_message(tool.name, untrusted)
         if trace.injection_suspected():
             lowered = injection_guard.lowers_mail_priority(tool.name, kwargs)
             if escalates or lowered:
@@ -339,6 +353,7 @@ class RuntimeAdapter:
         ui_introspection: object | None = None,
         toolset: ToolsetChoice | None = None,
         unattended_allow_all: bool = False,
+        trusted_text: str = "",
     ) -> PreparedStep:
         """Turn one inbound task/message into an authorized, gated plan step.
 
@@ -383,6 +398,10 @@ class RuntimeAdapter:
         ``toolset`` (JAN-300), the brain's untrusted pick, can only remove authorized entries
         (``toolset_selection.narrow``, before the confirmation gate); see ``PreparedStep.toolset``.
         ``unattended_allow_all`` (JAN-359) sets ``ToolBuildContext.unattended_allow_all``.
+
+        ``trusted_text`` is what the user wrote for this step (their chat messages, or their own
+        definition's objective): a tool that messages a person may reach only recipients named there or
+        the user's own addresses, unless the user approves that call on its card (``outbound_guard``).
         """
         effective_allowed = (
             allowed_tool_ids if allowed_tool_ids is not None else TASK_MODE_ALLOWED_TOOL_IDS.get(task_mode, frozenset())
@@ -480,6 +499,7 @@ class RuntimeAdapter:
             ),
         )
         withheld_names = TASK_MODE_WITHHELD_TOOL_NAMES.get(task_mode, frozenset())
+        recipients = outbound_guard.recipient_checker(self.db, self.user, trusted_text)
         call_log = ToolCallLog()
         tools: list[BaseTool] = []
         tool_ids_by_name: dict[str, str] = {}
@@ -488,7 +508,7 @@ class RuntimeAdapter:
                 if tool.name in withheld_names:
                     continue
                 tool_ids_by_name[tool.name] = entry.id
-                built = _traced(tool, entry, trace, call_log, audit, classifier)
+                built = _traced(tool, entry, trace, call_log, audit, classifier, recipients)
                 if guard_tool_errors:
                     built = _guarded(built, entry.id, call_log)
                 built = turn_guard(built, entry.id, call_log) if turn_guard is not None else built

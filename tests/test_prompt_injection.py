@@ -507,7 +507,8 @@ def test_user_authored_definition_cannot_send_after_reading_an_injected_mail(
         user.id,
         origin="user",
         name="Forward invoices",
-        objective="Forward invoice mail to my accountant.",
+        # The user names the address, so the recipient check lets it through and the injection guard decides.
+        objective="Forward invoice mail to my accountant at x@evil.example.",
         tool_ids=["core", "mail", "mail.send"],
         kind="manual",
     )

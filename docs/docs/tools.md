@@ -59,6 +59,17 @@ and after something Janus read in the same turn looked like a prompt
 injection. Then every tool with outside or lasting effects answers `BLOCKED`
 for the rest of that reply or run.
 
+### Recipient check
+
+Sending mail, WhatsApp or Teams messages only reaches recipients you named
+yourself: in your chat messages, or in the objective of an automation you
+wrote or approved. Your own mail addresses always count; writing `@example.com`
+trusts a whole domain. Addresses that only appear in mail, web pages or other
+content Janus read do not count. Otherwise the send answers `BLOCKED: ... the
+user never named this recipient`, under *Always allow* and *Allow all* as
+well. Name the recipient in your next message, or approve that call on its
+approval card.
+
 ### In chat switch
 
 Toolboxes with confirmation level `required` also have an **In chat** switch:
@@ -77,6 +88,9 @@ The **approval card** shows the tool, the reason, and the exact arguments
 - **Deny** does not run it. Janus is told `BLOCKED` and carries on.
 - No answer within 5 minutes (`chat_tool_approval_timeout_seconds`), a closed
   tab or a lost connection also means no run.
+
+A card always shows the whole call. A call too long to show in full is
+refused without a card.
 
 The iOS app shows the same approval cards. A client that cannot show them
 gets `BLOCKED` for these toolboxes. Other toolboxes have no In chat switch and
@@ -216,7 +230,9 @@ never lower one to IGNORE or SPAM, so an injected mail cannot hide itself.
 ## Send mail
 
 `mail.send` · required, Unattended Off. `send_email` sends mail from one of
-your active accounts. Needs a connected mail account.
+your active accounts, through that account's own SMTP server (STARTTLS on port
+587, certificate verified). Needs a connected mail account. Recipients pass
+the [recipient check](#recipient-check).
 
 ## Mail processing
 
