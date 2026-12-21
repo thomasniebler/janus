@@ -43,9 +43,9 @@ from typing import Any
 from langchain_core.tools import BaseTool, StructuredTool
 
 from janus import event_logger, models
-from janus.agent_toolboxes.shared import TurnTrace
+from janus.agent_toolboxes.shared import TurnTrace, human_approved_call
 from janus.runtime_adapter import ToolCallLog, ToolCallRecord
-from janus.services.tool_call_events import preview_args
+from janus.services.tool_call_events import APPROVAL_ARG_STRING_MAX_CHARS, APPROVAL_ARGS_MAX_CHARS, preview_args
 from janus.tool_registry import ToolRegistryEntry
 
 TOOL_APPROVAL_PREFIX = "__TOOL_APPROVAL__:"
@@ -75,6 +75,7 @@ _REFUSAL_REASONS = {
     DISCONNECTED: "the user declined (the chat connection closed before they answered)",
     UNAVAILABLE: "this chat client cannot ask the user for approval",
     STOPPED: "the user stopped this reply",
+    "too_long_to_show": "its arguments are too long to show in full on an approval card; shorten them",
 }
 
 
@@ -284,7 +285,13 @@ class ToolApprovalBroker:
                 # tools after a suspected prompt injection (JAN-127).
                 return tool.invoke(kwargs)
             call_id = str(getattr(callbacks, "parent_run_id", None) or uuid.uuid4())
-            args, args_truncated = preview_args(kwargs)
+            args, args_truncated = preview_args(
+                kwargs, string_max=APPROVAL_ARG_STRING_MAX_CHARS, total_max=APPROVAL_ARGS_MAX_CHARS
+            )
+            if args_truncated:
+                # The user would approve text they cannot see: refuse instead of asking.
+                log.records.append(ToolCallRecord(tool.name, entry.id, "refused", "too_long_to_show"))
+                return refusal_message(tool.name, "too_long_to_show")
             decision = self._await_decision(
                 ToolApprovalRequest(
                     call_id=call_id,
@@ -300,7 +307,8 @@ class ToolApprovalBroker:
             )
             if decision == APPROVED:
                 self._apply_always(call_id, entry)
-                return tool.invoke(kwargs)
+                with human_approved_call():
+                    return tool.invoke(kwargs)
             log.records.append(ToolCallRecord(tool.name, entry.id, "refused", f"user_{decision}"))
             event_logger.log(
                 models.EventType.WARNING,

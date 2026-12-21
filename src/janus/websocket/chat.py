@@ -37,6 +37,7 @@ import asyncio
 import json
 import logging
 from collections import deque
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
@@ -329,6 +330,12 @@ _VOICE_NOTE = (
 )
 
 
+def _trusted_text(history: list[HistoryTurn], user_msg: str | None, control: TurnControl) -> Callable[[], str]:
+    """What the user wrote in this conversation, read at every send: steers the turn read count too."""
+    typed = "\n".join([*(turn.user for turn in history if turn.user), user_msg or ""])
+    return lambda: "\n".join([typed, *(steer.text for steer in control.placed_steers())])
+
+
 async def _store_steers(db: Session, send, control: TurnControl, conversation_id: int) -> None:
     """Store each steer the running turn just read as a user message, and tell the client it was read."""
     for steer in control.drain_announcements():
@@ -556,6 +563,8 @@ async def ws_chat(  # noqa: C901
                 # Delegated children run on the chat model.
                 model_choice=chat_model_choice,
                 toolset=toolset,
+                # The user's own messages name whom Janus may message without a card (outbound_guard).
+                trusted_text=_trusted_text(history, user_msg, turn_control),
             )
             cached_tools = list(prepared.tools)
             cached_tools.extend(

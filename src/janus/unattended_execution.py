@@ -37,6 +37,7 @@ from janus.services import memory_curation, toolset_store
 from janus.services.character_state_service import prompt_character
 from janus.tool_registry import ToolSelectionDenial
 from janus.toolset_selection import ToolsetChoice
+from janus.trigger_approval import has_valid_approval
 
 #: Upper bound on how much of the model's answer is stored as the plan step's
 #: result. The result is persisted into ``PlanRuntimeState.state`` and rendered
@@ -83,6 +84,17 @@ class RunLimits:
 
     max_iterations: int | None = AGENT_TASK_MAX_ITERATIONS
     max_seconds: float | None = AGENT_TASK_MAX_SECONDS
+
+
+def _users_own_objective(definition: models.TriggerDefinition | None) -> str:
+    """The objective the user wrote for this run's definition, or ``""`` when the user wrote none."""
+    if definition is None:
+        return ""
+    if definition.origin == models.TriggerDefinitionOrigin.USER.value or (
+        definition.origin == models.TriggerDefinitionOrigin.AGENT.value and has_valid_approval(definition)
+    ):
+        return definition.objective or ""
+    return ""
 
 
 def run_limits_for(definition: models.TriggerDefinition | None) -> RunLimits:
@@ -365,6 +377,9 @@ def execute_unattended_step_detailed(
         trigger_id=trigger_id,
         toolset=toolset,
         unattended_allow_all=allow_all,
+        # Only what the user wrote names whom this run may message (outbound_guard): their own
+        # definition's stored objective, never the step's (event data, child results) or a follow-up's.
+        trusted_text=_users_own_objective(definition),
     )
     if prepared.toolset is not None:
         toolset_store.save(db, user.id, task.task_id, step.step_id, task.task_mode, prepared.toolset)

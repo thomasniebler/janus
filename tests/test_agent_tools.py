@@ -1,5 +1,6 @@
 """Unit tests for LangChain-wrapped Janus agent tools."""
 
+import ssl
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -693,8 +694,9 @@ def test_mail_tools_support_batch_detail_relabel_and_sending(db, monkeypatch):
         def ehlo(self):
             sent["ehlo_called"] = sent.get("ehlo_called", 0) + 1
 
-        def starttls(self):
+        def starttls(self, context=None):
             sent["starttls_called"] = True
+            sent["tls_verifies"] = context is not None and context.verify_mode == ssl.CERT_REQUIRED
 
         def login(self, username, password):
             sent["login"] = (username, password)
@@ -723,6 +725,7 @@ def test_mail_tools_support_batch_detail_relabel_and_sending(db, monkeypatch):
     assert result["account_id"] == account.id
     assert result["smtp_server"] == "smtp.example.com"
     assert result["smtp_port"] == 587
+    assert sent["tls_verifies"], "the account password only goes to a server whose certificate checks out"
     assert sent["login"] == ("sender-user", "smtp-secret")
     assert sent["message_to"] == "recipient@example.com"
     assert sent["message_cc"] == "copy@example.com"

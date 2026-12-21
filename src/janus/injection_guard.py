@@ -56,6 +56,7 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "generate_image",
         "start_conversation",
         "notify_me_on_whatsapp",
+        "notify_me_on_telegram",
         "delegate_task",
         "web_search",
     }

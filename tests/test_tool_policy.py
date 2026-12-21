@@ -231,7 +231,7 @@ def test_a_user_authored_trigger_may_use_its_selected_blocked_tool(db, testing_s
         user.id,
         origin="user",
         name="Status mail",
-        objective="Send the status mail.",
+        objective="Send the status mail to boss@example.com.",
         tool_ids=["core", "mail.send"],
         kind="manual",
     )
@@ -257,7 +257,13 @@ def test_a_failing_tool_answers_error_instead_of_aborting_the_run(db, testing_se
 
     monkeypatch.setattr("janus.services.email_service.EmailService.send_email", explode)
     mine = definitions.create_definition(
-        db, user.id, origin="user", name="Status", objective="Send it.", tool_ids=["mail.send"], kind="manual"
+        db,
+        user.id,
+        origin="user",
+        name="Status",
+        objective="Send it to boss@example.com.",
+        tool_ids=["mail.send"],
+        kind="manual",
     )
     executor = _SendingExecutor()
 

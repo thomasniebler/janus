@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, TypeVar
@@ -13,6 +15,26 @@ from sqlalchemy.orm import Session, sessionmaker
 from janus import event_logger, models
 
 MANAGEMENT_TOOL_SOURCE = "SkillManagementTools"
+
+
+#: Set while a tool call the user approved on its own approval card runs (JAN-254): the
+#: user saw that call's arguments, so checks that stand in for a person (outbound_guard) step aside.
+_HUMAN_APPROVED_CALL: ContextVar[bool] = ContextVar("janus_human_approved_call", default=False)
+
+
+@contextlib.contextmanager
+def human_approved_call() -> Iterator[None]:
+    """Mark the tool call run inside this block as approved by the user on its card."""
+    token = _HUMAN_APPROVED_CALL.set(True)
+    try:
+        yield
+    finally:
+        _HUMAN_APPROVED_CALL.reset(token)
+
+
+def is_human_approved_call() -> bool:
+    """Whether the running tool call was approved by the user on its own card."""
+    return _HUMAN_APPROVED_CALL.get()
 
 
 @dataclass(frozen=True)

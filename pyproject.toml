@@ -183,6 +183,7 @@ source_modules = [
   "janus.graph_mail_service",
   "janus.imap_service",
   "janus.injection_guard",
+  "janus.outbound_guard",
   "janus.llm_service",
   "janus.llm_usage",
   "janus.models",

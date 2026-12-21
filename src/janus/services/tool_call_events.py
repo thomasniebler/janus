@@ -62,6 +62,10 @@ HISTORY_OUTPUT_MAX_CHARS = 24_000
 HISTORY_ARGS_MAX_CHARS = 16_000
 ARGS_MAX_CHARS = 4096
 ARG_STRING_MAX_CHARS = 1024
+#: An approval card shows the arguments of the one call it approves, so it gets far larger
+#: caps; a call whose arguments still do not fit is refused rather than approved unseen.
+APPROVAL_ARGS_MAX_CHARS = 48_000
+APPROVAL_ARG_STRING_MAX_CHARS = 24_000
 MAX_ARG_DEPTH = 6
 REDACTED = "[redacted]"
 TRUNCATION_SUFFIX = "…"
@@ -133,34 +137,36 @@ def redact(value: Any) -> Any:
     return _redact(value, 0)[0]
 
 
-def _shorten_strings(value: Any) -> tuple[Any, bool]:
+def _shorten_strings(value: Any, limit: int = ARG_STRING_MAX_CHARS) -> tuple[Any, bool]:
     if isinstance(value, dict):
         shortened, cut = {}, False
         for key, item in value.items():
-            shortened[key], item_cut = _shorten_strings(item)
+            shortened[key], item_cut = _shorten_strings(item, limit)
             cut = cut or item_cut
         return shortened, cut
     if isinstance(value, list):
-        pairs = [_shorten_strings(item) for item in value]
+        pairs = [_shorten_strings(item, limit) for item in value]
         return [item for item, _ in pairs], any(item_cut for _, item_cut in pairs)
     if isinstance(value, str):
-        return truncate_text(value, ARG_STRING_MAX_CHARS)
+        return truncate_text(value, limit)
     return value, False
 
 
-def preview_args(args: Any) -> tuple[Any, bool]:
+def preview_args(
+    args: Any, *, string_max: int = ARG_STRING_MAX_CHARS, total_max: int = ARGS_MAX_CHARS
+) -> tuple[Any, bool]:
     """Return the redacted, size-capped arguments to show, and whether anything was cut.
 
     Small arguments stay a JSON object. When even the shortened object is
-    larger than :data:`ARGS_MAX_CHARS`, the result is its (cut) JSON text.
+    larger than ``total_max``, the result is its (cut) JSON text.
     """
     redacted, depth_cut = _redact(args, 0)
-    shortened, string_cut = _shorten_strings(redacted)
+    shortened, string_cut = _shorten_strings(redacted, string_max)
     cut = depth_cut or string_cut
     rendered = json.dumps(shortened, ensure_ascii=False)
-    if len(rendered) <= ARGS_MAX_CHARS:
+    if len(rendered) <= total_max:
         return shortened, cut
-    text, _ = truncate_text(rendered, ARGS_MAX_CHARS)
+    text, _ = truncate_text(rendered, total_max)
     return text, True
 
 
@@ -467,6 +473,8 @@ __all__ = [
     "is_tool_protocol_frame",
     "parse_history_marker",
     "parse_marker",
+    "APPROVAL_ARGS_MAX_CHARS",
+    "APPROVAL_ARG_STRING_MAX_CHARS",
     "preview_args",
     "redact",
     "render_output",

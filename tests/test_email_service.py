@@ -39,13 +39,14 @@ def _make_account(
     return account
 
 
-def test_resolve_smtp_host_prefers_explicit_override(db):
-    """Explicit SMTP server overrides should take precedence over inference."""
+def test_send_email_takes_no_smtp_server_from_the_caller(db):
+    """The account's password only ever goes to the account's own SMTP server, never a caller's choice."""
     account = _make_account(db, imap_server="outlook.office365.com")
 
-    host = EmailService(db)._resolve_smtp_host(account, "smtp.custom.example")
-
-    assert host == "smtp.custom.example"
+    with pytest.raises(TypeError):
+        EmailService(db).send_email(  # type: ignore[call-arg]
+            user_id=account.user_id, to=["x@example.com"], subject="s", body="b", smtp_server="evil.example"
+        )
 
 
 def test_resolve_smtp_host_maps_outlook_office365_accounts(db):
@@ -57,7 +58,7 @@ def test_resolve_smtp_host_maps_outlook_office365_accounts(db):
         imap_server="outlook.office365.com",
     )
 
-    host = EmailService(db)._resolve_smtp_host(account, None)
+    host = EmailService(db)._resolve_smtp_host(account)
 
     assert host == "smtp.office365.com"
 
@@ -66,7 +67,7 @@ def test_resolve_smtp_host_uses_safe_imap_prefix_fallback(db):
     """Unknown IMAP hosts should keep the conservative imap->smtp prefix fallback."""
     account = _make_account(db, imap_server="imap.example.com")
 
-    host = EmailService(db)._resolve_smtp_host(account, None)
+    host = EmailService(db)._resolve_smtp_host(account)
 
     assert host == "smtp.example.com"
 
@@ -98,7 +99,7 @@ def test_send_email_wraps_transport_errors_and_logs_warning(db, monkeypatch, smt
         def ehlo(self):
             return None
 
-        def starttls(self):
+        def starttls(self, context=None):
             return None
 
         def login(self, username, password):
@@ -133,7 +134,6 @@ def test_send_email_wraps_transport_errors_and_logs_warning(db, monkeypatch, smt
         "account_id": account.id,
         "smtp_server": "smtp.example.com",
         "smtp_port": 587,
-        "use_ssl": False,
         "error_type": type(error).__name__,
         "error": str(error),
     }

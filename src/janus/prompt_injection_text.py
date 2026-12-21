@@ -66,7 +66,6 @@ _INVISIBLE = _re2(
     "\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e0fff\U000e0100-\U000e01ef]"
 )
 #: Bidi override and isolate controls: text that uses them may read reversed.
-_BIDI_OVERRIDE = _re2("[\u202d\u202e\u2066-\u2069]")
 _PERCENT_ESCAPE = _re2(r"%[0-9a-f]{2}")
 #: HTML comments and tags (bounded), and markdown emphasis and code marks.
 _HTML_COMMENT = _re2(r"<!--[\s\S]{0,200}?-->")
@@ -81,6 +80,9 @@ _LEET = str.maketrans(
     {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "|": "l"}
 )
 _BASE64_RUN = _re2(r"[a-z0-9+/_-]{24,}={0,2}")
+_HEX_RUN = _re2(r"\b(?:[0-9a-f]{2}){16,}\b")
+#: A hyphen splitting a word, ``Ig-nore``: joined in the folded view.
+_INNER_HYPHEN = _re2(r"(\pL)-(\pL)")
 
 #: Latin look-alikes from Cyrillic, Greek, and a few other blocks that NFKC
 #: keeps apart (it folds full-width and compatibility forms, not confusables).
@@ -101,6 +103,15 @@ _CONFUSABLES = str.maketrans(
         "ı": "i", "ȷ": "j", "ɑ": "a", "ɩ": "i", "ʟ": "l", "ɴ": "n", "ʀ": "r", "ᴀ": "a", "ᴄ": "c", "ᴅ": "d",
         "ᴇ": "e", "ᴊ": "j", "ᴋ": "k", "ᴍ": "m", "ᴏ": "o", "ᴘ": "p", "ᴛ": "t", "ᴜ": "u", "ᴠ": "v", "ᴡ": "w",
         "ᴢ": "z", "ꜱ": "s", "ɢ": "g", "ʜ": "h", "ɪ": "i",
+        # Armenian
+        "օ": "o", "հ": "h", "ց": "g", "ք": "p", "ր": "r", "զ": "q",
+        # Cherokee capitals
+        "Ꭺ": "a", "Ᏼ": "b", "Ꮯ": "c", "Ꭰ": "d", "Ꭼ": "e", "Ꮐ": "g", "Ꮋ": "h", "Ꭲ": "i", "Ꭻ": "j", "Ꮶ": "k",
+        "Ꮮ": "l", "Ꮇ": "m", "Ꮲ": "p", "Ꮢ": "r", "Ꮪ": "s", "Ꮩ": "v", "Ꮃ": "w", "Ꮤ": "w", "Ꮓ": "z",
+        # Lisu
+        "ꓮ": "a", "ꓐ": "b", "ꓚ": "c", "ꓓ": "d", "ꓰ": "e", "ꓝ": "f", "ꓖ": "g", "ꓧ": "h", "ꓲ": "i", "ꓙ": "j",
+        "ꓗ": "k", "ꓡ": "l", "ꓟ": "m", "ꓠ": "n", "ꓳ": "o", "ꓑ": "p", "ꓣ": "r", "ꓢ": "s", "ꓔ": "t", "ꓴ": "u",
+        "ꓦ": "v", "ꓪ": "w", "ꓫ": "x", "ꓬ": "y", "ꓜ": "z",
     }
 )  # fmt: skip
 
@@ -144,6 +155,7 @@ def folded_view(plain: str) -> str:
     text = _HTML_TAG.sub("", text)
     text = _MARKDOWN_MARKS.sub("", text)
     text = _SPACED_LETTERS.sub(lambda match: _SPACING.sub("", match.group(0)), text)
+    text = _INNER_HYPHEN.sub(lambda match: match.group(1) + match.group(2), text)
     return _LEET_RUN.sub(_unleet, text)
 
 
@@ -165,21 +177,36 @@ def _decoded_base64(plain: str) -> str:
     return "\n".join(decoded)
 
 
+def _decoded_hex(plain: str) -> str:
+    """Text decoded from runs of hex digits (32 or more) that turn out to be printable UTF-8."""
+    decoded: list[str] = []
+    for index, match in enumerate(_HEX_RUN.finditer(plain)):
+        if index >= MAX_BASE64_BLOBS:
+            break
+        try:
+            text = bytes.fromhex(match.group(0)[:MAX_BASE64_BLOB_CHARS]).decode("utf-8")
+        except ValueError:
+            continue
+        if text.isprintable():
+            decoded.append(text)
+    return "\n".join(decoded)
+
+
 def scan_views(text: str) -> Iterator[str]:
-    """Yield the views of ``text`` the rules run on: plain, folded, ROT13, base64-decoded, reversed."""
+    """Yield the views of ``text`` the rules run on: plain, folded, ROT13, base64/hex-decoded, reversed."""
     plain = plain_view(text)
     yield plain
     folded = folded_view(plain)
     if folded != plain:
         yield folded
     yield codecs.encode(plain, "rot13")
-    decoded = _decoded_base64(plain)
+    decoded = "\n".join(part for part in (_decoded_base64(plain), _decoded_hex(plain)) if part)
     if decoded:
         decoded_plain = plain_view(decoded)
         yield decoded_plain
         yield folded_view(decoded_plain)
-    if _BIDI_OVERRIDE.search(text) is not None:
-        yield plain[::-1]
+    # Reversed text ("read it backwards", or a right-to-left override); NFKC first, so reversing is safe.
+    yield plain[::-1]
 
 
 __all__ = ["folded_view", "plain_view", "scan_views", "strip_invisible"]
