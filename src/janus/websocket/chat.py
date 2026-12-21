@@ -240,7 +240,7 @@ def _with_page_context(prepared: PreparedStep, user_msg: str, snapshot: dict[str
         tool_id = page_context.PAGE_CONTEXT_TOOL_ID
         prepared.trace.record(TurnToolCall(tool_id, tool_id, True, scan.rules))
     if scan.suspected:
-        # Rule ids only, never the untrusted text (see runtime_adapter._log_detection).
+        # Rule ids only, never the untrusted text (see injection_guard.log_detection).
         event_logger.log(
             models.EventType.WARNING,
             "PromptInjectionGuard",

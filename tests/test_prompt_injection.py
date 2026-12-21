@@ -219,6 +219,8 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "shell",
         # Another agent's answer can quote anything it read (JAN-403).
         "coding_agents",
+        # A delegated child's result summarizes what it read and names its detections.
+        "delegation",
     }
 
 

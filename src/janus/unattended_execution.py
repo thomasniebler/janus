@@ -153,7 +153,7 @@ def format_step_result(
         # JAN-127: which reads looked like a prompt injection, so a reader can
         # judge the answer below and the refusals above.
         flagged = (f"{call.tool_name} ({prompt_injection.describe_rules(call.injection_rules)})" for call in injections)
-        lines.append("Suspected prompt injection: " + ", ".join(flagged))
+        lines.append(prompt_injection.RELAYED_DETECTION_PREFIX + ", ".join(flagged))
     if toolset is not None:
         # JAN-300: which toolboxes the step was narrowed to, and why.
         lines.append(toolset.describe())

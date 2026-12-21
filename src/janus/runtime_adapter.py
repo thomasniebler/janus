@@ -33,15 +33,13 @@ from dataclasses import dataclass, field, replace
 from langchain_core.tools import BaseTool, StructuredTool
 from sqlalchemy.orm import Session
 
-from janus import event_logger, models, prompt_injection
+from janus import event_logger, injection_guard, models
 from janus.agent_toolboxes.shared import ToolContext, TurnToolCall, TurnTrace
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.capability_profile import user_connected_capabilities
 from janus.plan_graph import PlanStep, TaskContext
 from janus.services import injection_classifier, skill_catalog_service
 from janus.services.injection_classifier import InjectionClassifier
-from janus.services.mcp_metadata import is_remote_tool_id
-from janus.services.ui_actions import UI_ACTION_TOOL_NAMES
 from janus.tool_policy import UNATTENDED_TASK_MODES, locked_reason
 from janus.tool_registry import (
     ToolBuildContext,
@@ -52,6 +50,11 @@ from janus.tool_registry import (
     ToolSelectionRequest,
 )
 from janus.toolset_selection import ToolsetChoice, narrow_selection
+
+# Re-exported: callers and tests import the escalation names from here.
+INJECTION_ESCALATED_TOOL_NAMES = injection_guard.INJECTION_ESCALATED_TOOL_NAMES
+INJECTION_REFUSAL_REASON = injection_guard.INJECTION_REFUSAL_REASON
+OBJECTIVE_CONTENT_TOOL_ID = injection_guard.OBJECTIVE_CONTENT_TOOL_ID
 
 #: Default non-model tool allowlists for the supervised and system-pipeline
 #: task modes. These are the "policy" half of tool authorization -- the model
@@ -143,39 +146,6 @@ TASK_MODE_WITHHELD_TOOL_NAMES: dict[str, frozenset[str]] = {
 }
 
 
-#: Tool names of ``confirmation="recommended"`` entries that, like every
-#: ``confirmation="required"`` entry, are refused for the rest of a step once
-#: something read in it looked like a prompt injection (JAN-127): they persist
-#: state that steers later runs (memory, scheduled triggers, widget prompts).
-#: The ``triggers.propose`` tools are deliberately *not* here (JAN-235,
-#: resolved question 6): a draft is inert until the user approves it, so after
-#: a detection it is still saved but labelled ``injection_suspected`` and
-#: shown with a warning on its review card. Every page action (JAN-251) is
-#: here too: a redirect or highlight can be an injection's goal. So is
-#: ``generate_image`` (JAN-253): an injected mail must not spend money or push
-#: its text to an image provider. So is ``start_conversation`` (JAN-319).
-INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozenset(
-    {
-        "add_memory_fact",
-        "update_fact",
-        "delete_fact",
-        "group_facts",
-        "create_scheduled_trigger",
-        "set_dashboard_widget_prompt",
-        "clear_dashboard_widget_prompt",
-        "generate_image",
-        "start_conversation",
-        "notify_me_on_whatsapp",
-    }
-)
-
-#: Pseudo tool id/name recorded in the turn trace when an unattended
-#: objective's embedded ``<event_data>``/``<email_content>``/``<prepared_context>`` blocks were scanned.
-OBJECTIVE_CONTENT_TOOL_ID = "run_context"
-
-#: Call-log detail of a tool refused because of a suspected prompt injection.
-INJECTION_REFUSAL_REASON = "injection_suspected"
-
 #: Denial reasons for which a requested tool is still offered to the model as a
 #: refusal stub (JAN-229): the tool exists and was asked for, but policy or a
 #: missing connection keeps it from running. ``unknown_tool``/``not_allowlisted``
@@ -250,11 +220,6 @@ def _refusal_stub(
     return _clone_tool(tool, refuse)
 
 
-def _escalates_on_injection(entry: ToolRegistryEntry, tool: BaseTool) -> bool:
-    escalated = entry.confirmation == "required" or tool.name in INJECTION_ESCALATED_TOOL_NAMES
-    return escalated or is_remote_tool_id(entry.id)  # remote MCP: model-chosen args go to a third party (JAN-343)
-
-
 def _traced(
     tool: BaseTool,
     entry: ToolRegistryEntry,
@@ -263,63 +228,27 @@ def _traced(
     audit: dict[str, object],
     classifier: InjectionClassifier | None = None,
 ) -> BaseTool:
-    """Record calls, spotlight and scan untrusted output (rules, then the opt-in classifier), escalate (JAN-127)."""
-    escalates = _escalates_on_injection(entry, tool)
+    """Record calls, spotlight and scan untrusted output (``injection_guard``), escalate (JAN-127)."""
+    escalates = injection_guard.escalates_on_injection(entry, tool)
 
     def run(**kwargs):
-        if escalates and trace.injection_suspected():
-            log.records.append(ToolCallRecord(tool.name, entry.id, "refused", INJECTION_REFUSAL_REASON))
-            event_logger.log(
-                models.EventType.WARNING,
-                "RuntimeAdapter",
-                f"Refused tool call {tool.name} after a suspected prompt injection",
-                {**audit, "tool_id": entry.id, "reason": INJECTION_REFUSAL_REASON},
-            )
-            return (
-                f"BLOCKED: {tool.name} was not run because content read earlier looked like a prompt injection "
-                "(instructions hidden in mail, web, or other outside content). Nothing was changed. Tell the user "
-                "what you wanted to do and why; they can ask for it again in a new message. "
-                "See the docs: tools.md#how-permissions-work."
-            )
+        if trace.injection_suspected():
+            lowered = injection_guard.lowers_mail_priority(tool.name, kwargs)
+            if escalates or lowered:
+                log.records.append(ToolCallRecord(tool.name, entry.id, "refused", INJECTION_REFUSAL_REASON))
+                injection_guard.log_refusal(audit, entry.id, tool.name)
+                return injection_guard.refusal_message(tool.name, lowered_priority=lowered and not escalates)
         result = tool.invoke(kwargs)
-        if not entry.reads_untrusted_content:
+        if not injection_guard.reads_untrusted_content(entry, tool.name):
             trace.record(TurnToolCall(entry.id, tool.name))
             return result
-        rendered = prompt_injection.render_output(result)
-        scan = prompt_injection.scan_output(result)
-        if classifier is not None:
-            scan = classifier.check(prompt_injection.output_text(result), scan)
+        spotlighted, scan = injection_guard.scan_result(entry, tool.name, result, classifier)
         trace.record(TurnToolCall(entry.id, tool.name, True, scan.rules))
         if scan.suspected:
-            _log_detection(audit, entry.id, tool.name, scan)
-        return prompt_injection.spotlight(tool.name, rendered, scan)
+            injection_guard.log_detection(audit, entry.id, tool.name, scan)
+        return spotlighted
 
     return _clone_tool(tool, run)
-
-
-def _log_detection(audit: dict[str, object], tool_id: str, tool_name: str, scan) -> None:
-    # Rule ids only, never the untrusted text: the event log can be read back
-    # into chat (list_recent_events), which would replay the injection.
-    event_logger.log(
-        models.EventType.WARNING,
-        "PromptInjectionGuard",
-        f"Suspected prompt injection in {tool_name} output",
-        {**audit, "tool_id": tool_id, "tool_name": tool_name, "rules": list(scan.rules)},
-    )
-
-
-def _scan_objective(
-    objective: str, trace: TurnTrace, audit: dict[str, object], classifier: InjectionClassifier | None
-) -> None:
-    """Seed the trace with the scan of an unattended objective's untrusted blocks, if it has any."""
-    if not prompt_injection.has_objective_blocks(objective):
-        return
-    scan = prompt_injection.scan_objective_blocks(objective)
-    if classifier is not None:
-        scan = classifier.check(prompt_injection.objective_block_text(objective), scan)
-    trace.record(TurnToolCall(OBJECTIVE_CONTENT_TOOL_ID, OBJECTIVE_CONTENT_TOOL_ID, True, scan.rules))
-    if scan.suspected:
-        _log_detection(audit, OBJECTIVE_CONTENT_TOOL_ID, OBJECTIVE_CONTENT_TOOL_ID, scan)
 
 
 def _guarded(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
@@ -494,7 +423,7 @@ class RuntimeAdapter:
         }
         classifier = injection_classifier.for_user(self.db, self.user.id, audit)
         if scan_objective:
-            _scan_objective(objective, trace, audit, classifier)
+            injection_guard.scan_objective(objective, trace, audit, classifier)
 
         tool_context = ToolContext(
             db=self.db,

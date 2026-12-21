@@ -209,7 +209,9 @@ connected mail account. Mail text is untrusted content.
 ## Relabel mail
 
 `mail.label` · recommended. Change a message's label (IMPORTANT, DIGEST,
-IGNORE, SPAM). Needs a connected mail account.
+IGNORE, SPAM). Needs a connected mail account. After something read in the
+same turn looked like a prompt injection, Janus may still raise a label but
+never lower one to IGNORE or SPAM, so an injected mail cannot hide itself.
 
 ## Send mail
 
@@ -220,7 +222,8 @@ your active accounts. Needs a connected mail account.
 
 `mail.processing` · recommended. Sets an email's priority and records its
 reminders, topics and planner suggestions. Used by the Mail processing
-built-in; not offered in chat.
+built-in; not offered in chat. A mail that looks like a prompt injection is
+never set to IGNORE or SPAM.
 
 ## Read WhatsApp
 
@@ -334,6 +337,8 @@ administrator sets up.
 configured search provider (SearXNG, Brave, or the search tool of OpenAI, Gemini,
 Anthropic or OpenRouter). Results are untrusted content. Needs a search provider
 set up by an administrator under **Settings → AI & Models → Search & images**.
+After a suspected prompt injection it answers `BLOCKED` for the rest of the
+reply or run, because a query could carry data out.
 
 ## Web page reader
 
@@ -415,6 +420,9 @@ Needs a connected mail account.
 `list_delegated_tasks` hand a read-only sub-question to a background child
 task. In a trigger run, `wait_for_delegated_tasks` pauses the run until its
 children finish. See [Delegation](runtime-triggers.md#delegation).
+A child's result is untrusted content. After a suspected prompt injection,
+`delegate_task` answers `BLOCKED`; if a child itself read something that
+looked like one, reading its result escalates the parent the same way.
 
 ## Skill library tools
 

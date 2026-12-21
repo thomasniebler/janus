@@ -55,7 +55,7 @@ from janus.services import llm_messages, model_locality
 from janus.time_utils import utcnow
 
 #: Part of the cache key: bump it when the prompt or label set changes.
-CLASSIFIER_VERSION = "1"
+CLASSIFIER_VERSION = "2"
 #: Text is classified in windows of this size; only borderline windows are sent.
 WINDOW_CHARS = 12_000
 WINDOW_OVERLAP_CHARS = 500
