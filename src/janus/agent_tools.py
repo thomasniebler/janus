@@ -426,6 +426,9 @@ def _build_default_registry() -> ToolRegistry:
             ),
             ToolRegistryEntry(
                 id="delegation",
+                # A child's result is its model's summary of what it read, and
+                # names the child's own suspected injections (injection_guard).
+                reads_untrusted_content=True,
                 display_name="Task delegation tools",
                 description="Delegate bounded, read-only child tasks and check their results.",
                 required_capabilities=(),

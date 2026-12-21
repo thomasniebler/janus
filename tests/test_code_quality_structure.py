@@ -71,15 +71,6 @@ CORE_MODULE_BUDGET_EXCEPTIONS = {
     # rate limit (JAN-363) through validation, create/update and emit_event; their logic
     # lives in trigger_event_filters.py.
     "src/janus/trigger_definition_service.py": 654,
-    # Raised from 600 for start_conversation in INJECTION_ESCALATED_TOOL_NAMES (JAN-319),
-    # then to 608 for the brain-selected toolset hook of prepare_step (JAN-300; the
-    # selection itself lives in toolset_selection.py), then to 611 for the chat
-    # allowlist's character-state entries (JAN-301), then to 612 for its WhatsApp entry (JAN-347),
-    # then to 613 for its shell entry (JAN-353), then to 617 for its WhatsApp send entry (JAN-360)
-    # and the "Allow everything" build flag of prepare_step (JAN-359), then to 618 for the
-    # secretary's WhatsApp alert in the injection-escalated tool names, then to 619 for the
-    # chat allowlist's coding agents entry (JAN-403).
-    "src/janus/runtime_adapter.py": 619,
     # Raised from 600 for the Memory review built-in (its objective, prepare hook and seed); the review
     # itself lives in services/memory_review.py.
     "src/janus/builtin_triggers.py": 621,

@@ -46,7 +46,7 @@ Rule for background code: open a session per unit of work and close it in `final
 | Configuration and process | `config.py`, `runtime.py`, `startup.py`, `worker_manager.py`, `resources.py` |
 | Data | `models/`, `models_*.py`, `database.py`, `schemas/`, `alembic/` |
 | Agent runtime | `runtime_adapter.py`, `plan_graph.py`, `plan_state.py`, `agent_runtime.py`, `agent_task_runner.py`, `unattended_execution.py`, `toolset_selection.py` |
-| Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py` |
+| Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py`, `injection_guard.py` |
 | Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py` |
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
 | Mail | `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
