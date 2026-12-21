@@ -139,15 +139,22 @@ class OutboundTrust:
 
 
 def recipient_checker(
-    db: Session, user: models.User, trusted_text: str
+    db: Session, user: models.User, trusted_text: str | Callable[[], str]
 ) -> Callable[[str, Mapping[str, object]], list[str]]:
-    """``(tool_name, arguments) -> untrusted recipients`` for one step; trust is built on the first send."""
-    built: list[OutboundTrust] = []
+    """``(tool_name, arguments) -> untrusted recipients`` for one step.
+
+    ``trusted_text`` may be a callable, read at every send, so text the user adds while a
+    reply runs (a chat steer) counts too. Trust is built on the first send and rebuilt when
+    the text changed, so a step that sends nothing never queries the accounts.
+    """
+    built: dict[str, OutboundTrust] = {}
 
     def check(tool_name: str, arguments: Mapping[str, object]) -> list[str]:
-        if not built:  # a step that sends nothing never queries the accounts
-            built.append(OutboundTrust.build(db, user, trusted_text))
-        return built[0].untrusted_recipients(db, user, tool_name, arguments)
+        text = trusted_text() if callable(trusted_text) else trusted_text
+        if text not in built:
+            built.clear()
+            built[text] = OutboundTrust.build(db, user, text)
+        return built[text].untrusted_recipients(db, user, tool_name, arguments)
 
     return check
 

@@ -353,7 +353,7 @@ class RuntimeAdapter:
         ui_introspection: object | None = None,
         toolset: ToolsetChoice | None = None,
         unattended_allow_all: bool = False,
-        trusted_text: str = "",
+        trusted_text: str | Callable[[], str] = "",
     ) -> PreparedStep:
         """Turn one inbound task/message into an authorized, gated plan step.
 
@@ -399,9 +399,10 @@ class RuntimeAdapter:
         (``toolset_selection.narrow``, before the confirmation gate); see ``PreparedStep.toolset``.
         ``unattended_allow_all`` (JAN-359) sets ``ToolBuildContext.unattended_allow_all``.
 
-        ``trusted_text`` is what the user wrote for this step (their chat messages, or their own
-        definition's objective): a tool that messages a person may reach only recipients named there or
-        the user's own addresses, unless the user approves that call on its card (``outbound_guard``).
+        ``trusted_text`` is what the user wrote for this step (their chat messages and steers, or their
+        own definition's objective; a callable is read at every send): a tool that messages a person may
+        reach only recipients named there or the user's own addresses, unless the user approves that call
+        on its card (``outbound_guard``).
         """
         effective_allowed = (
             allowed_tool_ids if allowed_tool_ids is not None else TASK_MODE_ALLOWED_TOOL_IDS.get(task_mode, frozenset())

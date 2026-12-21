@@ -355,3 +355,24 @@ class _FakeBuildContext:
 def test_every_owner_alert_is_escalated():
     """The Telegram alert is refused after a detection by the same list as the WhatsApp alert."""
     assert {"notify_me_on_whatsapp", "notify_me_on_telegram"} <= INJECTION_ESCALATED_TOOL_NAMES
+
+
+def test_a_recipient_named_in_a_steer_is_trusted_for_the_rest_of_the_turn(db):
+    """A recipient the user adds while the reply runs (an inline steer) counts from the next send on."""
+    from types import SimpleNamespace
+
+    from janus.outbound_guard import recipient_checker
+    from janus.services.llm_messages import HistoryTurn
+    from janus.websocket.chat import _trusted_text
+
+    user = _user(db, "trust-steer")
+    steers: list[SimpleNamespace] = []
+    control = SimpleNamespace(placed_steers=lambda: list(steers))
+    history = [HistoryTurn(user="Mail anna@example.com the notes.", assistant="Done.")]
+    check = recipient_checker(db, user, _trusted_text(history, "Now the slides.", control))
+
+    assert check("send_email", {"to": ["anna@example.com"]}) == []
+    assert check("send_email", {"to": ["bob@example.com"]}) == ["bob@example.com"]
+    steers.append(SimpleNamespace(text="also send them to bob@example.com"))
+    assert check("send_email", {"to": ["bob@example.com"]}) == []
+    assert check("send_email", {"to": [BOSS]}) == [BOSS]

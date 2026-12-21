@@ -62,7 +62,8 @@ for the rest of that reply or run.
 ### Recipient check
 
 Sending mail, WhatsApp or Teams messages only reaches recipients you named
-yourself: in your chat messages, or in the objective of an automation you
+yourself: in your chat messages (a steer sent while Janus replies counts
+too), or in the objective of an automation you
 wrote or approved. Your own mail addresses always count; writing `@example.com`
 trusts a whole domain. Addresses that only appear in mail, web pages or other
 content Janus read do not count. Otherwise the send answers `BLOCKED: ... the
