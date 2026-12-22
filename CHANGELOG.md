@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.25.0](https://github.com/thomasniebler/janus/compare/v1.24.0...v1.25.0) (2026-12-22)
+
+
+### Features
+
+* **vacation:** collect everything while away and deliver one digest on return ([#66](https://github.com/thomasniebler/janus/issues/66)) ([a67f89d](https://github.com/thomasniebler/janus/commit/a67f89d66281f6d75ef46aa68687d875c963ca03))
+
+
+### Bug Fixes
+
+* **safety:** check message recipients, pin the SMTP server, show whole approval cards ([#64](https://github.com/thomasniebler/janus/issues/64)) ([40e4380](https://github.com/thomasniebler/janus/commit/40e438088fb8cf10848baeb8dbad05bdeecf5e44))
+* **safety:** close prompt-injection gaps in the detector and tool layer ([#61](https://github.com/thomasniebler/janus/issues/61)) ([4aa4da5](https://github.com/thomasniebler/janus/commit/4aa4da5502d8496aaa6d3062edd48e004e68fa11))
+
 ## [1.24.0](https://github.com/thomasniebler/janus/compare/v1.23.0...v1.24.0) (2026-12-14)
 
 
