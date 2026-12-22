@@ -180,3 +180,62 @@ Triggers**.
     mail, and memory to the provider. Waking hours and the change check keep
     the number of runs down. Point the trigger at a local model, or disable
     it, if that matters to you.
+
+## Vacation mode
+
+While you are away, Janus keeps collecting but does not disturb you. When you
+are back, you get one digest grouped by topic.
+
+Open **Settings → Daily Briefing → Vacation Mode**, enter your first and last
+day away, and press **Plan vacation**. A vacation that starts today starts at
+once. Janus also looks for vacations in your calendar (events of at least two
+days called, for example, *Vacation*, *Out of office* or *Urlaub*). It asks
+before it turns vacation mode on: on the Dashboard, in the settings card, and
+as a notification.
+
+During the vacation:
+
+- **Collected for the digest:** mail, messages from other people in your Teams
+  chats, new, moved and cancelled calendar events, and everything Janus wanted
+  to tell you.
+- **Paused:** the morning briefing, the afternoon digest, the Secretary, and
+  notifications on your desktop, phone and Telegram. Mail is still sorted, and
+  your own triggers still run.
+- **Still sent:** really urgent things, as a short WhatsApp message to your own
+  number.
+
+The Dashboard shows how much is held. Press **End now** there if you are back
+early, or change the last day in the settings.
+
+### Urgent alerts
+
+Janus checks new items about every 15 minutes. It alerts you only when waiting
+would cause serious harm that cannot be undone, such as someone's safety, your
+home, a large loss of money or a legal deadline, and when you are the one who
+has to act. When in doubt, it waits for the digest. There are at most three
+alerts a day.
+
+Under **VIP senders**, name people whose urgent requests should reach you more
+easily, separated by commas: a name (`Mum`), an address (`boss@example.com`) or
+a domain (`@school.example`). Not every message of theirs is sent. Anyone can
+use someone's name, so an address is safer.
+
+Alerts use the number and the switch from the
+[Secretary settings](#secretary-settings) and need a connected WhatsApp
+account. The card warns you when they cannot be sent. Set this up before you
+leave.
+
+### The digest
+
+The digest opens as a new conversation in Chat: first what still needs you,
+then one section per topic. It says when a source could not be read or when
+messages were left out because they looked like an attack on Janus. If no model
+is reachable for three hours, you get plain lists instead of a summary.
+
+!!! note "Limits and privacy"
+    Teams messages need the server's Microsoft sign-in
+    (`janus microsoft login`) and are collected for administrators only, from
+    chats but not from channels. Janus stores copies of the collected Teams
+    messages and calendar changes and deletes them 30 days after the digest.
+    With a cloud model, the urgent check and the digest send what they read to
+    the provider.

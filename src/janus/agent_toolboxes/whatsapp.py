@@ -350,16 +350,40 @@ _NOTIFY_TASK_MODES = frozenset({"trigger", "automation"})
 _NOTIFY_LOG_SOURCE = "SecretaryWhatsApp"
 
 
+def _checked_alert_text(message: str) -> str:
+    """The alert as it may be sent: not empty, short, and without links or images."""
+    from janus.services import secretary_service
+    from janus.services.conversation_service import JanusConversationError, refuse_external_references
+
+    text = (message or "").strip()
+    if not text:
+        raise ValueError("message must not be empty")
+    if len(text) > secretary_service.MAX_WHATSAPP_ALERT_CHARS:
+        raise ValueError(f"message must be at most {secretary_service.MAX_WHATSAPP_ALERT_CHARS} characters; shorten it")
+    try:
+        refuse_external_references(text)
+    except JanusConversationError as error:
+        raise ValueError(
+            "a WhatsApp alert may not contain links to other sites, URLs, or images; describe the item in words"
+        ) from error
+    return text
+
+
 def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | None) -> list[BaseTool]:
     """Build ``notify_me_on_whatsapp`` for one unattended step of the run ``run_trigger_id``."""
     # Imported lazily: the service imports the Neonize adapter module.
     from janus import event_logger
-    from janus.services import secretary_service
-    from janus.services.conversation_service import JanusConversationError, refuse_external_references
+    from janus.services import secretary_service, vacation_service
     from janus.services.whatsapp_service import WhatsAppService
     from janus.workers.whatsapp import WhatsAppNotConnectedError
 
     user_id = context.user.id
+
+    def queue_for_retry(text: str) -> bool:
+        """An urgent vacation alert must not be lost: the vacation worker sends it later."""
+        return vacation_service.is_watch_run(context.db, run_trigger_id) and vacation_service.record_alert(
+            context.db, user_id, text, sent=False
+        )
 
     @tool(NOTIFY_ME_TOOL_NAME)
     def notify_me_on_whatsapp(message: str) -> dict[str, Any] | str:
@@ -392,19 +416,9 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
         number = (preference.secretary_whatsapp_number or "").strip() if preference else ""
         if preference is None or not preference.secretary_whatsapp_enabled or not number:
             raise PermissionError("WhatsApp alerts are off: the owner has not enabled them in notification settings")
-        text = (message or "").strip()
-        if not text:
-            raise ValueError("message must not be empty")
-        if len(text) > secretary_service.MAX_WHATSAPP_ALERT_CHARS:
-            raise ValueError(
-                f"message must be at most {secretary_service.MAX_WHATSAPP_ALERT_CHARS} characters; shorten it"
-            )
-        try:
-            refuse_external_references(text)
-        except JanusConversationError as error:
-            raise ValueError(
-                "a WhatsApp alert may not contain links to other sites, URLs, or images; describe the item in words"
-            ) from error
+        text = _checked_alert_text(message)
+        if vacation_service.hold_alert(context.db, user_id, text, trigger_id=run_trigger_id, channel="WhatsApp"):
+            return {"sent": False, "held": vacation_service.HELD_NOTE}
         if secretary_service.whatsapp_alerts_of_run(context.db, user_id, run_trigger_id) >= (
             secretary_service.MAX_WHATSAPP_ALERTS_PER_RUN
         ):
@@ -414,6 +428,8 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
             secretary_service.whatsapp_alerts_since(context.db, user_id, since)
             >= secretary_service.MAX_WHATSAPP_ALERTS_PER_DAY
         ):
+            if queue_for_retry(text):
+                return {"sent": False, "queued": "the daily limit is used up; it is sent as soon as one is free"}
             raise ValueError(
                 f"the daily limit of {secretary_service.MAX_WHATSAPP_ALERTS_PER_DAY} WhatsApp alerts is used up; "
                 "use start_conversation instead"
@@ -425,9 +441,13 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
         try:
             conversation, sent = service.send_text(context.user, text, phone_number=number, account_id=accounts[0].id)
         except WhatsAppNotConnectedError as error:
+            if queue_for_retry(text):
+                return {"sent": False, "queued": "WhatsApp is not connected; it is sent once it is"}
             raise ValueError("WhatsApp is not connected right now; use start_conversation instead") from error
         sent.origin_trigger_id = run_trigger_id
         context.db.commit()
+        if vacation_service.is_watch_run(context.db, run_trigger_id):
+            vacation_service.record_alert(context.db, user_id, text, sent=True)
         event_logger.log(
             models.EventType.INFO,
             _NOTIFY_LOG_SOURCE,

@@ -236,6 +236,8 @@ A failed plan raises after its state is persisted, so the row's status follows t
 | `builtin.knowledge` | Knowledge extraction | every 30 min, off | none | `prepare`: entity and relation extraction, always `skip_output` |
 | `builtin.wiki` | Wiki synthesis | every 60 min, off | none | `prepare`: create, refresh and prune wiki pages, file topic pages under their parent topic's page, always `skip_output` |
 | `builtin.memory_review` | Memory review | daily 03:17 UTC, **on** | none | `prepare`: verify, merge and promote memory facts (see [Memory review](#memory-review)), always `skip_output` |
+| `builtin.vacation_watch` | Vacation urgent check | queued by the `vacation` worker | core, mail, memory, topics, whatsapp.notify_me | `prepare`: what arrived since the last check, or `skip_output`; `finalize`: move the watermarks (see [Vacation mode](#vacation-mode)) |
+| `builtin.vacation_digest` | Vacation digest | queued by the `vacation` worker | core, mail, memory, topics | `prepare`: everything held, or `skip_output`; `finalize`: deliver the digest conversation |
 
 Built-ins are seeded in UTC. `adopt_client_timezone()` moves a still-unedited briefing and secretary to the browser's timezone the first time one is reported. Knowledge extraction, wiki synthesis and the memory review make direct model calls within one shared per-user monthly token budget. Self-evolution self-checks are not seeded: each is a one-time definition with `builtin_key = "selfevo.check:<id>"` whose `prepare` runs the check without a model.
 
@@ -248,6 +250,24 @@ The secretary is an ordinary hourly definition whose `prepare` hook (`services/s
 3. otherwise context: the clock, change counts, the last four findings, and the outcome of each conversation it started in the last 14 days, all in `<prepared_context>` blocks.
 
 The objective tells it to end with `NOTHING_TO_REPORT` when nothing deserves attention. Delivery is `start_conversation` or, for urgent items, `notify_me_on_whatsapp`: recipient fixed to the owner's configured number, one per run, three per day, 600 characters, no links.
+
+### Vacation mode
+
+A vacation is a `vacation_periods` row: `proposed` (found in a calendar), `confirmed`, `dismissed`, `cancelled` or `delivered`. Days are read in the period's timezone and stored as naive UTC `starts_at` and exclusive `ends_at`; a vacation that starts today starts now. One is at most 90 days long and confirmed ones never overlap. The owner is away while a confirmed period covers now (`vacation_service.is_away`).
+
+**While away nothing interrupts.** Each delivery path asks `vacation_service`:
+
+- the scheduler advances the briefing, afternoon digest and secretary without running them (`PAUSED_BUILTINS`; **Run now** still works). Mail processing and the owner's own definitions keep running;
+- desktop notifications for mail and conversations are not shown, Web Push records new inbox items as seen without sending them, and device tokens get no items newer than the start of the vacation (the web app still lists them);
+- `notify_me_on_whatsapp` and `notify_me_on_telegram` store the text as a held item instead of sending it. Exceptions: the urgent check itself, and an answer to a Telegram message the owner just wrote.
+
+**Collecting.** Mail stays in `emails`. The rest is copied to `vacation_items`: Teams chat messages of other people every 15 minutes (`vacation_collect.py`; administrators only, because the Microsoft sign-in is instance-wide; chats, not channels), calendar changes every hour (the difference to a snapshot taken at the first read, over the 90 days from the start), and held alerts. A failed read is remembered on the period, continues from the last good read, and is named in the digest. Items are deleted 30 days after the digest.
+
+**Urgent check.** Every 15 minutes, if something new arrived and WhatsApp alerts are set up, the worker queues `builtin.vacation_watch`. Its objective allows an alert only when waiting would cause serious, irreversible harm and the owner has to act; entries from the owner's VIP senders are marked and judged more leniently. A VIP entry containing `@` is compared with the real address, never the display name. Mail waits until it is classified; `SPAM` and `IGNORE` are not checked. The watermarks move only in `finalize`, so a failed check is repeated. The alert limits of the secretary apply (one per run, three per day, 600 characters, no links). An alert that WhatsApp cannot deliver, or that exceeds the day's limit, is stored and sent later in the vacation by the worker.
+
+**Digest.** When the period is over, the worker reads all sources once more and queues `builtin.vacation_digest`. The answer, with links removed, becomes one unread conversation started by Janus, grouped by topic; code appends notes on what was left out (spam, entries that looked like prompt injection, unreadable sources, entries beyond the 60,000-character budget). A failed run is queued again after 30 minutes. After three hours, or at once when the trigger worker or the definition is off, `deliver_plain` lists the items without a model. The next afternoon digest continues from the end of the vacation.
+
+**Detection.** Without an active vacation the worker looks through the calendars every six hours for events of at least two days in the next 60 days whose title names a vacation or an absence (English and German), joins adjacent ones across weekends, and stores a `proposed` period. It changes nothing until the owner confirms it; a dismissed one is not proposed again.
 
 ## Delegation
 

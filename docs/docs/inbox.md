@@ -109,9 +109,11 @@ a script to show without opening the dashboard.
 | --- | --- | --- | --- |
 | Conversation Janus started, unread | A trigger run, such as the Secretary | `mark_read` | Open it in Chat |
 | Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Planner Suggestions |
+| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Settings → Daily Briefing |
 | Automation Janus proposed | `triggers.propose` in chat | none | Settings → Triggers |
 
-A device can only mark a conversation read or dismiss a pending planner suggestion.
+A device can only mark a conversation read or dismiss a planner suggestion or a
+vacation proposal. During a vacation, a device sees no new items.
 **Approving stays in the web app**: an approval can let an unattended run use a
 tool, and a token on a laptop should not be able to grant that. Items marked
 `needs_web` (automation proposals) can only be opened.

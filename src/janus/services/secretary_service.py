@@ -68,6 +68,21 @@ def get_preference(db: Session, user_id: int) -> models.NotificationPreference |
     return db.query(models.NotificationPreference).filter(models.NotificationPreference.user_id == user_id).first()
 
 
+def whatsapp_alerts_ready(db: Session, user_id: int) -> bool:
+    """Whether the owner switched WhatsApp alerts on, gave a number, and has an enabled WhatsApp account."""
+    preference = get_preference(db, user_id)
+    if preference is None or not preference.secretary_whatsapp_enabled:
+        return False
+    if not (preference.secretary_whatsapp_number or "").strip():
+        return False
+    return (
+        db.query(models.WhatsAppAccount.id)
+        .filter(models.WhatsAppAccount.user_id == user_id, models.WhatsAppAccount.is_enabled.is_(True))
+        .first()
+        is not None
+    )
+
+
 def get_preference_fingerprint(db: Session, user_id: int) -> str | None:
     """Return the planner fingerprint stored at the last real run, or ``None`` when there is none yet."""
     preference = get_preference(db, user_id)

@@ -17,7 +17,7 @@ from typing import Any
 
 from janus import models
 from janus.schemas.inbox import InboxItem
-from janus.services import web_push
+from janus.services import vacation_service, web_push
 from janus.services.base import BaseService
 from janus.services.inbox_service import InboxService
 from janus.time_utils import utcnow
@@ -34,6 +34,7 @@ KIND_TITLES: dict[str, str] = {
     "planner_suggestion": "Planner suggestion",
     "trigger_proposal": "Automation proposal",
     "peer_question": "Question from a peer",
+    "vacation_proposal": "Turn on vacation mode?",
 }
 
 Sender = Callable[[str, str, str, dict[str, Any]], web_push.PushResult]
@@ -171,6 +172,12 @@ class PushSubscriptionService(BaseService):
         items = InboxService(self.db).list_items(user)
         keys = [item_key(item) for item in items]
         sent = 0
+        if vacation_service.is_away(self.db, user.id):
+            # What arrives during a vacation is announced once, by the digest.
+            for record in subscriptions:
+                record.seen_keys = json.dumps(keys)
+            self.db.commit()
+            return 0
         for record in subscriptions:
             sent += self._notify_one(record, items, keys, sender or web_push.send)
         self.db.commit()

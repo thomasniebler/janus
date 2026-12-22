@@ -48,12 +48,16 @@ that were not there before:
 | A conversation Janus started | New conversation |
 | A planner suggestion | Planner suggestion |
 | An automation Janus proposed | Proposed automation |
+| A vacation found in your calendar | Turn on vacation mode? |
 | A question from a paired peer | Peer question |
 
 The text is the item's title. Tapping a notification opens that item in
 Janus. When more than three items arrive at once, you get one notification
 with the count instead. Items that were already waiting when you turned
 notifications on are not announced.
+
+During a [vacation](planner.md#vacation-mode) nothing is sent. Items from that
+time are not announced afterwards either; the vacation digest is.
 
 ## Privacy
 

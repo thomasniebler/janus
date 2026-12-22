@@ -19,9 +19,9 @@ MAX_MESSAGE_CHARS = 600
 _TASK_MODES = frozenset({"trigger", "automation"})
 
 
-def build_telegram_notify_tools(context: ToolContext) -> list[BaseTool]:
+def build_telegram_notify_tools(context: ToolContext, *, run_trigger_id: str | None = None) -> list[BaseTool]:
     """Build ``notify_me_on_telegram`` for one unattended step."""
-    from janus.services import telegram_service
+    from janus.services import telegram_service, vacation_service
     from janus.services.conversation_service import JanusConversationError, refuse_external_references
 
     user_id = context.user.id
@@ -45,6 +45,10 @@ def build_telegram_notify_tools(context: ToolContext) -> list[BaseTool]:
             return f"ERROR: {TOOL_NAME} failed: the message is longer than {MAX_MESSAGE_CHARS} characters."
         try:
             refuse_external_references(text)
+            if text and vacation_service.hold_alert(
+                context.db, user_id, text, trigger_id=run_trigger_id, channel="Telegram"
+            ):
+                return vacation_service.HELD_NOTE
             telegram_service.send_to_owner(context.db, user_id, text)
         except (JanusConversationError, telegram_service.TelegramError) as exc:
             return f"ERROR: {TOOL_NAME} failed: {exc}."
@@ -71,7 +75,7 @@ TELEGRAM_NOTIFY_ENTRY = ToolRegistryEntry(
     risk_level="low",
     confirmation="recommended",
     docs_ref="tools.md#telegram-alerts",
-    builder=lambda context: build_telegram_notify_tools(context.tool_context),
+    builder=lambda context: build_telegram_notify_tools(context.tool_context, run_trigger_id=context.trigger_id),
     enabled_when=_enabled,
 )
 

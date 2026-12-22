@@ -134,6 +134,7 @@ from janus.models.users import (
     NotificationPreference,
     User,
 )
+from janus.models.vacation import VacationItem, VacationPeriod
 from janus.models.webhooks import WebhookEndpoint
 from janus.models.whatsapp import (
     WhatsAppAccount,
@@ -311,6 +312,8 @@ __all__ = [
     "database",
     "to_dict",
     "utcnow",
+    "VacationItem",
+    "VacationPeriod",
     "WebhookEndpoint",
     "LlmUsageDay",
     "SkillSuggestionDismissal",

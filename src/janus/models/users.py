@@ -64,6 +64,8 @@ class NotificationPreference(database.Base):
     secretary_whatsapp_number = Column(String, nullable=True)
     #: Hash of the synced calendar and task content at the Secretary's last real run (change gate; not an API field).
     secretary_planner_fingerprint = Column(String(64), nullable=True)
+    #: Vacation mode: senders (names, addresses, ``@domain``) the urgent check judges more leniently.
+    vacation_vip_senders = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

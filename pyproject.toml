@@ -164,6 +164,7 @@ source_modules = [
   "janus.agent_toolboxes",
   "janus.agent_tools",
   "janus.background_tasks",
+  "janus.builtin_trigger_types",
   "janus.builtin_triggers",
   "janus.capability_profile",
   "janus.character",
@@ -231,6 +232,7 @@ source_modules = [
   "janus.trigger_service",
   "janus.triggers",
   "janus.unattended_execution",
+  "janus.vacation_triggers",
   "janus.whatsapp_neonize",
   "janus.whatsapp_translate",
   "janus.whatsapp_trigger_events",
@@ -255,6 +257,7 @@ forbidden_modules = [
   "janus.services",
   "janus.trigger_runtime",
   "janus.unattended_execution",
+  "janus.vacation_triggers",
   "janus.workers"
 ]
 name = "The data layer does not depend on behavior"
@@ -314,6 +317,7 @@ forbidden_modules = [
   "janus.tool_registry",
   "janus.trigger_runtime",
   "janus.unattended_execution",
+  "janus.vacation_triggers",
   "janus.workers"
 ]
 name = "Planner connectors are leaf adapters"

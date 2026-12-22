@@ -14,6 +14,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `knowledge.py` | `../services/knowledge_*.py` |
 | `skills.py`, `skill_suggestions.py` | `../services/skill_*.py` |
 | `llm_models.py`, `images.py` | `../services/llm_model_catalog.py`, `../services/image_store.py` |
+| `vacation.py` | `../services/vacation_status.py`, `../services/vacation_service.py` |
 | `status.py` | `../status_service.py` |
 | `dev.py` | admin-only Storybook serving |
 

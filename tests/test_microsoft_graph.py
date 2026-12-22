@@ -427,3 +427,47 @@ def test_non_json_success_body_becomes_graph_error():
     client, _ = _client(lambda request: httpx.Response(200, text="<html>proxy</html>"))
     with pytest.raises(GraphError):
         client.list_chats()
+
+
+def test_chat_messages_since_reads_only_newer_messages_of_other_people():
+    """Paging stops at the first old entry; own, deleted, and system messages are left out."""
+    paths = []
+
+    def message(message_id, created, user="ann", **extra):
+        return {
+            "id": message_id,
+            "createdDateTime": created,
+            "messageType": "message",
+            "from": {"user": {"id": user, "displayName": user.title()}},
+            "body": {"contentType": "text", "content": f"text {message_id}"},
+            **extra,
+        }
+
+    def handler(request):
+        paths.append(request.url.path)
+        if request.url.path == "/v1.0/me/chats":
+            stamps = {"new": "2026-08-05T10:00:00Z", "old": "2026-08-01T10:00:00Z"}
+            chats = [
+                {"id": key, "topic": key, "chatType": "group", "lastMessagePreview": {"createdDateTime": stamp}}
+                for key, stamp in stamps.items()
+            ]
+            return httpx.Response(200, json={"value": chats, "@odata.nextLink": "https://graph.microsoft.com/v1.0/x"})
+        if "$skiptoken" in request.url.params:
+            return httpx.Response(200, json={"value": [message("3", "2026-08-03T10:00:00.12Z")]})
+        value = [
+            message("7", "2026-08-05T10:00:00Z"),
+            message("6", "2026-08-05T09:00:00Z", user="me"),
+            message("5", "2026-08-05T08:00:00Z", deletedDateTime="2026-08-05T08:01:00Z"),
+            message("4", "2026-08-05T07:00:00Z", messageType="systemEventMessage"),
+        ]
+        link = "https://graph.microsoft.com/v1.0/me/chats/new/messages?$skiptoken=2"
+        return httpx.Response(200, json={"value": value, "@odata.nextLink": link})
+
+    client, _ = _client(handler)
+    found = client.list_chat_messages_since(datetime(2026, 8, 2), exclude_user_id="me")
+
+    assert [(item["id"], item["from"], item["text"], item["chat_topic"]) for item in found] == [
+        ("7", "Ann", "text 7", "new"),
+        ("3", "Ann", "text 3", "new"),
+    ]
+    assert paths == ["/v1.0/me/chats", "/v1.0/me/chats/new/messages", "/v1.0/me/chats/new/messages"]

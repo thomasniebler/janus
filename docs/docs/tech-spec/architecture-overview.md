@@ -31,6 +31,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
 | `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications for new inbox items to subscribed browsers |
+| `vacation` | `cli.start` | every 60 s: [vacation mode](background-workers-runtime.md#vacation-mode): collect, queue the urgent check and the digest, propose vacations from the calendar |
 | `auto-update` | `workers/update.py` | check GitHub releases every `AUTO_UPDATE_INTERVAL_MINUTES` |
 
 Two pools are not `worker_manager` threads: delegated child tasks run on a bounded `ThreadPoolTaskRunner` (`background_tasks.py`), and the toolset selector runs its model call on short-lived daemon threads. Neither is durable; durability comes from the database rows they work on.
@@ -47,7 +48,7 @@ Rule for background code: open a session per unit of work and close it in `final
 | Data | `models/`, `models_*.py`, `database.py`, `schemas/`, `alembic/` |
 | Agent runtime | `runtime_adapter.py`, `plan_graph.py`, `plan_state.py`, `agent_runtime.py`, `agent_task_runner.py`, `unattended_execution.py`, `toolset_selection.py` |
 | Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py`, `injection_guard.py` |
-| Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py` |
+| Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py`, `builtin_trigger_types.py`, `vacation_triggers.py` |
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
 | Mail | `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |

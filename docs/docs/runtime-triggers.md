@@ -125,12 +125,16 @@ how they are activated. Janus never overwrites your edits.
 | **Knowledge extraction** | `builtin.knowledge` | Every 30 min | Off | Extracts people, organizations, projects and their relations from newly ingested text. |
 | **Wiki synthesis** | `builtin.wiki` | Every 60 min | Off | Keeps wiki pages for active topics and frequent entities up to date. |
 | **Memory review** | `builtin.memory_review` | Daily at 03:17 UTC | On | Checks the facts Janus remembered against the conversations they came from, fixes or archives wrong ones, merges duplicates, and picks the facts for the [memory index](knowledge.md#the-memory-index). |
+| **Vacation urgent check** | `builtin.vacation_watch` | During a vacation, about every 15 min when something new arrived | On | Sends you a WhatsApp alert for something that cannot wait. See [Vacation mode](planner.md#vacation-mode). |
+| **Vacation digest** | `builtin.vacation_digest` | When a vacation ends | On | Writes one digest of everything held, grouped by topic. |
 
 Notes:
 
 - The briefing and the Secretary start in UTC. The first time you open the
   dashboard or the Triggers page, they switch once to your browser's timezone,
   as long as you have not edited them.
+- During a [vacation](planner.md#vacation-mode) the briefing, the digest and the
+  Secretary skip their scheduled runs. **Run now** still works.
 - The digest's time and on/off state stay in sync with your digest
   notification settings.
 - Set the Secretary's waking hours and WhatsApp alerts on **Settings → Daily

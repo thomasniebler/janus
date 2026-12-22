@@ -110,6 +110,7 @@ struct InboxItem: Decodable, Identifiable, Equatable {
         case "planner_suggestion": return "Planner suggestion"
         case "trigger_proposal": return "Automation proposal"
         case "peer_question": return "Question from a peer"
+        case "vacation_proposal": return "Turn on vacation mode?"
         default: return "Janus"
         }
     }

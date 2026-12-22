@@ -102,19 +102,28 @@ class GoogleCalendarConnector(base.Connector):
         results = []
 
         for calendar_id in self.selected_calendar_ids():
-            events_result = (
-                service.events()
-                .list(
-                    calendarId=calendar_id,
-                    timeMin=_rfc3339_utc(start_time),
-                    timeMax=_rfc3339_utc(end_time),
-                    singleEvents=True,
-                    orderBy="startTime",
+            items: list[dict] = []
+            page_token = None
+            while True:
+                paging = {"pageToken": page_token} if page_token else {}
+                page = (
+                    service.events()
+                    .list(
+                        calendarId=calendar_id,
+                        timeMin=_rfc3339_utc(start_time),
+                        timeMax=_rfc3339_utc(end_time),
+                        singleEvents=True,
+                        orderBy="startTime",
+                        **paging,
+                    )
+                    .execute()
                 )
-                .execute()
-            )
+                items.extend(page.get("items", []))
+                page_token = page.get("nextPageToken")
+                if not page_token:
+                    break
 
-            for event in events_result.get("items", []):
+            for event in items:
                 start = event["start"].get("dateTime", event["start"].get("date"))
                 end = event["end"].get("dateTime", event["end"].get("date"))
 

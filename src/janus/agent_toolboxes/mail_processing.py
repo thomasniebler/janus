@@ -69,12 +69,13 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         record.classification_confidence = _parse_confidence(confidence)
         notified_now = False
         if parsed == models.Priority.IMPORTANT and not record.notified:
+            from janus.services import vacation_service
             from janus.workers.email import _should_notify_important_email
 
             preference = (
                 db.query(models.NotificationPreference).filter(models.NotificationPreference.user_id == user.id).first()
             )
-            if _should_notify_important_email(record, preference):
+            if _should_notify_important_email(record, preference) and not vacation_service.is_away(db, user.id):
                 notifications.NotificationService.notify(record)
                 record.notified = True
                 notified_now = True

@@ -68,6 +68,7 @@ CHARACTER = "character"
 TOOLS = "tools"
 WHATSAPP = "whatsapp"
 CONVERSATIONS = "conversations"
+VACATION = "vacation"
 
 DOMAINS: tuple[str, ...] = (
     MEMORY,
@@ -85,6 +86,7 @@ DOMAINS: tuple[str, ...] = (
     TOOLS,
     WHATSAPP,
     CONVERSATIONS,
+    VACATION,
 )
 
 
@@ -221,6 +223,8 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.WhatsAppMessage: _Tracked(WHATSAPP),
     # JAN-319: a conversation Janus started (or one the user opened) refreshes the list and the Chat badge.
     models.Conversation: _Tracked(CONVERSATIONS),
+    models.VacationPeriod: _Tracked(VACATION),
+    models.VacationItem: _Tracked(VACATION),
 }
 
 

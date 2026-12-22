@@ -12,6 +12,7 @@ import { DashboardTaskTree } from '../components/features/DashboardTaskTree';
 import { PlannerSuggestionBulkActions } from '../components/features/PlannerSuggestionBulkActions';
 import { TopicBadgeList } from '../components/features/TopicBadgeList';
 import { TopicFocusWidget } from '../components/features/TopicFocusWidget';
+import { VacationBanner } from '../components/features/VacationBanner';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { CollapsibleCard } from '../components/ui/CollapsibleCard';
@@ -648,6 +649,7 @@ const Dashboard: React.FC = () => {
         </Card>
       </div>
 
+      <VacationBanner />
       {deleteFeedback}
       {widgetPreferenceMessage ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">

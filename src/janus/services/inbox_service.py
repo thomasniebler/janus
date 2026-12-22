@@ -19,6 +19,7 @@ from typing import Any
 from janus import models
 from janus.schemas.inbox import InboxItem
 from janus.services import a2a_peer_questions as peer_questions
+from janus.services import vacation_service
 from janus.services.base import BaseService
 from janus.services.local_planner_service import LocalPlannerService
 
@@ -36,6 +37,7 @@ ACTIONS: dict[str, tuple[str, ...]] = {
     "trigger_proposal": (),
     # Approving sends the owner's data to another instance: web app only.
     "peer_question": (),
+    "vacation_proposal": ("dismiss",),
 }
 
 
@@ -77,14 +79,22 @@ def _item(kind: str, item_id: int, title: str, summary: str, created_at: datetim
 class InboxService(BaseService):
     """Lists the owner's open items and runs the safe actions on them."""
 
-    def list_items(self, user: models.User) -> list[InboxItem]:
-        """Return the owner's open items, newest first, capped at :data:`MAX_ITEMS`."""
+    def list_items(self, user: models.User, *, for_device: bool = False) -> list[InboxItem]:
+        """Return the owner's open items, newest first, capped at :data:`MAX_ITEMS`.
+
+        Devices announce every new item they see, so while the owner is on vacation a device (``for_device``)
+        gets only the items from before it.
+        """
         items = [
             *self._conversations(user),
             *self._planner_suggestions(user),
             *self._trigger_proposals(user),
             *self._peer_questions(user),
+            *self._vacation_proposals(user),
         ]
+        vacation = vacation_service.active_period(self.db, user.id) if for_device else None
+        if vacation is not None:
+            items = [item for item in items if _naive_utc(item.created_at) < vacation.starts_at]
         items.sort(key=lambda entry: (entry.created_at, entry.id), reverse=True)
         return items[:MAX_ITEMS]
 
@@ -102,6 +112,25 @@ class InboxService(BaseService):
             self._require_pending(models.PlannerSuggestion, item_id, user.id, models.PlannerSuggestionStatus.PENDING)
             if LocalPlannerService(self.db).dismiss_suggestion(user.id, item_id) is None:
                 raise InboxError("not found")
+
+        elif kind == "vacation_proposal":
+            period = vacation_service.get_owned(self.db, user.id, item_id)
+            if period is None or period.status != vacation_service.PROPOSED:
+                raise InboxError("not found")
+            vacation_service.dismiss(self.db, period)
+
+    def _vacation_proposals(self, user: models.User) -> list[InboxItem]:
+        return [
+            _item(
+                "vacation_proposal",
+                period.id,
+                f"Vacation mode from {period.start_date:%b %d} to {period.end_date:%b %d}?",
+                f"Found in your calendar: {period.title or 'vacation'}",
+                period.created_at,
+                "/settings?tab=briefing",
+            )
+            for period in vacation_service.proposals(self.db, user.id)
+        ]
 
     def _require_pending(self, model: Any, item_id: int, user_id: int, pending: Any) -> None:
         """Refuse an action on an item that is not the owner's or no longer open: the inbox lists only open items."""

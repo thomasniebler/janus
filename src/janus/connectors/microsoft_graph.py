@@ -350,6 +350,75 @@ class MicrosoftGraphClient:
         )
         return [_slim_chat_message(item) for item in (data or {}).get("value", [])]
 
+    def list_chat_messages_since(self, since: datetime, *, exclude_user_id: str | None = None) -> list[dict[str, Any]]:
+        """Collect the messages people wrote in any chat after ``since``, without ``exclude_user_id``'s own.
+
+        Both lists come newest first, so paging stops at the first entry that is not newer.
+        """
+        chats = self._paged_newer(
+            "/me/chats",
+            {
+                "$top": 50,
+                "$expand": "members,lastMessagePreview",
+                "$orderby": "lastMessagePreview/createdDateTime desc",
+            },
+            lambda raw: (raw.get("lastMessagePreview") or {}).get("createdDateTime"),
+            since,
+        )
+        found: list[dict[str, Any]] = []
+        for raw_chat in chats:
+            chat = _slim_chat(raw_chat)
+            messages = self._paged_newer(
+                f"/me/chats/{_path_segment(str(chat['id']))}/messages",
+                {"$top": 50, "$orderby": "createdDateTime desc"},
+                lambda raw: raw.get("createdDateTime"),
+                since,
+            )
+            for raw in messages:
+                author = raw.get("from") or {}
+                user = author.get("user") or {}
+                message = _slim_chat_message(raw)
+                own = bool(exclude_user_id) and user.get("id") == exclude_user_id
+                if own or message["deleted"] or message["message_type"] != "message" or not message["text"]:
+                    continue
+                message["from"] = message["from"] or (author.get("application") or {}).get("displayName")
+                found.append(
+                    {
+                        **message,
+                        "chat_id": chat["id"],
+                        "chat_type": chat["chat_type"],
+                        "chat_topic": chat["topic"],
+                        "chat_members": chat["members"],
+                    }
+                )
+        return found
+
+    def _paged_newer(
+        self,
+        path: str,
+        params: dict[str, Any],
+        stamp: Callable[[dict[str, Any]], str | None],
+        since: datetime,
+        *,
+        max_pages: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Page through a newest-first list and stop at the first item that is not newer than ``since``."""
+        limit = since.replace(tzinfo=UTC) if since.tzinfo is None else since
+        items: list[dict[str, Any]] = []
+        next_path, next_params = path, params
+        for _ in range(max_pages):
+            data = self._request("GET", next_path, params=next_params) or {}
+            for item in data.get("value", []):
+                created = stamp(item)
+                if not created or datetime.fromisoformat(created) <= limit:
+                    return items
+                items.append(item)
+            next_link = data.get("@odata.nextLink")
+            if not next_link:
+                break
+            next_path, next_params = next_link, None
+        return items
+
     def send_chat_message(self, chat_id: str, text: str) -> dict[str, Any]:
         """Post a plain-text message into a chat as the signed-in user."""
         data = self._request(

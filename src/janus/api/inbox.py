@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/inbox", tags=["inbox"])
 
 
 async def get_inbox_user(
+    request: Request,
     db: Session = Depends(database.get_db),
     token: security.AuthToken | None = Depends(security.get_token),
     authorization: str | None = Header(None),
@@ -30,6 +31,7 @@ async def get_inbox_user(
     user = await security.get_user_or_none(db=db, token=token)
     if user is None and authorization and authorization.startswith("Bearer "):
         user = DeviceTokenService(db).authenticate(authorization.removeprefix("Bearer "))
+        request.state.is_device = user is not None
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     return user
@@ -43,7 +45,9 @@ def get_inbox(
     user: models.User = Depends(get_inbox_user),
 ):
     """The owner's open inbox, newest first. Send ``If-None-Match`` with the last ETag to poll cheaply."""
-    payload = inbox_schemas.InboxResponse(items=InboxService(db).list_items(user))
+    payload = inbox_schemas.InboxResponse(
+        items=InboxService(db).list_items(user, for_device=getattr(request.state, "is_device", False))
+    )
     etag = 'W/"' + hashlib.sha256(payload.model_dump_json().encode()).hexdigest()[:32] + '"'
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag})

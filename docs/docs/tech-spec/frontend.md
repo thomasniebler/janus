@@ -45,7 +45,7 @@ Settings pages, grouped in the navigation (`pages/Settings.tsx`; ids and sub-tab
 | Setup | Connections (`connections`) | `mail` (mailboxes, mail ingestion), `calendar` (Google, Microsoft), `messaging` (WhatsApp, Telegram), `developer` (GitHub, Linear) |
 | Setup | Tools & Safety (`tools`) | tool permissions, remote MCP, remote agents, injection classifier, self-evolution |
 | Assistant | Character (`character`), Skills (`skills`) | |
-| Automation | Triggers (`runtime`), Daily Briefing (`briefing`, with the secretary) | |
+| Automation | Triggers (`runtime`), Daily Briefing (`briefing`, with the secretary and vacation mode) | |
 | Account | Security (`security`, with Web Push notifications and device tokens), Appearance (`appearance`) | |
 | Monitoring | System Status, Stats, System Events, Error Groups (admins) | |
 
