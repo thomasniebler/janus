@@ -9,7 +9,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from janus import database, event_logger, graph_mail_service, imap_service, models, notifications, processor
-from janus.services import oauth_connection_service
+from janus.services import oauth_connection_service, vacation_service
 from janus.services.email_service import EmailService
 from janus.services.topic_service import TopicService
 from janus.services.topic_text import strip_candidate_topics
@@ -143,6 +143,7 @@ def email_callback(email_data: dict, monitor: Any = None):
             email_record.priority == models.Priority.IMPORTANT
             and not email_record.notified
             and _should_notify_important_email(email_record, preference)
+            and not vacation_service.is_away(db, owner_id)
         ):
             notifications.NotificationService.notify(email_record)
             email_record.notified = True

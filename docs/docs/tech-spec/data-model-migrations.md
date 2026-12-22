@@ -22,6 +22,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 | Chat | `conversations`, `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks`, `generated_images` |
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals`, `skill_suggestion_intents` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
+| Vacation mode | `vacation_periods`, `vacation_items` (copies of Teams messages, calendar changes and held alerts, deleted 30 days after the digest) |
 | Tool policy and safety | `tool_policies`, `tool_category_policies`, `tool_policy_modes`, `injection_classifier_settings`, `injection_classifications` |
 | Integrations | `mcp_servers`, `mcp_discovered_tools`, `mcp_credentials`, `a2a_agents`, `a2a_pending_answers`, `a2a_peers`, `a2a_peer_tokens`, `a2a_peer_questions`, `webhook_endpoints`, `telegram_bots`, `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages`, `whatsapp_setup_sessions` |
 | Self-evolution | `self_evolution_settings`, `self_evolution_actions` |

@@ -41,6 +41,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from janus import models, trigger_event_filters
+from janus.services import vacation_service
+from janus.time_utils import to_naive_utc
 from janus.trigger_approval import approval_fingerprint, proposal_conflict, runnable_filter
 from janus.trigger_events import TriggerEvent, parse_event
 from janus.trigger_run_settings import RUN_LIMIT_FIELDS, validate_model_choice, validate_run_limits
@@ -70,13 +72,6 @@ class TriggerDefinitionError(ValueError):
 
 class TriggerDefinitionConflict(TriggerDefinitionError):
     """The definition's state forbids this action (surfaced to API callers as 409)."""
-
-
-def _utc_naive(value: datetime) -> datetime:
-    """Normalize to the timezone-naive UTC form stored in DateTime columns."""
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(UTC).replace(tzinfo=None)
 
 
 def _utc_aware(value: datetime) -> datetime:
@@ -144,7 +139,7 @@ def compute_next_run(kind: str, schedule: Mapping[str, Any] | None, tz_name: str
         return None
     after_utc = _utc_aware(after)
     if schedule["type"] == SCHEDULE_INTERVAL:
-        return _utc_naive(after_utc + timedelta(minutes=int(schedule["minutes"])))
+        return to_naive_utc(after_utc + timedelta(minutes=int(schedule["minutes"])))
     zone = ZoneInfo(tz_name)
     hour, minute = (int(part) for part in schedule["time"].split(":"))
     local_after = after_utc.astimezone(zone)
@@ -155,7 +150,7 @@ def compute_next_run(kind: str, schedule: Mapping[str, Any] | None, tz_name: str
             continue
         candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone)
         if candidate > local_after:
-            return _utc_naive(candidate)
+            return to_naive_utc(candidate)
     return None
 
 
@@ -359,7 +354,7 @@ def update_definition(
         and approval_fingerprint(definition) != fingerprint_before
     ):
         definition.approval_fingerprint = approval_fingerprint(definition)
-        definition.approved_at = _utc_naive(now or datetime.now(UTC))
+        definition.approved_at = to_naive_utc(now or datetime.now(UTC))
         definition.approved_by_user_id = actor_user_id
     _refresh_next_run(definition, now)
     db.commit()
@@ -512,7 +507,7 @@ def enqueue_definition_run(
     )
     record, duplicate = enqueue_trigger(db, envelope, definition_id=definition.id)
     if not duplicate:
-        definition.last_run_at = _utc_naive(envelope.created_at)
+        definition.last_run_at = to_naive_utc(envelope.created_at)
         db.commit()
     return record, duplicate
 
@@ -542,7 +537,8 @@ def run_due_schedules(db: Session, *, now: datetime | None = None) -> list[model
     """Enqueue every enabled schedule definition whose ``next_run_at`` has passed.
 
     Only the most recent missed occurrence is run after downtime: a daily
-    briefing missed for three days fires once, not three times.
+    briefing missed for three days fires once, not three times. While the owner
+    is on vacation, the briefing, digest and secretary skip their occurrences.
     """
     moment = _utc_aware(now or datetime.now(UTC))
     due = list(
@@ -551,7 +547,7 @@ def run_due_schedules(db: Session, *, now: datetime | None = None) -> list[model
                 models.TriggerDefinition.enabled.is_(True),
                 models.TriggerDefinition.kind == models.TriggerDefinitionKind.SCHEDULE.value,
                 models.TriggerDefinition.next_run_at.is_not(None),
-                models.TriggerDefinition.next_run_at <= _utc_naive(moment),
+                models.TriggerDefinition.next_run_at <= to_naive_utc(moment),
                 # Defensive: a proposal is saved disabled, but never let one fire.
                 runnable_filter(),
             )
@@ -559,6 +555,10 @@ def run_due_schedules(db: Session, *, now: datetime | None = None) -> list[model
     )
     enqueued: list[models.RuntimeTrigger] = []
     for definition in due:
+        if vacation_service.pauses(db, definition, to_naive_utc(moment)):
+            definition.next_run_at = compute_next_run(definition.kind, definition.schedule, definition.timezone, moment)
+            db.commit()
+            continue
         occurrence = _utc_aware(definition.next_run_at)
         record, duplicate = enqueue_definition_run(
             db,

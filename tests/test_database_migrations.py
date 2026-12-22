@@ -2791,3 +2791,49 @@ def test_tool_category_policies_migration_keeps_existing_policies_and_downgrades
             assert conn.execute(text("SELECT COUNT(*) FROM tool_policies")).scalar() == 1
     finally:
         engine.dispose()
+
+
+def test_vacation_migration_keeps_notification_preferences_and_downgrades_cleanly(tmp_path):
+    """Upgrading a used database adds empty vacation tables and leaves the alert settings alone."""
+    database_url = f"sqlite:///{tmp_path / 'vacation.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    numbers = text("SELECT secretary_whatsapp_number FROM notification_preferences")
+
+    try:
+        command.upgrade(alembic_config, "f6a2c8e4b0d3")
+        with engine.begin() as conn:
+            user_id = conn.execute(
+                text(
+                    "INSERT INTO users (username, hashed_password, is_admin, session_generation) "
+                    "VALUES ('traveller', 'hashed', 0, 0)"
+                )
+            ).lastrowid
+            columns = {
+                column["name"]: 0
+                for column in inspect(conn).get_columns("notification_preferences")
+                if not column["nullable"] and column["default"] is None and not column["primary_key"]
+            }
+            columns |= {"user_id": user_id, "secretary_whatsapp_number": "+4915112345678"}
+            conn.execute(
+                text(
+                    f"INSERT INTO notification_preferences ({', '.join(columns)}) "  # noqa: S608 - column names
+                    f"VALUES ({', '.join(':' + name for name in columns)})"
+                ),
+                columns,
+            )
+
+        command.upgrade(alembic_config, "a3d7f1c5e9b2")
+        with engine.connect() as conn:
+            assert conn.execute(numbers).scalar() == "+4915112345678"
+            assert conn.execute(text("SELECT vacation_vip_senders FROM notification_preferences")).scalar() is None
+            assert conn.execute(text("SELECT COUNT(*) FROM vacation_periods")).scalar() == 0
+            assert conn.execute(text("SELECT COUNT(*) FROM vacation_items")).scalar() == 0
+
+        command.downgrade(alembic_config, "f6a2c8e4b0d3")
+        with engine.connect() as conn:
+            assert not {"vacation_periods", "vacation_items"} & set(inspect(conn).get_table_names())
+            assert conn.execute(numbers).scalar() == "+4915112345678"
+    finally:
+        engine.dispose()

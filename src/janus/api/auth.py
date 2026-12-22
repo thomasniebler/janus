@@ -20,6 +20,7 @@ from janus.services import (
     google_oauth,
     skill_proposer,
     telegram_service,
+    vacation_service,
     webhook_service,
 )
 from janus.services import oauth_connection_service as connection_service
@@ -250,14 +251,13 @@ async def delete_user(
         raise HTTPException(status_code=404, detail="User not found")
     # SQLite enforces no FK and may reuse the id, so nothing may pass to a later user: event-log rows become system
     # rows (JAN-272); character state (JAN-301), device tokens (a leftover would authenticate), webhook secrets,
-    # remote-agent tokens (JAN-406, JAN-404), Telegram bots and skill-suggestion caches (they quote requests) go.
+    # remote-agent tokens (JAN-406, JAN-404), Telegram bots, skill-suggestion caches (quote requests), vacations go.
     db.query(models.Event).filter(models.Event.user_id == user.id).update({models.Event.user_id: None})
     character_state_service.delete_for_user(db, user.id)
     device_access.delete_all(db, user.id)
-    webhook_service.delete_all_for_user(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
-    telegram_service.delete_all_for_user(db, user.id)
-    skill_proposer.delete_all_for_user(db, user.id)
+    for service in (webhook_service, telegram_service, skill_proposer, vacation_service):
+        service.delete_all_for_user(db, user.id)
     db.delete(user)
     db.commit()
     return {"status": "success"}

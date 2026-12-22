@@ -259,14 +259,17 @@ number. Needs a live WhatsApp connection.
 `whatsapp.notify_me` · recommended. Sends one short alert to **your own**
 number: at most one per run and three a day, 600 characters, no links.
 Unattended runs only. Needs a connected WhatsApp account and *WhatsApp alerts*
-with your number on Settings → Daily Briefing.
+with your number on Settings → Daily Briefing. During a
+[vacation](planner.md#vacation-mode) only really urgent alerts are sent; the
+rest waits for the digest.
 
 ## Telegram alerts
 
 `telegram.notify` · recommended. `notify_me_on_telegram` sends one short
 message to the Telegram chat you linked: 600 characters, no links, at most 20
 a day. Unattended runs only. Needs a linked bot (see
-[Integrations](integrations.md)).
+[Integrations](integrations.md)). During a [vacation](planner.md#vacation-mode)
+alerts wait for the digest.
 
 ## Calendar tools
 

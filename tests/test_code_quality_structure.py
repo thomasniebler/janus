@@ -71,9 +71,6 @@ CORE_MODULE_BUDGET_EXCEPTIONS = {
     # rate limit (JAN-363) through validation, create/update and emit_event; their logic
     # lives in trigger_event_filters.py.
     "src/janus/trigger_definition_service.py": 654,
-    # Raised from 600 for the Memory review built-in (its objective, prepare hook and seed); the review
-    # itself lives in services/memory_review.py.
-    "src/janus/builtin_triggers.py": 621,
 }
 
 API_HELPER_BASELINE = {
@@ -133,6 +130,8 @@ API_HELPER_BASELINE = {
     "src/janus/api/telegram.py": {"_status"},
     "src/janus/api/tools.py": {"_get_server_or_404", "_server_response"},
     "src/janus/api/trigger_definitions.py": {"_get_or_404", "_unprocessable", "with_outcomes"},
+    # Vacation mode: owner-scoped 404 and VacationError -> 409 for every change to a period.
+    "src/janus/api/vacation.py": {"_change"},
     # JAN-406: inbound webhooks (serialize without the secret; owner-scoped 404).
     "src/janus/api/webhooks.py": {"_get_or_404", "_response"},
 }

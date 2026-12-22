@@ -75,6 +75,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/self-evolution` | `self_evolution.py` | self-evolution settings, caps and audit |
 | `/api/whatsapp` | `whatsapp.py` | accounts, pairing sessions, conversations, messages |
 | `/api/telegram` | `telegram.py` | link, test and unlink the user's bot |
+| `/api/vacation` | `vacation.py` | vacation mode: status, plan, change, end, confirm or dismiss a calendar proposal, VIP senders |
 | `/api/webhooks` | `webhooks.py` | webhook endpoints, plus the public `POST /api/webhooks/in/{key}` |
 | `/api/docs` | `docs.py` | in-app documentation (login required) |
 | `/dev/storybook` | `dev.py` | the built Storybook, admin only |
@@ -125,7 +126,7 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Action inbox
 
-`services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions, proposed trigger definitions and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions); anything else is `404`. Trigger proposals and peer questions are listed but can only be approved in the web app. Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+`services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals); anything else is `404`. Trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
 
 ## Web Push
 

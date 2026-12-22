@@ -1614,3 +1614,31 @@ def test_login_at_the_shared_callback_sets_the_session_cookie(client, db, monkey
     assert response.status_code == 303
     assert response.headers["location"] == "/"
     assert "access_token=" in response.headers.get("set-cookie", "")
+
+
+def test_fetch_events_reads_every_page_of_a_calendar():
+    """A busy calendar answers in pages; events after the first one must not look deleted."""
+    account = models.PlannerAccount(
+        name="Google Calendar",
+        provider=models.Provider.GOOGLE_CALENDAR,
+        token=security.security_service.encrypt('{"token":"secret"}'),
+        selected_calendar_ids=["primary"],
+    )
+    connector = google_connectors.GoogleCalendarConnector(account)
+
+    def page(event_id, **extra):
+        when = {"dateTime": "2026-09-27T09:00:00Z"}
+        return {"items": [{"id": event_id, "summary": event_id, "start": when, "end": when}], **extra}
+
+    service = MagicMock()
+    service.events.return_value.list.return_value.execute.side_effect = [page("a", nextPageToken="p2"), page("b")]
+    with (
+        patch("janus.connectors.google.Credentials.from_authorized_user_info", return_value=MagicMock(expired=False)),
+        patch("janus.connectors.google.build", return_value=service),
+    ):
+        events = connector.fetch_events(datetime.now(UTC), datetime.now(UTC))
+
+    assert [event["external_id"] for event in events] == ["primary:a", "primary:b"]
+    first, second = service.events.return_value.list.call_args_list
+    assert "pageToken" not in first.kwargs
+    assert second.kwargs["pageToken"] == "p2"

@@ -39,6 +39,8 @@ export const DOMAIN_QUERY_KEYS = {
   whatsapp: [['dashboard', 'whatsapp-messages'], ['whatsapp-accounts']],
   // A conversation Janus started (JAN-319), or one opened elsewhere: the history list and the Chat badge.
   conversations: [['conversations']],
+  // Vacation periods and what is held for their digest: the settings card and the Dashboard banner.
+  vacation: [['vacation']],
 } satisfies Record<string, QueryKey[]>;
 
 type DomainName = keyof typeof DOMAIN_QUERY_KEYS;

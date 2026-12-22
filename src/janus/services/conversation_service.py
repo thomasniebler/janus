@@ -226,18 +226,7 @@ class ConversationService(BaseService):
         self._lock_owner(user_id)
         since = datetime.now(UTC) - JANUS_CONVERSATION_WINDOW
         self._check_janus_limits(user_id, trigger_id, since, already_added=0)
-        conversation = models.Conversation(
-            user_id=user_id,
-            title=clean_title,
-            origin=models.ConversationOrigin.JANUS.value,
-            origin_trigger_id=trigger_id,
-            unread=True,
-        )
-        conversation.messages.append(
-            models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=clean_message)
-        )
-        self.db.add(conversation)
-        self.db.flush()
+        conversation = self._add_janus_conversation(user_id, clean_title, clean_message, trigger_id)
         # Count again with the new row in place, now inside the write transaction: on SQLite the
         # insert holds the database's single write lock until the commit, so a concurrent start
         # for the same owner sees this row; the loser rolls back (JAN-319).
@@ -248,6 +237,30 @@ class ConversationService(BaseService):
             raise
         self.db.commit()
         self.db.refresh(conversation)
+        return conversation
+
+    def start_vacation_digest(self, user_id: int, *, title: str, message: str) -> models.Conversation:
+        """Opens the vacation digest as a new, unread conversation (no commit).
+
+        Janus's own code calls this once per vacation, so the limits on what a run may start do not apply; the
+        ban on URLs, links to other sites and images does.
+        """
+        _refuse_external_references(title, message)
+        return self._add_janus_conversation(user_id, title, message, None)
+
+    def _add_janus_conversation(
+        self, user_id: int, title: str, message: str, trigger_id: str | None
+    ) -> models.Conversation:
+        conversation = models.Conversation(
+            user_id=user_id,
+            title=title,
+            origin=models.ConversationOrigin.JANUS.value,
+            origin_trigger_id=trigger_id,
+            unread=True,
+        )
+        conversation.messages.append(models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=message))
+        self.db.add(conversation)
+        self.db.flush()
         return conversation
 
     def _lock_owner(self, user_id: int) -> None:

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Meta, StoryObj } from '@storybook/react';
 import { withQueryData } from '../../test/storybookQueryClient';
+import { vacationOff } from '../../test/vacationFixtures';
 import { BriefingTab } from './BriefingTab';
 
 const seed = (queryClient: QueryClient) => {
@@ -22,6 +23,7 @@ const seed = (queryClient: QueryClient) => {
     secretary_whatsapp_enabled: false,
     secretary_whatsapp_number: null,
   });
+  queryClient.setQueryData(['vacation'], vacationOff);
 };
 
 const meta = {
@@ -33,7 +35,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The Daily Briefing settings tab: the briefing card with the Secretary card below it. */
+/** The Daily Briefing settings tab: the briefing card with the Secretary and Vacation Mode cards below it. */
 export const BriefingAndSecretary: Story = {
   decorators: [withQueryData(seed)],
 };

@@ -41,6 +41,7 @@ from sqlalchemy.orm import Session
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
 from janus.notifications import NotificationService
+from janus.services import vacation_service
 from janus.services.conversation_service import ConversationService, JanusConversationError
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 from janus.trigger_service import get_owned_trigger
@@ -108,7 +109,8 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
             }
 
         result = run_isolated_tool_mutation(context, lambda db: db, start)
-        NotificationService.notify_conversation(result["title"])
+        if not vacation_service.is_away(context.db, user_id):
+            NotificationService.notify_conversation(result["title"])
         return result
 
     return [start_conversation]

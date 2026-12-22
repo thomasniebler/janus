@@ -18,8 +18,6 @@ definition's selected tools, and the unattended tool policy.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -28,7 +26,9 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, llm_service, models, notifications, prompt_injection
 from janus import trigger_definition_service as definitions
+from janus.builtin_trigger_types import BuiltinTrigger, PreparedRun
 from janus.trigger_events import TriggerEvent
+from janus.vacation_triggers import BUILTIN_VACATION_DIGEST, BUILTIN_VACATION_WATCH, VACATION_BUILTINS
 
 BUILTIN_BRIEFING = "builtin.briefing"
 BUILTIN_DIGEST = "builtin.digest"
@@ -42,36 +42,6 @@ BUILTIN_MEMORY_REVIEW = "builtin.memory_review"
 _DIGEST_EMAIL_LIMIT = 50
 _DIGEST_CANDIDATE_BATCH = 200
 _DIGEST_EMAIL_CHARS = 1_500
-
-
-@dataclass(frozen=True)
-class PreparedRun:
-    """Context a built-in hands to its run, or a reason to skip the model call."""
-
-    context: str | None = None
-    skip_output: str | None = None
-    state: dict[str, Any] = field(default_factory=dict)
-
-
-Prepare = Callable[[Session, models.User, models.TriggerDefinition], PreparedRun]
-Finalize = Callable[[Session, models.User, str, dict[str, Any]], None]
-
-
-@dataclass(frozen=True)
-class BuiltinTrigger:
-    """Seed values and hooks for one built-in definition."""
-
-    key: str
-    name: str
-    objective: str
-    tool_ids: tuple[str, ...]
-    kind: str
-    schedule: dict[str, Any] | None = None
-    event_type: str | None = None
-    prepare: Prepare | None = None
-    finalize: Finalize | None = None
-    #: Whether the definition starts enabled; opt-in built-ins are seeded off.
-    enabled: bool = True
 
 
 # --- Morning briefing -------------------------------------------------------
@@ -457,6 +427,7 @@ BUILTINS: dict[str, BuiltinTrigger] = {
         schedule={"type": "daily", "time": "03:17", "days": []},
         prepare=_prepare_memory_review,
     ),
+    **{builtin.key: builtin for builtin in VACATION_BUILTINS},
 }
 
 
@@ -609,6 +580,8 @@ __all__ = [
     "BUILTIN_KNOWLEDGE",
     "BUILTIN_MAIL",
     "BUILTIN_MEMORY_REVIEW",
+    "BUILTIN_VACATION_DIGEST",
+    "BUILTIN_VACATION_WATCH",
     "BUILTIN_WIKI",
     "BuiltinTrigger",
     "PreparedRun",

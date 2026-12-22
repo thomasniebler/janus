@@ -206,7 +206,7 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | Character | | Character profile and character state | Per user |
 | Skills | | The skill library | Per user |
 | Triggers | | Trigger definitions, built-in triggers, suggested automations | Per user |
-| Daily Briefing | | Briefing options and the secretary | Per user |
+| Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
 | Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |
 | Appearance | | Classic, Terminal or Rusty Console look | Per user |
 | System Status, Stats, System Events, Error Groups | | Monitoring; see [Operations](operations.md#monitoring) | Error Groups is admin only |
