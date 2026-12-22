@@ -323,6 +323,7 @@ class MicrosoftGraphClient:
                 "$select": "id,subject,start,end,location,isCancelled,isAllDay",
             },
             {"Prefer": 'outlook.timezone="UTC"'},
+            max_pages=50,  # vacation mode compares three months of events; a cut list would look like cancellations
         )
         return [item for item in items if not item.get("isCancelled")]
 
@@ -399,14 +400,16 @@ class MicrosoftGraphClient:
         params: dict[str, Any],
         stamp: Callable[[dict[str, Any]], str | None],
         since: datetime,
-        *,
-        max_pages: int = 20,
     ) -> list[dict[str, Any]]:
-        """Page through a newest-first list and stop at the first item that is not newer than ``since``."""
+        """Page through a newest-first list and stop at the first item that is not newer than ``since``.
+
+        There is no page limit: the caller treats the answer as complete, so a cut one would lose messages.
+        """
         limit = since.replace(tzinfo=UTC) if since.tzinfo is None else since
         items: list[dict[str, Any]] = []
         next_path, next_params = path, params
-        for _ in range(max_pages):
+        seen_links: set[str] = set()
+        while True:
             data = self._request("GET", next_path, params=next_params) or {}
             for item in data.get("value", []):
                 created = stamp(item)
@@ -415,9 +418,11 @@ class MicrosoftGraphClient:
                 items.append(item)
             next_link = data.get("@odata.nextLink")
             if not next_link:
-                break
+                return items
+            if next_link in seen_links:
+                raise GraphError("Microsoft Graph repeated a page")
+            seen_links.add(next_link)
             next_path, next_params = next_link, None
-        return items
 
     def send_chat_message(self, chat_id: str, text: str) -> dict[str, Any]:
         """Post a plain-text message into a chat as the signed-in user."""

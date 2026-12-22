@@ -91,6 +91,16 @@ def is_away(db: Session, user_id: int | None, now: datetime | None = None) -> bo
     return user_id is not None and active_period(db, user_id, now) is not None
 
 
+def held_from_devices(db: Session, user_id: int, moments: list[datetime]) -> list[bool]:
+    """For each moment, whether it fell into a vacation that has begun, over or not."""
+    periods = (
+        db.query(models.VacationPeriod.starts_at, models.VacationPeriod.ends_at)
+        .filter(models.VacationPeriod.user_id == user_id, models.VacationPeriod.status.in_((CONFIRMED, DELIVERED)))
+        .all()
+    )
+    return [any(starts_at <= moment < ends_at for starts_at, ends_at in periods) for moment in moments]
+
+
 def pauses(db: Session, definition: models.TriggerDefinition, now: datetime | None = None) -> bool:
     """Whether this built-in skips its scheduled runs because its owner is away."""
     return definition.builtin_key in PAUSED_BUILTINS and is_away(db, definition.user_id, now)
@@ -282,7 +292,7 @@ def hold_alert(db: Session, user_id: int, text: str, *, trigger_id: str | None, 
     return True
 
 
-def record_alert(db: Session, user_id: int, text: str, *, sent: bool) -> bool:
+def record_alert(db: Session, user_id: int, text: str, *, trigger_id: str, sent: bool) -> bool:
     """Remember an urgent WhatsApp alert; an unsent one is retried by the worker. ``False`` when not away."""
     period = active_period(db, user_id)
     if period is None:
@@ -296,10 +306,21 @@ def record_alert(db: Session, user_id: int, text: str, *, sent: bool) -> bool:
             text=text,
             occurred_at=now,
             sent_at=now if sent else None,
+            trigger_id=trigger_id,
         )
     )
     db.commit()
     return True
+
+
+def has_queued_alert(db: Session, user_id: int, trigger_id: str) -> bool:
+    """Whether a run already wrote an alert that still waits to be sent."""
+    query = db.query(models.VacationItem.id).filter(
+        models.VacationItem.user_id == user_id,
+        models.VacationItem.trigger_id == trigger_id,
+        models.VacationItem.sent_at.is_(None),
+    )
+    return query.first() is not None
 
 
 # --- VIP senders ------------------------------------------------------------------

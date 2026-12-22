@@ -82,8 +82,8 @@ class InboxService(BaseService):
     def list_items(self, user: models.User, *, for_device: bool = False) -> list[InboxItem]:
         """Return the owner's open items, newest first, capped at :data:`MAX_ITEMS`.
 
-        Devices announce every new item they see, so while the owner is on vacation a device (``for_device``)
-        gets only the items from before it.
+        Devices announce every item they have not seen, so a device (``for_device``) never gets the items that
+        arrived during a vacation, not even afterwards: the digest covers them.
         """
         items = [
             *self._conversations(user),
@@ -92,9 +92,9 @@ class InboxService(BaseService):
             *self._peer_questions(user),
             *self._vacation_proposals(user),
         ]
-        vacation = vacation_service.active_period(self.db, user.id) if for_device else None
-        if vacation is not None:
-            items = [item for item in items if _naive_utc(item.created_at) < vacation.starts_at]
+        if for_device:
+            held = vacation_service.held_from_devices(self.db, user.id, [_naive_utc(i.created_at) for i in items])
+            items = [item for item, is_held in zip(items, held, strict=True) if not is_held]
         items.sort(key=lambda entry: (entry.created_at, entry.id), reverse=True)
         return items[:MAX_ITEMS]
 

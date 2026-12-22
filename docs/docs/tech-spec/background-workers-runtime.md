@@ -258,7 +258,7 @@ A vacation is a `vacation_periods` row: `proposed` (found in a calendar), `confi
 **While away nothing interrupts.** Each delivery path asks `vacation_service`:
 
 - the scheduler advances the briefing, afternoon digest and secretary without running them (`PAUSED_BUILTINS`; **Run now** still works). Mail processing and the owner's own definitions keep running;
-- desktop notifications for mail and conversations are not shown, Web Push records new inbox items as seen without sending them, and device tokens get no items newer than the start of the vacation (the web app still lists them);
+- desktop notifications for mail and conversations are not shown, Web Push records new inbox items as seen without sending them, and device tokens never get items that arrived during a vacation, also not afterwards, because devices announce every item they have not seen (the web app lists them);
 - `notify_me_on_whatsapp` and `notify_me_on_telegram` store the text as a held item instead of sending it. Exceptions: the urgent check itself, and an answer to a Telegram message the owner just wrote.
 
 **Collecting.** Mail stays in `emails`. The rest is copied to `vacation_items`: Teams chat messages of other people every 15 minutes (`vacation_collect.py`; administrators only, because the Microsoft sign-in is instance-wide; chats, not channels), calendar changes every hour (the difference to a snapshot taken at the first read, over the 90 days from the start), and held alerts. A failed read is remembered on the period, continues from the last good read, and is named in the digest. Items are deleted 30 days after the digest.

@@ -295,6 +295,9 @@ def test_push_and_device_inbox_stay_quiet_and_announce_the_digest(db, user, monk
 
     vacation_service.end(db, period)
     vacation_digest.deliver_plain(db, user.id, period)
+    # A device announces whatever it has not seen, so the held item stays away from it for good.
+    [digest] = InboxService(db).list_items(user, for_device=True)
+    assert digest.title.startswith("Vacation digest")
     service.notify_new_items(user, sender)
     assert len(pushed) == 1 and pushed[0].startswith("Vacation digest")
 
@@ -459,6 +462,24 @@ def _teams_message(message_id, text, **fields):
     }
 
 
+def test_queued_alerts_count_towards_the_limit_of_their_run(db, user, monkeypatch):
+    """Otherwise one run could queue several while WhatsApp is offline and spend the whole day's allowance."""
+    sent = _whatsapp_ready(db, user, monkeypatch, connected=False)
+    _period(db, user)
+    run = _run(db, user, vacation_service.WATCH_BUILTIN)
+    [notify] = build_whatsapp_notify_tools(ToolContext(db=db, user=user), run_trigger_id=run)
+    assert "queued" in notify.invoke({"message": "First"})
+    with pytest.raises(ValueError, match="already sent"):
+        notify.invoke({"message": "Second"})
+
+    whatsapp_worker.send_text_message.state["connected"] = True
+    vacation_worker.run_vacation_check()
+    db.expire_all()
+    assert sent == ["First"]
+    with pytest.raises(ValueError, match="already sent"):
+        notify.invoke({"message": "Third"})
+
+
 def test_teams_messages_are_kept_once_and_a_failure_is_remembered(db, user, monkeypatch):
     """The next read starts at the last good one."""
     period = _period(db, user)
@@ -535,7 +556,7 @@ def test_calendar_changes_are_diffed_against_the_first_read(db, user, calendar):
 
 def _days(first: str, last: str, title: str, event_id="v"):
     end = datetime.fromisoformat(last) + timedelta(days=1)
-    return _event(event_id, title, datetime.fromisoformat(first), end)
+    return {**_event(event_id, title, datetime.fromisoformat(first), end), "all_day": True}
 
 
 @pytest.mark.parametrize(
@@ -557,6 +578,15 @@ def test_vacations_are_recognised_in_calendar_titles(events, expected):
     """At least two days, whole words, weekends bridged."""
     found = vacation_collect.find_vacations(events, "Europe/Berlin")
     assert [(first.isoformat(), last.isoformat()) for first, last, _title in found] == expected
+
+
+@pytest.mark.parametrize("utc_offset", [2, 0, -8, 12, -11])
+def test_all_day_events_keep_the_dates_of_their_own_calendar(utc_offset):
+    """Outlook answers in UTC, so a Berlin day starts at 22:00 of the day before."""
+    shift = timedelta(hours=utc_offset)
+    start, end = datetime(2026, 8, 3) - shift, datetime(2026, 8, 15) - shift
+    event = {**_event("a", "Vacation", start, end), "all_day": True}
+    assert vacation_collect.find_vacations([event], "UTC") == [(date(2026, 8, 3), date(2026, 8, 14), "Vacation")]
 
 
 def test_a_calendar_vacation_is_proposed_once_and_needs_confirmation(db, user, calendar):

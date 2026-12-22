@@ -65,6 +65,7 @@ class MicrosoftCalendarConnector(base.Connector):
                             "start_time": _parse_graph_datetime(event.get("start")),
                             "end_time": _parse_graph_datetime(event.get("end")),
                             "location": (event.get("location") or {}).get("displayName") or "",
+                            "all_day": bool(event.get("isAllDay")),
                         }
                     )
             return results

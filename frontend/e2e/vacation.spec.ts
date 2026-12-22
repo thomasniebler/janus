@@ -27,7 +27,10 @@ test.describe('Vacation mode', () => {
     await expect(page.getByLabel('First day away')).toBeDisabled();
 
     await page.getByLabel('Last day away').fill(day(5));
+    // The message of the first save may still be on screen, so wait for this save itself.
+    const saved = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.ok());
     await page.getByRole('button', { name: 'Save dates' }).click();
+    await saved;
     await expect(page.getByRole('status').filter({ hasText: 'Vacation mode updated.' })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Last day away')).toHaveValue(day(5));

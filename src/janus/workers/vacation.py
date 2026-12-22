@@ -93,7 +93,7 @@ def _retry_alerts(db: Session, user: models.User, period: models.VacationPeriod,
             db.rollback()
             logger.info("An urgent vacation alert is still waiting for WhatsApp: %s", error.__class__.__name__)
             return
-        sent.origin_trigger_id = f"vacation-alert:{item.id}"  # counts towards the daily cap
+        sent.origin_trigger_id = item.trigger_id  # counts towards the daily cap
         item.sent_at = now
         db.commit()
 

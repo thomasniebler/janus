@@ -113,7 +113,8 @@ a script to show without opening the dashboard.
 | Automation Janus proposed | `triggers.propose` in chat | none | Settings → Triggers |
 
 A device can only mark a conversation read or dismiss a planner suggestion or a
-vacation proposal. During a vacation, a device sees no new items.
+vacation proposal. Items that arrive during a vacation
+stay in the web app; a device does not get them.
 **Approving stays in the web app**: an approval can let an unattended run use a
 tool, and a token on a laptop should not be able to grant that. Items marked
 `needs_web` (automation proposals) can only be opened.

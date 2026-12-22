@@ -382,7 +382,7 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
     def queue_for_retry(text: str) -> bool:
         """An urgent vacation alert must not be lost: the vacation worker sends it later."""
         return vacation_service.is_watch_run(context.db, run_trigger_id) and vacation_service.record_alert(
-            context.db, user_id, text, sent=False
+            context.db, user_id, text, trigger_id=run_trigger_id, sent=False
         )
 
     @tool(NOTIFY_ME_TOOL_NAME)
@@ -419,9 +419,9 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
         text = _checked_alert_text(message)
         if vacation_service.hold_alert(context.db, user_id, text, trigger_id=run_trigger_id, channel="WhatsApp"):
             return {"sent": False, "held": vacation_service.HELD_NOTE}
-        if secretary_service.whatsapp_alerts_of_run(context.db, user_id, run_trigger_id) >= (
-            secretary_service.MAX_WHATSAPP_ALERTS_PER_RUN
-        ):
+        used = secretary_service.whatsapp_alerts_of_run(context.db, user_id, run_trigger_id)
+        used += vacation_service.has_queued_alert(context.db, user_id, run_trigger_id)
+        if used >= secretary_service.MAX_WHATSAPP_ALERTS_PER_RUN:
             raise ValueError("this run has already sent its WhatsApp alert; put the rest in start_conversation")
         since = datetime.now(UTC) - secretary_service.WHATSAPP_ALERT_WINDOW
         if (
@@ -447,7 +447,7 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
         sent.origin_trigger_id = run_trigger_id
         context.db.commit()
         if vacation_service.is_watch_run(context.db, run_trigger_id):
-            vacation_service.record_alert(context.db, user_id, text, sent=True)
+            vacation_service.record_alert(context.db, user_id, text, trigger_id=run_trigger_id, sent=True)
         event_logger.log(
             models.EventType.INFO,
             _NOTIFY_LOG_SOURCE,

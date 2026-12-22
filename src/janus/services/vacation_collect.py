@@ -230,12 +230,17 @@ def collect(
 
 
 def _event_days(event: dict[str, Any], tz_name: str) -> tuple[date, date] | None:
-    """First and last day of an event. All-day events run from midnight to midnight in the calendar's own day."""
+    """First and last day of an event.
+
+    An all-day event runs from midnight to midnight of the calendar's timezone, which in UTC may be any time of
+    day; the nearest UTC midnight is the calendar's date.
+    """
     start, end = event.get("start_time"), event.get("end_time")
     if start is None or end is None or end <= start:
         return None
-    if start.time() == end.time() == datetime.min.time():
-        return start.date(), (end - timedelta(days=1)).date()
+    if event.get("all_day"):
+        half_day = timedelta(hours=12)
+        return (start + half_day).date(), (end + half_day).date() - timedelta(days=1)
     first = vacation_service.local_today(tz_name, start)
     return first, vacation_service.local_today(tz_name, end - timedelta(minutes=1))
 

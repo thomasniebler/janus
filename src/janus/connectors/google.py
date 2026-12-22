@@ -134,6 +134,7 @@ class GoogleCalendarConnector(base.Connector):
                         "start_time": _parse_google_datetime(start),
                         "end_time": _parse_google_datetime(end),
                         "location": event.get("location", ""),
+                        "all_day": "date" in event["start"],
                     }
                 )
         return results

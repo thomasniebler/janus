@@ -471,3 +471,29 @@ def test_chat_messages_since_reads_only_newer_messages_of_other_people():
         ("3", "Ann", "text 3", "new"),
     ]
     assert paths == ["/v1.0/me/chats", "/v1.0/me/chats/new/messages", "/v1.0/me/chats/new/messages"]
+
+
+def test_chat_messages_since_reads_every_page_and_refuses_a_loop():
+    """After downtime a chat may have thousands of new messages; none may be cut off."""
+    preview = {"createdDateTime": "2026-08-05T10:00:00Z"}
+    pages = 30
+
+    def handler(request, last=pages):
+        if request.url.path == "/v1.0/me/chats":
+            return httpx.Response(200, json={"value": [{"id": "c", "lastMessagePreview": preview}]})
+        page = int(request.url.params.get("page", "1"))
+        message = {
+            "id": str(page),
+            "createdDateTime": "2026-08-04T10:00:00Z",
+            "messageType": "message",
+            "body": {"contentType": "text", "content": "hi"},
+        }
+        link = f"https://graph.microsoft.com/v1.0/me/chats/c/messages?page={min(page + 1, pages)}"
+        return httpx.Response(200, json={"value": [message]} | ({"@odata.nextLink": link} if page < last else {}))
+
+    client, _ = _client(handler)
+    assert len(client.list_chat_messages_since(datetime(2026, 8, 2))) == pages
+
+    looping, _ = _client(lambda request: handler(request, last=pages + 1))
+    with pytest.raises(GraphError, match="repeated a page"):
+        looping.list_chat_messages_since(datetime(2026, 8, 2))

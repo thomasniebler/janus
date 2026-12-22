@@ -68,4 +68,6 @@ class VacationItem(database.Base):
     text = Column(Text, nullable=False)
     occurred_at = Column(DateTime, nullable=False)
     sent_at = Column(DateTime, nullable=True)
+    #: The run an urgent alert belongs to; a queued alert uses up the run's allowance too.
+    trigger_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
