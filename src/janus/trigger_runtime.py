@@ -238,7 +238,11 @@ def _execute_authorized_step(
                     allowed_tool_ids=(frozenset(automation.tool_ids or ()) | {"core"}) if automation else None,
                     definition=automation,
                     model_choice=(
-                        ModelChoice(provider=automation.llm_provider, model=automation.llm_model)
+                        ModelChoice(
+                            provider=automation.llm_provider,
+                            model=automation.llm_model,
+                            effort=builtin.effort if builtin else None,
+                        )
                         if automation
                         else None
                     ),

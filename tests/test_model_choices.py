@@ -25,7 +25,7 @@ def test_default_choice_uses_the_default_service(db, monkeypatch):
     calls = []
     monkeypatch.setattr(llm_service, "LLMService", lambda **kwargs: calls.append(kwargs) or "svc")
     assert llm_service.build_llm_service(db, llm_service.ModelChoice(), purpose="chat") == "svc"
-    assert calls == [{"db": db}]
+    assert calls == [{"settings_override": {"reasoning_effort": "medium"}, "db": db}]
 
 
 def test_explicit_choice_is_passed_as_an_override(db, monkeypatch):
@@ -33,7 +33,11 @@ def test_explicit_choice_is_passed_as_an_override(db, monkeypatch):
     calls = []
     monkeypatch.setattr(llm_service, "LLMService", lambda **kwargs: calls.append(kwargs) or "svc")
     llm_service.build_llm_service(db, llm_service.ModelChoice("anthropic", "claude-sonnet-5"), purpose="trigger")
-    assert calls[0]["settings_override"] == {"llm_provider": "anthropic", "model_override": "claude-sonnet-5"}
+    assert calls[0]["settings_override"] == {
+        "llm_provider": "anthropic",
+        "model_override": "claude-sonnet-5",
+        "reasoning_effort": "medium",
+    }
 
 
 def test_unusable_choice_fails_loudly_without_fallback(db):

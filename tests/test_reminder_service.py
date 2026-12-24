@@ -70,7 +70,7 @@ def test_capture_email_reminders_upserts_active_memory(monkeypatch):
     db.refresh(second_email)
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_reminders(self, email_data, reminder_context):

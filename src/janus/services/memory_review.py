@@ -175,7 +175,7 @@ class _Calls:
     def service_for_run(self):
         if self.service is None:
             self.service = llm_service.build_llm_service(
-                self.db, budget.model_choice(self.db, self.definition), purpose="utility"
+                self.db, budget.model_choice(self.db, self.definition), purpose="utility", effort="high"
             )
         return self.service
 

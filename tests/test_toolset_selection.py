@@ -226,7 +226,7 @@ def test_the_utility_service_bounds_each_provider_request(db, provider, extra):
 
 
 def test_utility_service_uses_the_utility_model_choice(db, monkeypatch):
-    """utility_service builds the configured utility model, adding only the timeout."""
+    """utility_service builds the configured utility model, adding the timeout and a low reasoning level."""
     seen = {}
 
     class Recorder:
@@ -238,7 +238,12 @@ def test_utility_service_uses_the_utility_model_choice(db, monkeypatch):
         llm_service, "model_choice_from_settings", lambda _db, purpose: llm_service.ModelChoice("openai", "mini")
     )
     toolset_selection.utility_service(db, 3)
-    assert seen == {"request_timeout": 3, "llm_provider": "openai", "model_override": "mini"}
+    assert seen == {
+        "request_timeout": 3,
+        "reasoning_effort": "low",
+        "llm_provider": "openai",
+        "model_override": "mini",
+    }
 
 
 def test_no_selector_falls_back_and_a_small_set_is_not_narrowed():

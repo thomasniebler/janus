@@ -176,7 +176,7 @@ def test_skill_design_assist_uses_llm_response(auth_client, monkeypatch):
             )
 
     class _FakeService:
-        def __init__(self):
+        def __init__(self, settings_override=None):
             self.llm = _FakeLLM()
 
     monkeypatch.setattr("janus.api.skills.LLMService", _FakeService)

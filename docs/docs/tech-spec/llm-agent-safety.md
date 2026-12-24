@@ -25,6 +25,29 @@ This page specifies what the model may see and do, and the fences that hold when
 - **Images** stay off until an admin sets `image_provider` (`openai`, `gemini`, `openrouter`).
 - **Usage.** `llm_usage.py` counts calls and tokens per user, UTC day, surface (`chat`, `trigger`, `delegated`, `other`) and model in `llm_usage_days`. There is no cost tracking.
 
+### Reasoning level
+
+`services/llm_reasoning.py` maps a level to each provider's client option. `build_llm_service()` takes the level from its `effort` argument, else the `ModelChoice`, else the purpose.
+
+| Level | Used for |
+| --- | --- |
+| `low` | mail classification, reminder, topic and planner extraction, the utility model (titles, memory suggestions, toolset selection, injection classifier, knowledge extraction), skill suggestions |
+| `medium` | chat, triggers, delegated tasks and peer questions, skill drafting, the wrapped year |
+| `high` | the Secretary (`BuiltinTrigger.effort`), wiki synthesis, memory review and compaction |
+
+A model that does not know the option rejects the whole request, so a level is only sent where it is known to work:
+
+| Provider | Sent as |
+| --- | --- |
+| `anthropic` | `effort`, for models LangChain lists levels for and the current 5.x family |
+| `openai` | `reasoning_effort` for the o-series and gpt-5 or later, except chat and pro models; gpt-5.4 to 5.9 switch to the Responses API, which tools need there |
+| `gemini` | thinking level for Gemini 3 and later, thinking budget for 2.5 |
+| `azure_openai` | only on the Responses route, when the deployment's model is known |
+| `ollama` | only `gpt-oss` |
+| `openrouter`, `github_models`, custom OpenAI or Anthropic base URLs | never; the provider's default applies |
+
+Current Claude models without an output limit in LangChain get `max_tokens` 64,000 instead of its 4,096 fallback, which thinking alone could use up.
+
 ## Prompt assembly
 
 The system prompt on every surface is the user's character profile (constitution and `additional_instructions`), the adaptive character state, the memory guidance and memory index, the skill index (full skill text through the `read_skill` core tool), the tool-availability rules and `prompt_injection.UNTRUSTED_CONTENT_POLICY`: only the user's messages, the system prompt and run guidance are instructions; tool output and tagged blocks are data, whoever they claim to be from; flagged content and refused tools must be reported, not worked around.
@@ -218,6 +241,7 @@ The `self_evolution` toolbox files Linear issues, starts Claude Code routine job
 - Regex rules run first; a SPAM or IGNORE rule is final and no model sees the mail.
 - The synchronous classifier is a constrained JSON classifier, not a tool-using agent; malformed JSON fails closed. Adversarial tests cover classification, reminder, topic and digest prompts.
 - The `mail.received` path writes only Janus-local, owner-scoped state through `mail.processing`; the built-in objective forbids replying or sending, and `mail.send` is not among its tools.
+- The wrapped year (`year_wrapped.py`) runs only on the user's request. The model gets escaped topic names, mail subjects and counts, has no tools, and its answer is used as clipped plain text about topics it was offered.
 - Planner extraction only creates pending suggestions; it never changes planner items directly.
 - Knowledge extraction and wiki synthesis send escaped chunks with no tools, validate output before writing, and stop before a call that would exceed the monthly budget. A page the user edited is never overwritten; rewrites become proposals.
 - Memory is never filled with raw conversation text: the post-turn suggester proposes one short fact, visible on the Memory page, and memory tools are owner-scoped.

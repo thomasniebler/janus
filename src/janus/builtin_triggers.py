@@ -373,6 +373,7 @@ BUILTINS: dict[str, BuiltinTrigger] = {
     ),
     BUILTIN_SECRETARY: BuiltinTrigger(
         key=BUILTIN_SECRETARY,
+        effort="high",
         name="Secretary",
         objective=SECRETARY_OBJECTIVE,
         tool_ids=(
