@@ -17626,6 +17626,98 @@
         }
       }
     },
+    "/api/year-review/wrapped": {
+      "post": {
+        "tags": [
+          "year-review"
+        ],
+        "summary": "Wrap Year",
+        "description": "Look back on a year: counted numbers with texts by the chat model, which sees topic names and mail subjects.",
+        "operationId": "wrap_year_api_year_review_wrapped_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearWrappedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearWrapped"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/": {
       "get": {
         "tags": [
@@ -40055,6 +40147,224 @@
         ],
         "title": "YearReviewTotals",
         "description": "What happened in the year, counted once each."
+      },
+      "YearWrapped": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/YearReviewTotals"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/YearWrappedStats"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
+          },
+          "closing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/YearWrappedTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "model",
+          "totals",
+          "stats",
+          "headline",
+          "opening",
+          "closing",
+          "topics",
+          "error"
+        ],
+        "title": "YearWrapped",
+        "description": "A playful look back: counted numbers, and words by the model (``None`` when it gave none)."
+      },
+      "YearWrappedRequest": {
+        "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year",
+            "description": "Calendar year; the current one when omitted."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "The browser's IANA timezone for calendar days."
+          }
+        },
+        "type": "object",
+        "title": "YearWrappedRequest",
+        "description": "Which year to wrap."
+      },
+      "YearWrappedStats": {
+        "properties": {
+          "months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "busiest_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Month"
+          },
+          "busiest_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Day"
+          },
+          "busiest_day_count": {
+            "type": "integer",
+            "title": "Busiest Day Count"
+          },
+          "task_weekday": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Weekday"
+          },
+          "task_streak": {
+            "type": "integer",
+            "title": "Task Streak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "busiest_month",
+          "busiest_day",
+          "busiest_day_count",
+          "task_weekday",
+          "task_streak"
+        ],
+        "title": "YearWrappedStats",
+        "description": "The rhythm of the year, from mail, finished tasks and events."
+      },
+      "YearWrappedTopic": {
+        "properties": {
+          "topic_id": {
+            "type": "integer",
+            "title": "Topic Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "peak_month": {
+            "type": "integer",
+            "title": "Peak Month"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "total",
+          "peak_month",
+          "line"
+        ],
+        "title": "YearWrappedTopic",
+        "description": "A noteworthy topic; ``line`` is the model's text about it."
       }
     }
   }

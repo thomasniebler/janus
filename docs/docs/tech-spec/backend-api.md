@@ -70,7 +70,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC (bearer token) |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
-| `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model |
+| `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model; `POST /wrapped` adds a story with texts by the chat model, not stored |
 | `/api/status` | `status.py` | `health`, `workers`, `summary`, `version` |
 | `/api/web-search` | `web_search.py` | web search backend settings |
 | `/api/self-evolution` | `self_evolution.py` | self-evolution settings, caps and audit |

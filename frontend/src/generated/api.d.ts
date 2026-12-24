@@ -3187,6 +3187,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/year-review/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrap Year
+         * @description Look back on a year: counted numbers with texts by the chat model, which sees topic names and mail subjects.
+         */
+        post: operations["wrap_year_api_year_review_wrapped_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/": {
         parameters: {
             query?: never;
@@ -10415,6 +10435,78 @@ export interface components {
             /** New Topics */
             new_topics: number;
         };
+        /**
+         * YearWrapped
+         * @description A playful look back: counted numbers, and words by the model (``None`` when it gave none).
+         */
+        YearWrapped: {
+            /** Year */
+            year: number;
+            /** Model */
+            model: string;
+            totals: components["schemas"]["YearReviewTotals"];
+            stats: components["schemas"]["YearWrappedStats"];
+            /** Headline */
+            headline: string | null;
+            /** Opening */
+            opening: string | null;
+            /** Closing */
+            closing: string | null;
+            /** Topics */
+            topics: components["schemas"]["YearWrappedTopic"][];
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * YearWrappedRequest
+         * @description Which year to wrap.
+         */
+        YearWrappedRequest: {
+            /**
+             * Year
+             * @description Calendar year; the current one when omitted.
+             */
+            year?: number | null;
+            /**
+             * Timezone
+             * @description The browser's IANA timezone for calendar days.
+             */
+            timezone?: string | null;
+        };
+        /**
+         * YearWrappedStats
+         * @description The rhythm of the year, from mail, finished tasks and events.
+         */
+        YearWrappedStats: {
+            /** Months */
+            months: number[];
+            /** Busiest Month */
+            busiest_month: number | null;
+            /** Busiest Day */
+            busiest_day: string | null;
+            /** Busiest Day Count */
+            busiest_day_count: number;
+            /** Task Weekday */
+            task_weekday: number | null;
+            /** Task Streak */
+            task_streak: number;
+        };
+        /**
+         * YearWrappedTopic
+         * @description A noteworthy topic; ``line`` is the model's text about it.
+         */
+        YearWrappedTopic: {
+            /** Topic Id */
+            topic_id: number;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+            /** Peak Month */
+            peak_month: number;
+            /** Line */
+            line: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -17331,6 +17423,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["YearReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wrap_year_api_year_review_wrapped_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearWrappedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearWrapped"];
                 };
             };
             /** @description Validation Error */

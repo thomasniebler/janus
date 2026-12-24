@@ -144,6 +144,15 @@ Finished tasks and events with no topic appear under **Without a topic**. Topics
 
 The review is computed when you open it. No model is called, and nothing leaves your instance.
 
+### Year wrapped
+
+**Wrap up** turns the shown year into a short story, just for fun: your numbers, your rhythm (busiest month, fullest day, longest streak of days with a finished task) and up to five noteworthy topics. Move with **Next** and **Back** or the arrow keys.
+
+- Janus counts the numbers itself. Your [chat model](configuration.md#ai-models) picks the topics and writes the texts.
+- The model is only called when you press the button. It gets the names of your 12 busiest topics, up to six mail subjects for each, and counts; no mail text, senders, task or event titles. With a cloud provider, that data leaves your instance.
+- The story is not stored. It stays available until you reload the page; **Write again** asks the model for a new one.
+- When the model cannot be reached, you still get the numbers and your busiest topics.
+
 ## Documents
 
 The Documents tab lists every knowledge source and lets you upload files. Janus also stages mail attachments automatically.

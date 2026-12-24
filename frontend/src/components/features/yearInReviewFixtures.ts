@@ -1,4 +1,4 @@
-import type { YearReview, YearReviewTheme } from '../../lib/yearReviewApi';
+import type { YearReview, YearReviewTheme, YearWrappedStory } from '../../lib/yearReviewApi';
 
 type Moment = YearReviewTheme['months'][number]['moments'][number];
 
@@ -82,3 +82,26 @@ export const makeYearReview = (overrides: Partial<YearReview> = {}): YearReview 
 /** More themes than the overview lists at first. */
 export const manyThemes = (count: number): YearReviewTheme[] =>
   Array.from({ length: count }, (_, index) => ({ ...conference, topic_id: 100 + index, title: `Topic ${index + 1}` }));
+
+export const makeYearWrapped = (overrides: Partial<YearWrappedStory> = {}): YearWrappedStory => ({
+  year: 2026,
+  model: 'ollama/llama3:latest',
+  totals: makeYearReview().totals,
+  stats: {
+    months: [80, 95, 210, 120, 90, 160, 60, 40, 130, 95, 88, 76],
+    busiest_month: 3,
+    busiest_day: '2026-03-09',
+    busiest_day_count: 31,
+    task_weekday: 1,
+    task_streak: 6,
+  },
+  headline: 'The year of the roof',
+  opening: 'You started with a leak and ended with a garden.',
+  closing: 'May next year stay dry.',
+  topics: [
+    { topic_id: 1, title: 'House renovation', total: 14, peak_month: 3, line: 'A new roof, and everyone lived to tell.' },
+    { topic_id: 4, title: 'Conference talk', total: 3, peak_month: 6, line: 'Accepted, held, applauded.' },
+  ],
+  error: null,
+  ...overrides,
+});

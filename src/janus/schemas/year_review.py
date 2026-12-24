@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class YearReviewTotals(BaseModel):
@@ -70,3 +70,51 @@ class YearReview(BaseModel):
     available_years: list[int]
     totals: YearReviewTotals
     themes: list[YearReviewTheme]
+
+
+class YearWrappedRequest(BaseModel):
+    """Which year to wrap."""
+
+    year: int | None = Field(default=None, description="Calendar year; the current one when omitted.")
+    timezone: str | None = Field(default=None, description="The browser's IANA timezone for calendar days.")
+
+
+class YearWrappedStats(BaseModel):
+    """The rhythm of the year, from mail, finished tasks and events."""
+
+    #: Twelve counts, January first.
+    months: list[int]
+    busiest_month: int | None
+    #: Local calendar day, ``YYYY-MM-DD``.
+    busiest_day: str | None
+    busiest_day_count: int
+    #: ISO weekday (Monday is 1) on which most tasks were finished.
+    task_weekday: int | None
+    #: Most days in a row with a finished task.
+    task_streak: int
+
+
+class YearWrappedTopic(BaseModel):
+    """A noteworthy topic; ``line`` is the model's text about it."""
+
+    topic_id: int
+    title: str
+    total: int
+    peak_month: int
+    line: str | None
+
+
+class YearWrapped(BaseModel):
+    """A playful look back: counted numbers, and words by the model (``None`` when it gave none)."""
+
+    year: int
+    #: ``provider/model`` that was asked for the words.
+    model: str
+    totals: YearReviewTotals
+    stats: YearWrappedStats
+    headline: str | None
+    opening: str | None
+    closing: str | None
+    topics: list[YearWrappedTopic]
+    #: Why the words are missing.
+    error: str | None

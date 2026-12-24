@@ -1,10 +1,12 @@
 import { runBackendPython } from './backendSeed';
 import { expect, test } from './fixtures';
+import { LLMStub, lastUserMessage } from './llm-stub';
 
 /*
  * Memory & Knowledge -> Year in Review: mail recorded for a topic and a finished task linked
  * to it share one timeline, and the year switch reaches the previous year. Mail only arrives
- * over IMAP, so it is seeded, and the mentions go through the real `TopicService`.
+ * over IMAP, so it is seeded, and the mentions go through the real `TopicService`. The wrapped
+ * year runs on a scripted model.
  */
 
 const SEED = `
@@ -64,5 +66,51 @@ test.describe('Year in Review', () => {
 
     await page.getByRole('link', { name: 'Roof repair' }).click();
     await expect(page).toHaveURL(/tab=topics&topic=\d+/);
+  });
+
+  // The scripted model picks the seeded topic by the id it finds in the prompt, as a real one would.
+  test.describe('wrapped', () => {
+    const stub = new LLMStub();
+    test.beforeAll(() => stub.start());
+    test.afterAll(() => stub.stop());
+    test.afterEach(async ({ adminRequest }) => {
+      await LLMStub.resetBackendModel(adminRequest);
+    });
+
+    test('tells last year as a story written by the chat model', async ({ page, account, adminRequest }) => {
+      await stub.useAsBackendModel(adminRequest);
+      stub.reply((request) => {
+        const topicId = Number(/<topic id="(\d+)" name="Roof repair"/.exec(lastUserMessage(request))?.[1]);
+        return {
+          chunks: [
+            JSON.stringify({
+              headline: 'The year of the roof',
+              opening: 'It began with a leak.',
+              topics: [{ topic_id: topicId, line: 'Two quotes later, it holds.' }],
+              closing: 'Stay dry.',
+            }),
+          ],
+        };
+      });
+      const year = Number((await runBackendPython(SEED, [], { as: account.username })).trim()) - 1;
+
+      await page.goto('/memory?tab=review');
+      await page.getByRole('button', { name: 'Previous year' }).click();
+      await page.getByRole('button', { name: `Wrap up ${year}` }).click();
+
+      const dialog = page.getByRole('dialog', { name: `${year} wrapped` });
+      await expect(dialog.getByText('The year of the roof')).toBeVisible();
+      await dialog.getByRole('button', { name: 'Next' }).click();
+      await expect(dialog.getByText('emails sorted')).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(dialog.getByText('Your rhythm')).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(dialog.getByText('Two quotes later, it holds.')).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(dialog.getByText('Stay dry.')).toBeVisible();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Open story' })).toBeVisible();
+    });
   });
 });

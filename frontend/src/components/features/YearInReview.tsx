@@ -5,12 +5,14 @@ import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, History, Mail, R
 import { formatServerDate } from '../../lib/serverTime';
 import { buildTopicDetailPath } from '../../lib/topicNavigation';
 import { yearReviewApi, type YearReviewTheme } from '../../lib/yearReviewApi';
+import { monthName, plural } from '../../lib/yearReviewFormat';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { VIZ_STYLE } from './stats/DailyBarChart';
 import { StatTile } from './stats/StatTile';
 import { browserTimezone } from './triggers/triggerDefinitionQueries';
+import { YearWrapped } from './YearWrapped';
 
 /** Themes in the overview before "Show all". */
 const THEMES_SHOWN = 10;
@@ -26,9 +28,6 @@ const KINDS = {
 
 const themeKey = (theme: YearReviewTheme): string => String(theme.topic_id ?? 'other');
 const themeTitle = (theme: YearReviewTheme): string => theme.title ?? 'Without a topic';
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
-const monthName = (month: number, style: 'short' | 'long'): string =>
-  new Date(2000, month - 1, 1).toLocaleDateString(undefined, { month: style });
 
 const themeCounts = (theme: YearReviewTheme): string =>
   [
@@ -216,7 +215,7 @@ export const YearInReview: React.FC = () => {
             <History size={22} className="text-primary" /> {year} in review
           </h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Your year grouped by topic, from data Janus already has. No model is called.
+            Your year grouped by topic, from data Janus already has.
           </p>
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Year">
@@ -249,6 +248,8 @@ export const YearInReview: React.FC = () => {
         <StatTile label="New topics" value={totals.new_topics} detail={`${plural(totals.new_facts, 'new memory fact')}`} />
         <StatTile label="Chats" value={totals.conversations} detail="started by you" />
       </div>
+
+      {(theme || totals.mail > 0) && <YearWrapped key={year} year={year} timezone={timezone} />}
 
       {theme ? (
         <>

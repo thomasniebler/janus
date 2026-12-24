@@ -81,29 +81,51 @@ class YearReviewService(BaseService):
         self, user_id: int, *, year: int | None = None, tz_name: str | None = None, now: datetime | None = None
     ) -> dict[str, Any]:
         """Return the totals and the topic timeline of ``year`` (default: the current one), up to today."""
-        zone = _zone(tz_name)
-        today = (now or time_utils.utcnow()).astimezone(zone).date()
-        year = today.year if year is None else year
-        if not FIRST_YEAR <= year <= today.year:
-            raise YearReviewError(f"year must be between {FIRST_YEAR} and {today.year}")
-        window = _Window(zone, date(year, 1, 1), min(date(year, 12, 31), today))
-
+        window = self.window(year, tz_name, now)
         topics = {
             topic.id: topic
             for topic in self.db.scalars(select(models.TrackedTopic).where(models.TrackedTopic.user_id == user_id))
         }
         themes = self._themes(user_id, topics, window)
         return {
-            "year": year,
-            "timezone": zone.key,
-            "available_years": self._available_years(user_id, zone, today.year),
+            "year": window.first.year,
+            "timezone": window.zone.key,
+            "available_years": self._available_years(user_id, window.zone, self.window(None, tz_name, now).last.year),
             "totals": self._totals(user_id, window, topics.values()),
             "themes": [self._serialize_theme(theme) for theme in themes],
         }
 
+    @staticmethod
+    def window(year: int | None, tz_name: str | None, now: datetime | None = None) -> YearWindow:
+        """The days of ``year`` up to today; raises :class:`YearReviewError` for a year or timezone that is off."""
+        zone = _zone(tz_name)
+        today = (now or time_utils.utcnow()).astimezone(zone).date()
+        year = today.year if year is None else year
+        if not FIRST_YEAR <= year <= today.year:
+            raise YearReviewError(f"year must be between {FIRST_YEAR} and {today.year}")
+        return YearWindow(zone, date(year, 1, 1), min(date(year, 12, 31), today))
+
+    def active_days(self, user_id: int, window: YearWindow) -> dict[str, Counter[date]]:
+        """All mail received, finished tasks and events per local day: what the totals count, by kind."""
+        email = models.EmailRecord
+        received = self.db.scalars(
+            select(email.received_at)
+            .join(models.EmailAccount, models.EmailAccount.id == email.account_id)
+            .where(
+                models.EmailAccount.user_id == user_id,
+                email.received_at >= window.start,
+                email.received_at < window.end,
+            )
+        )
+        mail = Counter(window.day_of(value) for value in received)
+        days: dict[str, Counter[date]] = {"mail": mail, "task": Counter(), "event": Counter()}
+        for moment in self._planner_moments(user_id, window):
+            days[moment.kind][moment.day] += 1
+        return days
+
     # --- Timeline ----------------------------------------------------------------
 
-    def _themes(self, user_id: int, topics: dict[int, models.TrackedTopic], window: _Window) -> list[_Theme]:
+    def _themes(self, user_id: int, topics: dict[int, models.TrackedTopic], window: YearWindow) -> list[_Theme]:
         shown = {topic_id for topic_id, topic in topics.items() if topic.status not in _HIDDEN_STATUSES}
         themes: dict[int | None, _Theme] = {}
 
@@ -139,7 +161,7 @@ class YearReviewService(BaseService):
             parent = topics[topic_id].parent_id
         return topic_id
 
-    def _mail_moments(self, user_id: int, window: _Window) -> Iterable[tuple[int, _Moment]]:
+    def _mail_moments(self, user_id: int, window: YearWindow) -> Iterable[tuple[int, _Moment]]:
         email, evidence = models.EmailRecord, models.TopicEvidence
         rows = self.db.execute(
             select(evidence.topic_id, email.id, email.received_at, email.subject, email.priority)
@@ -159,7 +181,7 @@ class YearReviewService(BaseService):
             important = priority == models.Priority.IMPORTANT
             yield topic_id, _Moment("mail", email_id, window.day_of(received_at), subject or "", important)
 
-    def _planner_moments(self, user_id: int, window: _Window) -> Iterable[_Moment]:
+    def _planner_moments(self, user_id: int, window: YearWindow) -> Iterable[_Moment]:
         task, event = models.PlannerTask, models.PlannerEvent
         for task_id, completed_at, title in self.db.execute(
             select(task.id, task.completed_at, task.title).where(
@@ -235,7 +257,7 @@ class YearReviewService(BaseService):
 
     # --- Totals ------------------------------------------------------------------
 
-    def _totals(self, user_id: int, window: _Window, topics: Iterable[models.TrackedTopic]) -> dict[str, int]:
+    def _totals(self, user_id: int, window: YearWindow, topics: Iterable[models.TrackedTopic]) -> dict[str, int]:
         email, conversation, fact = models.EmailRecord, models.Conversation, models.AgentMemoryFact
         priorities = dict(
             self.db.execute(
@@ -305,7 +327,7 @@ class YearReviewService(BaseService):
 
 
 @dataclass(frozen=True)
-class _Window:
+class YearWindow:
     """The reviewed days, both included, with their bounds as the naive UTC the database stores."""
 
     zone: ZoneInfo
@@ -317,10 +339,12 @@ class _Window:
 
     @property
     def start(self) -> datetime:
+        """The first moment of the window."""
         return self._midnight(self.first)
 
     @property
     def end(self) -> datetime:
+        """The first moment after the window."""
         return self._midnight(self.last + timedelta(days=1))
 
     def day_of(self, value: datetime) -> date:
