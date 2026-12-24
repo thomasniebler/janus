@@ -79,7 +79,7 @@ export const SurfaceModelConfig: React.FC = () => {
             setUtility({ provider, model });
             setFeedback(null);
           }}
-          dataDescription="chat turns (for titles and memory suggestions) and memory facts (for compaction)"
+          dataDescription="chats (for titles and the nightly memory review) and memory facts (for compaction)"
         />
         <p className="text-xs text-gray-500 dark:text-gray-400">
           The utility model writes conversation titles, decides which chat facts to remember, and compacts memory. A small,

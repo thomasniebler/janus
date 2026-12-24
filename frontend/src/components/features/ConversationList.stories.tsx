@@ -3,13 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { ConversationSummary } from '../../types';
 import { ConversationList } from './ConversationList';
 
-const conversation = (id: number, title: string, origin: 'user' | 'janus' = 'user', unread = false): ConversationSummary => ({
+const conversation = (id: number, title: string, origin: 'user' | 'janus' = 'user', unread = false, activity: ConversationSummary['activity'] = null): ConversationSummary => ({
   id,
   title,
   created_at: '2026-11-30T09:00:00Z',
   updated_at: '2026-11-30T09:00:00Z',
   origin,
   unread,
+  activity,
 });
 
 const meta = {
@@ -46,5 +47,18 @@ export const FullPage: Story = {};
 export const CompactSidebar: Story = { args: { variant: 'compactSidebar' } };
 
 export const Empty: Story = { args: { conversations: [], activeConversationId: null } };
+
+/** Chats run independently: one works, one waits for the user, one has a reply nobody has seen. */
+export const Busy: Story = {
+  args: {
+    conversations: [
+      conversation(4, 'Plan the offsite', 'user', false, 'running'),
+      conversation(3, 'Answer the landlord', 'user', false, 'approval'),
+      conversation(2, 'Tax documents', 'user', true),
+      conversation(1, 'Trip to Hamburg'),
+    ],
+    activeConversationId: 1,
+  },
+};
 
 export const Deleting: Story = { args: { deletingConversationId: 2 } };

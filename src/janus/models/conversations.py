@@ -52,6 +52,8 @@ class Conversation(database.Base):
     unread = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    #: The ``updated_at`` the nightly memory review has read up to; only then is the chat known outside itself.
+    reviewed_at = Column(DateTime, nullable=True)
 
     messages = relationship(
         "ConversationMessage",

@@ -124,7 +124,6 @@ def test_first_chat_turn_tool_write_does_not_hit_database_lock(monkeypatch, file
 
     fake_llm = MagicMock()
     fake_llm.stream_agent_chat = fake_stream_agent_chat
-    fake_llm.suggest_memory_fact = MagicMock(return_value=None)
 
     async def fake_title(_user_msg):
         return "Tea"

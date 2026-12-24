@@ -157,3 +157,21 @@ def merged_review_state(sources: Sequence[models.AgentMemoryFact], now) -> dict:
         "promoted": any(fact.promoted for fact in sources),
         "pin": pin,
     }
+
+
+#: Longest evidence quote kept.
+QUOTE_CHARS = 500
+
+
+def _normalize(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def verbatim_quote(quote: object, transcript: str) -> str | None:
+    """``quote`` when it appears in ``transcript`` (ignoring whitespace and case) and is short enough, else ``None``."""
+    if not isinstance(quote, str):
+        return None
+    cleaned = " ".join(quote.split()).strip().strip('"').strip()
+    if not cleaned or len(cleaned) > QUOTE_CHARS:
+        return None
+    return cleaned if _normalize(cleaned) in _normalize(transcript) else None

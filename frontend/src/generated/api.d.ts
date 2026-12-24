@@ -5249,6 +5249,8 @@ export interface components {
              * @default false
              */
             unread: boolean;
+            /** Activity */
+            activity?: ("running" | "approval") | null;
             /** Messages */
             messages: components["schemas"]["MessageResponse"][];
         };
@@ -5281,6 +5283,8 @@ export interface components {
              * @default false
              */
             unread: boolean;
+            /** Activity */
+            activity?: ("running" | "approval") | null;
         };
         /**
          * DashboardData

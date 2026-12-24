@@ -1,6 +1,8 @@
 """FastAPI application factory for the Janus dashboard."""
 
+import asyncio
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import markdown
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -69,6 +71,10 @@ template_dir = os.path.join(os.path.dirname(__file__), "templates")
 templates = Jinja2Templates(directory=template_dir) if os.path.exists(template_dir) else None
 
 
+#: Threads for blocking work of the event loop: chat tools (also waiting ones) and model helpers.
+CHAT_WORKER_THREADS = 64
+
+
 class RedirectException(Exception):
     """Exception raised to trigger a redirect in FastAPI."""
 
@@ -96,7 +102,14 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
 
 
 async def initialize_first_run_setup() -> None:
-    """Upgrade the database and print the first-run setup token if needed."""
+    """Upgrade the database, print the first-run setup token if needed, and size the worker pool.
+
+    A chat tool blocks its thread while it waits for approval; the default pool (CPU count + 4) would let
+    a few waiting chats hold up all others.
+    """
+    asyncio.get_running_loop().set_default_executor(
+        ThreadPoolExecutor(max_workers=CHAT_WORKER_THREADS, thread_name_prefix="janus-worker")
+    )
     ensure_runtime_initialized()
 
 

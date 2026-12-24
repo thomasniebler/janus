@@ -9,11 +9,9 @@ that is not LangChain glue:
 * the allowlists (routes, filters, item types, sections, forms) and the
   validation of one request against them and against the turn's
   ``page_context`` snapshot (JAN-250) -- :func:`validate_action`;
-* :class:`UIActionBroker`, one per ``/ws/chat`` connection: it sends a
-  ``__UI_ACTION__:<json>`` frame, waits for the client's
-  ``{"type": "ui_action_result"}`` answer (routed to it by
-  ``websocket/chat_inbox.py``), and hands the result back to the tool's
-  worker thread -- the same thread/future pattern as
+* :class:`UIActionBroker`, one per chat session: it sends a ``__UI_ACTION__:<json>``
+  frame, waits for the client's ``{"type": "ui_action_result"}`` answer (routed to it by
+  ``websocket/chat_inbox.py``), and hands the result back to the tool's worker thread, like
   :class:`janus.services.tool_approval.ToolApprovalBroker`;
 * :class:`PageActionTurn`, the per-turn binding of a broker to the snapshot
   the turn's message carried, put on ``ToolContext.page_actions``.
@@ -453,6 +451,10 @@ class UIActionBroker:
         for future in list(self._pending.values()):
             if not future.done():
                 future.set_result(UIActionOutcome(DISCONNECTED))
+
+    def reopen(self) -> None:
+        """Accept requests again after :meth:`close`: a page is attached to the chat."""
+        self._closed = False
 
     # -- worker-thread side ----------------------------------------------
 

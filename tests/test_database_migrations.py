@@ -2837,3 +2837,33 @@ def test_vacation_migration_keeps_notification_preferences_and_downgrades_cleanl
             assert conn.execute(numbers).scalar() == "+4915112345678"
     finally:
         engine.dispose()
+
+
+def test_reviewed_at_migration_counts_existing_chats_as_read(tmp_path):
+    """After the upgrade the first memory review does not read years of old chats again; downgrade drops the column."""
+    database_url = f"sqlite:///{tmp_path / 'reviewed_at.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "a3d7f1c5e9b2")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
+            conn.execute(
+                text(
+                    "INSERT INTO conversations (id, user_id, title, created_at, updated_at) "
+                    "VALUES (1, 1, 'Old', '2026-01-01 08:00:00', '2026-01-02 09:30:00')"
+                )
+            )
+        command.upgrade(alembic_config, "b8e2d4a6c1f7")
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT title, updated_at, reviewed_at FROM conversations")).one()
+        assert row.title == "Old"
+        assert row.reviewed_at == row.updated_at == "2026-01-02 09:30:00"
+
+        command.downgrade(alembic_config, "a3d7f1c5e9b2")
+        assert "reviewed_at" not in {column["name"] for column in inspect(engine).get_columns("conversations")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT title FROM conversations")).scalar_one() == "Old"
+    finally:
+        engine.dispose()

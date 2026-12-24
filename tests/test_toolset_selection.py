@@ -598,7 +598,6 @@ def chat_models(monkeypatch, testing_session_local):
     monkeypatch.setattr(llm_mod.LLMService, "__init__", fake_init)
     monkeypatch.setattr(llm_mod.LLMService, "stream_agent_chat", fake_stream)
     monkeypatch.setattr(llm_mod.LLMService, "generate_conversation_title", fake_title)
-    monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
     return state
 
 

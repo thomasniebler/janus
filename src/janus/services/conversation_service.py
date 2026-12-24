@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from sqlalchemy import select
+from sqlalchemy.orm.attributes import flag_modified
 
 from janus import delegation_service, models
 from janus.services import image_store, toolset_store
@@ -179,9 +180,10 @@ class ConversationService(BaseService):
         )
 
     def mark_read_for_user(self, conversation: models.Conversation) -> None:
-        """Clears the *new* marker of a conversation Janus started, once its owner opens it (JAN-319)."""
+        """Clears the *new* marker once the owner opens the conversation (JAN-319)."""
         if conversation.unread:
             conversation.unread = False
+            flag_modified(conversation, "updated_at")  # reading is no activity: keep the date
             self.db.commit()
             self.db.refresh(conversation)
 

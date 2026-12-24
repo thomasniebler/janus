@@ -23,13 +23,14 @@ export const STEERED_PREFIX = '__STEERED__:';
 export interface SteeredFrame {
   id: string;
   mode: 'inline' | 'next';
+  text: string;
 }
 
 export const parseSteeredFrame = (message: string): SteeredFrame | null => {
   try {
     const parsed = JSON.parse(message.slice(STEERED_PREFIX.length));
     if (parsed && typeof parsed.id === 'string' && (parsed.mode === 'inline' || parsed.mode === 'next')) {
-      return { id: parsed.id, mode: parsed.mode };
+      return { id: parsed.id, mode: parsed.mode, text: typeof parsed.text === 'string' ? parsed.text : '' };
     }
   } catch {
     // Malformed: ignore, never chat text.
@@ -120,11 +121,12 @@ export const parseToolSelectionEvent = (raw: string): ToolSelectionEvent | null 
 
 /** Messages of `GET /api/conversations/{id}` with their stored tool calls (JAN-249) and UI blocks (JAN-252). */
 export const toChatMessages = (
-  messages: Array<{ role: string; content: string; tool_calls?: unknown; ui_blocks?: unknown }>
+  messages: Array<{ id?: number; role: string; content: string; tool_calls?: unknown; ui_blocks?: unknown }>
 ): ChatMessage[] =>
   messages
     .map((m) => {
       const message: ChatMessage = { role: m.role as ChatMessage['role'], content: m.content };
+      if (m.id != null) message.id = m.id;
       const toolCalls = toToolCallRecords(m.tool_calls);
       if (toolCalls.length > 0) message.toolCalls = toolCalls;
       const uiBlocks = toUIBlockPayloads(m.ui_blocks);

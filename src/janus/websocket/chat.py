@@ -34,6 +34,7 @@ sent with ``"input_mode": "voice"`` asks for a short, speakable reply.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 from collections import deque
@@ -41,8 +42,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
+from sqlalchemy import update
 from sqlalchemy.orm import Session, selectinload
-from sqlalchemy.orm.exc import StaleDataError
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from janus import (
     agent_runtime,
@@ -66,6 +68,7 @@ from janus.services import (
     character_state_service,
     chat_history,
     image_store,
+    live_chats,
     memory_curation,
     page_context,
     plan_step_events,
@@ -73,19 +76,16 @@ from janus.services import (
     toolset_store,
     ui_blocks,
 )
-from janus.services.character_service import get_memory_instructions
 from janus.services.conversation_service import ConversationService
 from janus.services.llm_messages import HistoryTurn
-from janus.services.memory_service import MemoryService
 from janus.services.tool_approval import ToolApprovalBroker
 from janus.services.ui_actions import UIActionBroker
 from janus.services.ui_introspection import UIIntrospectionBroker
 from janus.time_utils import utcnow
 from janus.toolset_selection import ToolsetChoice
 from janus.websocket import chat_turn_control
-from janus.websocket.chat_inbox import ChatInbox
+from janus.websocket.chat_inbox import ChatClient, ChatInbox
 from janus.websocket.chat_turn_control import TurnControl
-from janus.websocket.closing import send_error_and_close, send_message_and_close
 
 logger = logging.getLogger("janus")
 
@@ -125,7 +125,7 @@ def _commit_turn(db: Session, conversation_id: int, user_id: int) -> None:
     """
     try:
         db.commit()
-    except StaleDataError:
+    except (StaleDataError, ObjectDeletedError):
         db.rollback()
         if not _conversation_exists(db, conversation_id, user_id):
             raise ConversationDeletedError(conversation_id) from None
@@ -145,66 +145,31 @@ def _remember_always_allow(user_id: int, entry) -> None:
         db.close()
 
 
-async def _end_on_error(websocket: WebSocket, error: Exception) -> None:
-    """End the socket after a failed turn: a deleted conversation is a notice, anything else a chat error."""
+async def _end_on_error(db: Session, inbox: ChatInbox, error: Exception) -> None:
+    """End the session after a failed turn: a deleted conversation is a notice, anything else a chat error."""
     if isinstance(error, ConversationDeletedError):
         logger.info("WebSocket chat: conversation %s was deleted during a turn", error)
-        await send_message_and_close(websocket, CONVERSATION_DELETED_MESSAGE, "chat")
+        await inbox.fail(CONVERSATION_DELETED_MESSAGE, keep=False)
         return
     logger.error(f"WebSocket chat error: {error}")
-    await send_error_and_close(websocket, error, "chat")
+    unseen = inbox.key is not None and not inbox.watched
+    await inbox.fail(llm_service.user_facing_llm_error(error))
+    if unseen:
+        # Marked new in the list, so the user finds out that no reply is coming.
+        db.rollback()
+        db.execute(update(models.Conversation).where(models.Conversation.id == inbox.key[1]).values(unread=True))
+        db.commit()
 
 
-#: Memory tools whose call in a turn means Janus already wrote memory itself, so the suggester stays quiet.
-_MEMORY_WRITE_TOOLS = frozenset({"add_memory_fact", "update_fact", "group_facts"})
-
-
-async def _suggest_memory_fact(  # noqa: PLR0913 - one turn's state, passed through from ws_chat
-    db: Session,
-    user: models.User,
-    utility_llm,
-    prepared: PreparedStep,
-    recorder: tool_call_events.ToolCallRecorder,
-    history: list[HistoryTurn],
-    user_msg: str,
-    full_response: str,
-    conversation_id: int,
-) -> None:
-    """Let the utility model store one durable fact from the turn, as an unverified agent fact.
-
-    Memory is always on for the single Janus agent (JAN-201). It runs on every
-    turn as a best-effort side effect: a failure here must not turn the
-    already-streamed reply into an __ERROR__.
-    """
-    if _MEMORY_WRITE_TOOLS & {event.tool_name for event in recorder.events()}:
-        # Janus already judged what to remember this turn; a second, paraphrased
-        # copy from the suggester would only duplicate it.
-        return
-    try:
-        if utility_llm is None:
-            raise RuntimeError("utility model unavailable; memory suggestion skipped")
-        if prepared.trace.injection_suspected():
-            # The reply may restate the injected text, and this write
-            # would bypass the guarded memory tools (JAN-127).
-            raise RuntimeError("suspected prompt injection in this turn; memory suggestion skipped")
-        candidate = await asyncio.to_thread(
-            utility_llm.suggest_memory_fact,
-            # Text only: earlier tool results (untrusted mail, web pages) never reach the memory suggester.
-            [(turn.user, turn.assistant) for turn in history],
-            user_msg,
-            full_response,
-            instructions=get_memory_instructions(db, user.id),
-        )
-        if candidate is not None:
-            MemoryService(db).create_fact(
-                user_id=user.id,
-                summary=candidate["summary"],
-                detail=candidate.get("detail"),
-                source=models.AgentMemorySource.AGENT,
-                conversation_id=conversation_id,
-            )
-    except Exception as exc:
-        logger.warning("Skipping memory suggestion for this chat turn: %s", exc)
+async def _join_live_session(client: ChatClient, user_id: int, conversation_id: int | None) -> bool:
+    """Watch the conversation's live session, if it has one, until the client leaves; return whether it did."""
+    session = live_chats.get(user_id, conversation_id) if conversation_id is not None else None
+    if not isinstance(session, ChatInbox) or session.ended:
+        return False
+    with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+        await client.websocket.send_text(f"__CONVERSATION_ID__:{conversation_id}")
+        return await session.attach(client)
+    return True
 
 
 def _build_janus_system_prompt(db: Session, user: models.User) -> str:
@@ -347,7 +312,7 @@ async def _store_steers(db: Session, send, control: TurnControl, conversation_id
                 created_at=utcnow(),
             )
         )
-        await send(chat_turn_control.steer_marker(steer.id, chat_turn_control.STEER_INLINE))
+        await send(chat_turn_control.steer_marker(steer.id, chat_turn_control.STEER_INLINE, steer.text))
 
 
 async def _send_ui_blocks(send, turn: ui_blocks.UIBlockTurn) -> None:
@@ -372,6 +337,7 @@ async def ws_chat(  # noqa: C901
     conversation_id: int | None = None,
     tool_events: bool = False,
     page_ui: bool = True,
+    resume: bool = False,
     user: models.User | None = Depends(security.get_websocket_user_or_none),
 ):
     """Stream interactive chat responses through the plan-driven task runtime.
@@ -393,10 +359,19 @@ async def ws_chat(  # noqa: C901
     app): it keeps tool events, the step timeline and approval requests, while
     page actions, UI blocks and introspection requests error as they do for a
     client that did not opt in.
+
+    Every conversation has one independent session. A socket that opens a conversation whose
+    session is live joins it (``websocket/chat_inbox.py``); one that closes leaves the session
+    working. ``&resume=1`` opts into ``__RESUME__`` and ``__USER_MESSAGE__``, which a client needs
+    to show a conversation that went on without it.
     """
     await websocket.accept()
     if not user:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    client = ChatClient(websocket, tool_events=tool_events, page_ui=page_ui, resume=resume)
+    if await _join_live_session(client, user.id, conversation_id):
         return
 
     history: list[HistoryTurn] = []
@@ -407,7 +382,7 @@ async def ws_chat(  # noqa: C901
     # Everything this connection logs belongs to its user (JAN-272).
     owner_token = event_logger.bind_owner(user.id)
     surface_token = llm_usage.bind_surface("chat")  # usage accounting (JAN-408)
-    inbox = ChatInbox(websocket)
+    inbox = ChatInbox(client)
     send = inbox.send
     # What needs a web page on the client: page actions, UI blocks and introspection.
     page_send = send if tool_events and page_ui else None
@@ -419,8 +394,8 @@ async def ws_chat(  # noqa: C901
                 await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
                 return
 
-        if conversation is not None:
-            await send(f"__CONVERSATION_ID__:{conversation.id}")
+            # Before the first await, so a second socket joins this session instead of starting its own.
+            inbox.register(user.id, conversation.id)
 
         stored_messages = []
         if conversation is not None:
@@ -432,10 +407,12 @@ async def ws_chat(  # noqa: C901
                 .all()
             )
 
+            await inbox.greet(stored_messages[-1].id if stored_messages else None)
+
         # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
         history = chat_history.load_history(stored_messages)
 
-        # Chat and the small per-turn helpers (title, memory suggestion) may
+        # Chat and the small per-turn helpers (title, tool selection) may
         # each run on their own model (JAN-233). An unusable explicit choice
         # fails loudly: the chat model ends the connection with an error, the
         # utility model is reported in the event log and its helpers are
@@ -457,7 +434,7 @@ async def ws_chat(  # noqa: C901
         )
         turn_control = TurnControl()
         turn_control.on_stop(broker.stop_turn)
-        inbox.start(broker, ui_broker, introspection_broker, turn_control)
+        inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
         is_first_message = len(stored_messages) == 0
         message_index = len(history)
         # Steers a turn did not reach, as message frames; they run before anything else is read.
@@ -474,8 +451,6 @@ async def ws_chat(  # noqa: C901
             raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
             inbound = page_context.parse_message_frame(raw_frame)
             user_msg = inbound.text
-            if inbound.steer_id is not None:
-                await send(chat_turn_control.steer_marker(inbound.steer_id, chat_turn_control.STEER_NEXT))
             turn_control.begin_turn()
             broker.begin_turn()
 
@@ -487,6 +462,7 @@ async def ws_chat(  # noqa: C901
                 # otherwise block on this session's open write transaction
                 # ("database is locked" on SQLite) -- JAN-189.
                 db.commit()
+                inbox.register(user.id, conversation.id)
                 await send(f"__CONVERSATION_ID__:{conversation.id}")
             else:
                 # Deleted while the socket was idle (another tab): end with the notice.
@@ -502,6 +478,11 @@ async def ws_chat(  # noqa: C901
                 created_at=utcnow(),
             )
             db.add(user_record)
+            db.flush()
+            user_message_id = user_record.id
+            # Durable before the turn runs, so the user finds it when they leave and come back.
+            _commit_turn(db, conversation_id, user.id)
+            await inbox.begin_turn(user_message_id, inbound)
 
             # Per-message plan step + authorized toolset (JAN-162/JAN-163): the
             # toolset is never cached across messages or reconnects. Chat is a
@@ -667,11 +648,13 @@ async def ws_chat(  # noqa: C901
             # Images generate_image stored this turn now belong to this reply (JAN-253).
             image_store.attach_turn_images(db, block_turn.blocks(), assistant_record, user.id)
             conversation.updated_at = datetime.now(UTC)
+            conversation.unread = not inbox.watched  # nobody saw this reply yet
             # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
             # that reloads the conversation right after the turn sees them; the
-            # title and memory suggestion below are best-effort and commit later.
+            # title below is best-effort and commits later.
             _commit_turn(db, conversation_id, user.id)
             await send("__END__")
+            inbox.end_turn(assistant_record.id)
 
             if is_first_message and not conversation.title:
                 try:
@@ -680,10 +663,6 @@ async def ws_chat(  # noqa: C901
                     conversation.title = await utility_llm.generate_conversation_title(user_msg)
                 except Exception:
                     conversation.title = user_msg[:60].strip() or "New Conversation"
-
-            await _suggest_memory_fact(
-                db, user, utility_llm, prepared, recorder, history, user_msg, full_response, conversation_id
-            )
 
             _commit_turn(db, conversation_id, user.id)
 
@@ -696,7 +675,7 @@ async def ws_chat(  # noqa: C901
     except WebSocketDisconnect:
         logger.info("WebSocket chat disconnected")
     except Exception as e:
-        await _end_on_error(websocket, e)
+        await _end_on_error(db, inbox, e)
     finally:
         await inbox.stop()
         event_logger.release_owner(owner_token)

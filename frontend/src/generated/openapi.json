@@ -26387,6 +26387,21 @@
             "title": "Unread",
             "default": false
           },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "approval"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/MessageResponse"
@@ -26442,6 +26457,21 @@
             "type": "boolean",
             "title": "Unread",
             "default": false
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "approval"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
           }
         },
         "type": "object",

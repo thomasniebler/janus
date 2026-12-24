@@ -24,8 +24,8 @@ A memory fact is one short summary, with optional detail. Janus reads your facts
 Facts come from three places:
 
 - **You.** Add a fact under **Add memory fact** on the Agent Memory tab, or edit and delete facts in **Stored facts**.
-- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. It writes a fact when you ask it to remember something, or when something is clearly worth remembering.
-- **After each chat turn.** The utility model reads the turn and may store one fact. Your **Memory instructions** on Settings → Character decide what is worth keeping. A turn with a suspected prompt injection stores nothing, and neither does a turn in which Janus already wrote memory itself.
+- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. In a chat it writes a fact only when you ask it to remember something; a trigger run may also write one that is clearly worth remembering.
+- **Overnight, from your chats.** The [Memory review](#memory-review) reads the chats of the day and learns what is worth keeping. Until then a chat's content stays in that chat. Your **Memory instructions** on Settings → Character decide what is worth keeping.
 
 Adding a fact whose summary matches an active fact (ignoring case) refreshes that fact instead of creating a duplicate.
 
@@ -47,11 +47,12 @@ A checked fact shows the **Evidence**: the exact words from the conversation tha
 
 The **Memory review** built-in trigger runs every night (03:17 UTC; change or switch it off on Settings → Triggers). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
-2. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
-3. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Knowledge tab.
+2. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
+3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
+4. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
 
-Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the conversations it checks are sent to that provider.
+Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
 
 ### The memory index
 
@@ -170,7 +171,7 @@ Filter the list by **Source type** to see mail, chats, WhatsApp chats, calendar 
 Janus turns your data into knowledge sources and splits each one into passages (chunks):
 
 - mail (not SPAM or IGNORE) and its attachments,
-- chat conversations and WhatsApp chats,
+- chats with Janus, once the nightly [Memory review](#memory-review) has read them, and WhatsApp chats,
 - planner tasks and calendar events,
 - uploaded documents.
 

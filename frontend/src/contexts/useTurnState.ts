@@ -19,7 +19,6 @@ export const useTurnState = (appendMessages: MessagesUpdate, setMessages: Messag
 
   const markAwaitingReply = useCallback(() => setIsAwaitingReply(true), []);
   const markStopping = useCallback(() => setIsStopping(true), []);
-  const clearToolCalls = useCallback(() => setActiveToolCalls([]), []);
 
   const resetTurn = useCallback(() => {
     setIsChatting(false);
@@ -76,6 +75,5 @@ export const useTurnState = (appendMessages: MessagesUpdate, setMessages: Messag
     resetTurn,
     markAwaitingReply,
     markStopping,
-    clearToolCalls,
   };
 };
