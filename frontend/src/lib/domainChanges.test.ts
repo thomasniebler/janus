@@ -27,7 +27,7 @@ class FakeSocket {
 
 describe('queryKeysForDomains', () => {
   it('maps memory changes to the memory caches', () => {
-    expect(queryKeysForDomains(['memory'])).toEqual([['memory-facts'], ['memory-compaction-latest']]);
+    expect(queryKeysForDomains(['memory'])).toEqual([['memory-facts'], ['memory-compaction-latest'], ['year-review']]);
   });
 
   it('de-duplicates shared prefixes and ignores unknown domains', () => {
@@ -42,6 +42,10 @@ describe('queryKeysForDomains', () => {
     // ['trigger-proposals'] is the prefix of the proposal list, history, and count (nav badge) queries.
     expect(queryKeysForDomains(['trigger_definitions'])).toContainEqual(['trigger-proposals']);
     expect(queryKeysForDomains(['tools'])).toContainEqual(['trigger-proposals']);
+  });
+
+  it.each(['memory', 'topics', 'emails', 'planner', 'conversations'])('refreshes the Year in Review on %s changes', (domain) => {
+    expect(queryKeysForDomains([domain])).toContainEqual(['year-review']);
   });
 
   it('refreshes the dashboard widgets that read planner and topic data', () => {
@@ -106,7 +110,13 @@ describe('startDomainChangeSync', () => {
     expect(invalidate).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(50);
-    expect(invalidatedKeys()).toEqual([['memory-facts'], ['memory-compaction-latest'], ['skills'], ['skill-suggestions']]);
+    expect(invalidatedKeys()).toEqual([
+      ['memory-facts'],
+      ['memory-compaction-latest'],
+      ['year-review'],
+      ['skills'],
+      ['skill-suggestions'],
+    ]);
     stop();
   });
 

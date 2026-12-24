@@ -12,10 +12,10 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  * backend test fails while the two lists differ.
  */
 export const DOMAIN_QUERY_KEYS = {
-  memory: [['memory-facts'], ['memory-compaction-latest']],
+  memory: [['memory-facts'], ['memory-compaction-latest'], ['year-review']],
   topics: [['topics'], ['topic-detail'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
-  emails: [['emails-list'], ['dashboard', 'important-emails']],
+  emails: [['emails-list'], ['dashboard', 'important-emails'], ['year-review']],
   planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
   skills: [['skills'], ['skill-suggestions']],
@@ -38,7 +38,7 @@ export const DOMAIN_QUERY_KEYS = {
   // Account rows too: the connector thread flips their connection status (JAN-223).
   whatsapp: [['dashboard', 'whatsapp-messages'], ['whatsapp-accounts']],
   // A conversation Janus started (JAN-319), or one opened elsewhere: the history list and the Chat badge.
-  conversations: [['conversations']],
+  conversations: [['conversations'], ['year-review']],
   // Vacation periods and what is held for their digest: the settings card and the Dashboard banner.
   vacation: [['vacation']],
 } satisfies Record<string, QueryKey[]>;
