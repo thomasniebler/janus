@@ -28,7 +28,7 @@ Pages compose feature components; there are no monolithic pages. `src/components
 | `/chat` | full-page chat |
 | `/briefing` | Morning briefing |
 | `/tasks` | Agent Tasks: trigger, automation and delegated runs with step traces |
-| `/memory` | Memory & Knowledge tabs: Agent Memory, Topics, Documents, Knowledge, Wiki, Mail Prioritization Rules |
+| `/memory` | Memory & Knowledge tabs: Agent Memory, Topics, Documents, Knowledge, Wiki, Year in Review, Mail Prioritization Rules |
 | `/planner` | planner accounts, calendars, local tasks and suggestions |
 | `/emails` | mail list and detail |
 | `/settings?tab=…` | settings tabs (below) |

@@ -53,6 +53,7 @@ from janus.api import (
     webhooks,
     whatsapp,
     wiki,
+    year_review,
 )
 from janus.api import status as status_api
 from janus.config import settings
@@ -178,6 +179,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(skill_suggestions.router, dependencies=csrf_dependencies)
     api.include_router(skills.router, dependencies=csrf_dependencies)
     api.include_router(stats.router, dependencies=csrf_dependencies)
+    api.include_router(year_review.router, dependencies=csrf_dependencies)
     api.include_router(topics.router, dependencies=csrf_dependencies)
     api.include_router(knowledge.router, dependencies=csrf_dependencies)
     api.include_router(wiki.router, dependencies=csrf_dependencies)

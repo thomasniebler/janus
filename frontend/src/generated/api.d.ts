@@ -3167,6 +3167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/year-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Year Review
+         * @description Return the current user's year: totals and a timeline grouped by topic.
+         */
+        get: operations["get_year_review_api_year_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/": {
         parameters: {
             query?: never;
@@ -10293,6 +10313,108 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /**
+         * YearReview
+         * @description One user's year, grouped by topic, busiest theme first.
+         */
+        YearReview: {
+            /** Year */
+            year: number;
+            /** Timezone */
+            timezone: string;
+            /** Available Years */
+            available_years: number[];
+            totals: components["schemas"]["YearReviewTotals"];
+            /** Themes */
+            themes: components["schemas"]["YearReviewTheme"][];
+        };
+        /**
+         * YearReviewMoment
+         * @description One entry on a theme's timeline.
+         */
+        YearReviewMoment: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mail" | "task" | "event";
+            /** Date */
+            date: string;
+            /** Title */
+            title: string;
+            /** Important */
+            important: boolean;
+        };
+        /**
+         * YearReviewMonth
+         * @description One month of a theme: ``count`` covers everything, ``moments`` lists the most telling entries.
+         */
+        YearReviewMonth: {
+            /** Month */
+            month: number;
+            /** Count */
+            count: number;
+            /** Moments */
+            moments: components["schemas"]["YearReviewMoment"][];
+        };
+        /**
+         * YearReviewSubtopic
+         * @description A topic filed below the theme's topic, with its own share of the activity.
+         */
+        YearReviewSubtopic: {
+            /** Topic Id */
+            topic_id: number;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+        };
+        /**
+         * YearReviewTheme
+         * @description A top-level topic and everything below it; ``topic_id`` is ``None`` for items without a topic.
+         */
+        YearReviewTheme: {
+            /** Topic Id */
+            topic_id: number | null;
+            /** Title */
+            title: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Status */
+            status: string | null;
+            /** Total */
+            total: number;
+            /** Mail */
+            mail: number;
+            /** Tasks */
+            tasks: number;
+            /** Events */
+            events: number;
+            /** Subtopics */
+            subtopics: components["schemas"]["YearReviewSubtopic"][];
+            /** Months */
+            months: components["schemas"]["YearReviewMonth"][];
+        };
+        /**
+         * YearReviewTotals
+         * @description What happened in the year, counted once each.
+         */
+        YearReviewTotals: {
+            /** Mail */
+            mail: number;
+            /** Important Mail */
+            important_mail: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** Events */
+            events: number;
+            /** Conversations */
+            conversations: number;
+            /** New Facts */
+            new_facts: number;
+            /** New Topics */
+            new_topics: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -17170,6 +17292,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_year_review_api_year_review_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year; the current one when omitted. */
+                year?: number | null;
+                /** @description The browser's IANA timezone for calendar days. */
+                timezone?: string | null;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearReview"];
                 };
             };
             /** @description Validation Error */

@@ -17508,6 +17508,124 @@
         }
       }
     },
+    "/api/year-review": {
+      "get": {
+        "tags": [
+          "year-review"
+        ],
+        "summary": "Get Year Review",
+        "description": "Return the current user's year: totals and a timeline grouped by topic.",
+        "operationId": "get_year_review_api_year_review_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year; the current one when omitted.",
+              "title": "Year"
+            },
+            "description": "Calendar year; the current one when omitted."
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The browser's IANA timezone for calendar days.",
+              "title": "Timezone"
+            },
+            "description": "The browser's IANA timezone for calendar days."
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/": {
       "get": {
         "tags": [
@@ -39676,6 +39794,267 @@
         ],
         "title": "WikiSynthesisUpdate",
         "description": "Turns wiki synthesis on or off."
+      },
+      "YearReview": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Available Years"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/YearReviewTotals"
+          },
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewTheme"
+            },
+            "type": "array",
+            "title": "Themes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "timezone",
+          "available_years",
+          "totals",
+          "themes"
+        ],
+        "title": "YearReview",
+        "description": "One user's year, grouped by topic, busiest theme first."
+      },
+      "YearReviewMoment": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mail",
+              "task",
+              "event"
+            ],
+            "title": "Kind"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "important": {
+            "type": "boolean",
+            "title": "Important"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "date",
+          "title",
+          "important"
+        ],
+        "title": "YearReviewMoment",
+        "description": "One entry on a theme's timeline."
+      },
+      "YearReviewMonth": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewMoment"
+            },
+            "type": "array",
+            "title": "Moments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "count",
+          "moments"
+        ],
+        "title": "YearReviewMonth",
+        "description": "One month of a theme: ``count`` covers everything, ``moments`` lists the most telling entries."
+      },
+      "YearReviewSubtopic": {
+        "properties": {
+          "topic_id": {
+            "type": "integer",
+            "title": "Topic Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "total"
+        ],
+        "title": "YearReviewSubtopic",
+        "description": "A topic filed below the theme's topic, with its own share of the activity."
+      },
+      "YearReviewTheme": {
+        "properties": {
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "mail": {
+            "type": "integer",
+            "title": "Mail"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "subtopics": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewSubtopic"
+            },
+            "type": "array",
+            "title": "Subtopics"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "summary",
+          "status",
+          "total",
+          "mail",
+          "tasks",
+          "events",
+          "subtopics",
+          "months"
+        ],
+        "title": "YearReviewTheme",
+        "description": "A top-level topic and everything below it; ``topic_id`` is ``None`` for items without a topic."
+      },
+      "YearReviewTotals": {
+        "properties": {
+          "mail": {
+            "type": "integer",
+            "title": "Mail"
+          },
+          "important_mail": {
+            "type": "integer",
+            "title": "Important Mail"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "conversations": {
+            "type": "integer",
+            "title": "Conversations"
+          },
+          "new_facts": {
+            "type": "integer",
+            "title": "New Facts"
+          },
+          "new_topics": {
+            "type": "integer",
+            "title": "New Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mail",
+          "important_mail",
+          "tasks_done",
+          "events",
+          "conversations",
+          "new_facts",
+          "new_topics"
+        ],
+        "title": "YearReviewTotals",
+        "description": "What happened in the year, counted once each."
       }
     }
   }

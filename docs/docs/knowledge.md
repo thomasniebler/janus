@@ -9,6 +9,7 @@ Janus keeps what it learns about you in a few layers. Each layer has a tab or a 
 | Documents | Files and mail attachments Janus can search | `/memory` → **Documents** |
 | Knowledge | Searchable passages, plus people, organizations and projects and how they relate | `/memory` → **Knowledge** |
 | Wiki | One page per topic or busy entity, with citations | `/memory` → **Wiki** |
+| Year in Review | Your year as a timeline per topic, computed from the layers above | `/memory` → **Year in Review** |
 | Character | Who Janus is and how it talks to you | Settings → **Character** |
 | Skills | Reusable instructions Janus loads when they apply | Settings → **Skills** |
 
@@ -123,6 +124,25 @@ Topic tracking follows per-user preferences. They have no settings page yet, so 
 | Mentions to confirm a candidate | 2 |
 | Most active topics in context | 10 |
 | Link reminders, group the digest, dashboard widget, chat context | on |
+
+## Year in Review
+
+The **Year in Review** tab (`/memory?tab=review`) shows a calendar year grouped by topic. Use the arrows to go back to earlier years, as far as Janus has data.
+
+- **Totals:** emails, finished tasks, past events, new topics, new memory facts, and the chats you started.
+- **Topics through the year:** one row per topic and one column per month. The number is how much happened; a stronger color means a busier month.
+- **Timeline:** select a topic to read its year month by month. Tasks, events and important mail come first when a month is crowded, and an email thread is listed once.
+
+A subtopic counts toward the topic at the top of its tree, so filing topics under a group on the [Wiki tab](#page-tree-and-links) also tidies the review.
+
+What a topic's timeline contains:
+
+- mail Janus linked to the topic, except SPAM and IGNORE;
+- planner tasks you finished and past planner events that came from the topic or from its mail.
+
+Finished tasks and events with no topic appear under **Without a topic**. Topics that are still candidates, and ignored ones, are left out. Events and tasks from imported calendars and boards are not included, because they carry no topic.
+
+The review is computed when you open it. No model is called, and nothing leaves your instance.
 
 ## Documents
 

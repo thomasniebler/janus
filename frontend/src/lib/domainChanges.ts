@@ -13,10 +13,10 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  */
 export const DOMAIN_QUERY_KEYS = {
   memory: [['memory-facts'], ['memory-compaction-latest']],
-  topics: [['topics'], ['topic-detail'], ['dashboard', 'topics']],
+  topics: [['topics'], ['topic-detail'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
   emails: [['emails-list'], ['dashboard', 'important-emails']],
-  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner']],
+  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
   skills: [['skills'], ['skill-suggestions']],
   dashboard_widgets: [['dashboard', 'widgets']],
