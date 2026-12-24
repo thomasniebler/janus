@@ -15,8 +15,8 @@ import { browserTimezone } from './triggers/triggerDefinitionQueries';
 /** Themes in the overview before "Show all". */
 const THEMES_SHOWN = 10;
 
-/** Keeps the topic names in view while the months scroll on narrow screens. */
-const STICKY = 'sticky left-0 z-10 bg-light-bg dark:bg-dark-bg';
+/** Keeps the topic names in view while the months scroll; opaque, in each shell's card color. */
+const STICKY = 'sticky left-0 z-10 bg-[#040d28] uiv2:bg-[#0a1016] uiv3:bg-[#130a07]';
 
 const KINDS = {
   mail: { label: 'Mail', icon: Mail },
