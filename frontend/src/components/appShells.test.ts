@@ -6,6 +6,8 @@ vi.mock('./layout/Layout', () => ({ default: function MockLayout() { return null
 vi.mock('./layout-v2/LayoutV2', () => ({ default: function MockLayoutV2() { return null; } }));
 vi.mock('./layout-v3/LayoutV3', () => ({ default: function MockLayoutV3() { return null; } }));
 
+vi.mock('./layout-v4/LayoutV4', () => ({ default: function MockLayoutV4() { return null; } }));
+
 import { getLoadedAppShell, loadAppShell } from './appShells';
 
 describe('app shell registry (JAN-179)', () => {

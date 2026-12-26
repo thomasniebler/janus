@@ -34,7 +34,7 @@ flowchart LR
 
 ## Surfaces
 
-The **web app** is the main way to use Janus: dashboard, chat, Emails, Planner, Memory & Knowledge, Agent Tasks and Settings, in one of three looks (Classic, Terminal, Rusty Console). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS app** shows the inbox, chats (including approval requests), today's dashboard, background tasks and skills, and notifies you about new inbox items by polling your instance. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
+The **web app** is the main way to use Janus: dashboard, chat, Emails, Planner, Memory & Knowledge, Agent Tasks and Settings, in one of four looks (Classic, Terminal, Rusty Console, Owl). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS app** shows the inbox, chats (including approval requests), today's dashboard, background tasks and skills, and notifies you about new inbox items by polling your instance. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
 
 ## REST API and WebSockets
 

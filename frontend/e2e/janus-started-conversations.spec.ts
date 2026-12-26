@@ -97,7 +97,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     await expect(chatNavBadge(page, '2 new conversations from Janus')).toBeVisible();
   });
 
-  for (const shell of ['v2', 'v3'] as const) {
+  for (const shell of ['v2', 'v3', 'v4'] as const) {
     test(`the ${shell} shell badges its Chat entry and marks the history too`, async ({ page }) => {
       await page.goto(`/chat?ui=${shell}`);
       await expect(page.locator('a[href="/chat"]').getByLabel('2 new conversations from Janus').first()).toBeVisible();

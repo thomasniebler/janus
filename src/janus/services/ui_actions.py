@@ -64,13 +64,13 @@ SETTINGS_TABS = (
     "status",
     "stats",
     "events",
-    # Admin-only in the UI; Settings.tsx redirects non-admins away from it.
-    "errors",
+    "errors",  # Admin-only in the UI; Settings.tsx redirects non-admins away from it.
     *LEGACY_SETTINGS_TABS,
 )
 #: Navigation targets: path -> allowed ``tab`` values (``()`` means no query at all).
 ROUTES: dict[str, tuple[str, ...]] = {
     "/": (),
+    "/dashboard": (),
     "/chat": (),
     "/briefing": (),
     "/emails": (),

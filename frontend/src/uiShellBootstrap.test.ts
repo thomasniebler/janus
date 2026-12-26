@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
 import bootstrapSource from '../public/ui-shell-bootstrap.js?raw';
 import {
+  LIGHT_UI_VERSIONS,
   UI_VERSIONS,
   UI_VERSION_HTML_CLASSES,
   UI_VERSION_ICONS,
@@ -61,9 +62,9 @@ describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () 
     expect(bootstrap?.getAttribute('type')).toBeNull();
   });
 
-  it.each(UI_VERSIONS)('applies the cached %s shell class and dark mode', (version) => {
+  it.each(UI_VERSIONS)('applies the cached %s shell class and colour scheme', (version) => {
     runBootstrap({ cached: version });
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(!LIGHT_UI_VERSIONS.includes(version));
     expect(appliedShell()).toBe(version);
     const expected = UI_VERSION_HTML_CLASSES[version];
     for (const name of shellClasses) {
@@ -111,6 +112,9 @@ describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () 
     const table = /SHELL_CLASSES\s*=\s*(\{[^}]*\})/.exec(bootstrapSource)?.[1];
     expect(table).toBeDefined();
     expect(new Function(`return ${table}`)()).toEqual(UI_VERSION_HTML_CLASSES);
+
+    const light = /LIGHT_SHELLS\s*=\s*(\[[^\]]*\])/.exec(bootstrapSource)?.[1];
+    expect(new Function(`return ${light}`)()).toEqual(LIGHT_UI_VERSIONS);
 
     const icons = /SHELL_ICONS\s*=\s*(\{[^}]*\})/.exec(bootstrapSource)?.[1];
     expect(icons).toBeDefined();

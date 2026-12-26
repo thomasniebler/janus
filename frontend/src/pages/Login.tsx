@@ -67,18 +67,18 @@ const Login: React.FC = () => {
     : null;
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-slate-950 p-4">
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-slate-950 p-4 uiv4:bg-v4-bg">
       <div
-        className="absolute inset-0 scale-105 bg-cover bg-center blur-[4px]"
+        className="absolute inset-0 scale-105 bg-cover bg-center blur-[4px] uiv4:hidden"
         style={{ backgroundImage: "url('/janus_wallpaper_2.webp')" }}
       />
-      <div className="absolute inset-0 bg-slate-950/55" />
+      <div className="absolute inset-0 bg-slate-950/55 uiv4:hidden" />
 
       <div className="relative z-10 max-w-md w-full space-y-8 animate-in zoom-in duration-300">
         <div className="text-center">
-          <JanusMark size={80} className="mx-auto mb-6 shadow-xl shadow-black/40" />
-          <h2 className="text-3xl font-extrabold tracking-tight text-white">Welcome back</h2>
-          <p className="mt-2 text-sm text-slate-200">Please sign in to your account</p>
+          <JanusMark size={80} className="mx-auto mb-6 shadow-xl shadow-black/40 uiv4:shadow-none" />
+          <h2 className="text-3xl font-extrabold tracking-tight text-white uiv4:text-v4-ink">Welcome back</h2>
+          <p className="mt-2 text-sm text-slate-200 uiv4:text-v4-ink-muted">Please sign in to your account</p>
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { UI_VERSION_HTML_CLASSES, UI_VERSION_STORAGE_KEY, type UIVersion } from '../src/contexts/uiVersion';
+import { LIGHT_UI_VERSIONS, UI_VERSION_HTML_CLASSES, UI_VERSION_STORAGE_KEY, type UIVersion } from '../src/contexts/uiVersion';
 import { runBackendPython } from './backendSeed';
 import { expect, test } from './fixtures';
 import { answerConfirm, api, confirmDialog, deferred } from './helpers';
@@ -613,12 +613,14 @@ test.describe('Appearance: app shell switching', () => {
     v1: /Classic \(UIv1\)/,
     v2: /Terminal \(UIv2\)/,
     v3: /Rusty Console \(UIv3\)/,
+    v4: /Owl \(UIv4\)/,
   };
 
   /** Checks `<html>` carries this shell's identity class and no other shell's. */
   const expectShellClass = async (page: Page, shell: UIVersion) => {
     const html = page.locator('html');
-    await expect(html).toHaveClass(/\bdark\b/);
+    if (LIGHT_UI_VERSIONS.includes(shell)) await expect(html).not.toHaveClass(/\bdark\b/);
+    else await expect(html).toHaveClass(/\bdark\b/);
     for (const [version, className] of Object.entries(UI_VERSION_HTML_CLASSES)) {
       if (!className) continue;
       if (version === shell) await expect(html).toHaveClass(new RegExp(`\\b${className}\\b`));
@@ -680,7 +682,7 @@ test.describe('Appearance: app shell switching', () => {
   // The shell is the user's own preference, so switching it never reaches the shared admin.
   test.use({ asThrowawayUser: true });
 
-  test('switches UIv1 -> UIv2 -> UIv3 -> UIv1 and reloads each without a flash of the wrong shell', async ({
+  test('switches through every shell and back and reloads each without a flash of the wrong shell', async ({
     page,
   }) => {
     await page.goto('/settings?tab=appearance');
@@ -688,7 +690,7 @@ test.describe('Appearance: app shell switching', () => {
     await expect(shells.getByRole('radio', { name: SHELL_NAMES.v1 })).toHaveAttribute('aria-checked', 'true');
     await expectShellClass(page, 'v1');
 
-    for (const shell of ['v2', 'v3', 'v1'] as const) {
+    for (const shell of ['v2', 'v3', 'v4', 'v1'] as const) {
       const saved = page.waitForResponse(
         (response) => response.url().endsWith('/api/auth/me/ui-preference') && response.request().method() === 'PATCH',
       );

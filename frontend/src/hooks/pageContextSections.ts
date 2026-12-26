@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import type { PageActions } from '../contexts/uiActions';
 import { pageItem, type PageContextItem } from '../lib/pageContext';
@@ -92,10 +92,11 @@ export const useDashboardPageContext = (
   const collapsed = shown.filter((key) => preferences.get(key)?.is_collapsed ?? false);
   const expanded = shown.filter((key) => !collapsed.includes(key));
   const navigate = useNavigate();
-  /** Opens a listed item on its own page; undo comes back to the dashboard. */
+  const { pathname } = useLocation();
+  /** Opens a listed item on its own page; undo comes back to the page it was listed on. */
   const openOn = (path: (id: string | number) => string) => (id: string | number) => {
     navigate(path(id));
-    return () => navigate('/');
+    return () => navigate(pathname);
   };
   usePageContext(
     {
@@ -106,7 +107,7 @@ export const useDashboardPageContext = (
     },
     {
       page: 'dashboard',
-      path: '/',
+      path: pathname,
       sections: shown,
       items: {
         email: { open: openOn((id) => `/emails?email=${id}`), highlight: true },

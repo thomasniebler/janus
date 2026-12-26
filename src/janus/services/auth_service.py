@@ -447,7 +447,7 @@ class AuthService(base.BaseService):
 
         Args:
             user (models.User): The user object to update.
-            ui_version (str): The new UI version preference (e.g., "v1", "v2", "v3").
+            ui_version (str): The new UI version preference (e.g., "v1", "v2", "v3", "v4").
 
         Returns:
             models.User: The updated user object.

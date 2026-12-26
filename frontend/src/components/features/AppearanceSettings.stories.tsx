@@ -26,7 +26,7 @@ const meta = {
   component: UIVersionHarness,
   args: { initial: 'v1' },
   argTypes: {
-    initial: { control: 'inline-radio', options: ['v1', 'v2', 'v3'] },
+    initial: { control: 'inline-radio', options: ['v1', 'v2', 'v3', 'v4'] },
   },
   decorators: [
     withQueryData(),
@@ -50,6 +50,10 @@ export const TerminalSelected: Story = {
 
 export const RustyConsoleSelected: Story = {
   args: { initial: 'v3' },
+};
+
+export const OwlSelected: Story = {
+  args: { initial: 'v4' },
 };
 
 export const ForcedByQueryParam: Story = {

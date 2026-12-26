@@ -39383,7 +39383,8 @@
             "enum": [
               "v1",
               "v2",
-              "v3"
+              "v3",
+              "v4"
             ],
             "title": "Ui Version"
           }
@@ -39432,7 +39433,8 @@
             "enum": [
               "v1",
               "v2",
-              "v3"
+              "v3",
+              "v4"
             ],
             "title": "Ui Version",
             "default": "v1"

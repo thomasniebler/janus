@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Special+Elite&display=swap");
+/* Bundled: the backend's Content-Security-Policy only allows fonts from its own origin. */
+@import "@fontsource-variable/fredoka/wght.css";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
@@ -43,6 +45,22 @@
   --color-v3-border: #5a2618;
   --color-v3-border-bright: #8c3a24;
 
+  /* UIv4 ("owl") design tokens — light lilac ground, plum ink, cream sheets, orange and yellow. */
+  --color-v4-bg: #c9b4ff;
+  --color-v4-sheet: #fff6e6;
+  --color-v4-surface: #f5e9ff;
+  --color-v4-surface-strong: #eadcff;
+  --color-v4-ink: #3b1541;
+  --color-v4-ink-muted: #6b4a70;
+  --color-v4-plum: #5d2a68;
+  --color-v4-wing: #4a1d53;
+  --color-v4-feather: #7d4488;
+  --color-v4-orange: #ff7a2f;
+  --color-v4-beak: #d9541a;
+  --color-v4-yellow: #ffc23d;
+  --color-v4-peach: #ffb18a;
+
+  --font-owl: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Genuine typewriter faces, kept distinct from UIv2's JetBrains Mono. */
   --font-typewriter: "Courier Prime", "Courier New", ui-monospace, monospace;
@@ -59,6 +77,10 @@
 /* UIv3 shell variant — same mechanism as `uiv2`, so shared primitives carry a
    `uiv3:` treatment alongside their `uiv2:` one instead of being forked. */
 @variant uiv3 (&:where(.ui-v3, .ui-v3 *));
+
+/* UIv4 shell variant. This shell is light: `<html>` has no `dark` class, so shared
+   components use their light styles, retinted by the `.ui-v4` block below. */
+@variant uiv4 (&:where(.ui-v4, .ui-v4 *));
 
 /* Surface tokens consumed by the shared `components/ui` primitives. The primitives
    set these through inline styles (which no class can override), so the UIv1 and
@@ -86,6 +108,32 @@
   color-scheme: dark;
 }
 
+.ui-v4 {
+  --janus-card-bg: var(--color-v4-surface);
+  --janus-card-border: transparent;
+  --janus-card-blur: none;
+  --janus-card-footer-bg: var(--color-v4-surface-strong);
+  color-scheme: light;
+
+  /* The shared components' neutral and brand colours, retinted to plum. */
+  --color-primary: var(--color-v4-plum);
+  --color-secondary: #8a3a12;
+  --color-accent: #b3261e;
+  --color-light-bg: var(--color-v4-sheet);
+  --color-light-card: #fffdf8;
+  --color-light-text: var(--color-v4-ink);
+  --color-gray-50: #faf3ff;
+  --color-gray-100: #f0e4fc;
+  --color-gray-200: #dfcdec;
+  --color-gray-300: #c3a9cf;
+  --color-gray-400: #755379;
+  --color-gray-500: #6b4a70;
+  --color-gray-600: #5a3860;
+  --color-gray-700: #4a2650;
+  --color-gray-800: #3b1541;
+  --color-gray-900: #2f1035;
+}
+
 @layer base {
   body {
     @apply antialiased;
@@ -102,6 +150,12 @@
     background: var(--color-v3-bg-deep);
     color: var(--color-v3-text);
     font-family: var(--font-typewriter);
+  }
+
+  .ui-v4 body {
+    background: var(--color-v4-bg);
+    color: var(--color-v4-ink);
+    font-family: var(--font-owl);
   }
 }
 
@@ -514,6 +568,88 @@
   }
 }
 
+/* ===================================================================== *
+ * UIv4 — "Owl".
+ *
+ * Everything below is scoped to `.ui-v4`: big round shapes, Fredoka type and
+ * a plum owl whose eyes are instruments. It is the only light shell.
+ * ===================================================================== */
+
+.ui-v4 h1,
+.ui-v4 h2,
+.ui-v4 h3 {
+  letter-spacing: 0;
+}
+
+.ui-v4 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ui-v4 select,
+.ui-v4 textarea {
+  background-color: #fffdf8;
+  border-color: var(--color-gray-300);
+  color: var(--color-v4-ink);
+}
+
+/* Colours some shared components pick for dark grounds only. */
+.ui-v4 :is(.text-amber-300, .text-amber-400) {
+  color: #8a4b00;
+}
+.ui-v4 :is(.text-red-300, .text-red-400) {
+  color: #b3261e;
+}
+.ui-v4 :is(.text-green-300, .text-emerald-300) {
+  color: #1f6b3a;
+}
+.ui-v4 [class*="border-white/"] {
+  border-color: var(--color-gray-200);
+}
+
+.ui-v4 :is(input, select, textarea):focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+.ui-v4 ::selection {
+  background: var(--color-v4-yellow);
+  color: var(--color-v4-ink);
+}
+
+.ui-v4 :focus-visible {
+  outline: 3px solid var(--color-v4-ink);
+  outline-offset: 2px;
+}
+
+/* The owl blinks now and then, and looks around while Janus works. */
+.uiv4-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uiv4-blink 7s ease-in-out infinite;
+}
+
+.uiv4-look {
+  animation: uiv4-look 3.2s ease-in-out infinite;
+}
+
+@keyframes uiv4-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes uiv4-look {
+  0%,
+  100% {
+    transform: translate(-16px, -20px);
+  }
+  50% {
+    transform: translate(16px, -20px);
+  }
+}
+
 /* Page actions (JAN-251): the item Janus highlighted for the user, for a few seconds. */
 .ui-action-highlight {
   outline: 2px solid var(--color-primary);
@@ -524,7 +660,9 @@
 @media (prefers-reduced-motion: reduce) {
   .uiv3-strike,
   .uiv3-ember,
-  .uiv3-roll {
+  .uiv3-roll,
+  .uiv4-blink,
+  .uiv4-look {
     animation: none;
   }
 }

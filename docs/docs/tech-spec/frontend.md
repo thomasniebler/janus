@@ -10,7 +10,7 @@ The web app is a React 19 single-page app in `frontend/`, built with Vite into `
 | `src/pages/` | route-level pages, each a lazy chunk |
 | `src/components/ui/` | primitives (Button, Input, Modal, ConfirmDialog, Card, Badge, Combobox) |
 | `src/components/features/` | domain components that fetch their own data |
-| `src/components/layout/`, `layout-v2/`, `layout-v3/` | the three app shells |
+| `src/components/layout/`, `layout-v2/`, `layout-v3/`, `layout-v4/` | the four app shells |
 | `src/contexts/` | UI version, chat session, page context, page actions |
 | `src/hooks/` | page context, domain-change sync, confirm dialog, media query |
 | `src/lib/` | API modules, zod schemas, frame parsers, helpers |
@@ -24,7 +24,8 @@ Pages compose feature components; there are no monolithic pages. `src/components
 
 | Route | Page |
 | --- | --- |
-| `/` | Dashboard |
+| `/` | Dashboard; in UIv4 the owl's home page (`NowPage`) |
+| `/dashboard` | the widget dashboard, in every shell |
 | `/chat` | full-page chat |
 | `/briefing` | Morning briefing |
 | `/tasks` | Agent Tasks: trigger, automation and delegated runs with step traces |
@@ -53,21 +54,25 @@ A page without sub-tabs has no `sub` parameter; an unknown `sub` falls back to t
 
 ## Interchangeable app shells
 
-Three shells share every page and component; only the chrome differs.
+Four shells share every page and component; only the chrome differs, and UIv4 brings its own home page.
 
 | Version | Name | Look |
 | --- | --- | --- |
 | `v1` | Classic | glass header and left sidebar |
 | `v2` | Terminal | CRT look, icon command bar, chat drawer, page sidebars |
 | `v3` | Rusty Console | rust-red console, typewriter type, chat drawer |
+| `v4` | Owl | light sheet under a character that asks one question at a time, chat on demand |
 
 - **Registry.** `src/contexts/uiVersion.ts` declares `UI_VERSIONS`, the default and each shell's `<html>` class. `src/components/appShells.ts` maps each version to a dynamic import; `AppShellHost` renders the loaded one and keeps the previous shell on screen while a new one downloads.
-- **Preference.** `?ui=v1|v2|v3` wins for one page load; otherwise `localStorage['ui_version']` seeds the value and `GET /api/auth/me` (the user's `ui_version`) is the source of truth. Settings → Appearance changes it.
+- **Preference.** `?ui=v1|v2|v3|v4` wins for one page load; otherwise `localStorage['ui_version']` seeds the value and `GET /api/auth/me` (the user's `ui_version`) is the source of truth. Settings → Appearance changes it.
 - **No flash.** `public/ui-shell-bootstrap.js`, a blocking same-origin script (the CSP forbids inline scripts), sets the shell class before React mounts; `src/uiShellBootstrap.test.ts` keeps it in sync with the registry.
-- **Theming.** Every shell is dark (`dark` on `<html>`); `ui-v2` or `ui-v3` adds the identity. Shared primitives are reskinned with the Tailwind variants `uiv2:` and `uiv3:`, never forked.
-- **Brand mark.** The owl is one shape in three colourings, one per shell: `public/assets/janus-v1.svg` (Classic, rounded tile), `janus-v2.svg` and `janus-v3.svg` (hard-edged like their shells), registered as `UI_VERSION_ICONS` in `src/contexts/uiVersion.ts`. Each draws only with its shell's palette. The tab is titled "Janus"; `index.html` links the Classic owl, and the shell bootstrap and `UIVersionProvider` swap the favicon with the shell. `components/ui/JanusMark.tsx` shows the active shell's owl on login, setup and the classic header. The desktop tray shows the Classic owl from `src/janus/desktop/janus-tray.png`, rendered with `npm run render:tray-icon`. `src/pageHead.test.ts` checks the files, palettes and corners; `tests/test_main.py` fails when the tray PNG no longer matches the Classic SVG.
-- **Narrow screens.** Every shell keeps its navigation as a `Primary (compact)` row under the header. Classic uses it below `lg`, where its sidebar is hidden (`layout/CompactNav.tsx`): all pages at once, as icons with short names (`NavItem.shortName`). `pages/ChatPage.tsx` subtracts each shell's header height, so a change there changes that offset.
+- **Theming.** UIv1 to UIv3 are dark (`dark` on `<html>`); UIv4 is light (`LIGHT_UI_VERSIONS`), so shared components use their light styles there. `ui-v2`, `ui-v3` or `ui-v4` adds the identity. Shared primitives are reskinned with the Tailwind variants `uiv2:`, `uiv3:` and `uiv4:`, never forked. `.ui-v4` in `src/index.css` also redefines the gray and primary colour tokens, which retints every shared component at once. Its typeface, Fredoka, is bundled (`@fontsource-variable/fredoka`), because the CSP allows fonts from the app's own origin only.
+- **Brand mark.** The owl has one file per shell; the first three are one shape in three colourings: `public/assets/janus-v1.svg` (Classic, rounded tile), `janus-v2.svg` and `janus-v3.svg` (hard-edged like their shells). `janus-v4.svg` is the head of the UIv4 character. They are registered as `UI_VERSION_ICONS` in `src/contexts/uiVersion.ts`. Each draws only with its shell's palette. The tab is titled "Janus"; `index.html` links the Classic owl, and the shell bootstrap and `UIVersionProvider` swap the favicon with the shell. `components/ui/JanusMark.tsx` shows the active shell's owl on login, setup and the classic header. The desktop tray shows the Classic owl from `src/janus/desktop/janus-tray.png`, rendered with `npm run render:tray-icon`. `src/pageHead.test.ts` checks the files, palettes and corners; `tests/test_main.py` fails when the tray PNG no longer matches the Classic SVG.
+- **Narrow screens.** UIv1 to UIv3 keep their navigation as a `Primary (compact)` row under the header. Classic uses it below `lg`, where its sidebar is hidden (`layout/CompactNav.tsx`): all pages at once, as icons with short names (`NavItem.shortName`). `pages/ChatPage.tsx` subtracts each shell's header height, so a change there changes that offset.
 - **UIv2 layout.** The sidebars and the content form one group that is centred, so spare width on an ultrawide screen ends up at the screen edges. Content stops growing at 1800 px (plus gutters). The chat drawer (23 rem, 26 rem from `xl`) sits right of the content, sticky below the top bar. From `xl` (1280 px) the shell adds page sidebars on `/chat` (conversations on the left, plan steps on the right, 20 rem) and `/settings` (section list on the left, 220 px). Pages fill them through `ShellRail` (`layout-v2/ShellRail.tsx`), which portals into the sidebar when the shell offers one and renders its `fallback` otherwise, so UIv1, UIv3 and narrow screens keep the inline layout and there is always one copy. The top bar is icon-only: the active page also shows its name, the others show it in a tooltip.
+- **UIv4 layout.** On `/` the owl fills the top and the page below it asks. On every other page the owl looks over the edge of the page's sheet, next to a line that says what it wants. The navigation sits at the bottom: Now, Chat, Mail, Plan and Nest (memory) with names, the rest as icons from `lg` and in a **More** menu below. The chat is closed until the user presses the talk bar; it opens as a panel over the page (full screen below `lg`), so there is never a second chat view.
+- **The owl.** `components/ui/Owl.tsx` draws it: the left eye is a clock, the right eye counts what waits. `useOwlStatus()` (`components/features/now/useOwlStatus.ts`) picks the mood from what the app already knows, strongest first: a tool call waits for approval (alert), Janus is replying (thinking), the planner cannot be read (sick), vacation mode (asleep), six or more booked hours (ruffled), nothing waits, no event is ahead and no task is overdue or due today (happy), otherwise awake. It adds no endpoint.
+- **NowPage.** `useOpenQuestions()` puts what waits for the user in one list: chats waiting for an approval, pending planner suggestions, new chats Janus started, suggested automations. The page shows the first one. Suggestions are answered in place, the others link to where they are answered; **Later** only reorders the list in the tab. Next to it stand the day ahead (`dayAhead.ts`: the rest of today's events, tasks overdue or due within a week) and important mail.
 - **Code splitting.** Each shell and each page is a lazy chunk. `src/lib/staleChunkReload.ts` reloads once (at most every 30 s) when a chunk from an older deploy is gone.
 
 ## Installable web app and Web Push
