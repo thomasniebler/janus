@@ -60,6 +60,8 @@ test('two chats answer side by side, and the one left behind finishes on its own
   await startChat(page, chat, 'quick one');
   await expect(transcript.getByText('Quick answer.')).toBeVisible();
   const working = chat.getByTestId('chat-activity');
+  // Only the slow one: the quick chat may still show it for a moment after its answer.
+  await expect(working).toHaveCount(1);
   await expect(working).toHaveText('Working…');
 
   gate.release();
