@@ -247,6 +247,7 @@ def update_thread(
 def continue_conversation(
     conversation: models.Conversation = Depends(security.get_owned_conversation),
     db: Session = Depends(database.get_db),
+    _user: models.User = Depends(security.get_current_user),
 ) -> dict[str, str]:
     """Answers the message (or the task) a restart or an error left without a reply."""
     try:
@@ -262,6 +263,7 @@ def list_messages(
     before: int | None = Query(default=None, ge=1, le=MAX_MESSAGE_ID),
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(database.get_db),
+    _user: models.User = Depends(security.get_current_user),
 ):
     """Returns the newest messages older than the message ``before``."""
     messages, has_earlier = ConversationService(db).messages_page(conversation, limit=limit, before=before)
