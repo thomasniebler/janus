@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
 from janus.notifications import NotificationService
-from janus.services import vacation_service
+from janus.services import janus_notes, telegram_service, vacation_service
 from janus.services.conversation_service import ConversationService, JanusConversationError
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 from janus.trigger_service import get_owned_trigger
@@ -58,7 +58,7 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
     user_id = context.user.id
 
     @tool(START_CONVERSATION_TOOL_NAME)
-    def start_conversation(title: str, message: str) -> dict[str, Any] | str:
+    def start_conversation(title: str, message: str, urgent: bool = False) -> dict[str, Any] | str:
         """Start a new chat conversation with the user, opening with your message.
 
         Use it only for something the user should read and may want to answer
@@ -67,6 +67,12 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
         short line for the conversation list; ``message`` is your opening
         message (Markdown, at most 4000 characters, no URLs, links to other
         sites, or images). One conversation per run, a few per day.
+
+        Set ``urgent`` only when the user must know within about a day and
+        would miss it otherwise: the conversation opens at once and also goes
+        to their linked Telegram chat (the result says whether it did). What a
+        Secretary run writes without ``urgent`` waits for the conversation
+        that collects the day's notes.
         """
         trace = context.turn_trace
         if trace is not None and trace.injection_suspected():
@@ -87,9 +93,13 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
             raise PermissionError("this step has no trigger run to start a conversation from")
 
         def start(db: Session) -> dict[str, Any]:
-            if get_owned_trigger(db, user_id, run_trigger_id) is None:
+            run = get_owned_trigger(db, user_id, run_trigger_id)
+            if run is None:
                 raise PermissionError("this step's trigger run could not be found")
             try:
+                if not urgent and janus_notes.collects(db, run):
+                    note = janus_notes.add(db, user_id, title=title, message=message, trigger_id=run_trigger_id)
+                    return {"title": note.title, "collected": "The user reads it with the day's other notes."}
                 conversation = ConversationService(db).start_janus_conversation(
                     user_id, title=title, message=message, trigger_id=run_trigger_id
                 )
@@ -109,8 +119,12 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
             }
 
         result = run_isolated_tool_mutation(context, lambda db: db, start)
-        if not vacation_service.is_away(context.db, user_id):
+        if "collected" not in result and not vacation_service.is_away(context.db, user_id):
             NotificationService.notify_conversation(result["title"])
+            if urgent:
+                result["sent_to_telegram"] = telegram_service.announce_conversation(
+                    context.db, user_id, result["conversation_id"]
+                )
         return result
 
     return [start_conversation]

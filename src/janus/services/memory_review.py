@@ -1,14 +1,15 @@
-"""Memory review: checks memory facts against their source conversations, merges, and promotes ("dreaming").
+"""Memory review ("dreaming"): learns facts from the day's chats, checks them, merges, and promotes.
 
 ``run_review`` is the ``prepare`` hook of the built-in "Memory review" trigger (daily), the offline pass
 Anthropic's "The components of agent memory" (2026) calls dreaming. Each step is a direct call to the utility
 model (or the definition's model) within the monthly token budget shared with knowledge extraction:
 
-1. **Verify** up to ``FACTS_PER_RUN`` due facts Janus wrote against their source conversation, the ground truth:
+1. **Learn** facts from the chats that went quiet since the last run (``memory_learning``).
+2. **Verify** up to ``FACTS_PER_RUN`` due facts Janus wrote against their source conversation, the ground truth:
    ``confirmed``, ``corrected`` (rewritten), ``contradicted`` (archived) or ``unsupported`` (never promoted).
    Evidence must be a verbatim quote of the transcript, or the verdict counts as ``unsupported``.
-2. **Merge** overlapping facts when some changed in the last day (``memory_curation.apply_compactions``).
-3. **Promote** the confirmed facts every session should know (``memory_curation.index_facts``); pins win.
+3. **Merge** overlapping facts when some changed in the last day (``memory_curation.apply_compactions``).
+4. **Promote** the confirmed facts every session should know (``memory_curation.index_facts``); pins win.
 
 Facts the user wrote or edited are never checked or merged. Spec: ``tech-spec/background-workers-runtime.md``.
 """
@@ -25,14 +26,16 @@ from sqlalchemy.orm import Session
 
 from janus import llm_service, models
 from janus.services import knowledge_extraction as budget
-from janus.services import knowledge_index, llm_messages
+from janus.services import knowledge_index, llm_messages, memory_learning
 from janus.services.memory_curation import (
     INDEX_MAX_FACTS,
     PROMOTABLE,
+    QUOTE_CHARS,
     REVIEW_STABLE,
     REVIEW_UNSUPPORTED,
     REVIEW_VOLATILE,
     apply_compactions,
+    verbatim_quote,
 )
 from janus.services.memory_service import MemoryService
 from janus.time_utils import utcnow
@@ -42,8 +45,6 @@ FACTS_PER_RUN = 8
 #: Characters of transcript given to the model per fact, and of one message within it.
 TRANSCRIPT_CHARS = 12_000
 MESSAGE_CHARS = 2_000
-#: Longest evidence quote kept.
-QUOTE_CHARS = 500
 #: Confirmed facts offered to the promotion step.
 PROMOTION_CANDIDATES = 80
 #: A fact read within this window is checked again twice as soon.
@@ -115,6 +116,9 @@ _WORD = re.compile(r"\w{4,}", re.UNICODE)
 class ReviewSummary:
     """What one memory review did."""
 
+    chats_read: int = 0
+    learned: int = 0
+    chats_left: int = 0
     checked: int = 0
     confirmed: int = 0
     corrected: int = 0
@@ -131,17 +135,20 @@ class ReviewSummary:
     @property
     def changed(self) -> bool:
         """Whether the review changed what a fact says or whether it can be promoted."""
-        return bool(self.confirmed or self.corrected or self.contradicted or self.unsupported or self.merged)
+        checked = self.confirmed or self.corrected or self.contradicted or self.unsupported
+        return bool(self.learned or checked or self.merged)
 
     def text(self) -> str:
         """One line for the trigger run's output."""
-        if not (self.checked or self.merged or self.promotion_ran or self.budget_reached):
+        if not (self.chats_read or self.checked or self.merged or self.promotion_ran or self.budget_reached):
             return "Memory is up to date: no facts were due for review."
         line = (
             f"Memory review: checked {self.checked} facts against their conversations ({self.confirmed} confirmed, "
             f"{self.corrected} corrected, {self.contradicted} contradicted and archived, {self.unsupported} "
             "not supported)."
         )
+        if self.chats_read:
+            line += f" Read {self.chats_read} chats and learned {self.learned} facts."
         if self.unusable:
             line += f" {self.unusable} answers were unusable and will be retried."
         if self.merged:
@@ -150,6 +157,8 @@ class ReviewSummary:
             line += f" The memory index now holds {self.promoted} facts chosen by the review."
         if self.budget_reached:
             line += f" Stopped: {budget.BUDGET_REACHED}."
+        elif self.chats_left:
+            line += f" {self.chats_left} more chats wait for the next run."
         elif self.due_left:
             line += f" {self.due_left} more facts wait for the next run."
         return line
@@ -175,7 +184,7 @@ class _Calls:
     def service_for_run(self):
         if self.service is None:
             self.service = llm_service.build_llm_service(
-                self.db, budget.model_choice(self.db, self.definition), purpose="utility"
+                self.db, budget.model_choice(self.db, self.definition), purpose="utility", effort="high"
             )
         return self.service
 
@@ -273,20 +282,6 @@ def build_verify_prompt(fact: models.AgentMemoryFact, transcript: str) -> str:
         transcript=html.escape(transcript, quote=False),
         quote_chars=QUOTE_CHARS,
     )
-
-
-def _normalize(text: str) -> str:
-    return " ".join(text.split()).casefold()
-
-
-def verbatim_quote(quote: object, transcript: str) -> str | None:
-    """``quote`` when it appears in ``transcript`` (ignoring whitespace and case) and is short enough, else ``None``."""
-    if not isinstance(quote, str):
-        return None
-    cleaned = " ".join(quote.split()).strip().strip('"').strip()
-    if not cleaned or len(cleaned) > QUOTE_CHARS:
-        return None
-    return cleaned if _normalize(cleaned) in _normalize(transcript) else None
 
 
 def _rest(fact: models.AgentMemoryFact, interval: timedelta, now) -> timedelta:
@@ -485,11 +480,15 @@ def _promote(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary) -
 
 
 def run_review(db: Session, user_id: int, definition: models.TriggerDefinition | None) -> ReviewSummary:
-    """Verify due facts, merge overlapping ones, and refresh the memory index for one user. Commits."""
+    """Learn from new chats, verify due facts, merge overlaps, refresh the memory index. Commits."""
     summary = ReviewSummary()
     calls = _Calls(db, user_id, definition)
     now = utcnow().replace(tzinfo=None)
-    _verify(db, user_id, calls, summary, now)
+    summary.chats_read, summary.learned, summary.chats_left = memory_learning.learn(
+        db, user_id, now, calls.allows, calls.json
+    )
+    if not calls.budget_reached:
+        _verify(db, user_id, calls, summary, now)
     if not calls.budget_reached:
         _merge(db, user_id, calls, summary, now)
     if not calls.budget_reached:

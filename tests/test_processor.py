@@ -424,7 +424,7 @@ def test_capture_email_topics_upserts_existing_topic(monkeypatch):
     db.refresh(second_email)
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):
@@ -497,7 +497,7 @@ def test_capture_email_topics_matches_manual_topic_marker_keywords(monkeypatch):
     db.refresh(email)
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):
@@ -581,7 +581,7 @@ def test_capture_email_topics_keeps_last_seen_at_while_topic_is_snoozed(monkeypa
     db.refresh(email)
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):
@@ -694,7 +694,7 @@ def _patch_hiring_pipeline_llm(monkeypatch):
     """Make topic extraction always propose the same hiring-pipeline candidate."""
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):
@@ -889,7 +889,7 @@ def test_capture_email_topics_keeps_manual_topics_active(monkeypatch):
     )
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):
@@ -1052,7 +1052,7 @@ def test_capture_email_topics_feeds_candidates_back_into_extraction_context(monk
     seen_contexts = []
 
     class FakeLLMService:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_email_topics(self, email_data, topic_context):

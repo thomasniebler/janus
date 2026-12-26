@@ -31,12 +31,66 @@ const secretaryHeader = (
         Secretary
       </h2>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        The Secretary is the built-in trigger (Settings → Triggers) that thinks ahead for you every hour and starts a
-        conversation when something deserves your attention. It only runs during your waking hours, and skips an hour
+        The Secretary is the built-in trigger (Settings → Triggers) that thinks ahead for you every hour. What can wait
+        is collected into one conversation a day; what cannot starts a conversation at once and also goes to your linked
+        Telegram chat. It only runs during your waking hours, and skips an hour
         without calling a model when nothing changed.
       </p>
     </div>
   </CardHeader>
+);
+
+interface HourFieldsProps {
+  settings: SecretarySettingsData;
+  change: (patch: Partial<SecretarySettingsData>) => void;
+}
+
+/** When the Secretary runs, and when its collected notes arrive. */
+const HourFields: React.FC<HourFieldsProps> = ({ settings, change }) => (
+  <>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Select
+        label="Active from"
+        aria-label="Active from"
+        value={settings.secretary_active_start_hour}
+        onChange={(event) =>
+          change({
+            secretary_active_start_hour: Number(event.target.value),
+          })
+        }
+      >
+        {START_HOURS.map((hour) => (
+          <option key={hour} value={hour}>
+            {formatHour(hour)}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Active until"
+        aria-label="Active until"
+        value={settings.secretary_active_end_hour}
+        onChange={(event) => change({ secretary_active_end_hour: Number(event.target.value) })}
+      >
+        {END_HOURS.map((hour) => (
+          <option key={hour} value={hour}>
+            {formatHour(hour)}
+          </option>
+        ))}
+      </Select>
+    </div>
+
+    <Select
+      label="Collected notes at"
+      value={settings.secretary_notes_hour}
+      onChange={(event) => change({ secretary_notes_hour: Number(event.target.value) })}
+    >
+      {START_HOURS.map((hour) => (
+        <option key={hour} value={hour}>
+          {formatHour(hour)}
+        </option>
+      ))}
+    </Select>
+  </>
 );
 
 export const SecretarySettings: React.FC = () => {
@@ -70,6 +124,7 @@ export const SecretarySettings: React.FC = () => {
         await emailApi.updateSecretarySettings({
           secretary_active_start_hour: settings.secretary_active_start_hour,
           secretary_active_end_hour: settings.secretary_active_end_hour,
+          secretary_notes_hour: settings.secretary_notes_hour,
           secretary_whatsapp_enabled: settings.secretary_whatsapp_enabled,
           // An empty string clears the number (null is ignored by the API).
           secretary_whatsapp_number: (settings.secretary_whatsapp_number ?? '').trim(),
@@ -116,36 +171,7 @@ export const SecretarySettings: React.FC = () => {
     <Card>
       {secretaryHeader}
       <CardContent className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Active from"
-            aria-label="Active from"
-            value={settings.secretary_active_start_hour}
-            onChange={(event) =>
-              change({
-                secretary_active_start_hour: Number(event.target.value),
-              })
-            }
-          >
-            {START_HOURS.map((hour) => (
-              <option key={hour} value={hour}>
-                {formatHour(hour)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="Active until"
-            aria-label="Active until"
-            value={settings.secretary_active_end_hour}
-            onChange={(event) => change({ secretary_active_end_hour: Number(event.target.value) })}
-          >
-            {END_HOURS.map((hour) => (
-              <option key={hour} value={hour}>
-                {formatHour(hour)}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <HourFields settings={settings} change={change} />
 
         <div className="space-y-3">
           <label className="flex items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -167,7 +193,7 @@ export const SecretarySettings: React.FC = () => {
           <p className="text-xs text-gray-500 dark:text-gray-400">
             With alerts on, the Secretary may send one short message to this number (at most three a day) when something
             needs you within about a day. It can message only this number, never anyone else, and it needs a connected
-            WhatsApp account. Everything else arrives as a conversation in Janus.
+            WhatsApp account. With a linked Telegram chat, Telegram is used instead.
           </p>
         </div>
 

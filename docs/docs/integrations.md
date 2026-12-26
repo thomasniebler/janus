@@ -14,8 +14,9 @@ Some integrations are **instance-wide**: one credential, set by an admin, that e
 | Telegram | Per user | Settings → Connections → Messaging |
 | Inbound webhooks | Per user | Settings → Triggers |
 | Remote MCP servers, A2A agents | Per user | Settings → Tools & Safety |
-| Web search | Instance-wide, admin | Settings → AI & Models → Search & images |
-| Image generation | Instance-wide, admin | Settings → AI & Models → Search & images |
+| Web search | Instance-wide, admin | Settings → AI & Models → Search, speech & images |
+| Speech | Instance-wide, admin | Settings → AI & Models → Search, speech & images ([Chat](chat.md#who-listens-and-who-speaks)) |
+| Image generation | Instance-wide, admin | Settings → AI & Models → Search, speech & images |
 | Azure resources | Instance-wide, admin | `JANUS_AZURE_ENABLED` |
 | Shell, coding agents | Instance-wide, admin | `JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABLED` |
 | Self-evolution loop | Admin | Settings → Tools & Safety |
@@ -135,7 +136,7 @@ Messages you send, including those Janus sends for you, emit nothing. The `whats
 
 ## Telegram
 
-You link your own Telegram bot to your own private chat. Messages you send there start Telegram triggers, and trigger runs can message you back.
+You link your own Telegram bot to your own private chat. Then you can chat with Janus there, or let your messages start triggers, and Janus can message you.
 
 1. In Telegram, create a bot with **@BotFather** and copy its token.
 2. In Settings → Connections → Messaging, paste it as **Bot token** and click **Connect**. Janus checks the token and shows a pairing code.
@@ -144,10 +145,22 @@ You link your own Telegram bot to your own private chat. Messages you send there
 
 Janus long-polls the bot in a background worker. Then:
 
-- A text message in the linked chat emits `telegram.message_received`.
+- With **Chat with Janus in Telegram** off (the default), a text message in the linked chat emits `telegram.message_received`.
+- Urgent conversations Janus starts are also sent there.
 - The `telegram.notify` toolbox lets trigger and automation runs send you a short text message, at most 20 a day. It is not offered in chat.
 
-You cannot chat with Janus over Telegram; messages only start triggers.
+### Chat with Janus in Telegram
+
+Switch on **Chat with Janus in Telegram** in the same card. Your messages are then ordinary chat and no longer start Telegram triggers.
+
+- It is the same chat as in the app: same tools, same history, and you can go on in the app where you stopped in Telegram.
+- When Janus needs your approval, it shows what it wants to do with **Approve** and **Deny**. Requests too long for Telegram have to be answered in the app.
+- `/new` starts a new chat, `/stop` stops the reply.
+- An urgent conversation Janus started has an **Answer here** button. Press it, or reply to that message, and your next message goes there. If you were not chatting in the last 30 minutes, your next message answers it anyway.
+- Voice messages work once an administrator has chosen a [speech recognition](chat.md#who-listens-and-who-speaks) provider. Janus shows what it understood and answers in writing.
+
+!!! note "Privacy"
+    Chats with a Telegram bot are not end-to-end encrypted: Telegram can read them. Anyone who can use your Telegram account can talk to Janus as you.
 
 ## Inbound webhooks
 
@@ -252,7 +265,7 @@ The asking instance must be able to reach the answering one over the network. A 
 
 ## Web search and web fetch
 
-**Web search** lets Janus search the public web. An admin picks a **Provider** in Settings → AI & Models → Search & images:
+**Web search** lets Janus search the public web. An admin picks a **Provider** in Settings → AI & Models → Search, speech & images:
 
 | Provider | Setting | Where the query goes |
 |---|---|---|
@@ -311,7 +324,7 @@ Both toolboxes ask for approval of the exact command or prompt in chat, and are 
 
 ## Image generation
 
-Image generation stays off until an admin picks an **Image provider** and an **Image model** in Settings → AI & Models → Search & images. The picker lists every provider from the Models tab, but only OpenAI, Gemini and OpenRouter can generate images; the others are greyed out. Each reuses the API key stored for the chat provider of the same name, so there is no second credential.
+Image generation stays off until an admin picks an **Image provider** and an **Image model** in Settings → AI & Models → Search, speech & images. The picker lists every provider from the Models tab, but only OpenAI, Gemini and OpenRouter can generate images; the others are greyed out. Each reuses the API key stored for the chat provider of the same name, so there is no second credential.
 
 The `images` toolbox is chat-only. Trigger runs get it only under **Allow everything**.
 

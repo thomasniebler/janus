@@ -19,13 +19,19 @@ interface QueuedMessageListProps {
   onSendNow: (id: string) => void;
 }
 
+const QUEUE_NOTES: Record<QueuedMessage['status'], string> = {
+  queued: 'Queued: sent when the current reply ends',
+  steering: 'Adding to the current reply…',
+  sent: 'Sent: runs when the current reply ends',
+};
+
 /** Messages waiting for the running reply, with what the user can still do to each. */
 const QueuedMessageList: React.FC<QueuedMessageListProps> = ({ items, isBusy, onRemove, onEdit, onSendNow }) => {
   if (items.length === 0) return null;
   return (
     <ul aria-label="Queued messages" className="space-y-1.5">
       {items.map((item) => {
-        const steering = item.status === 'steering';
+        const waiting = item.status === 'queued';
         return (
           <li
             key={item.id}
@@ -35,10 +41,10 @@ const QueuedMessageList: React.FC<QueuedMessageListProps> = ({ items, isBusy, on
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 whitespace-pre-wrap break-words text-gray-700 dark:text-gray-200">{item.text}</p>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                {steering ? 'Adding to the current reply…' : 'Queued: sent when the current reply ends'}
+                {QUEUE_NOTES[item.status]}
               </p>
             </div>
-            {!steering && (
+            {waiting && (
               <div className="flex flex-shrink-0 items-center gap-0.5">
                 {isBusy && (
                   <button

@@ -29,7 +29,7 @@ class TopicService:
 
     def _get_llm(self) -> llm_service.LLMService:
         if self._llm is None:
-            self._llm = llm_service.LLMService(db=self.db)
+            self._llm = llm_service.small_job_service(self.db)
         return self._llm
 
     @staticmethod

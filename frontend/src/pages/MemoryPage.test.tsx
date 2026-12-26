@@ -24,6 +24,10 @@ vi.mock('../components/features/KnowledgeSourcesManager', () => ({
   KnowledgeSourcesManager: () => <div>Mock knowledge sources</div>,
 }));
 
+vi.mock('../components/features/YearInReview', () => ({
+  YearInReview: () => <div>Mock year in review</div>,
+}));
+
 vi.mock('../components/features/RuleManager', () => ({
   RuleManager: () => <div>Mock rule manager</div>,
 }));
@@ -64,6 +68,15 @@ describe('MemoryPage', () => {
   it('restores the documents section from the query string', () => {
     renderPage('/memory?tab=documents');
     expect(screen.getByText('Mock knowledge sources')).toBeInTheDocument();
+  });
+
+  it('opens and restores the year in review', async () => {
+    const { unmount } = renderPage();
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Year in Review' }));
+    expect(screen.getByText('Mock year in review')).toBeInTheDocument();
+    unmount();
+    renderPage('/memory?tab=review');
+    expect(screen.getByText('Mock year in review')).toBeInTheDocument();
   });
 
   it('opens and restores the knowledge section', async () => {

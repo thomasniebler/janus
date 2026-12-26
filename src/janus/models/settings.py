@@ -90,3 +90,11 @@ class Settings(database.Base):
     # Chat image generation (JAN-253): ``None`` provider = off; reuses that provider's chat credentials.
     image_provider = Column(String, nullable=True)  # "openai" | "gemini" | "openrouter"
     image_model = Column(String, nullable=True)
+    # Speech in chat (services/speech.py): ``None`` = the browser listens / reads aloud.
+    speech_provider = Column(String, nullable=True)  # "openai" | "gemini" | "local"
+    speech_model = Column(String, nullable=True)
+    speech_language = Column(String(16), nullable=True)  # e.g. "de-DE"; NULL = detect
+    speech_base_url = Column(String, nullable=True)  # the "local" server, with OpenAI's audio endpoints
+    voice_provider = Column(String, nullable=True)  # "gemini" | "local"
+    voice_model = Column(String, nullable=True)
+    voice_name = Column(String, nullable=True)

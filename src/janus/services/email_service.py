@@ -501,7 +501,7 @@ class EmailService(BaseService):
         if priority == models.Priority.IMPORTANT and old_priority != models.Priority.IMPORTANT:
             # Generate reasoning
             try:
-                llm = llm_service.LLMService()
+                llm = llm_service.small_job_service()
                 planner = planner_service.PlannerService(self.db)
                 context = planner.get_context_data(user_id=user.id)
                 email_data = {"sender": email.sender, "subject": email.subject, "snippet": email.snippet}

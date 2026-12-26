@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
+from janus.services import live_chats
 from janus.services.conversation_service import ConversationService
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
@@ -83,8 +84,10 @@ class ConversationSummary(BaseModel):
     updated_at: datetime
     #: ``user``, or ``janus`` for a conversation an unattended run started (JAN-319).
     origin: str = "user"
-    #: ``True`` for a conversation Janus started that its owner has not opened yet (JAN-319).
+    #: ``True`` until the owner opens it: a conversation Janus started (JAN-319), or a reply nobody watched.
     unread: bool = False
+    #: ``running`` while Janus works on a reply, ``approval`` while a tool call waits for the user.
+    activity: live_chats.Activity | None = None
 
 
 class ConversationDetail(ConversationSummary):
@@ -143,7 +146,11 @@ def list_conversations(
     user: models.User = Depends(security.get_current_user),
 ):
     """Returns all conversations belonging to the current user, newest first."""
-    return ConversationService(db).list_conversations_for_user(user.id)
+    activities = live_chats.activities(user.id)
+    summaries = [
+        ConversationSummary.model_validate(row) for row in ConversationService(db).list_conversations_for_user(user.id)
+    ]
+    return [summary.model_copy(update={"activity": activities.get(summary.id)}) for summary in summaries]
 
 
 @router.post("/", response_model=ConversationSummary, status_code=status.HTTP_201_CREATED)
@@ -178,6 +185,8 @@ def delete_conversation(
     user: models.User = Depends(security.get_current_user),
 ):
     """Deletes a conversation and all its messages."""
+    # Its session works without a browser, so deleting the chat must end a reply still running.
+    live_chats.stop(user.id, conversation_id)
     if not ConversationService(db).delete_conversation_for_user(conversation_id, user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found.")
 

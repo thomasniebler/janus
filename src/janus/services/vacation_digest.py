@@ -414,7 +414,7 @@ def deliver(db: Session, user_id: int, period: models.VacationPeriod, body: str,
     room = DIGEST_MESSAGE_CHARS - len(footer)
     if len(text) > room:
         text = text[: room - 2].rstrip() + " …"
-    conversation = ConversationService(db).start_vacation_digest(
+    conversation = ConversationService(db).start_digest(
         user_id,
         title=f"Vacation digest, {period.start_date:%b %d} to {period.end_date:%b %d}",
         message=text + footer,

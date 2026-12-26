@@ -9,8 +9,8 @@ Playwright specs run against a real, disposable backend (`../playwright.config.t
 | Chat | `wide-shell.spec.ts` (UIv2 sidebars and icon nav on wide screens), `chat.spec.ts`, `chat-*.spec.ts`, `janus-started-conversations.spec.ts`, `remote-agents.spec.ts`, `a2a-peers.spec.ts` (peers, answer tiers, approval) |
 | Auth, dashboard | `login.spec.ts`, `setup.spec.ts`, `account-session.spec.ts`, `device-access.spec.ts`, `push-notifications.spec.ts`, `dashboard.spec.ts`, `briefing.spec.ts`, `live-sync.spec.ts`, `version.spec.ts`, `documentation.spec.ts` |
 | Mail | `emails.spec.ts`, `email-accounts.spec.ts`, `mail-rules.spec.ts`, `outlook-mailbox.spec.ts` |
-| Memory, wiki | `memory.spec.ts`, `agent-memory.spec.ts`, `topics.spec.ts`, `wiki-*.spec.ts` |
+| Memory, wiki | `memory.spec.ts`, `agent-memory.spec.ts`, `topics.spec.ts`, `year-review.spec.ts`, `wiki-*.spec.ts` |
 | Tasks, automations | `agent-tasks.spec.ts`, `delegation-wait.spec.ts`, `delegated-task-status.spec.ts`, `suggested-automations.spec.ts`, `webhooks.spec.ts`, `skill-suggestions.spec.ts`, `self-evolution.spec.ts`, `planner.spec.ts` |
-| Settings, connectors | `settings*.spec.ts`, `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts` |
+| Settings, connectors | `settings*.spec.ts`, `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts`, `speech.spec.ts` (also talk mode) |
 
 - Per-user data: run as a throwaway user; change instance settings via the admin request fixture and reset them in afterEach; answer in-app confirms with answerConfirm from `helpers.ts`, not page.on('dialog').

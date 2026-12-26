@@ -377,6 +377,10 @@ def describe_rules(rules: Iterable[str]) -> str:
     return ", ".join(rule.replace("_", " ") for rule in rules)
 
 
+#: Opens the notice in a stored reply, so later readers can tell a flagged reply.
+SAFETY_NOTICE_MARK = "**Safety notice:** text returned by"
+
+
 def chat_safety_notice(detections: Iterable[tuple[str, Iterable[str]]], blocked_tools: Iterable[str]) -> str:
     """Return the user-facing paragraph appended to a chat reply after a detection, or ``""``.
 
@@ -391,7 +395,7 @@ def chat_safety_notice(detections: Iterable[tuple[str, Iterable[str]]], blocked_
         return ""
     flagged = "; ".join(f"`{name}` ({describe_rules(rules)})" for name, rules in sources.items())
     notice = (
-        "\n\n---\n**Safety notice:** text returned by "
+        f"\n\n---\n{SAFETY_NOTICE_MARK} "
         f"{flagged} looks like instructions aimed at Janus (possible prompt injection). "
         "Janus treated it as data only."
     )

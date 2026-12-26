@@ -1,6 +1,6 @@
 """Stop and redirect a running chat turn (``/ws/chat``).
 
-One :class:`TurnControl` belongs to one chat connection. The connection's
+One :class:`TurnControl` belongs to one chat session. The session's
 reader (``websocket/chat_inbox.py``) hands it two client frames:
 
 * ``{"type": "stop"}`` asks to stop the running turn. Waiting approval
@@ -21,7 +21,7 @@ reader (``websocket/chat_inbox.py``) hands it two client frames:
   :meth:`TurnControl.end_turn` and runs as the next message. Outside a turn a
   steer frame is not consumed, so the reader queues it as a normal message.
 
-Every steer is announced with ``__STEERED__:{"id", "mode"}``: ``inline``
+Every steer is announced with ``__STEERED__:{"id", "mode", "text"}``: ``inline``
 when the running turn read it, ``next`` when it runs as the following message.
 A steer is the user's own text, never page content, so it is not scanned.
 """
@@ -69,9 +69,12 @@ class SteerMessage:
     text: str
 
 
-def steer_marker(steer_id: str, mode: str) -> str:
-    """Return the ``__STEERED__`` frame announcing where steer ``steer_id`` went."""
-    return STEERED_PREFIX + json.dumps({"id": steer_id, "mode": mode})
+def steer_marker(steer_id: str, mode: str, text: str) -> str:
+    """Return the ``__STEERED__`` frame announcing where steer ``steer_id`` went.
+
+    ``text`` is for a client that did not send it itself (another tab, or after a reload).
+    """
+    return STEERED_PREFIX + json.dumps({"id": steer_id, "mode": mode, "text": text})
 
 
 def steer_prompt(text: str) -> str:
@@ -195,9 +198,6 @@ class TurnControl:
         self._tools_changed.set()
 
     # -- client frames (event loop) ----------------------------------------
-
-    def close(self) -> None:
-        """The socket closed: nothing to do, a running turn still finishes and is stored (as before)."""
 
     def handle_frame(self, raw: str) -> bool:
         """Consume a ``stop`` frame, or a ``steer`` frame while a turn runs; return whether ``raw`` was consumed."""

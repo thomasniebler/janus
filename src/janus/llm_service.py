@@ -22,6 +22,7 @@ from janus.services import llm_provider_clients, plan_step_events
 from janus.services.llm_messages import History, history_to_messages
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
+from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
 from janus.triggers import TerminalTriggerError
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,20 @@ def _model_name(
     if override and override.get("model_override"):
         return str(override["model_override"])
     return _resolved_value(override, key, get_active_model_name(settings, provider))
+
+
+def _required_api_key(
+    settings: models.Settings, override: dict[str, object] | None, provider: models.LLMProvider
+) -> str:
+    """The provider's draft key when sent, else its stored one; raises (and logs) when there is none."""
+    column = f"{provider.value}_api_key"
+    stored = getattr(settings, column)
+    api_key = _resolved_value(override, column, security.security_service.decrypt(stored) if stored else None)
+    if not api_key:
+        message = f"{llm_provider_clients.PROVIDER_LABELS[provider]} API key not found in settings."
+        event_logger.log(models.EventType.ERROR, "LLMService", message, {"llm_provider": provider.value})
+        raise ValueError(message)
+    return api_key
 
 
 def _json_default(value):
@@ -355,11 +370,13 @@ class ModelChoice:
     """An optional provider/model override for one surface (JAN-233).
 
     Both empty means "the default model from Settings -> AI & Models". A model
-    without a provider uses the default provider with that model.
+    without a provider uses the default provider with that model. ``effort`` is
+    the reasoning level of the surface (``services/llm_reasoning.py``), not a user choice.
     """
 
     provider: str | None = None
     model: str | None = None
+    effort: Effort | None = None
 
     @property
     def is_default(self) -> bool:
@@ -401,11 +418,17 @@ def describe_model(db: Session, choice: ModelChoice | None) -> str:
     return f"{provider.value}/{model}{suffix}"
 
 
-def build_llm_service(db: Session | None, choice: ModelChoice | None, *, purpose: str) -> "LLMService":
-    """Build the LLM service for one surface, failing loudly when an explicit choice is unusable."""
+def build_llm_service(
+    db: Session | None, choice: ModelChoice | None, *, purpose: str, effort: Effort | None = None
+) -> "LLMService":
+    """Build the LLM service for one surface, failing loudly when an explicit choice is unusable.
+
+    The reasoning level is ``effort``, else the choice's own, else the one of ``purpose``.
+    """
+    level = effort or (choice.effort if choice else None) or PURPOSE_EFFORT.get(purpose)
+    override: dict[str, object] = {"reasoning_effort": level} if level else {}
     if choice is None or choice.is_default:
-        return LLMService(db=db)
-    override: dict[str, object] = {}
+        return LLMService(settings_override=override, db=db)
     if choice.provider:
         override["llm_provider"] = choice.provider
     if choice.model:
@@ -422,6 +445,11 @@ def build_llm_service(db: Session | None, choice: ModelChoice | None, *, purpose
             f"The {purpose} model {label} is not usable: {error}. {remedy}",
             public_message=f"The {purpose} model {label} is not usable. {remedy}",
         ) from error
+
+
+def small_job_service(db: Session | None = None) -> "LLMService":
+    """The default model at a low reasoning level, for the many small per-item jobs such as sorting mail."""
+    return LLMService(settings_override={"reasoning_effort": "low"}, db=db)
 
 
 class LLMService:
@@ -449,6 +477,7 @@ class LLMService:
             bounded = {"timeout": timeout, "max_retries": 0} if timeout else {}
             if isinstance(provider, str):
                 provider = models.LLMProvider(provider)
+            effort = (settings_override or {}).get("reasoning_effort")
 
             if provider in llm_provider_clients.BUILDERS:
                 model_key = llm_provider_clients.MODEL_COLUMNS[provider]
@@ -457,19 +486,7 @@ class LLMService:
                 label = llm_provider_clients.PROVIDER_LABELS[provider]
                 event_logger.log(models.EventType.INFO, "LLMService", f"Initialized with {label} model: {model_name}")
             elif provider == models.LLMProvider.OPENAI:
-                api_key = _resolved_value(
-                    settings_override,
-                    "openai_api_key",
-                    security.security_service.decrypt(settings.openai_api_key) if settings.openai_api_key else None,
-                )
-                if not api_key:
-                    event_logger.log(
-                        models.EventType.ERROR,
-                        "LLMService",
-                        "OpenAI API key not found in settings.",
-                        {"llm_provider": models.LLMProvider.OPENAI.value},
-                    )
-                    raise ValueError("OpenAI API key not found in settings.")
+                api_key = _required_api_key(settings, settings_override, provider)
                 model_name = _model_name(settings_override, "openai_model", settings, provider)
                 base_url = _resolved_value(settings_override, "openai_base_url", settings.openai_base_url)
                 # No `temperature` for the OpenAI-family providers (JAN-352): reasoning models (o-series,
@@ -478,28 +495,13 @@ class LLMService:
                 # works with Responses, in which case the proxy's own error shows (JAN-354).
                 chat_only = not is_native_openai(base_url) and not responses_only_model(model_name)
                 routing = {"use_responses_api": False} if chat_only else {}
+                reasoning = reasoning_kwargs(provider.value, model_name, effort, base_url)
                 self.llm = ChatOpenAI(
-                    model=model_name, api_key=api_key, base_url=base_url or None, **routing, **bounded
+                    model=model_name, api_key=api_key, base_url=base_url or None, **routing, **reasoning, **bounded
                 )
                 event_logger.log(models.EventType.INFO, "LLMService", f"Initialized with OpenAI model: {model_name}")
             elif provider == models.LLMProvider.OPENROUTER:
-                api_key = _resolved_value(
-                    settings_override,
-                    "openrouter_api_key",
-                    (
-                        security.security_service.decrypt(settings.openrouter_api_key)
-                        if settings.openrouter_api_key
-                        else None
-                    ),
-                )
-                if not api_key:
-                    event_logger.log(
-                        models.EventType.ERROR,
-                        "LLMService",
-                        "OpenRouter API key not found in settings.",
-                        {"llm_provider": models.LLMProvider.OPENROUTER.value},
-                    )
-                    raise ValueError("OpenRouter API key not found in settings.")
+                api_key = _required_api_key(settings, settings_override, provider)
                 model_name = _model_name(settings_override, "openrouter_model", settings, provider)
                 base_url = _resolved_value(settings_override, "openrouter_base_url", settings.openrouter_base_url)
                 self.llm = ChatOpenAI(
@@ -512,40 +514,15 @@ class LLMService:
                     models.EventType.INFO, "LLMService", f"Initialized with OpenRouter model: {model_name}"
                 )
             elif provider == models.LLMProvider.GEMINI:
-                api_key = _resolved_value(
-                    settings_override,
-                    "gemini_api_key",
-                    security.security_service.decrypt(settings.gemini_api_key) if settings.gemini_api_key else None,
-                )
-                if not api_key:
-                    event_logger.log(
-                        models.EventType.ERROR,
-                        "LLMService",
-                        "Gemini API key not found in settings.",
-                        {"llm_provider": models.LLMProvider.GEMINI.value},
-                    )
-                    raise ValueError("Gemini API key not found in settings.")
+                api_key = _required_api_key(settings, settings_override, provider)
                 model_name = _model_name(settings_override, "gemini_model", settings, provider)
-                self.llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, google_api_key=api_key, **bounded)
+                reasoning = reasoning_kwargs(provider.value, model_name, effort)
+                self.llm = ChatGoogleGenerativeAI(
+                    model=model_name, temperature=0, google_api_key=api_key, **reasoning, **bounded
+                )
                 event_logger.log(models.EventType.INFO, "LLMService", f"Initialized with Gemini model: {model_name}")
             elif provider == models.LLMProvider.ANTHROPIC:
-                api_key = _resolved_value(
-                    settings_override,
-                    "anthropic_api_key",
-                    (
-                        security.security_service.decrypt(settings.anthropic_api_key)
-                        if settings.anthropic_api_key
-                        else None
-                    ),
-                )
-                if not api_key:
-                    event_logger.log(
-                        models.EventType.ERROR,
-                        "LLMService",
-                        "Anthropic API key not found in settings.",
-                        {"llm_provider": models.LLMProvider.ANTHROPIC.value},
-                    )
-                    raise ValueError("Anthropic API key not found in settings.")
+                api_key = _required_api_key(settings, settings_override, provider)
                 model_name = _model_name(settings_override, "anthropic_model", settings, provider)
                 base_url = _resolved_value(settings_override, "anthropic_base_url", settings.anthropic_base_url)
                 # ChatAnthropic field names (aliases: model_name/api_key/base_url); a None URL
@@ -556,6 +533,8 @@ class LLMService:
                     model=model_name,
                     anthropic_api_key=api_key,
                     anthropic_api_url=base_url or None,
+                    **claude_output_limit(model_name),
+                    **reasoning_kwargs(provider.value, model_name, effort, base_url),
                     **({"default_request_timeout": timeout, "max_retries": 0} if timeout else {}),
                 )
                 event_logger.log(models.EventType.INFO, "LLMService", f"Initialized with Anthropic model: {model_name}")
@@ -571,6 +550,7 @@ class LLMService:
                     model=model_name,
                     temperature=0,
                     base_url=_normalize_ollama_base_url(base_url),
+                    **reasoning_kwargs(provider.value, model_name, effort),
                     client_kwargs={**_ollama_client_kwargs(api_key), **({"timeout": timeout} if timeout else {})},
                 )
                 event_logger.log(models.EventType.INFO, "LLMService", f"Initialized with Ollama model: {model_name}")
@@ -1005,72 +985,6 @@ class LLMService:
                 yield frame
             event_logger.log(models.EventType.ERROR, "LLMService", f"LLM Chat failed: {e}")
             yield f"\n\n[Error during chat]: {e}"
-
-    def suggest_memory_fact(
-        self,
-        history: list[tuple[str, str]],
-        user_message: str,
-        assistant_message: str,
-        *,
-        instructions: str | None = None,
-    ) -> dict | None:
-        """Return a candidate durable fact to store from the latest turn, if any.
-
-        ``instructions`` are the user's own rules from the Character page
-        (JAN-230); they replace the built-in rules, while the JSON contract
-        below stays fixed so the result can still be parsed.
-        """
-        from janus.services.character_service import DEFAULT_MEMORY_INSTRUCTIONS
-
-        template = """
-        You decide whether the latest turn contains a durable fact Janus should remember.
-
-        Conversation history:
-        {history_text}
-
-        Latest user message:
-        {user_message}
-
-        Latest assistant response:
-        {assistant_message}
-
-        Return JSON with this exact shape:
-        {{
-            "store": true or false,
-            "summary": "short durable fact",
-            "detail": "optional extra detail or null"
-        }}
-
-        Rules:
-        {rules}
-        """
-
-        prompt = ChatPromptTemplate.from_template(template)
-        chain = prompt | self.llm | JsonOutputParser()
-        history_text = json.dumps(history[-6:], default=_json_default)
-
-        try:
-            result = chain.invoke(
-                {
-                    "history_text": history_text,
-                    "rules": (instructions or "").strip() or DEFAULT_MEMORY_INSTRUCTIONS,
-                    "user_message": user_message,
-                    "assistant_message": assistant_message,
-                }
-            )
-            if not isinstance(result, dict) or not result.get("store"):
-                return None
-            summary = result.get("summary")
-            if not isinstance(summary, str) or not summary.strip():
-                return None
-            detail = result.get("detail")
-            return {
-                "summary": summary.strip(),
-                "detail": detail.strip() if isinstance(detail, str) and detail.strip() else None,
-            }
-        except Exception as e:
-            event_logger.log(models.EventType.WARNING, "LLMService", f"Memory fact extraction failed: {e}")
-            return None
 
     def suggest_memory_compactions(self, facts: list[models.AgentMemoryFact]) -> list[dict]:
         """Suggest merged facts for overlapping active memories."""

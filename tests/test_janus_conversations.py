@@ -140,10 +140,10 @@ def test_a_step_without_a_run_starts_nothing(db):
 
 
 def test_the_tool_cannot_target_an_existing_or_foreign_conversation(db):
-    """The tool's only arguments are the title and message: there is no conversation to aim at."""
+    """The tool's only arguments are the text and its urgency: there is no conversation to aim at."""
     user = _user(db, "args")
     tool = _tool(db, user, _run(db, user, "a").trigger_id)
-    assert set(tool.args) == {"title", "message"}
+    assert set(tool.args) == {"title", "message", "urgent"}
 
 
 def test_one_run_starts_at_most_one_conversation(db):

@@ -1,6 +1,8 @@
 """FastAPI application factory for the Janus dashboard."""
 
+import asyncio
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import markdown
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -43,6 +45,7 @@ from janus.api import (
     self_evolution,
     skill_suggestions,
     skills,
+    speech,
     stats,
     telegram,
     tools,
@@ -53,12 +56,14 @@ from janus.api import (
     webhooks,
     whatsapp,
     wiki,
+    year_review,
 )
 from janus.api import status as status_api
 from janus.config import settings
 from janus.request_origin import TrustedProxyHeadersMiddleware, browser_origins
 from janus.resources import frontend_dist_dir
 from janus.startup import ensure_runtime_initialized, stop_runtime_trigger_worker
+from janus.websocket import telegram_chat
 from janus.websocket.briefing import register_briefing_websocket
 from janus.websocket.changes import register_changes_websocket
 from janus.websocket.chat import register_chat_websocket
@@ -66,6 +71,10 @@ from janus.websocket.chat import register_chat_websocket
 frontend_dir = str(frontend_dist_dir())
 template_dir = os.path.join(os.path.dirname(__file__), "templates")
 templates = Jinja2Templates(directory=template_dir) if os.path.exists(template_dir) else None
+
+
+#: Threads for blocking work of the event loop: chat tools (also waiting ones) and model helpers.
+CHAT_WORKER_THREADS = 64
 
 
 class RedirectException(Exception):
@@ -95,7 +104,15 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
 
 
 async def initialize_first_run_setup() -> None:
-    """Upgrade the database and print the first-run setup token if needed."""
+    """Upgrade the database, print the first-run setup token if needed, and size the worker pool.
+
+    A chat tool blocks its thread while it waits for approval; the default pool (CPU count + 4) would let
+    a few waiting chats hold up all others.
+    """
+    asyncio.get_running_loop().set_default_executor(
+        ThreadPoolExecutor(max_workers=CHAT_WORKER_THREADS, thread_name_prefix="janus-worker")
+    )
+    telegram_chat.bind_to_running_loop()  # before the workers that deliver Telegram messages start
     ensure_runtime_initialized()
 
 
@@ -178,6 +195,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(skill_suggestions.router, dependencies=csrf_dependencies)
     api.include_router(skills.router, dependencies=csrf_dependencies)
     api.include_router(stats.router, dependencies=csrf_dependencies)
+    api.include_router(year_review.router, dependencies=csrf_dependencies)
     api.include_router(topics.router, dependencies=csrf_dependencies)
     api.include_router(knowledge.router, dependencies=csrf_dependencies)
     api.include_router(wiki.router, dependencies=csrf_dependencies)
@@ -185,6 +203,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(self_evolution.router, dependencies=csrf_dependencies)
     api.include_router(whatsapp.router, dependencies=csrf_dependencies)
     api.include_router(telegram.router, dependencies=csrf_dependencies)
+    api.include_router(speech.router, dependencies=csrf_dependencies)
     api.include_router(vacation.router, dependencies=csrf_dependencies)
     # Its public delivery URL sends no session cookie, so the cookie-only CSRF check never applies to it.
     api.include_router(webhooks.router, dependencies=csrf_dependencies)

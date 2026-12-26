@@ -1,0 +1,85 @@
+"""Which chats are working right now, shared by the chat socket and the conversations API.
+
+A chat session (``websocket/chat_inbox.py``) registers under its owner and conversation as long
+as it lives, whether or not a browser watches it. In-process, like ``domain_changes``: Janus runs
+as one backend process.
+"""
+
+from __future__ import annotations
+
+import threading
+from typing import Literal, Protocol
+
+from janus import domain_changes
+
+#: What a chat is doing: writing a reply, or waiting for the user's Approve / Deny.
+Activity = Literal["running", "approval"]
+
+
+class LiveChat(Protocol):
+    """A chat session as other code sees it."""
+
+    @property
+    def activity(self) -> Activity | None:
+        """What the session is doing, or ``None`` between turns."""
+        ...
+
+    def request_stop(self) -> None:
+        """Stop the running reply; safe from any thread."""
+        ...
+
+
+_lock = threading.Lock()
+_sessions: dict[tuple[int, int], LiveChat] = {}
+#: Why a reply nobody watched failed, told to the user when they open that chat again.
+_errors: dict[tuple[int, int], str] = {}
+
+
+def register(user_id: int, conversation_id: int, session: LiveChat) -> None:
+    """Make ``session`` the live session of the conversation."""
+    with _lock:
+        _sessions[(user_id, conversation_id)] = session
+
+
+def unregister(user_id: int, conversation_id: int, session: LiveChat) -> None:
+    """Forget ``session``, unless another one took its place."""
+    with _lock:
+        if _sessions.get((user_id, conversation_id)) is session:
+            del _sessions[(user_id, conversation_id)]
+
+
+def get(user_id: int, conversation_id: int) -> LiveChat | None:
+    """The owner's live session of the conversation, if any."""
+    with _lock:
+        return _sessions.get((user_id, conversation_id))
+
+
+def activities(user_id: int) -> dict[int, Activity]:
+    """What each of the user's working chats is doing, by conversation id."""
+    with _lock:
+        sessions = [(key[1], session) for key, session in _sessions.items() if key[0] == user_id]
+    return {conversation_id: activity for conversation_id, session in sessions if (activity := session.activity)}
+
+
+def stop(user_id: int, conversation_id: int) -> None:
+    """Stop the conversation's running reply, if any (its conversation is being deleted)."""
+    session = get(user_id, conversation_id)
+    if session is not None:
+        session.request_stop()
+
+
+def announce(user_id: int) -> None:
+    """Tell the user's open browsers to reload the conversation list."""
+    domain_changes.bus.publish({user_id: {domain_changes.CONVERSATIONS}})
+
+
+def keep_error(user_id: int, conversation_id: int, message: str) -> None:
+    """Keep the failure of a reply nobody watched."""
+    with _lock:
+        _errors[(user_id, conversation_id)] = message
+
+
+def take_error(user_id: int, conversation_id: int) -> str | None:
+    """Return (once) the failure kept for the conversation."""
+    with _lock:
+        return _errors.pop((user_id, conversation_id), None)

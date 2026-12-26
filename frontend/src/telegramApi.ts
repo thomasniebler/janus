@@ -10,6 +10,7 @@ export const telegramStatusSchema = z.looseObject({
   linked: z.boolean(),
   pairing_code: z.string().nullable().optional(),
   last_error: z.string().nullable().optional(),
+  chat_enabled: z.boolean().optional(),
 });
 
 export type TelegramStatus = z.infer<typeof telegramStatusSchema>;
@@ -18,5 +19,7 @@ export const telegramApi = {
   status: (): Parsed<TelegramStatus> => parseResponse(telegramStatusSchema)(api.get('/api/telegram')),
   connect: (token: string): Parsed<TelegramStatus> => parseResponse(telegramStatusSchema)(api.post('/api/telegram/connect', { token })),
   sendTest: () => api.post('/api/telegram/test'),
+  setChat: (enabled: boolean): Parsed<TelegramStatus> =>
+    parseResponse(telegramStatusSchema)(api.put('/api/telegram/chat', { enabled })),
   disconnect: () => api.delete('/api/telegram'),
 };

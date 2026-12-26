@@ -17508,6 +17508,216 @@
         }
       }
     },
+    "/api/year-review": {
+      "get": {
+        "tags": [
+          "year-review"
+        ],
+        "summary": "Get Year Review",
+        "description": "Return the current user's year: totals and a timeline grouped by topic.",
+        "operationId": "get_year_review_api_year_review_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year; the current one when omitted.",
+              "title": "Year"
+            },
+            "description": "Calendar year; the current one when omitted."
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The browser's IANA timezone for calendar days.",
+              "title": "Timezone"
+            },
+            "description": "The browser's IANA timezone for calendar days."
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/year-review/wrapped": {
+      "post": {
+        "tags": [
+          "year-review"
+        ],
+        "summary": "Wrap Year",
+        "description": "Look back on a year: counted numbers with texts by the chat model, which sees topic names and mail subjects.",
+        "operationId": "wrap_year_api_year_review_wrapped_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearWrappedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearWrapped"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/": {
       "get": {
         "tags": [
@@ -22427,6 +22637,98 @@
         }
       }
     },
+    "/api/telegram/chat": {
+      "put": {
+        "tags": [
+          "telegram"
+        ],
+        "summary": "Switch Chat",
+        "description": "Switch chatting with Janus in the linked chat on or off.",
+        "operationId": "switch_chat_api_telegram_chat_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramChatSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/telegram/test": {
       "post": {
         "tags": [
@@ -22488,6 +22790,358 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/speech": {
+      "get": {
+        "tags": [
+          "speech"
+        ],
+        "summary": "Get Speech",
+        "description": "Who listens and who reads aloud.",
+        "operationId": "get_speech_api_speech_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "speech"
+        ],
+        "summary": "Update Speech",
+        "description": "Choose who listens and who reads aloud.",
+        "operationId": "update_speech_api_speech_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/speech/transcribe": {
+      "post": {
+        "tags": [
+          "speech"
+        ],
+        "summary": "Transcribe",
+        "description": "The words in a recording, recognised in the context of the user's conversation; nothing is stored.",
+        "operationId": "transcribe_api_speech_transcribe_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_api_speech_transcribe_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/speech/speak": {
+      "post": {
+        "tags": [
+          "speech"
+        ],
+        "summary": "Speak",
+        "description": "The text read aloud, as an audio file.",
+        "operationId": "speak_api_speech_speak_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpokenText"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/wav": {}
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -25314,6 +25968,31 @@
         "title": "ApprovalStats",
         "description": "How often the user accepts what Janus proposes.\n\n``automations``: proposed/approved/rejected/withdrawn/superseded trigger definitions\nJanus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable/stopped chat\napproval cards (no decision time is recorded). ``character``: proposed/approved/rejected\ncharacter state proposals."
       },
+      "Body_transcribe_api_speech_transcribe_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_transcribe_api_speech_transcribe_post"
+      },
       "Body_upload_document_api_knowledge_uploads_post": {
         "properties": {
           "file": {
@@ -26177,6 +26856,21 @@
             "title": "Unread",
             "default": false
           },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "approval"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/MessageResponse"
@@ -26232,6 +26926,21 @@
             "type": "boolean",
             "title": "Unread",
             "default": false
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "approval"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
           }
         },
         "type": "object",
@@ -30076,6 +30785,13 @@
             ],
             "title": "Secretary Whatsapp Number"
           },
+          "secretary_notes_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Secretary Notes Hour",
+            "default": 17
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -30282,6 +30998,19 @@
               }
             ],
             "title": "Secretary Whatsapp Number"
+          },
+          "secretary_notes_hour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 23.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secretary Notes Hour"
           }
         },
         "type": "object",
@@ -34737,6 +35466,233 @@
         "title": "SkillUpdate",
         "description": "Schema for updating a skill."
       },
+      "SpeechStatus": {
+        "properties": {
+          "speech_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Provider"
+          },
+          "speech_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Model"
+          },
+          "speech_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Language"
+          },
+          "speech_ready": {
+            "type": "boolean",
+            "title": "Speech Ready",
+            "default": false
+          },
+          "voice_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Provider"
+          },
+          "voice_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Model"
+          },
+          "voice_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Name"
+          },
+          "voice_ready": {
+            "type": "boolean",
+            "title": "Voice Ready",
+            "default": false
+          },
+          "speech_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Base Url"
+          },
+          "speech_default_models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Speech Default Models"
+          },
+          "voice_default_models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Voice Default Models"
+          },
+          "voice_default_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Voice Default Names"
+          },
+          "max_spoken_chars": {
+            "type": "integer",
+            "title": "Max Spoken Chars",
+            "default": 2000
+          }
+        },
+        "type": "object",
+        "title": "SpeechStatus",
+        "description": "The speech settings; ``*_ready`` tells the chat whether to use the server instead of the browser."
+      },
+      "SpeechUpdate": {
+        "properties": {
+          "speech_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Provider"
+          },
+          "speech_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Model"
+          },
+          "speech_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Language"
+          },
+          "speech_base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Base Url"
+          },
+          "voice_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Provider"
+          },
+          "voice_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Model"
+          },
+          "voice_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Name"
+          }
+        },
+        "type": "object",
+        "title": "SpeechUpdate",
+        "description": "Only the fields sent change; ``null`` or empty resets one (an empty provider = the browser)."
+      },
+      "SpokenText": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SpokenText",
+        "description": "A piece of a reply to read aloud."
+      },
       "StatsSummary": {
         "properties": {
           "days": {
@@ -35147,6 +36103,20 @@
         "title": "TaskUrgency",
         "description": "Typed urgency for Janus-owned local planner tasks."
       },
+      "TelegramChatSwitch": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "TelegramChatSwitch",
+        "description": "Whether the linked chat is a chat with Janus."
+      },
       "TelegramConnect": {
         "properties": {
           "token": {
@@ -35207,6 +36177,11 @@
               }
             ],
             "title": "Last Error"
+          },
+          "chat_enabled": {
+            "type": "boolean",
+            "title": "Chat Enabled",
+            "default": false
           }
         },
         "type": "object",
@@ -36046,6 +37021,20 @@
         "type": "object",
         "title": "TopicUpdate",
         "description": "Editable topic fields."
+      },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Transcript",
+        "description": "What was said; empty when no words were heard."
       },
       "TriggerDay": {
         "properties": {
@@ -39676,6 +40665,485 @@
         ],
         "title": "WikiSynthesisUpdate",
         "description": "Turns wiki synthesis on or off."
+      },
+      "YearReview": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Available Years"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/YearReviewTotals"
+          },
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewTheme"
+            },
+            "type": "array",
+            "title": "Themes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "timezone",
+          "available_years",
+          "totals",
+          "themes"
+        ],
+        "title": "YearReview",
+        "description": "One user's year, grouped by topic, busiest theme first."
+      },
+      "YearReviewMoment": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mail",
+              "task",
+              "event"
+            ],
+            "title": "Kind"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "important": {
+            "type": "boolean",
+            "title": "Important"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "date",
+          "title",
+          "important"
+        ],
+        "title": "YearReviewMoment",
+        "description": "One entry on a theme's timeline."
+      },
+      "YearReviewMonth": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewMoment"
+            },
+            "type": "array",
+            "title": "Moments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "count",
+          "moments"
+        ],
+        "title": "YearReviewMonth",
+        "description": "One month of a theme: ``count`` covers everything, ``moments`` lists the most telling entries."
+      },
+      "YearReviewSubtopic": {
+        "properties": {
+          "topic_id": {
+            "type": "integer",
+            "title": "Topic Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "total"
+        ],
+        "title": "YearReviewSubtopic",
+        "description": "A topic filed below the theme's topic, with its own share of the activity."
+      },
+      "YearReviewTheme": {
+        "properties": {
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "mail": {
+            "type": "integer",
+            "title": "Mail"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "subtopics": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewSubtopic"
+            },
+            "type": "array",
+            "title": "Subtopics"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/YearReviewMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "summary",
+          "status",
+          "total",
+          "mail",
+          "tasks",
+          "events",
+          "subtopics",
+          "months"
+        ],
+        "title": "YearReviewTheme",
+        "description": "A top-level topic and everything below it; ``topic_id`` is ``None`` for items without a topic."
+      },
+      "YearReviewTotals": {
+        "properties": {
+          "mail": {
+            "type": "integer",
+            "title": "Mail"
+          },
+          "important_mail": {
+            "type": "integer",
+            "title": "Important Mail"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "conversations": {
+            "type": "integer",
+            "title": "Conversations"
+          },
+          "new_facts": {
+            "type": "integer",
+            "title": "New Facts"
+          },
+          "new_topics": {
+            "type": "integer",
+            "title": "New Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mail",
+          "important_mail",
+          "tasks_done",
+          "events",
+          "conversations",
+          "new_facts",
+          "new_topics"
+        ],
+        "title": "YearReviewTotals",
+        "description": "What happened in the year, counted once each."
+      },
+      "YearWrapped": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/YearReviewTotals"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/YearWrappedStats"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
+          },
+          "closing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/YearWrappedTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "model",
+          "totals",
+          "stats",
+          "headline",
+          "opening",
+          "closing",
+          "topics",
+          "error"
+        ],
+        "title": "YearWrapped",
+        "description": "A playful look back: counted numbers, and words by the model (``None`` when it gave none)."
+      },
+      "YearWrappedRequest": {
+        "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year",
+            "description": "Calendar year; the current one when omitted."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "The browser's IANA timezone for calendar days."
+          }
+        },
+        "type": "object",
+        "title": "YearWrappedRequest",
+        "description": "Which year to wrap."
+      },
+      "YearWrappedStats": {
+        "properties": {
+          "months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "busiest_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Month"
+          },
+          "busiest_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Day"
+          },
+          "busiest_day_count": {
+            "type": "integer",
+            "title": "Busiest Day Count"
+          },
+          "task_weekday": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Weekday"
+          },
+          "task_streak": {
+            "type": "integer",
+            "title": "Task Streak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "busiest_month",
+          "busiest_day",
+          "busiest_day_count",
+          "task_weekday",
+          "task_streak"
+        ],
+        "title": "YearWrappedStats",
+        "description": "The rhythm of the year, from mail, finished tasks and events."
+      },
+      "YearWrappedTopic": {
+        "properties": {
+          "topic_id": {
+            "type": "integer",
+            "title": "Topic Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "peak_month": {
+            "type": "integer",
+            "title": "Peak Month"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "title",
+          "total",
+          "peak_month",
+          "line"
+        ],
+        "title": "YearWrappedTopic",
+        "description": "A noteworthy topic; ``line`` is the model's text about it."
       }
     }
   }

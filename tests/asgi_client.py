@@ -63,7 +63,7 @@ class WebSocketTestSession:
         """Close the connection (ignoring errors if it is already closed) and wait for the server's handler to end.
 
         A handler keeps working after its last frame (``/ws/chat`` commits the
-        title and memory suggestion after ``__END__``, then closes its
+        title after ``__END__``, then closes its
         sessions). Waiting until it has returned keeps that late work off the
         shared test connection while the test continues.
         """

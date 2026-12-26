@@ -16,7 +16,6 @@ Gaps verified in the code, without a spec yet:
 - **iOS client:** no tool approval cards, push notifications, memory, tasks or planner; it covers login, a read-only dashboard and chat.
 - **LLM cost tracking:** Janus counts calls and tokens per day, surface and model, but shows no money, balances or budgets.
 - **Topic preferences:** per-user topic tracking preferences exist with defaults, but have no settings page or API.
-- **Chatting over Telegram:** Telegram messages only start triggers; you cannot talk to Janus there.
 - **Remote tools in trigger runs:** remote MCP and A2A tools reach unattended runs only under **Allow everything**, not through a per-tool switch (JAN-344).
 - **Skill refinement:** skill suggestions draft new skills or extend a library skill with steps seen in chats; refining existing skills against how their past runs went is not built.
 - **Action inbox:** no APNs push and no quick reply from a notification.

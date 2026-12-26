@@ -419,6 +419,7 @@ describe('BriefingChat', () => {
     } as never);
     renderChat();
 
+    await user.click(await screen.findByRole('button', { name: /From Janus/ }));
     const entry = (await screen.findByText('Your flight moved')).closest('[role="button"]') as HTMLElement;
     expect(within(entry).getByText('Started by Janus')).toBeInTheDocument();
     expect(within(entry).getByText('New')).toBeInTheDocument();
@@ -432,6 +433,7 @@ describe('BriefingChat', () => {
     expect(await screen.findByTestId('janus-started-note')).toHaveTextContent('Janus started this conversation');
     await waitFor(() => expect(within(entry).queryByText('New')).not.toBeInTheDocument());
     expect(within(entry).getByText('Started by Janus')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 
   it("shows the open conversation's delegated tasks above the transcript (JAN-208)", async () => {

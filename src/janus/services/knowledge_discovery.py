@@ -126,7 +126,7 @@ def _stale_emails(db: Session, limit: int) -> list[OwnerText]:
     ]
 
 
-def _stale_by_updated_at(db: Session, source_type: SourceType, owner_model, limit: int):
+def _stale_by_updated_at(db: Session, source_type: SourceType, owner_model, limit: int, *conditions):
     """Owner rows with no source, or updated since their source was built."""
     source = models.KnowledgeSource
     return (
@@ -135,7 +135,8 @@ def _stale_by_updated_at(db: Session, source_type: SourceType, owner_model, limi
         .filter(
             (source.id.is_(None))
             | (source.source_updated_at.is_(None))
-            | (source.source_updated_at != owner_model.updated_at)
+            | (source.source_updated_at != owner_model.updated_at),
+            *conditions,
         )
         .order_by(owner_model.id)
         .limit(limit)
@@ -145,7 +146,9 @@ def _stale_by_updated_at(db: Session, source_type: SourceType, owner_model, limi
 
 def _stale_conversations(db: Session, limit: int) -> list[OwnerText]:
     result = []
-    for conversation in _stale_by_updated_at(db, SourceType.CONVERSATION, models.Conversation, limit):
+    # A chat stays private to itself until the nightly memory review has read all of it.
+    reviewed = models.Conversation.reviewed_at >= models.Conversation.updated_at
+    for conversation in _stale_by_updated_at(db, SourceType.CONVERSATION, models.Conversation, limit, reviewed):
         messages = (
             db.query(models.ConversationMessage)
             .filter(models.ConversationMessage.conversation_id == conversation.id)

@@ -23,7 +23,7 @@ listed on it) with every message, so "open the mail from Anna" or "what does
 this error mean?" work without extra context.
 
 If the connection drops, a notice with a **Reconnect** button appears above the
-transcript.
+transcript. Janus also reconnects by itself when you return to the tab.
 
 ## Conversations
 
@@ -40,6 +40,26 @@ Every chat is saved as a conversation.
 Each browser tab remembers its own open conversation, so two tabs can hold two
 different chats.
 
+### Chats run side by side
+
+Every chat is its own session. You can send a message in one, open another and
+send there right away; no chat waits for another.
+
+- **Leaving a chat stops nothing.** Janus finishes the reply without you, also
+  when you close the tab. Messages you had queued there run too. Use **Stop**
+  to end a reply.
+- The conversation list shows **Working…** while a reply runs, **Needs your
+  approval** when an [approval card](#approval-cards) waits, and **New** when a
+  reply finished that you have not seen.
+- When you come back, you see the running reply from its start and any card
+  that still waits.
+- A restart or update of Janus ends replies that are still running.
+
+What you say in one chat is not known in another right away. The nightly
+[Memory review](knowledge.md#memory-review) reads your chats, remembers what is
+worth keeping and makes them searchable. To have something remembered at once,
+ask Janus: "remember that …".
+
 Janus keeps what its tools found earlier in the conversation, not only what
 was said. If it read a mail and drafted an answer, you can correct the draft in
 your next message and Janus still has the mail. This also holds after
@@ -55,11 +75,19 @@ A trigger run can open a new conversation with you when it finds something you
 should read or decide, for example the Secretary noticing that a flight moved.
 Such a conversation:
 
+- sits in the **From Janus** row at the top of your chats. The row says how many
+  are new; click it to open or close the list;
 - shows **Started by Janus** under its title, and **New** until you open it;
 - adds a count to the **Chat** entry of the navigation, in every shell;
 - carries a note above the transcript that a trigger run started it;
 - shows a desktop notification on a local install (see
   [Desktop](desktop.md#desktop-notifications)).
+
+What can wait is collected: the Secretary's notes of a day arrive as one
+conversation, at 17:00 unless you pick another hour in the
+[Secretary settings](planner.md#secretary-settings). Something urgent opens at
+once and also goes to your [Telegram chat](integrations.md#telegram), if you
+linked one.
 
 Reply in it like in any other chat. Janus starts at most five such
 conversations a day. Unread ones are also listed in the
@@ -117,11 +145,32 @@ sides as text, and Janus answers in short spoken sentences.
 For a quick message, the microphone button **dictates** into the message box
 instead; you check and send the text yourself.
 
-Voice uses your browser's speech recognition and voices, in your browser's
-language, and needs microphone permission. In Chrome and Edge, recognition
-runs on Google's or Microsoft's servers, so your audio leaves your device;
-Janus itself only receives the recognized text. Browsers without speech
-recognition (for example Firefox) show no voice buttons.
+### Who listens and who speaks
+
+Out of the box your browser does both, in your browser's language. In Chrome and
+Edge, its recognition runs on Google's or Microsoft's servers. Browsers without
+speech recognition (for example Firefox) show no voice buttons then.
+
+An administrator can choose better ones under **Settings → AI & Models →
+Search, speech & images → Speech**:
+
+| | Speech recognition | Voice for spoken replies |
+|---|---|---|
+| **OpenAI** | yes | no, OpenAI is shutting its simple text-to-speech down |
+| **Google Gemini** | yes | yes |
+| **Your own server** | yes | yes |
+
+- OpenAI and Gemini use the key stored on the **Models** tab.
+- *Your own server* is any program with OpenAI's audio endpoints, for example a
+  self-hosted Whisper. Enter its address; nothing leaves your network.
+- **Language you speak** helps the recognition. Leave it on automatic if you
+  switch languages.
+
+These recognise speech in context: with your recording they get the end of the
+current chat, your character's name and your active topics, so names and terms
+are more likely to be heard right. A cloud provider therefore sees that text
+too. Janus stores no recordings. If the chosen voice fails, your device reads
+the sentence.
 
 ## Following a reply
 
@@ -158,7 +207,8 @@ to use …**, with the tool, its risk level, and the exact arguments.
 | **Always allow** | Runs this call and stops asking for this tool in chat. |
 | **Deny** | Refuses the call; Janus continues without it. |
 
-Stopping the reply refuses a card that is still waiting.
+Stopping the reply refuses a card that is still waiting. Opening another chat or
+page does not: the card waits in its chat until you come back.
 
 A card you don't answer counts as denied after 5 minutes.
 

@@ -27,6 +27,11 @@ export const Linked: Story = {
   decorators: [withQueryData(seed({ connected: true, linked: true, bot_username: 'janus_home_bot' }))],
 };
 
+/** Linked, and Janus chats there. */
+export const ChatOn: Story = {
+  decorators: [withQueryData(seed({ connected: true, linked: true, bot_username: 'janus_home_bot', chat_enabled: true }))],
+};
+
 /** Linked, but the last poll failed. */
 export const WithError: Story = {
   decorators: [

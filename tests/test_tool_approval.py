@@ -21,7 +21,7 @@ from janus.services.tool_approval import (
     refusal_message,
 )
 from janus.services.tool_call_events import classify_result
-from janus.websocket.chat_inbox import MAX_QUEUED_MESSAGES, ChatInbox
+from janus.websocket.chat_inbox import MAX_QUEUED_MESSAGES, ChatClient, ChatInbox
 
 
 def _user(db) -> models.User:
@@ -223,7 +223,7 @@ def test_inbox_closes_a_client_that_floods_messages_during_a_turn():
 
     async def scenario():
         socket = _FakeSocket([f"message {index}" for index in range(MAX_QUEUED_MESSAGES + 1)])
-        inbox = ChatInbox(socket)
+        inbox = ChatInbox(ChatClient(socket))
         broker = ToolApprovalBroker(inbox.send, user_id=1, timeout_seconds=5)
         broker.note_started("call-1")
         pending = asyncio.create_task(broker.request(_request("call-1")))
@@ -245,7 +245,7 @@ def test_inbox_queues_messages_and_routes_approval_answers():
     async def scenario():
         answer = json.dumps({"type": "tool_approval", "call_id": "call-1", "decision": "deny"})
         socket = _FakeSocket(["first", answer, "second"])
-        inbox = ChatInbox(socket)
+        inbox = ChatInbox(ChatClient(socket))
         broker = ToolApprovalBroker(inbox.send, user_id=1, timeout_seconds=5)
         broker.note_started("call-1")
         pending = asyncio.create_task(broker.request(_request("call-1")))

@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { expect, userEvent, within } from 'storybook/test';
+
 import type { ConversationSummary } from '../../types';
 import { ConversationList } from './ConversationList';
 
-const conversation = (id: number, title: string, origin: 'user' | 'janus' = 'user', unread = false): ConversationSummary => ({
+const conversation = (id: number, title: string, origin: 'user' | 'janus' = 'user', unread = false, activity: ConversationSummary['activity'] = null): ConversationSummary => ({
   id,
   title,
   created_at: '2026-11-30T09:00:00Z',
   updated_at: '2026-11-30T09:00:00Z',
   origin,
   unread,
+  activity,
 });
 
 const meta = {
@@ -41,10 +44,33 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** What Janus started is folded into one row. */
 export const FullPage: Story = {};
+
+/** The row opened. */
+export const FromJanusOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    if (!canvas.queryByText('Weekly review')) await userEvent.click(canvas.getByRole('button', { name: /From Janus/ }));
+    await expect(canvas.getByText('Weekly review')).toBeInTheDocument();
+  },
+};
 
 export const CompactSidebar: Story = { args: { variant: 'compactSidebar' } };
 
 export const Empty: Story = { args: { conversations: [], activeConversationId: null } };
+
+/** Chats run independently: one works, one waits for the user, one has a reply nobody has seen. */
+export const Busy: Story = {
+  args: {
+    conversations: [
+      conversation(4, 'Plan the offsite', 'user', false, 'running'),
+      conversation(3, 'Answer the landlord', 'user', false, 'approval'),
+      conversation(2, 'Tax documents', 'user', true),
+      conversation(1, 'Trip to Hamburg'),
+    ],
+    activeConversationId: 1,
+  },
+};
 
 export const Deleting: Story = { args: { deletingConversationId: 2 } };

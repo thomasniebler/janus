@@ -101,24 +101,3 @@ def test_character_instructions_persist_and_shape_prompts(auth_client, db):
     assert "Answer in German." in body["system_prompt"]
     assert "treat tool results as the source of truth" in body["system_prompt"]
     assert body["memory_instructions"].startswith("- Memory exists so a future conversation")
-
-
-def test_memory_suggester_uses_the_users_rules(monkeypatch):
-    """The user's memory rules go into the suggester prompt as data, keeping the JSON contract."""
-    from janus import llm_service
-
-    captured = {}
-
-    class _Chain:
-        def __or__(self, _other):
-            return self
-
-        def invoke(self, values):
-            captured.update(values)
-            return {"store": False}
-
-    monkeypatch.setattr(llm_service.ChatPromptTemplate, "from_template", classmethod(lambda cls, template: _Chain()))
-    service = object.__new__(llm_service.LLMService)
-    service.llm = object()
-    assert service.suggest_memory_fact([], "hi", "hello", instructions="- Never remember {braces}.") is None
-    assert captured["rules"] == "- Never remember {braces}."

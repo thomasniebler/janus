@@ -1,8 +1,7 @@
 /**
- * Speech in and out for chat (dictation and talk mode), behind one small interface so
- * the engine can change without touching the UI. Today the only engine is the browser's
- * own (`browserSpeech.ts`); a Janus-hosted engine (local transcription) can implement the
- * same interface later and be returned by `getSpeechEngine()`.
+ * Speech in and out for chat (dictation and talk mode), behind one small interface: the
+ * browser's own engine (`browserSpeech.ts`), or the providers chosen in Settings
+ * (`serverSpeech.ts`). `useSpeech` picks the one chat uses.
  */
 import { createBrowserSpeechEngine } from './browserSpeech';
 
@@ -16,7 +15,7 @@ export interface RecognitionHandlers {
   onFinal: (text: string) => void;
   /** Listening ended: after the user paused (single phrase), `stop()`, or an error. */
   onEnd: () => void;
-  onError?: (kind: RecognitionErrorKind) => void;
+  onError?: (kind: RecognitionErrorKind, cause?: unknown) => void;
 }
 
 interface ListenOptions {
@@ -24,6 +23,8 @@ interface ListenOptions {
   lang: string;
   /** Keep listening across pauses (dictation) instead of ending after one phrase (talk mode). */
   continuous: boolean;
+  /** The conversation being talked in: its last lines help a provider recognise the words. */
+  conversationId?: number | null;
 }
 
 export interface RecognitionSession {
@@ -56,15 +57,17 @@ export const setSpeechEngine = (engine: SpeechEngine | null) => {
   engineOverride = engine;
 };
 
+export const hasSpeechEngineOverride = (): boolean => engineOverride !== null;
+
 let defaultEngine: SpeechEngine | null = null;
 
-/** The engine chat uses: the browser's speech APIs. */
+/** The browser's speech APIs, or the override. */
 export const getSpeechEngine = (): SpeechEngine => {
   if (engineOverride) return engineOverride;
   defaultEngine ??= createBrowserSpeechEngine();
   return defaultEngine;
 };
 
-/** The language to listen and speak in: the browser's. */
+/** The browser's language, used while none is chosen in Settings. */
 export const speechLanguage = (): string =>
   (typeof navigator !== 'undefined' && navigator.language) || 'en-US';

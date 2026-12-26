@@ -18,6 +18,7 @@ from janus.services import (
     google_client,
     google_connect_service,
     google_oauth,
+    janus_notes,
     skill_proposer,
     telegram_service,
     vacation_service,
@@ -30,8 +31,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
 
-def _client_ip(request: Request) -> str | None:
-    return request_client_ip(request)
+_client_ip = request_client_ip
 
 
 def _enforce_failed_attempt_rate_limit(*, action: str, request: Request, username: str | None) -> None:
@@ -256,7 +256,7 @@ async def delete_user(
     character_state_service.delete_for_user(db, user.id)
     device_access.delete_all(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
-    for service in (webhook_service, telegram_service, skill_proposer, vacation_service):
+    for service in (webhook_service, telegram_service, skill_proposer, vacation_service, janus_notes):
         service.delete_all_for_user(db, user.id)
     db.delete(user)
     db.commit()

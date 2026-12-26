@@ -27,6 +27,14 @@ class TelegramStatus(BaseModel):
     linked: bool = False
     pairing_code: str | None = None
     last_error: str | None = None
+    #: Messages in the linked chat are chat with Janus instead of starting Telegram triggers.
+    chat_enabled: bool = False
+
+
+class TelegramChatSwitch(BaseModel):
+    """Whether the linked chat is a chat with Janus."""
+
+    enabled: bool
 
 
 def _status(bot: models.TelegramBot | None) -> TelegramStatus:
@@ -38,6 +46,7 @@ def _status(bot: models.TelegramBot | None) -> TelegramStatus:
         linked=bot.chat_id is not None,
         pairing_code=bot.pairing_code if bot.chat_id is None else None,
         last_error=bot.last_error,
+        chat_enabled=bot.chat_enabled,
     )
 
 
@@ -61,6 +70,21 @@ def connect(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     db.commit()
     start_bot_worker(user.id)
+    return _status(bot)
+
+
+@router.put("/chat", response_model=TelegramStatus)
+def switch_chat(
+    payload: TelegramChatSwitch,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Switch chatting with Janus in the linked chat on or off."""
+    bot = telegram_service.get_bot(db, user)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="no Telegram bot is connected")
+    bot.chat_enabled = payload.enabled
+    db.commit()
     return _status(bot)
 
 

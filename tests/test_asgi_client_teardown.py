@@ -58,7 +58,6 @@ def test_closing_a_websocket_waits_for_its_handler(client, db, monkeypatch, test
     client.headers[security.CSRF_HEADER_NAME] = response.json()["csrf_token"]
     monkeypatch.setattr(database, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
-    monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
 
     async def reply(self, system_prompt, tools, history, user_msg, **_kwargs):
         yield "Hi"

@@ -457,6 +457,10 @@ class UIIntrospectionBroker:
             if not future.done():
                 future.set_result(UIIntrospectionOutcome(DISCONNECTED))
 
+    def reopen(self) -> None:
+        """Accept requests again after :meth:`close`: a page is attached to the chat."""
+        self._closed = False
+
     # -- worker-thread side ----------------------------------------------
 
     def ask(self, kind: str, params: dict[str, str] | None = None) -> UIIntrospectionOutcome:

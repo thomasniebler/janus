@@ -35,6 +35,7 @@ from langchain_openai import AzureChatOpenAI, ChatOpenAI
 from langchain_openai.chat_models.base import _RESPONSES_API_ONLY_PREFIXES
 
 from janus import config, event_logger, models, security
+from janus.services.llm_reasoning import openai_effort
 
 GITHUB_MODELS_BASE_URL = "https://models.github.ai/inference"
 DEFAULT_GITHUB_MODELS_MODEL = "openai/gpt-4.1-mini"
@@ -332,7 +333,8 @@ def build_azure_openai(
         raise _missing(provider, ENTRA_HOST_MESSAGE)
     query = azure_v1_api_version(api_version)
     if query is not None:
-        return _build_azure_v1(endpoint, model_name, api_key, query, extra)
+        effort = (override or {}).get("reasoning_effort")
+        return _build_azure_v1(endpoint, model_name, api_key, query, extra, effort)
     # Chat Completions on the deployments route works on every api-version, while /openai/responses
     # needs a preview one. Responses-only deployments therefore need a preview version, and then
     # keep langchain-openai's routing; everything else is forced to Chat Completions (JAN-354).
@@ -404,7 +406,12 @@ def _azure_async_transport() -> httpx.AsyncBaseTransport:
 
 
 def _build_azure_v1(
-    endpoint: str, deployment: str, api_key: str | None, query: str, extra: dict[str, object]
+    endpoint: str,
+    deployment: str,
+    api_key: str | None,
+    query: str,
+    extra: dict[str, object],
+    effort: object = None,
 ) -> BaseChatModel:
     """The v1 endpoint (``{endpoint}/openai/v1``) through the plain OpenAI client (JAN-356, JAN-357).
 
@@ -415,13 +422,16 @@ def _build_azure_v1(
     decides from the deployment name. ``AzureChatOpenAI`` cannot be used here: with a ``base_url``
     the Azure SDK client rewrites ``/chat/completions`` to ``/deployments/<model>/...``, which 404s
     on v1. Entra mode passes the token function as a callable key (a refreshed bearer token); API
-    key mode sends the key only in the ``api-key`` header.
+    key mode sends the key only in the ``api-key`` header. A reasoning level (``effort``) is sent
+    only on the Responses route, to a model known to take it.
     """
     # Imported here: the lookup module builds on this one.
     from janus.services.azure_deployment_models import deployment_model
 
     model = deployment_model(endpoint, deployment, api_key)
     routing: dict[str, object] = {} if model is None else {"use_responses_api": _responses_model(model)}
+    if effort and model is not None and _responses_model(model) and openai_effort(model, str(effort)):
+        routing["reasoning_effort"] = effort
     credentials: dict[str, object] = {"api_key": azure_entra_token}
     if api_key:
         # The OpenAI client always builds an Authorization header from its key; the key goes only

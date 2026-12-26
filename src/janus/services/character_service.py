@@ -17,14 +17,14 @@ DEFAULT_CHARACTER = CharacterProfilePayload(
 )
 
 
-#: Built-in rules for the post-turn memory suggester, used when the user has not
-#: written their own on the Character page (JAN-230). The JSON output contract
-#: stays in ``llm_service.suggest_memory_fact``; only these rules are editable.
+#: Built-in rules for what the nightly memory review learns from chats, used when the
+#: user has not written their own on the Character page (JAN-230). The JSON output
+#: contract stays in ``memory_learning``; only these rules are editable.
 DEFAULT_MEMORY_INSTRUCTIONS = (
     "- Memory exists so a future conversation can rely on what was learned here without the user repeating it.\n"
-    "- Store a fact when the user asks to remember something, or when the turn reveals something clearly worth\n"
+    "- Store a fact when the user asks to remember something, or when the chat reveals something clearly worth\n"
     "  remembering.\n"
-    "- Leave out what can be looked up again (today's mail, calendar, tasks) and what only matters for this turn.\n"
+    "- Leave out what can be looked up again (today's mail, calendar, tasks) and what only matters for this chat.\n"
     "- Keep the summary short and concrete; put the user's exact words for anything precise (names, numbers,\n"
     "  terms, dates) in the detail."
 )
@@ -52,7 +52,7 @@ def constitution_from_payload(
 
 
 def get_memory_instructions(db: Session, user_id: int) -> str:
-    """Return the user's memory-suggestion rules, or the built-in default."""
+    """Return the user's rules for what to learn from chats, or the built-in default."""
     profile = get_character_profile(db, user_id)
     custom = (profile.memory_instructions or "").strip() if profile is not None else ""
     return custom or DEFAULT_MEMORY_INSTRUCTIONS

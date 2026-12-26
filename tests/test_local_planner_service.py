@@ -329,7 +329,7 @@ def test_capture_email_suggestions_dedupes_repeat_emails(db, monkeypatch):
     db.refresh(second_email)
 
     class FakeLLM:
-        def __init__(self, db=None):
+        def __init__(self, settings_override=None, db=None):
             self.db = db
 
         def extract_planner_suggestions(self, email_data, planner_context=None):

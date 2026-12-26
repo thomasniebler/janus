@@ -280,9 +280,10 @@ def _prepare_wiki(db: Session, user: models.User, definition: models.TriggerDefi
 # --- Memory review ("dreaming") -------------------------------------------------
 
 MEMORY_REVIEW_OBJECTIVE = (
-    "Review my memory overnight: check the facts Janus remembered against the conversations they came from, fix or "
-    "archive the wrong ones with the exact passage as evidence, merge duplicates, and choose the few confirmed facts "
-    "every session should know.\n\n"
+    "Review my memory overnight: read the chats since the last review and learn what is worth remembering, check the "
+    "facts Janus remembered against the conversations they came from, fix or archive the "
+    "wrong ones with the exact passage as evidence, merge duplicates, and choose the few confirmed facts every "
+    "session should know.\n\n"
     "This built-in makes direct calls to the utility model (or the model chosen here) within the monthly token "
     "budget shared with knowledge extraction and wiki synthesis; it uses no tools. Facts I wrote or edited myself "
     "are never changed, and my pins always win. With a cloud model, the source conversations are sent to that "
@@ -313,9 +314,11 @@ SECRETARY_OBJECTIVE = (
     "Then decide how to reach me, and prefer the quietest option that works:\n"
     "1. Nothing worth my attention: finish with exactly NOTHING_TO_REPORT and do not call a delivery tool.\n"
     "2. I would want to read, decide, or answer something: start a conversation with start_conversation. Open with "
-    "the finding, say what you did already, and ask the concrete question or offer the options. At most one per run.\n"
-    "3. Only if it is time-critical (I must act within about a day and would miss it otherwise): also send one short "
-    "notify_me_on_whatsapp message, in addition to the conversation, so I find the details there.\n\n"
+    "the finding, say what you did already, and ask the concrete question or offer the options. At most one per run. "
+    "I read these once a day, collected.\n"
+    "3. Only if it is time-critical (I must act within about a day and would miss it otherwise): start the "
+    "conversation with urgent=true, so I get it at once. If the result says it did not go to Telegram, also send one "
+    "short notify_me_on_whatsapp message.\n\n"
     "Use the history below. Do not repeat what you already told me. If I ignored a topic twice, drop it. If I "
     "replied to a kind of message, do more of that kind. If you want to look at something again later, schedule a "
     "follow-up instead of keeping it in mind. Be specific and brief; a vague nudge is worse than silence."
@@ -373,6 +376,7 @@ BUILTINS: dict[str, BuiltinTrigger] = {
     ),
     BUILTIN_SECRETARY: BuiltinTrigger(
         key=BUILTIN_SECRETARY,
+        effort="high",
         name="Secretary",
         objective=SECRETARY_OBJECTIVE,
         tool_ids=(

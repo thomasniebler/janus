@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { telegramApi, type TelegramStatus } from '../../telegramApi';
@@ -8,7 +8,7 @@ import { TelegramConfig } from './TelegramConfig';
 
 // Spies on the shared object (not vi.mock): ConnectionsConfig's tests may load this component first.
 beforeEach(() => {
-  for (const method of ['status', 'connect', 'sendTest', 'disconnect'] as const) vi.spyOn(telegramApi, method);
+  for (const method of ['status', 'connect', 'sendTest', 'setChat', 'disconnect'] as const) vi.spyOn(telegramApi, method);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,6 +35,18 @@ describe('TelegramConfig', () => {
     await user.click(screen.getByRole('button', { name: 'Connect' }));
     expect(telegramApi.connect).toHaveBeenCalledWith('123:abc');
     expect(await screen.findByTestId('telegram-pairing')).toHaveTextContent('/start 12345678');
+  });
+
+  it('switches the chat on, and only once the chat is linked', async () => {
+    const linked = { connected: true, linked: true, bot_username: 'my_bot' };
+    vi.mocked(telegramApi.status).mockResolvedValue(response(status({ ...linked, chat_enabled: false })));
+    vi.mocked(telegramApi.setChat).mockResolvedValue(response(status({ ...linked, chat_enabled: true })));
+    renderIt();
+    const chat = await screen.findByRole('checkbox', { name: 'Chat with Janus in Telegram' });
+    expect(chat).not.toBeChecked();
+    await userEvent.setup().click(chat);
+    expect(telegramApi.setChat).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(chat).toBeChecked());
   });
 
   it('sends a test message and disconnects once linked', async () => {

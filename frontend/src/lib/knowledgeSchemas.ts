@@ -76,6 +76,8 @@ export const conversationSummarySchema = z.looseObject({
   // Janus-started conversations (JAN-319); absent on older payloads.
   origin: z.enum(['user', 'janus']).optional(),
   unread: z.boolean().optional(),
+  // What Janus is doing in it right now: writing a reply, or waiting for Approve / Deny.
+  activity: z.enum(['running', 'approval']).nullable().optional(),
 });
 
 export const conversationSummaryListSchema = z.array(conversationSummarySchema);

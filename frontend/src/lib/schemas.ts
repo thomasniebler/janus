@@ -101,6 +101,7 @@ export const secretarySettingsSchema = z.looseObject({
   secretary_active_end_hour: z.number().int().min(1).max(24),
   secretary_whatsapp_enabled: z.boolean(),
   secretary_whatsapp_number: z.string().nullable(),
+  secretary_notes_hour: z.number().int().min(0).max(23).default(17),
 });
 
 export const calendarEventSchema = z.looseObject({

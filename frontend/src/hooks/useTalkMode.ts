@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import { useChatSession, type ChatMessage } from '../contexts/chatSession';
-import { getSpeechEngine, speechLanguage, type RecognitionSession, type SpeechEngine } from '../lib/speech/speechEngine';
+import { speechErrorDetail } from '../lib/speech/speechError';
+import type { RecognitionSession, SpeechEngine } from '../lib/speech/speechEngine';
 import { takeSentences, toSpeakableText } from '../lib/speech/speakable';
+import type { Speech } from './useSpeech';
 
 /**
  * Talk mode: a spoken conversation with Janus.
@@ -117,13 +119,11 @@ const useReplyReader = ({ engine, lang, replyRef, roundRef, active, messages, re
   }, [active, engine, lang, messages, onDone, onSpeaking, replyRef, replyRunning, roundRef]);
 };
 
-export const useTalkMode = (): TalkMode => {
-  const engine = getSpeechEngine();
+export const useTalkMode = ({ engine, lang, conversationId }: Speech): TalkMode => {
   const { messages, isBusy, sendText, stopReply } = useChatSession();
   const [state, setState] = useState<TalkState>('off');
   const [interim, setInterim] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const lang = speechLanguage();
 
   const sessionRef = useRef<RecognitionSession | null>(null);
   const replyRef = useRef<ReplyTracker | null>(null);
@@ -173,19 +173,19 @@ export const useTalkMode = (): TalkMode => {
     const round = roundRef.current;
     let heard = '';
     const session = engine.listen(
-      { lang, continuous: false },
+      { lang, continuous: false, conversationId },
       {
         onInterim: (text) => round === roundRef.current && setInterim(text),
         onFinal: (text) => {
           if (round === roundRef.current) heard = `${heard} ${text}`.trim();
         },
-        onError: (kind) => {
+        onError: (kind, cause) => {
           if (round !== roundRef.current || kind === 'no-speech' || kind === 'aborted') return;
           roundRef.current += 1;
           fail(
             kind === 'not-allowed'
               ? 'Janus cannot use the microphone. Allow microphone access for this site and try again.'
-              : 'Speech recognition stopped working. Try again, or type instead.'
+              : (speechErrorDetail(cause) ?? 'Speech recognition stopped working. Try again, or type instead.')
           );
         },
         onEnd: () => {
@@ -208,7 +208,7 @@ export const useTalkMode = (): TalkMode => {
     }
     sessionRef.current = session;
     setState('listening');
-  }, [engine, fail, lang, send, silence]);
+  }, [conversationId, engine, fail, lang, send, silence]);
   useEffect(() => {
     listenRef.current = listen;
   }, [listen]);

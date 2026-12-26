@@ -26,6 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection
+from janus.services import janus_notes
 
 #: A run that has nothing to say ends with exactly this, so history and the UI can tell it from a finding.
 QUIET_OUTPUT = "NOTHING_TO_REPORT"
@@ -264,10 +265,17 @@ def _engagement_block(db: Session, user_id: int, definition: models.TriggerDefin
         .limit(ENGAGEMENT_LIMIT)
         .all()
     )
-    if not conversations:
-        return None
+    delivered = {conversation.id: conversation for conversation in conversations}
     lines = []
-    for conversation in conversations:
+    for note in janus_notes.recent(db, user_id, since, ENGAGEMENT_LIMIT):
+        if note.delivered_at is None:
+            lines.append(f'- {note.created_at.strftime("%Y-%m-%d")} "{note.title}": waiting for the next daily notes')
+            continue
+        digest = db.get(models.Conversation, note.conversation_id) if note.conversation_id else None
+        if digest is not None:
+            delivered.setdefault(digest.id, digest)
+            lines.append(f'- {note.created_at.strftime("%Y-%m-%d")} "{note.title}": in "{digest.title}" (see there)')
+    for conversation in delivered.values():
         replied = (
             db.query(func.count(models.ConversationMessage.id))
             .filter(
@@ -278,6 +286,8 @@ def _engagement_block(db: Session, user_id: int, definition: models.TriggerDefin
         )
         outcome = "replied" if replied else ("ignored (still unread)" if conversation.unread else "opened, no reply")
         lines.append(f'- {conversation.created_at.strftime("%Y-%m-%d")} "{conversation.title or ""}": {outcome}')
+    if not lines:
+        return None
     return "--- What happened to the conversations you started (last 14 days) ---\n" + (
         prompt_injection.prepared_context_block("conversation outcomes", "\n".join(lines))
     )

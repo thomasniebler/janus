@@ -6,11 +6,15 @@ user sends ``/start <code>`` to the bot from their own Telegram; that chat
 becomes the only one Janus listens to and writes to. Everyone else is ignored.
 
 * **Inbound:** a supervised worker (``workers/telegram.py``) long-polls
-  ``getUpdates`` and calls :func:`handle_update`. A text message from the linked
-  chat emits ``telegram.message_received`` for the bot's owner, as untrusted
+  ``getUpdates`` and calls :func:`handle_update`. With the chat switched on
+  (``chat_enabled``), text and voice messages and button presses from the linked
+  chat go to :data:`chat_bridge` (``websocket/telegram_chat.py``). Otherwise a text
+  message emits ``telegram.message_received`` for the bot's owner, as untrusted
   event data like every event.
 * **Outbound:** :func:`send_to_owner` sends text to the linked chat only, at
-  most :data:`MAX_SENT_PER_DAY` messages a day (the ``telegram.notify`` tool).
+  most :data:`MAX_SENT_PER_DAY` messages a day (the ``telegram.notify`` tool and
+  urgent conversations, :func:`announce_conversation`). Link previews are off: Telegram
+  would fetch the address, and with it anything a message smuggled into it.
 
 Telegram's Bot API base URL is a setting (``telegram_api_base_url``) so the e2e
 backend can use a local fake.
@@ -21,8 +25,8 @@ from __future__ import annotations
 import logging
 import re
 import secrets
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, Protocol
 
 import httpx
 from sqlalchemy.orm import Session
@@ -36,8 +40,31 @@ POLL_TIMEOUT_SECONDS = 25
 MAX_TEXT_CHARS = 4000
 MAX_SENT_PER_DAY = 20
 MAX_BODY_CHARS = 4000
+MAX_VOICE_BYTES = 15 * 1024 * 1024
+#: How long after its last message a conversation still counts as going on.
+CHATTING_WINDOW = timedelta(minutes=30)
+#: ``callback_data`` of the button that moves the linked chat to a conversation.
+OPEN_PREFIX = "open:"
+#: Text of a conversation Janus started that is shown in Telegram; the rest is in the app.
+MAX_ANNOUNCED_CHARS = 3500
+_NO_PREVIEW = {"link_preview_options": {"is_disabled": True}}
 _TOKEN_CHARS = set("0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-")
 
+
+class ChatBridge(Protocol):
+    """Chat over Telegram, provided by the web layer; called from the polling thread."""
+
+    def message(self, user_id: int, text: str, *, conversation_id: int | None = None) -> None:
+        """The user wrote ``text``, in ``conversation_id`` when they answered a message of that conversation."""
+        ...
+
+    def button(self, user_id: int, data: str, callback_id: str, message_id: int | None) -> None:
+        """The user pressed the button carrying ``data`` under message ``message_id``."""
+        ...
+
+
+#: Set at startup by the app that serves chat; ``None`` in a process without one.
+chat_bridge: ChatBridge | None = None
 
 _TOKEN_IN_URL = re.compile(r"/bot[0-9]+:[A-Za-z0-9_-]+")
 
@@ -133,8 +160,62 @@ def token_of(bot: models.TelegramBot) -> str:
     return security.security_service.decrypt(bot.encrypted_token)
 
 
+def _voice_text(db: Session, bot: models.TelegramBot, voice: dict[str, Any]) -> str | None:
+    """The words of a voice message, echoed to the user; ``None`` (and a reason in the chat) when there are none."""
+    # Lazy: speech reads conversations, which this connector otherwise does not need.
+    from janus.services import speech
+
+    settings = db.query(models.Settings).first()
+    try:
+        if int(voice.get("file_size") or 0) > MAX_VOICE_BYTES:
+            raise speech.SpeechError("the recording is too long")
+        if not speech.is_ready(settings, settings.speech_provider if settings is not None else None):
+            raise speech.SpeechError(
+                "choose who recognises speech under Settings, AI & Models, Search, speech & images"
+            )
+        audio = _download(bot, str(voice.get("file_id") or ""))
+        hints = speech.build_hints(db, bot.user_id, bot.conversation_id)
+        text = speech.transcribe(settings, audio, str(voice.get("mime_type") or "audio/ogg"), hints)
+    except (speech.SpeechError, TelegramError) as exc:
+        send_text(bot, f"I could not listen to that: {exc}.")
+        return None
+    if not text:
+        send_text(bot, "I did not hear any words in that.")
+        return None
+    send_text(bot, f"🎤 {text}")
+    return text
+
+
+def _answered_conversation(message: dict[str, Any]) -> int | None:
+    """The conversation of the message this one replies to, read from that message's own button."""
+    replied = message.get("reply_to_message")
+    markup = replied.get("reply_markup") if isinstance(replied, dict) else None
+    rows = markup.get("inline_keyboard") if isinstance(markup, dict) else None
+    for row in rows if isinstance(rows, list) else []:
+        for button in row if isinstance(row, list) else []:
+            data = button.get("callback_data") if isinstance(button, dict) else None
+            if isinstance(data, str) and data.startswith(OPEN_PREFIX) and data[len(OPEN_PREFIX) :].isdecimal():
+                return int(data[len(OPEN_PREFIX) :])
+    return None
+
+
+def _handle_button(bot: models.TelegramBot, query: dict[str, Any]) -> str:
+    message = query.get("message") if isinstance(query.get("message"), dict) else {}
+    chat = message.get("chat") if isinstance(message.get("chat"), dict) else {}
+    data = query.get("data")
+    if not bot.chat_id or str(chat.get("id") or "") != bot.chat_id or not isinstance(data, str):
+        return "ignored"
+    if chat_bridge is None or not bot.chat_enabled:
+        return "ignored"
+    chat_bridge.button(bot.user_id, data, str(query.get("id") or ""), message.get("message_id"))
+    return "button"
+
+
 def handle_update(db: Session, bot: models.TelegramBot, update: dict[str, Any]) -> str:
-    """Process one update; returns what happened (``paired``, ``event``, or ``ignored``)."""
+    """Process one update; returns what happened (``paired``, ``chat``, ``button``, ``event``, or ``ignored``)."""
+    query = update.get("callback_query") if isinstance(update, dict) else None
+    if isinstance(query, dict):
+        return _handle_button(bot, query)
     message = update.get("message") if isinstance(update, dict) else None
     if not isinstance(message, dict):
         return "ignored"
@@ -154,10 +235,19 @@ def handle_update(db: Session, bot: models.TelegramBot, update: dict[str, Any]) 
             bot.chat_id = chat_id
             bot.pairing_code = None
             db.flush()
-            _send(bot, "Linked to Janus. Messages you send here can start your Telegram triggers.")
+            send_text(bot, "Linked to Janus. Messages you send here can start your Telegram triggers.")
             return "paired"
         return "ignored"
-    if chat_id != bot.chat_id or not text:
+    if chat_id != bot.chat_id:
+        return "ignored"
+    if bot.chat_enabled and chat_bridge is not None:
+        voice = message.get("voice")
+        words = _voice_text(db, bot, voice) if isinstance(voice, dict) else text.strip()
+        if not words:
+            return "ignored"
+        chat_bridge.message(bot.user_id, words, conversation_id=_answered_conversation(message))
+        return "chat"
+    if not text:
         return "ignored"
     sender = message.get("from") if isinstance(message.get("from"), dict) else {}
     sent_at = message.get("date")
@@ -182,7 +272,7 @@ def handle_update(db: Session, bot: models.TelegramBot, update: dict[str, Any]) 
 def poll_once(db: Session, bot: models.TelegramBot, *, timeout: int = POLL_TIMEOUT_SECONDS) -> int:
     """Fetch and handle pending updates once; returns how many were handled."""
     offset = (bot.last_update_id + 1) if bot.last_update_id is not None else None
-    payload: dict[str, Any] = {"timeout": timeout, "allowed_updates": ["message"]}
+    payload: dict[str, Any] = {"timeout": timeout, "allowed_updates": ["message", "callback_query"]}
     if offset is not None:
         payload["offset"] = offset
     token = token_of(bot)
@@ -198,20 +288,56 @@ def poll_once(db: Session, bot: models.TelegramBot, *, timeout: int = POLL_TIMEO
         try:
             handle_update(db, bot, update)
         except Exception as exc:  # noqa: BLE001 - one bad update must not stall the queue
+            db.rollback()
             logger.warning("Telegram update %s for bot %s failed: %s", update.get("update_id"), bot.id, exc)
         update_id = update.get("update_id")
         if isinstance(update_id, int):
             bot.last_update_id = max(update_id, bot.last_update_id or 0)
+        db.commit()  # per update: the next one may take a while (a voice message), and must not hold the lock
     bot.last_error = None
     db.commit()
     return len(updates)
 
 
-def _send(bot: models.TelegramBot, text: str) -> None:
-    _api(token_of(bot), "sendMessage", {"chat_id": bot.chat_id, "text": text[:MAX_TEXT_CHARS]})
+def _download(bot: models.TelegramBot, file_id: str) -> bytes:
+    token = token_of(bot)
+    file = _api(token, "getFile", {"file_id": file_id})
+    path = str(file.get("file_path") or "") if isinstance(file, dict) else ""
+    if not re.fullmatch(r"[\w./-]+", path) or ".." in path:
+        raise TelegramError("Telegram did not provide the recording")
+    base = config.settings.telegram_api_base_url.rstrip("/")
+    try:
+        response = httpx.get(f"{base}/file/bot{token}/{path}", timeout=30.0)
+    except httpx.HTTPError as exc:
+        raise TelegramError("the recording could not be downloaded") from exc
+    if response.status_code != 200 or len(response.content) > MAX_VOICE_BYTES:
+        raise TelegramError("the recording could not be downloaded")
+    return response.content
 
 
-def send_to_owner(db: Session, user_id: int, text: str) -> None:
+def send_text(bot: models.TelegramBot, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
+    """Send ``text`` to the linked chat, with one row of ``(label, callback data)`` buttons."""
+    payload: dict[str, Any] = {"chat_id": bot.chat_id, "text": text[:MAX_TEXT_CHARS], **_NO_PREVIEW}
+    if buttons:
+        row = [{"text": label, "callback_data": data} for label, data in buttons]
+        payload["reply_markup"] = {"inline_keyboard": [row]}
+    _api(token_of(bot), "sendMessage", payload)
+
+
+def send_typing(bot: models.TelegramBot) -> None:
+    """Show "typing" in the linked chat for a few seconds."""
+    _api(token_of(bot), "sendChatAction", {"chat_id": bot.chat_id, "action": "typing"})
+
+
+def answer_button(bot: models.TelegramBot, callback_id: str, note: str, *, settled_message: int | None = None) -> None:
+    """Acknowledge a button press with ``note``; ``settled_message`` loses its buttons."""
+    token = token_of(bot)
+    _api(token, "answerCallbackQuery", {"callback_query_id": callback_id, "text": note})
+    if settled_message is not None:
+        _api(token, "editMessageReplyMarkup", {"chat_id": bot.chat_id, "message_id": settled_message})
+
+
+def send_to_owner(db: Session, user_id: int, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
     """Send ``text`` to the user's linked chat, within the daily cap. Raises :class:`TelegramError`."""
     bot = db.query(models.TelegramBot).filter(models.TelegramBot.user_id == user_id).first()
     if bot is None or not bot.enabled or not bot.chat_id:
@@ -224,20 +350,71 @@ def send_to_owner(db: Session, user_id: int, text: str) -> None:
         bot.sent_day, bot.sent_today = today, 0
     if bot.sent_today >= MAX_SENT_PER_DAY:
         raise TelegramError(f"the daily limit of {MAX_SENT_PER_DAY} Telegram messages is reached")
-    _send(bot, message)
+    send_text(bot, message, buttons)
     bot.sent_today += 1
     db.flush()
 
 
+def _is_chatting(db: Session, bot: models.TelegramBot) -> bool:
+    """Whether the conversation the linked chat is in had a message lately."""
+    return (
+        bot.conversation_id is not None
+        and db.query(models.Conversation.id)
+        .filter(
+            models.Conversation.id == bot.conversation_id,
+            models.Conversation.updated_at >= time_utils.utcnow() - CHATTING_WINDOW,
+        )
+        .first()
+        is not None
+    )
+
+
+def announce_conversation(db: Session, user_id: int, conversation_id: int) -> bool:
+    """Send an urgent conversation Janus just started to the linked chat; returns whether it went out."""
+    bot = db.query(models.TelegramBot).filter(models.TelegramBot.user_id == user_id).first()
+    conversation = (
+        db.query(models.Conversation)
+        .filter(models.Conversation.id == conversation_id, models.Conversation.user_id == user_id)
+        .first()
+    )
+    if bot is None or not bot.chat_id or conversation is None or not conversation.messages:
+        return False
+    body = str(conversation.messages[0].content)
+    if len(body) > MAX_ANNOUNCED_CHARS:
+        body = body[:MAX_ANNOUNCED_CHARS] + "… (the rest is in Janus)"
+    text, buttons = f"{conversation.title}\n\n{body}", None
+    # Whoever is not chatting right now answers this; in the middle of a chat, the button says which one is meant.
+    joins = bool(bot.chat_enabled) and not _is_chatting(db, bot)
+    if bot.chat_enabled:
+        buttons = [("Answer here", f"{OPEN_PREFIX}{conversation_id}")]
+        text += "\n\nYour next message answers this." if joins else ""
+    try:
+        send_to_owner(db, user_id, text, buttons)
+        if joins:
+            bot.conversation_id = conversation_id
+    except TelegramError as exc:
+        db.rollback()
+        logger.warning("Conversation %s did not reach Telegram: %s", conversation_id, exc)
+        return False
+    db.commit()
+    return True
+
+
 __all__ = [
     "MAX_SENT_PER_DAY",
+    "OPEN_PREFIX",
+    "ChatBridge",
     "TelegramError",
+    "announce_conversation",
+    "answer_button",
     "connect",
     "delete_all_for_user",
     "disconnect",
     "get_bot",
     "handle_update",
     "poll_once",
+    "send_text",
     "send_to_owner",
+    "send_typing",
     "token_of",
 ]

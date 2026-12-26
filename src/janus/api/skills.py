@@ -135,7 +135,7 @@ def skill_design_assist(
 ):
     """Returns LLM-powered guidance for creating or refining a skill."""
     del db, user
-    llm = LLMService()
+    llm = LLMService(settings_override={"reasoning_effort": "medium"})
     prompt = f"""
 You are assisting with writing a reusable AI agent skill.
 Return only JSON with keys:

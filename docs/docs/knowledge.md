@@ -9,6 +9,7 @@ Janus keeps what it learns about you in a few layers. Each layer has a tab or a 
 | Documents | Files and mail attachments Janus can search | `/memory` → **Documents** |
 | Knowledge | Searchable passages, plus people, organizations and projects and how they relate | `/memory` → **Knowledge** |
 | Wiki | One page per topic or busy entity, with citations | `/memory` → **Wiki** |
+| Year in Review | Your year as a timeline per topic, computed from the layers above | `/memory` → **Year in Review** |
 | Character | Who Janus is and how it talks to you | Settings → **Character** |
 | Skills | Reusable instructions Janus loads when they apply | Settings → **Skills** |
 
@@ -23,8 +24,8 @@ A memory fact is one short summary, with optional detail. Janus reads your facts
 Facts come from three places:
 
 - **You.** Add a fact under **Add memory fact** on the Agent Memory tab, or edit and delete facts in **Stored facts**.
-- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. It writes a fact when you ask it to remember something, or when something is clearly worth remembering.
-- **After each chat turn.** The utility model reads the turn and may store one fact. Your **Memory instructions** on Settings → Character decide what is worth keeping. A turn with a suspected prompt injection stores nothing, and neither does a turn in which Janus already wrote memory itself.
+- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. In a chat it writes a fact only when you ask it to remember something; a trigger run may also write one that is clearly worth remembering.
+- **Overnight, from your chats.** The [Memory review](#memory-review) reads the chats of the day and learns what is worth keeping. Until then a chat's content stays in that chat. Your **Memory instructions** on Settings → Character decide what is worth keeping.
 
 Adding a fact whose summary matches an active fact (ignoring case) refreshes that fact instead of creating a duplicate.
 
@@ -46,11 +47,12 @@ A checked fact shows the **Evidence**: the exact words from the conversation tha
 
 The **Memory review** built-in trigger runs every night (03:17 UTC; change or switch it off on Settings → Triggers). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
-2. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
-3. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Knowledge tab.
+2. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
+3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
+4. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
 
-Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the conversations it checks are sent to that provider.
+Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
 
 ### The memory index
 
@@ -74,7 +76,7 @@ The **Compaction status** card shows the last run's status and summary. Only one
 
 ### Search
 
-Memory facts and topics are searchable by meaning and by keyword once an embedding model is set (Settings → AI & Models → Search & images). The knowledge-index worker embeds new and changed facts in the background. To embed everything at once, run:
+Memory facts and topics are searchable by meaning and by keyword once an embedding model is set (Settings → AI & Models → Search, speech & images). The knowledge-index worker embeds new and changed facts in the background. To embed everything at once, run:
 
 ```bash
 janus knowledge reembed          # missing or stale embeddings only
@@ -124,6 +126,34 @@ Topic tracking follows per-user preferences. They have no settings page yet, so 
 | Most active topics in context | 10 |
 | Link reminders, group the digest, dashboard widget, chat context | on |
 
+## Year in Review
+
+The **Year in Review** tab (`/memory?tab=review`) shows a calendar year grouped by topic. Use the arrows to go back to earlier years, as far as Janus has data.
+
+- **Totals:** emails, finished tasks, past events, new topics, new memory facts, and the chats you started.
+- **Topics through the year:** one row per topic and one column per month. The number is how much happened; a stronger color means a busier month.
+- **Timeline:** select a topic to read its year month by month. Tasks, events and important mail come first when a month is crowded, and an email thread is listed once.
+
+A subtopic counts toward the topic at the top of its tree, so filing topics under a group on the [Wiki tab](#page-tree-and-links) also tidies the review.
+
+What a topic's timeline contains:
+
+- mail Janus linked to the topic, except SPAM and IGNORE;
+- planner tasks you finished and past planner events that came from the topic or from its mail.
+
+Finished tasks and events with no topic appear under **Without a topic**. Topics that are still candidates, and ignored ones, are left out. Events and tasks from imported calendars and boards are not included, because they carry no topic.
+
+The review is computed when you open it. No model is called, and nothing leaves your instance.
+
+### Year wrapped
+
+**Wrap up** turns the shown year into a short story, just for fun: your numbers, your rhythm (busiest month, fullest day, longest streak of days with a finished task) and up to five noteworthy topics. Move with **Next** and **Back** or the arrow keys.
+
+- Janus counts the numbers itself. Your [chat model](configuration.md#ai-models) picks the topics and writes the texts.
+- The model is only called when you press the button. It gets the names of your 12 busiest topics, up to six mail subjects for each, and counts; no mail text, senders, task or event titles. With a cloud provider, that data leaves your instance.
+- The story is not stored. It stays available until you reload the page; **Write again** asks the model for a new one.
+- When the model cannot be reached, you still get the numbers and your busiest topics.
+
 ## Documents
 
 The Documents tab lists every knowledge source and lets you upload files. Janus also stages mail attachments automatically.
@@ -141,7 +171,7 @@ Filter the list by **Source type** to see mail, chats, WhatsApp chats, calendar 
 Janus turns your data into knowledge sources and splits each one into passages (chunks):
 
 - mail (not SPAM or IGNORE) and its attachments,
-- chat conversations and WhatsApp chats,
+- chats with Janus, once the nightly [Memory review](#memory-review) has read them, and WhatsApp chats,
 - planner tasks and calendar events,
 - uploaded documents.
 

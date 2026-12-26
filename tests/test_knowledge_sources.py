@@ -334,11 +334,19 @@ def test_emails_are_ingested_and_spam_is_left_out(db):
     assert db.query(models.KnowledgeChunk).count() == 0
 
 
+def _reviewed_chat(db, user, title):
+    """A chat the nightly memory review has read, also later changes: only such a chat is ingested."""
+    conversation = models.Conversation(
+        user_id=user.id, title=title, reviewed_at=time_utils.utcnow() + timedelta(days=1)
+    )
+    db.add(conversation)
+    return conversation
+
+
 def test_growing_conversation_keeps_unchanged_chunks(db):
     """Only the tail chunk of a conversation is rewritten when messages are appended."""
     user = _user(db)
-    conversation = models.Conversation(user_id=user.id, title="Planning")
-    db.add(conversation)
+    conversation = _reviewed_chat(db, user, "Planning")
     db.flush()
     for index in range(30):
         db.add(
@@ -533,8 +541,7 @@ def test_unchanged_chunks_are_not_re_embedded(db, monkeypatch):
     monkeypatch.setattr(embedding_service, "build_embeddings", lambda settings, choice: fake)
     user = _user(db)
     db.add(models.Settings(embedding_provider="ollama", embedding_model="fake"))
-    conversation = models.Conversation(user_id=user.id, title="Long")
-    db.add(conversation)
+    conversation = _reviewed_chat(db, user, "Long")
     db.flush()
     for index in range(30):
         db.add(

@@ -552,7 +552,6 @@ def script(monkeypatch, testing_session_local):
 
     monkeypatch.setattr(llm_mod.LLMService, "stream_agent_chat", fake_stream_agent_chat)
     monkeypatch.setattr(llm_mod.LLMService, "generate_conversation_title", fake_title)
-    monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
     return steps
 
 

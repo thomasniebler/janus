@@ -45,7 +45,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | --- | --- | --- |
 | `/api/auth` | `auth.py` | login, logout, setup, CSRF token, `me`, UI preference, password change, users (admin), session revocation, Google sign-in and linking |
 | `/api/character` | `character.py` | character profile, preview, character state, envelope, history, rollback, state proposals |
-| `/api/conversations` | `conversations.py` | chat history, messages with tool calls and UI blocks, delegations of a conversation |
+| `/api/conversations` | `conversations.py` | chat history with what runs in each chat (`activity`), messages with tool calls and UI blocks, delegations of a conversation |
 | `/api/dashboard` | `dashboard.py` | dashboard data (emails, WhatsApp, events, task tree, topics), widget preferences |
 | `/api/desktop` | `desktop.py` | `summary` JSON for desktop widgets |
 | `/api/emails` | `emails.py` | mail accounts, rules, notification preferences, mail settings, email list and relabel |
@@ -70,11 +70,13 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC (bearer token) |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
+| `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model; `POST /wrapped` adds a story with texts by the chat model, not stored |
 | `/api/status` | `status.py` | `health`, `workers`, `summary`, `version` |
 | `/api/web-search` | `web_search.py` | web search backend settings |
 | `/api/self-evolution` | `self_evolution.py` | self-evolution settings, caps and audit |
 | `/api/whatsapp` | `whatsapp.py` | accounts, pairing sessions, conversations, messages |
-| `/api/telegram` | `telegram.py` | link, test and unlink the user's bot |
+| `/api/speech` | `speech.py` | speech settings (change: admin), recording to text, text to audio; see [Speech](#speech) |
+| `/api/telegram` | `telegram.py` | link, test and unlink the user's bot, switch the Telegram chat |
 | `/api/vacation` | `vacation.py` | vacation mode: status, plan, change, end, confirm or dismiss a calendar proposal, VIP senders |
 | `/api/webhooks` | `webhooks.py` | webhook endpoints, plus the public `POST /api/webhooks/in/{key}` |
 | `/api/docs` | `docs.py` | in-app documentation (login required) |
@@ -82,13 +84,29 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 
 The router list in `app_factory.py` is the source of truth; `src/janus/api/CODEMAP.md` maps each file.
 
+## Speech
+
+`services/speech.py` turns recordings into text and replies into audio. Listening and speaking are separate choices in `settings` (`speech_provider`, `voice_provider`); without one, or while its key or address is missing, the browser does that half.
+
+| Provider | Listens | Speaks | Credential |
+| --- | --- | --- | --- |
+| `openai` | `gpt-transcribe` | no: its text-to-speech endpoint shuts down in January 2027 | the stored OpenAI key |
+| `gemini` | `gemini-transcribe-1` | `gemini-3.8-flash-lite-tts` | the stored Gemini key |
+| `local` | `whisper-1` | `tts-1` | none; any server with OpenAI's audio endpoints at `speech_base_url` |
+
+Models, voice and language can be changed.
+
+- `POST /api/speech/transcribe` takes a recording (at most 15 MB) and optionally the caller's `conversation_id`. The provider also gets hints: the last 600 characters of that conversation, the character's name and up to 40 active topic titles. The model uses them while it listens; nothing rewrites the text afterwards. Neither the recording nor the text is stored; Gemini is called with `store: false`.
+- `POST /api/speech/speak` takes at most 2,000 characters and answers with an audio file (`no-store`).
+- Every signed-in user may use both; `PUT /api/speech` and reading `speech_base_url` need an administrator. A provider failure is a 502 with a short message that never contains the key.
+
 ## WebSockets
 
 All three authenticate with `get_websocket_user_or_none` (cookie or bearer JWT), check `Origin` against `request_origin.browser_origins`, and close anonymous connections with code 1008. None holds a database session while idle.
 
 ### `/ws/chat`
 
-One connection per browser tab (`websocket/chat.py`, inbound reader `websocket/chat_inbox.py`). The server sends text frames; control frames start with a marker:
+Each browser tab watches one conversation at a time (`websocket/chat.py`; sockets of a session: `websocket/chat_inbox.py`). The conversation's session works on without a socket, and a socket that opens it joins (see [Chat](background-workers-runtime.md#chat)). The server sends text frames; control frames start with a marker:
 
 | Frame | Meaning |
 | --- | --- |
@@ -102,13 +120,15 @@ One connection per browser tab (`websocket/chat.py`, inbound reader `websocket/c
 | `__UI_ACTION__:<json>` | a page action for the client to perform |
 | `__UI_INTROSPECT__:<json>` | a request for the page outline or element styles |
 | `__UI_BLOCK__:<json>` | a structured block for the reply |
-| `__STEERED__:{"id","mode"}` | a `steer` message was read by the running reply (`inline`) or runs as the next turn (`next`) |
+| `__RESUME__:<json>` | with `resume=1`, after `__CONVERSATION_ID__` of a stored conversation: `running`, `user_message_id` (the message the running reply answers), `last_message_id`, `queued` (`id`, `text` of messages waiting on the server) and `error` (why an unwatched reply failed). The frames of the running turn so far follow |
+| `__USER_MESSAGE__:{"id","text"}` | with `resume=1`: a message this socket did not send is answered next |
+| `__STEERED__:{"id","mode","text"}` | a `steer` message was read by the running reply (`inline`) or runs as the next turn (`next`) |
 | `__STOPPED__` | the reply was stopped; its `__END__` follows |
 | `__ERROR__:<message>` | the turn failed; the socket closes |
 
-The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
+The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context`, an optional client `id` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
 
-The socket runs one turn at a time. A message sent during a turn is queued and runs after it (the web client holds its own queue and sends the next message once `__END__` arrived). `stop` ends the running turn: a call waiting for approval is refused (`stopped`), calls that have not started are refused, and a call already running finishes first; the partial reply is stored with a closing `_Stopped._`. `steer` adds a message to the running turn: the agent reads it at its next step, and it is stored as a user message before the reply; one the turn did not reach runs as the next message. Outside a turn, `steer` is an ordinary message. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
+A conversation runs one turn at a time; different conversations run side by side. A message sent during a turn is queued and runs after it (the web client holds its own queue, sends the next message once `__END__` arrived, and hands the rest over when the user leaves the chat). `stop` ends the running turn: a call waiting for approval is refused (`stopped`), calls that have not started are refused, and a call already running finishes first; the partial reply is stored with a closing `_Stopped._`. `steer` adds a message to the running turn: the agent reads it at its next step, and it is stored as a user message before the reply; one the turn did not reach runs as the next message. Outside a turn, `steer` is an ordinary message. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
 
 ### `/ws/briefing`
 

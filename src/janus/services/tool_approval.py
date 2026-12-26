@@ -22,8 +22,9 @@ client that cannot show the request answer the model with the tool-policy
 refusal shape (``BLOCKED: <tool> was not run because ...``), so the JAN-249
 recorder stores the call as ``blocked``; the decision itself is kept in
 :attr:`ToolApprovalBroker.decisions` and persisted on the tool-call row.
-A broker belongs to one WebSocket connection, so a reconnect can never answer
-(or replay) a call of an earlier connection.
+A broker belongs to one chat session (``websocket/chat_inbox.py``), not to a
+socket: a call keeps waiting when the user leaves the chat, and the same user
+answers it after opening that conversation again. No other conversation can.
 
 ``always`` (JAN-359) approves the call like ``approve`` and also calls the
 broker's ``on_always_allow`` hook with the call's registry entry, which sets
@@ -72,7 +73,7 @@ _THREAD_GRACE_SECONDS = 30.0
 _REFUSAL_REASONS = {
     DENIED: "the user declined",
     TIMEOUT: "the user declined (no answer to the approval request in time)",
-    DISCONNECTED: "the user declined (the chat connection closed before they answered)",
+    DISCONNECTED: "the chat session ended before the user answered",
     UNAVAILABLE: "this chat client cannot ask the user for approval",
     STOPPED: "the user stopped this reply",
     "too_long_to_show": "its arguments are too long to show in full on an approval card; shorten them",
@@ -143,12 +144,19 @@ class ToolApprovalBroker:
         self.timeout_seconds = timeout_seconds
         self._loop = asyncio.get_running_loop()
         self._pending: dict[str, asyncio.Future[str]] = {}
+        #: Called on the event loop when a call starts or stops waiting for the user.
+        self.on_waiting_change: Callable[[], None] = lambda: None
         self._started: dict[str, asyncio.Event] = {}
         self._closed = False
         #: Set by :meth:`stop_turn` until the next :meth:`begin_turn`: every request is refused.
         self._turn_stopped = False
         #: Decision by ``call_id`` for every call that needed one on this connection.
         self.decisions: dict[str, str] = {}
+
+    @property
+    def waiting(self) -> frozenset[str]:
+        """The ``call_id``s waiting for the user's answer."""
+        return frozenset(self._pending)
 
     # -- event-loop side -------------------------------------------------
 
@@ -177,6 +185,7 @@ class ToolApprovalBroker:
                 return self._decide(call_id, STOPPED)
             future: asyncio.Future[str] = self._loop.create_future()
             self._pending[call_id] = future
+            self.on_waiting_change()
             try:
                 await self._send(request.to_marker())
                 decision = await asyncio.wait_for(future, self.timeout_seconds)
@@ -184,6 +193,7 @@ class ToolApprovalBroker:
                 decision = TIMEOUT
             finally:
                 self._pending.pop(call_id, None)
+                self.on_waiting_change()
         finally:
             self._started.pop(call_id, None)
         return self._decide(call_id, decision)

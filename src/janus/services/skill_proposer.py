@@ -369,7 +369,9 @@ def generate_intents(db: Session, user_id: int, *, now=None) -> dict[str, str]:
     if not missing:
         return known
     try:
-        llm = llm_service.LLMService(settings_override={"request_timeout": INTENT_TIMEOUT}, db=db)
+        llm = llm_service.LLMService(
+            settings_override={"reasoning_effort": "low", "request_timeout": INTENT_TIMEOUT}, db=db
+        )
         parsed = _parse_intents(message_text(llm.llm.invoke(_intent_prompt(missing))))
     except Exception as exc:  # no model configured, provider error, unparsable answer
         event_logger.log(

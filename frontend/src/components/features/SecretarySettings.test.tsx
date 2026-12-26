@@ -15,6 +15,7 @@ const defaults = {
   secretary_active_end_hour: 21,
   secretary_whatsapp_enabled: false,
   secretary_whatsapp_number: null,
+  secretary_notes_hour: 17,
 };
 
 const renderComponent = () => {
@@ -48,6 +49,7 @@ describe('SecretarySettings', () => {
     expect(screen.getByRole('checkbox', { name: /whatsapp alerts/i })).not.toBeChecked();
 
     await user.selectOptions(screen.getByRole('combobox', { name: /active from/i }), '9');
+    await user.selectOptions(screen.getByRole('combobox', { name: /collected notes at/i }), '19');
     await user.click(screen.getByRole('checkbox', { name: /whatsapp alerts/i }));
     await user.type(screen.getByRole('textbox', { name: /your whatsapp number/i }), '+4915112345678');
     await user.click(screen.getByRole('button', { name: /save secretary settings/i }));
@@ -58,6 +60,7 @@ describe('SecretarySettings', () => {
         secretary_active_end_hour: 21,
         secretary_whatsapp_enabled: true,
         secretary_whatsapp_number: '+4915112345678',
+        secretary_notes_hour: 19,
       }),
     );
     expect(await screen.findByText(/secretary settings saved/i)).toBeInTheDocument();

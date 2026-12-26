@@ -278,7 +278,9 @@ def test_start_registers_error_compaction_worker(monkeypatch):
     assert "error-compaction" in labels
     assert "planner" in labels
     assert "llm-status-probe" in labels
-    config_mock.assert_called_once_with(main.api, host="127.0.0.1", port=8080, log_level="info", proxy_headers=False)
+    config_mock.assert_called_once_with(
+        main.api, host="127.0.0.1", port=8080, log_level="info", proxy_headers=False, timeout_graceful_shutdown=20
+    )
     server_mock.return_value.run.assert_called_once_with()
 
 

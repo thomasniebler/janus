@@ -13,6 +13,8 @@ export interface RecordedRequest {
 export interface FakeResponse {
   status?: number;
   json?: unknown;
+  /** Raw bytes instead of `json`. */
+  bytes?: Buffer;
 }
 
 /** Answers one request, or returns `undefined` for a 404. */
@@ -57,6 +59,11 @@ export const startFakeUpstream = async (port: number, handler: FakeHandler): Pro
         answer = { status: 500, json: { error: String(error) } };
       }
       const status = answer?.status ?? (answer ? 200 : 404);
+      if (answer?.bytes) {
+        res.writeHead(status, { 'Content-Type': 'application/octet-stream' });
+        res.end(answer.bytes);
+        return;
+      }
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(answer?.json ?? { error: 'not found in the e2e fake', url: recorded.url }));
     });

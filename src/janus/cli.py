@@ -188,7 +188,8 @@ def _serve(host: str, port: int, tray: bool, server_mode: bool) -> None:
     # uvicorn trusts X-Forwarded-* from 127.0.0.1 by default, which would let any loopback
     # client bypass TrustedProxyHeadersMiddleware's trusted_proxy_hops gating; disable it so
     # that middleware is the sole authority on forwarded-header trust.
-    server = uvicorn.Server(uvicorn.Config(api, host=host, port=port, log_level="info", proxy_headers=False))
+    options = {"log_level": "info", "proxy_headers": False, "timeout_graceful_shutdown": 20}  # chats outlive browsers
+    server = uvicorn.Server(uvicorn.Config(api, host=host, port=port, **options))
     update_boot.attach_server(server)
     server.run()
 

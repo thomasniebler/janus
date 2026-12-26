@@ -1056,8 +1056,10 @@ export interface ConversationSummary {
   updated_at: string;
   /** `janus` when a trigger run started it with `start_conversation` (JAN-319); absent on older payloads. */
   origin?: 'user' | 'janus';
-  /** A Janus-started conversation the user has not opened yet (JAN-319). */
+  /** It has something the user has not opened yet: Janus started it (JAN-319), or a reply ended unwatched. */
   unread?: boolean;
+  /** What Janus is doing in it right now; null when nothing runs. */
+  activity?: 'running' | 'approval' | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {
