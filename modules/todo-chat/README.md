@@ -20,8 +20,9 @@ does not create a second task database. User-facing docs live in
   ```
 
 The packaged window stores its authenticated session material in the desktop
-keyring. Passwords are used only during login and are never placed in browser
-storage.
+keyring (Secret Service), or in the kernel keyring until the next reboot when
+no Secret Service runs. Passwords are used only during login and are never
+placed in browser storage.
 
 ## Development
 
@@ -50,6 +51,30 @@ The browser preview can render the login surface, but Janus API calls require
 the Tauri desktop shell. For browser development, allow `http://localhost:1420`
 in Janus's `allowed_origins` setting.
 
+## Code and tests
+
+| Path | What it does |
+| --- | --- |
+| `src-tauri/src/lib.rs` | Tauri commands, window placement and toggle |
+| `src-tauri/src/session.rs` | Login session, config file, requests to Janus |
+| `src-tauri/src/store.rs` | Saving the session in a keyring |
+| `src-tauri/src/chat.rs` | One chat turn over `/ws/chat`: frames in, events out, approvals back |
+| `frontend/src/App.tsx` | Login, tasks and details |
+| `frontend/src/ChatPane.tsx`, `chat.ts` | Transcript, live reply, approval cards |
+
+```sh
+npm --prefix modules/todo-chat/frontend test
+npm --prefix modules/todo-chat/frontend run lint
+(cd modules/todo-chat/src-tauri && cargo test && cargo clippy --all-targets)
+```
+
+One Rust test needs a real, unlocked Secret Service and is skipped by default:
+
+```sh
+cd modules/todo-chat/src-tauri
+dbus-run-session -- sh -c 'printf test | gnome-keyring-daemon --unlock --components=secrets && cargo test -- --ignored'
+```
+
 ## Connect to Janus
 
 1. Start Janus and complete its normal first-run setup.
@@ -61,8 +86,8 @@ in Janus's `allowed_origins` setting.
    there is no agent to choose.
 
 In chat, Janus reads your local tasks through the `planner.local` toolbox and
-changes them through `planner.local.write`, which asks for your approval in
-chat (see *Read local planner* and *Change local planner* in
+changes them through `planner.local.write`, which asks for your approval on a
+card in the chat (see *Read local planner* and *Change local planner* in
 `docs/docs/tools.md`). The sidebar's task list and task controls call the
 authenticated user's local-task API directly and do not depend on chat.
 
@@ -150,6 +175,10 @@ without stopping the process.
 - **Login succeeds but tasks are empty:** confirm the account has Janus-owned
   local tasks and that Janus is serving the local task tree endpoint. Tasks
   imported from Google or Jira are not shown.
+- **You have to log in again after every reboot:** no Secret Service provider
+  (GNOME Keyring, KWallet, KeePassXC) runs in your session.
+- **The chat connection is refused:** the address in `config.toml` must be
+  Janus's own `base_url` or listed in its `allowed_origins`.
 - **The window does not appear:** check `systemctl --user status todo-chat`
   and send `todo-chat --toggle` once more; the resident process intentionally
   starts hidden.

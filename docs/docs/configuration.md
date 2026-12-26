@@ -99,7 +99,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per trigger run before it is marked exhausted. |
 | `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `0` | Base retry delay, doubled each retry. `0` retries on the next poll. |
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |
-| `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `300` | How long an approval card waits before the call counts as declined. |
+| `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `900` | How long an approval card waits before the call counts as declined. |
 | `chat_ui_action_timeout_seconds` | `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` | `10` | How long Janus waits for the page to confirm a page action or answer a page question. |
 | `tool_selection_enabled` | `JANUS_TOOL_SELECTION_ENABLED` | `true` | Lets the utility model narrow the offered tools to what a task needs. See [Tools and permissions](tools.md). |
 | `tool_selection_timeout_seconds` | `JANUS_TOOL_SELECTION_TIMEOUT_SECONDS` | `10` | After this, every allowed tool is offered. |
@@ -133,6 +133,7 @@ The environment variable is the TOML key in upper case with a `JANUS_` prefix, f
 |---|---|---|
 | `google_client_id`, `google_client_secret` | empty | OAuth client for Google sign-in and **Connect Google**. Empty keeps both off. |
 | `microsoft_client_id`, `microsoft_tenant_id` | empty | Entra ID app for **Connect Microsoft** and Microsoft 365. Empty keeps it off. |
+| `microsoft_mail_send` | `false` | **Connect Microsoft** also asks for `Mail.Send`, so Janus can send from connected Outlook mailboxes. Add the permission to the app registration first. |
 | `azure_enabled` | `false` | Turns on the read-only Azure resource tools. |
 
 See [Integrations](integrations.md) for how to register the OAuth apps. The environment variables use the `JANUS_` prefix.

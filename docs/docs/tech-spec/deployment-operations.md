@@ -112,7 +112,7 @@ Signed-in checks use a dedicated non-admin user (`JANUS_SMOKE_USERNAME`, `JANUS_
 
 `scripts/ops_metrics.py` (standard library only; `task ops:*` runs it locally) holds the logic.
 
-- **Version check.** A deploy is finished only when `/api/status/health` answers 200 with the expected version: up to 12 attempts, 10 s apart. 200 with another version fails; so does 500 with the right one.
+- **Version check.** A deploy is finished only when `/api/status/health` answers 200 with the expected version: up to 12 attempts, 10 s apart. 200 with another version fails; so does 500 with the right one. The metrics job gets the result as the `version_check` step output, which holds only the fields a deploy record reads: GitHub drops an output that contains a secret such as the instance URL.
 - **Deploy duration.** From the deploy job's first step to the first successful version check. The record also carries restart-to-healthy time. A deploy that never verifies is recorded as `failure` without a duration. The `metrics` job runs for failed deploys too.
 - **Sampled availability.** `nightly-health-check.yml` (daily, 04:17 UTC) takes 5 samples 30 s apart; a sample is healthy on 200 with `status: ok`. Availability is the share of healthy samples over 7 and 30 days, a sample rate rather than continuous uptime. The probe fails only when no sample is healthy.
 - **History.** Records are appended as JSON Lines to the orphan branch `ops-metrics` (`deploys/deploys.jsonl`, `availability/samples.jsonl`) through `scripts/history_branch.py`: append-only, never forced, retried on races. `task ops:export DATASET=deploys|availability FORMAT=csv|jsonl` exports them.

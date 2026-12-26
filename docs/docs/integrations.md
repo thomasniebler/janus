@@ -34,7 +34,7 @@ An operator sets it up once:
 3. Add `<base_url>/api/connections/google/callback` as its redirect URI. `<base_url>` is `JANUS_BASE_URL`.
 4. Set `JANUS_GOOGLE_CLIENT_ID` and `JANUS_GOOGLE_CLIENT_SECRET`.
 
-Then each user clicks **Connect** on the Google card in Settings → Connections → Calendar & tasks. Janus asks for Calendar, Tasks and full Gmail access (IMAP over XOAUTH2 has no narrower scope). After connecting, add the Gmail mailbox under Settings → Connections → Mail; Janus starts reading it right away.
+Then each user clicks **Connect** on the Google card in Settings → Connections → Calendar & tasks. Janus asks for Calendar, Tasks and full Gmail access (IMAP over XOAUTH2 has no narrower scope). After connecting, add the Gmail mailbox under Settings → Connections → Mail; Janus starts reading it right away. The same access lets Janus send from the mailbox, over Gmail's SMTP server, after you approve the mail.
 
 ## Microsoft
 
@@ -47,6 +47,13 @@ Gives Janus your Outlook calendars and your Outlook / Microsoft 365 mail. Calend
 1. In the app registration, add a **Mobile and desktop** (public client) redirect URI of `<base_url>/api/connections/microsoft/callback`.
 2. Grant the delegated permissions `Calendars.Read.Shared` and `Mail.Read`.
 3. Each user clicks **Connect** on the Microsoft card in Settings → Connections → Calendar & tasks. Then add the Outlook mailbox under Settings → Connections → Mail; Janus starts reading it right away.
+
+Reading works with that. To let Janus also **send** from the mailbox (each mail still asks for your approval), grant the delegated permission `Mail.Send` in the app registration, then do one of these:
+
+- Give admin consent for the tenant. Connected mailboxes can send right away, without signing in again.
+- Or set `JANUS_MICROSOFT_MAIL_SEND=true`, restart, and have each user disconnect and connect Microsoft again to consent themselves. Leave it off while the registration lacks the permission: Microsoft may otherwise refuse the whole sign-in.
+
+Without the permission, sending answers that Microsoft has not allowed it; reading is not affected.
 
 ### Microsoft 365 for the agent (instance-wide)
 

@@ -5,7 +5,7 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | Area | Files |
 | --- | --- |
 | Shell registry | `appShells.ts`, `useAppShell.ts`: lazy shell loader for `App.tsx`; ids in `../contexts/uiVersion.ts` |
-| `layout/` | UIv1 classic shell, plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
+| `layout/` | UIv1 classic shell (phone row: `layout/CompactNav.tsx`), plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
 | `layout-v2/`, `layout-v3/` | UIv2 terminal and UIv3 rusty-console shells; UIv2 page sidebars: `layout-v2/ShellRail.tsx`, `layout-v2/shellRailsContext.ts` |
 | `layout-v4/` | UIv4 owl shell (light): `LayoutV4.tsx` (chat panel, talk bar), `AppNavV4.tsx` |
 | `features/now/` | The owl's home page (`../pages/NowPage.tsx`): open questions, day ahead, important mail, mood in `useOwlStatus.ts` |

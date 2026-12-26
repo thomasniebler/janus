@@ -1,7 +1,9 @@
 """Google planner connectors for calendar and task integrations."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -151,6 +153,23 @@ class GoogleCalendarConnector(base.Connector):
             return False, f"Google Calendar connection failed: {e}"
 
 
+#: The largest page Google Tasks serves; its default is 20.
+_TASKS_PAGE_SIZE = 100
+
+
+def _all_items(list_method: Callable[..., Any], **params: Any) -> list[dict]:
+    """Collects ``items`` over every page of a Google list method."""
+    items: list[dict] = []
+    page_token = None
+    while True:
+        paging = {"pageToken": page_token} if page_token else {}
+        page = list_method(**params, **paging).execute()
+        items.extend(page.get("items", []))
+        page_token = page.get("nextPageToken")
+        if not page_token:
+            return items
+
+
 class GoogleTasksConnector(GoogleCalendarConnector):
     """Connector for Google Tasks."""
 
@@ -159,14 +178,15 @@ class GoogleTasksConnector(GoogleCalendarConnector):
         creds = self._get_credentials()
         service = _build_service("tasks", "v1", creds)
 
-        tasklists = service.tasklists().list().execute().get("items", [])
         results = []
-        for tasklist in tasklists:
-            tasks = (
-                service.tasks()
-                .list(tasklist=tasklist["id"], showCompleted=False, showDeleted=False, showHidden=False)
-                .execute()
-                .get("items", [])
+        for tasklist in _all_items(service.tasklists().list, maxResults=_TASKS_PAGE_SIZE):
+            tasks = _all_items(
+                service.tasks().list,
+                tasklist=tasklist["id"],
+                maxResults=_TASKS_PAGE_SIZE,
+                showCompleted=False,
+                showDeleted=False,
+                showHidden=False,
             )
             for task in tasks:
                 results.append(

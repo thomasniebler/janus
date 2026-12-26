@@ -7,6 +7,8 @@ import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features
 
 export interface NavItem {
   name: string;
+  /** Name for the classic shell's phone row, where all entries share one line. */
+  shortName?: string;
   path: string;
   icon: LucideIcon;
   /** Count shown as a badge next to the entry (0 or absent: none). */
@@ -16,14 +18,14 @@ export interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { name: 'Chat', path: '/chat', icon: MessageSquare },
-  { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
-  { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
-  { name: 'Planner', path: '/planner', icon: CalendarDays },
-  { name: 'Email Preview', path: '/emails', icon: Mail },
-  { name: 'Settings', path: '/settings', icon: Settings },
-  { name: 'Documentation', path: '/docs', icon: Book },
+  { name: 'Dashboard', shortName: 'Home', path: '/', icon: LayoutDashboard },
+  { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
+  { name: 'Memory & Knowledge', shortName: 'Memory', path: '/memory', icon: Brain },
+  { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
+  { name: 'Planner', shortName: 'Planner', path: '/planner', icon: CalendarDays },
+  { name: 'Email Preview', shortName: 'Email', path: '/emails', icon: Mail },
+  { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
+  { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },
 ];
 
 /** Spoken label for the suggested-automations count (JAN-235). */

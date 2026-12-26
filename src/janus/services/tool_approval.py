@@ -46,7 +46,9 @@ from langchain_core.tools import BaseTool, StructuredTool
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import TurnTrace, human_approved_call
 from janus.runtime_adapter import ToolCallLog, ToolCallRecord
+from janus.services.live_chats import WaitingApproval
 from janus.services.tool_call_events import APPROVAL_ARG_STRING_MAX_CHARS, APPROVAL_ARGS_MAX_CHARS, preview_args
+from janus.time_utils import utcnow
 from janus.tool_registry import ToolRegistryEntry
 
 TOOL_APPROVAL_PREFIX = "__TOOL_APPROVAL__:"
@@ -144,6 +146,8 @@ class ToolApprovalBroker:
         self.timeout_seconds = timeout_seconds
         self._loop = asyncio.get_running_loop()
         self._pending: dict[str, asyncio.Future[str]] = {}
+        #: What each pending call is, for the inbox. Replaced, never changed in place: other threads read it.
+        self._waiting_approvals: dict[str, WaitingApproval] = {}
         #: Called on the event loop when a call starts or stops waiting for the user.
         self.on_waiting_change: Callable[[], None] = lambda: None
         self._started: dict[str, asyncio.Event] = {}
@@ -157,6 +161,11 @@ class ToolApprovalBroker:
     def waiting(self) -> frozenset[str]:
         """The ``call_id``s waiting for the user's answer."""
         return frozenset(self._pending)
+
+    @property
+    def waiting_approvals(self) -> list[WaitingApproval]:
+        """The waiting calls with their tool and the time they were asked; safe from any thread."""
+        return list(self._waiting_approvals.values())
 
     # -- event-loop side -------------------------------------------------
 
@@ -185,6 +194,8 @@ class ToolApprovalBroker:
                 return self._decide(call_id, STOPPED)
             future: asyncio.Future[str] = self._loop.create_future()
             self._pending[call_id] = future
+            waiting = WaitingApproval(call_id, request.display_name, utcnow())
+            self._waiting_approvals = {**self._waiting_approvals, call_id: waiting}
             self.on_waiting_change()
             try:
                 await self._send(request.to_marker())
@@ -193,6 +204,9 @@ class ToolApprovalBroker:
                 decision = TIMEOUT
             finally:
                 self._pending.pop(call_id, None)
+                self._waiting_approvals = {
+                    key: approval for key, approval in self._waiting_approvals.items() if key != call_id
+                }
                 self.on_waiting_change()
         finally:
             self._started.pop(call_id, None)

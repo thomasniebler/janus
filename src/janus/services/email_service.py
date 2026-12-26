@@ -1,47 +1,20 @@
 """Email and rule service for Janus."""
 
 import re
-import smtplib
-import ssl
 from datetime import UTC, datetime, timedelta
-from email.message import EmailMessage
 from typing import Any
 
 from sqlalchemy import false, inspect
 from sqlalchemy.orm import Query
 
-from janus import event_logger, llm_service, models, planner_service, security
+from janus import event_logger, llm_service, models, planner_service
 from janus.services.base import BaseService
 from janus.services.topic_service import TopicService
-
-_KNOWN_SMTP_HOSTS_BY_IMAP_HOST = {
-    "imap.gmail.com": "smtp.gmail.com",
-    "imap.mail.yahoo.com": "smtp.mail.yahoo.com",
-    "imap.mail.me.com": "smtp.mail.me.com",
-    "imap.fastmail.com": "smtp.fastmail.com",
-    "imap.zoho.com": "smtp.zoho.com",
-    "imap.mail.att.net": "smtp.mail.att.net",
-    "imap-mail.outlook.com": "smtp-mail.outlook.com",
-    "outlook.office365.com": "smtp.office365.com",
-}
-_KNOWN_SMTP_HOSTS_BY_EMAIL_DOMAIN = {
-    "gmail.com": "smtp.gmail.com",
-    "googlemail.com": "smtp.gmail.com",
-    "yahoo.com": "smtp.mail.yahoo.com",
-    "icloud.com": "smtp.mail.me.com",
-    "mac.com": "smtp.mail.me.com",
-    "me.com": "smtp.mail.me.com",
-    "outlook.com": "smtp-mail.outlook.com",
-    "hotmail.com": "smtp-mail.outlook.com",
-    "live.com": "smtp-mail.outlook.com",
-    "msn.com": "smtp-mail.outlook.com",
-}
 
 
 class EmailService(BaseService):
     """Handles email accounts and prioritization rules."""
 
-    _EMAIL_SEND_FAILURE_MESSAGE = "unable to send email with the configured SMTP settings"
     _LEGACY_UNKNOWN_SENDER = "Unknown sender"
     _LEGACY_NO_SUBJECT = "(no subject)"
 
@@ -336,137 +309,6 @@ class EmailService(BaseService):
             .order_by(models.EmailRecord.received_at.desc())
             .all()
         )
-
-    def _resolve_outgoing_account_for_user(self, account_id: int | None, user_id: int) -> models.EmailAccount:
-        """Resolve which of ``user_id``'s own active accounts sends outgoing mail (JAN-286).
-
-        Another user's account answers exactly like a missing one, and the
-        implicit choice only ever considers ``user_id``'s accounts.
-        """
-        if account_id is not None:
-            account = self.get_account_for_user(account_id, user_id)
-            if account is None:
-                raise ValueError(f"email account {account_id} not found")
-            if not account.is_active:
-                raise ValueError(f"email account {account_id} is inactive")
-            if account.auth_type != "password":
-                raise ValueError(f"email account {account_id} signs in with {account.auth_type} and cannot send mail")
-            return account
-
-        active_accounts = (
-            self.db.query(models.EmailAccount)
-            .filter(
-                models.EmailAccount.user_id == user_id,
-                models.EmailAccount.is_active.is_(True),
-                models.EmailAccount.auth_type == "password",
-            )
-            .order_by(models.EmailAccount.id.asc())
-            .all()
-        )
-        if not active_accounts:
-            raise ValueError("no active email accounts are configured")
-        if len(active_accounts) > 1:
-            raise ValueError("multiple active email accounts exist; provide account_id explicitly")
-        return active_accounts[0]
-
-    def _resolve_smtp_host(self, account: models.EmailAccount) -> str:
-        """Resolve the SMTP host to use for an outgoing email from the account's own settings."""
-        imap_host = (account.imap_server or "").strip()
-        if not imap_host:
-            raise ValueError("selected email account is missing an IMAP server")
-
-        normalized_imap_host = imap_host.lower().rstrip(".")
-        mapped_host = _KNOWN_SMTP_HOSTS_BY_IMAP_HOST.get(normalized_imap_host)
-        if mapped_host is not None:
-            return mapped_host
-
-        account_domain = None
-        for candidate in ((account.email or "").strip(), (account.username or "").strip()):
-            if "@" not in candidate:
-                continue
-            account_domain = candidate.rsplit("@", 1)[1].lower()
-            mapped_host = _KNOWN_SMTP_HOSTS_BY_EMAIL_DOMAIN.get(account_domain)
-            if mapped_host is not None:
-                return mapped_host
-
-        if normalized_imap_host.startswith("imap.") and len(normalized_imap_host) > len("imap."):
-            return f"smtp.{normalized_imap_host[5:]}"
-
-        return imap_host
-
-    def send_email(
-        self,
-        *,
-        user_id: int,
-        to: list[str],
-        subject: str,
-        body: str,
-        account_id: int | None = None,
-        cc: list[str] | None = None,
-        bcc: list[str] | None = None,
-    ) -> dict[str, Any]:
-        """Send a plain-text email from one of ``user_id``'s own active accounts.
-
-        The SMTP server always comes from the account (never a caller), over verified
-        STARTTLS on port 587: the account's password is sent to it.
-        """
-        if not to:
-            raise ValueError("at least one recipient is required")
-
-        account = self._resolve_outgoing_account_for_user(account_id, user_id)
-        username = (account.username or account.email or "").strip()
-        if not username:
-            raise ValueError("selected email account is missing a username")
-        password = security.security_service.decrypt(account.password)
-        host = self._resolve_smtp_host(account)
-        port = 587
-        sender = (account.email or "").strip()
-        if not sender:
-            raise ValueError("selected email account is missing a sender email address")
-
-        message = EmailMessage()
-        message["From"] = sender
-        message["To"] = ", ".join(to)
-        if cc:
-            message["Cc"] = ", ".join(cc)
-        message["Subject"] = subject
-        message.set_content(body)
-
-        recipients = [*to, *(cc or []), *(bcc or [])]
-        try:
-            with smtplib.SMTP(host, port, timeout=30) as smtp:
-                smtp.ehlo()
-                smtp.starttls(context=ssl.create_default_context())
-                smtp.ehlo()
-                smtp.login(username, password)
-                smtp.send_message(message, from_addr=sender, to_addrs=recipients)
-        except (smtplib.SMTPException, OSError) as exc:
-            event_logger.log(
-                models.EventType.WARNING,
-                "EmailService",
-                "Failed to send outgoing email.",
-                {
-                    "account_id": account.id,
-                    "smtp_server": host,
-                    "smtp_port": port,
-                    "error_type": type(exc).__name__,
-                    "error": str(exc),
-                },
-                user_id=account.user_id,
-            )
-            raise ValueError(self._EMAIL_SEND_FAILURE_MESSAGE) from exc
-
-        return {
-            "status": "sent",
-            "account_id": account.id,
-            "from": sender,
-            "to": to,
-            "cc": cc or [],
-            "bcc_count": len(bcc or []),
-            "subject": subject,
-            "smtp_server": host,
-            "smtp_port": port,
-        }
 
     def update_email_priority_for_user(
         self,

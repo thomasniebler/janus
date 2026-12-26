@@ -175,11 +175,11 @@ _SETTINGS_TEMPLATE = f"""\
 # google_client_id = "1234567890-abc.apps.googleusercontent.com"
 # google_client_secret = "GOCSPX-..."
 
-# Microsoft Entra ID app registration for "Connect Microsoft" (Outlook
-# calendars). Register a "Mobile and desktop" (public client) platform
-# redirect URI of <base_url>/api/connections/microsoft/callback. Both ids are public identifiers.
+# Microsoft Entra ID app registration for "Connect Microsoft" (Outlook calendars and mail). Register a
+# "Mobile and desktop" redirect URI of <base_url>/api/connections/microsoft/callback. Both ids are public.
 # microsoft_client_id = "00000000-0000-0000-0000-000000000000"
 # microsoft_tenant_id = "00000000-0000-0000-0000-000000000000"  # or "common"
+# microsoft_mail_send = false  # also ask for Mail.Send; the registration must have it
 
 # Number of reverse-proxy hops whose forwarded scheme/host headers Janus
 # should trust when reconstructing the external request origin.
@@ -222,7 +222,7 @@ _SETTINGS_TEMPLATE = f"""\
 
 # Seconds a chat approval card (Approve / Deny before a tool such as Send mail
 # runs, JAN-254) waits for an answer before the call counts as declined.
-# chat_tool_approval_timeout_seconds = 300
+# chat_tool_approval_timeout_seconds = 900
 
 # Brain-selected toolsets (JAN-300): before a chat message, an ad-hoc trigger
 # run, or a delegated task, the utility model picks which of the authorized
@@ -370,7 +370,7 @@ class Settings(BaseSettings):
         ),
     )
     chat_tool_approval_timeout_seconds: float = Field(
-        default=300,
+        default=900,
         gt=0,
         validation_alias=AliasChoices("JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS", "chat_tool_approval_timeout_seconds"),
     )
@@ -482,21 +482,21 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("JANUS_AZURE_OPENAI_ALLOW_LOOPBACK_HTTP", "azure_openai_allow_loopback_http"),
     )
 
-    # Microsoft 365 (Graph) access for Outlook mail/calendar and Teams chats. This is the
-    # Entra ID app registration Janus signs in with, as the user (delegated permissions).
-    # Both ids are public identifiers, not secrets; leave them empty to keep it off.
+    # Microsoft 365 (Graph) access for Outlook and Teams: the Entra ID app registration Janus signs in with,
+    # as the user (delegated permissions). Both ids are public identifiers; leave them empty to keep it off.
     microsoft_client_id: str = Field(
-        default="",
-        validation_alias=AliasChoices("JANUS_MICROSOFT_CLIENT_ID", "microsoft_client_id"),
+        default="", validation_alias=AliasChoices("JANUS_MICROSOFT_CLIENT_ID", "microsoft_client_id")
     )
     microsoft_tenant_id: str = Field(
-        default="",
-        validation_alias=AliasChoices("JANUS_MICROSOFT_TENANT_ID", "microsoft_tenant_id"),
+        default="", validation_alias=AliasChoices("JANUS_MICROSOFT_TENANT_ID", "microsoft_tenant_id")
+    )
+    # Opt-in: Microsoft may refuse a sign-in that asks for a permission the registration lacks.
+    microsoft_mail_send: bool = Field(
+        default=False, validation_alias=AliasChoices("JANUS_MICROSOFT_MAIL_SEND", "microsoft_mail_send")
     )
 
     # Google OAuth client ("Connect Google" for Calendar, Tasks and Gmail, and Google Sign-In).
-    # Instance-wide operator configuration, deliberately not stored in the database or
-    # editable through the API. The secret is a secret: keep settings.toml private (0600).
+    # Instance-wide operator configuration, never in the database or the API. Keep settings.toml private (0600).
     google_client_id: str = Field(
         default="",
         validation_alias=AliasChoices("JANUS_GOOGLE_CLIENT_ID", "google_client_id"),

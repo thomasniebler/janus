@@ -7,7 +7,7 @@ from janus.agent_task_runner import AgentTaskRun, AgentToolCall
 from janus.capability_profile import user_connected_capabilities
 from janus.plan_graph import PlanGraphNode, PlanStatus, PlanStepStatus
 from janus.plan_state import PlanStateStore
-from janus.services.email_service import EmailService
+from janus.services.email_sender import EmailSender
 from janus.trigger_runtime import TerminalTriggerRunFailedError, TriggerRunFailedError, build_runtime_trigger_handler
 from janus.triggers import TerminalTriggerError, TriggerDispatchStatus, TriggerEnvelope, TriggerKind
 
@@ -103,7 +103,7 @@ def _connect_mail(db, user: models.User) -> None:
 def _record_real_sends(monkeypatch) -> list[dict]:
     """Replace the real SMTP send path with a recorder; it must stay empty."""
     sent: list[dict] = []
-    monkeypatch.setattr(EmailService, "send_email", lambda self, **kwargs: sent.append(kwargs) or {"sent": True})
+    monkeypatch.setattr(EmailSender, "send", lambda self, **kwargs: sent.append(kwargs) or {"sent": True})
     return sent
 
 
