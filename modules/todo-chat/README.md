@@ -74,9 +74,15 @@ The interface is in German. The font is bundled, and the content policy in
 
 ```sh
 npm --prefix modules/todo-chat/frontend test
+npm --prefix modules/todo-chat/frontend run test:e2e
 npm --prefix modules/todo-chat/frontend run lint
 (cd modules/todo-chat/src-tauri && cargo test && cargo clippy --all-targets)
 ```
+
+The browser tests in `frontend/e2e/` run the built sidebar in Chromium, with
+`e2e/shell.ts` in place of the Rust commands; install the browser once with
+`npx playwright install chromium`. CI runs the frontend checks (`todo-chat` in
+`ci.yml`), not the Rust ones.
 
 One Rust test needs a real, unlocked Secret Service and is skipped by default:
 

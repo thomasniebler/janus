@@ -38,6 +38,7 @@ gha-creds-*.json
 frontend/dist
 modules/todo-chat/src-tauri/target/
 modules/todo-chat/src-tauri/gen/
+modules/todo-chat/frontend/test-results/
 .task/
 .worktrees/
 .playwright-mcp/

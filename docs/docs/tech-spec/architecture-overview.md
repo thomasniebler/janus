@@ -91,6 +91,7 @@ CI (`.github/workflows/ci.yml`) runs on pull requests to `main`, nightly at 03:0
 | `changes` | path-based job selection (`scripts/ci_paths.py`) |
 | `backend-quality` | `uv lock --check`; dry-run install for the glibc 2.17 host; Ruff lint and format; strict mypy on the typed scope (`task typecheck`); import contracts; Vulture and deptry; wheel smoke test (`task package:smoke`); tests with coverage (`task coverage`) and changed-line coverage (`task coverage:diff`, 80% of changed backend lines) |
 | `frontend-quality` | Vitest with coverage, ESLint, knip, production build |
+| `todo-chat` | the companion's frontend: ESLint, type check and build, Vitest, Playwright with a stand-in for its Rust commands |
 | `openapi-check` | committed schema and generated types match the backend (`task openapi:check`) |
 | `migration-tests` | the Alembic chain on PostgreSQL |
 | `e2e-tests` | Playwright against a real backend, 4 shards; `e2e-report` merges the reports |
@@ -119,6 +120,7 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 | `tests/**` | backend |
 | `frontend/src/**` | frontend, e2e, Semgrep |
 | `frontend/e2e/**` | e2e |
+| `modules/todo-chat/frontend/**` | companion frontend, backend |
 | `docs/**`, `TECH_SPEC.md` | docs |
 | `pyproject.toml`, `uv.lock` | everything, narrowed when only `[tool.*]` tables or the version changed |
 | `ci.yml`, `Taskfile.yml` | everything |
@@ -133,7 +135,7 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 A draft PR runs only the cheap checks. `ci.yml` passes the draft flag to `ci_paths.py select --draft`, which:
 
 - skips `migration-tests`, `e2e-tests` and `semgrep` (`DRAFT_SKIPPED`), and
-- sets the `full` output to `false`, which skips the test steps inside `backend-quality` and `frontend-quality`.
+- sets the `full` output to `false`, which skips the test steps inside `backend-quality`, `frontend-quality` and `todo-chat`.
 
 Lint, formatting, type checks, import contracts, dead-code scans, builds, the docs build, the OpenAPI check and the dependency audit still run. Marking the PR ready (`gh pr ready`) starts a full run, and every later push to a non-draft PR runs the full selection.
 

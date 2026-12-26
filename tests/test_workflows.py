@@ -65,6 +65,7 @@ def test_ci_jobs_follow_the_selection():
         "docs-build": "docs",
         "openapi-check": "openapi",
         "ios-build": "ios",
+        "todo-chat": "todo_chat",
         "semgrep": "semgrep",
         "dependency-audit": "dependency_audit",
     }
