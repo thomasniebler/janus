@@ -278,6 +278,32 @@ describe('App chat', () => {
   });
 });
 
+describe('App chat history', () => {
+  it('does not send before the history arrived, so it cannot erase a live reply', async () => {
+    vi.resetAllMocks();
+    vi.mocked(janusApi.settings).mockResolvedValue({ ...connectedSettings, conversation_id: 7 });
+    vi.mocked(janusApi.listTasks).mockResolvedValue([]);
+    vi.mocked(janusApi.listConversations).mockResolvedValue([]);
+    vi.mocked(janusApi.sendChat).mockResolvedValue(undefined);
+    let arrive: () => void = () => undefined;
+    vi.mocked(janusApi.getConversation).mockReturnValue(new Promise((resolve) => {
+      arrive = () => resolve({ messages: [{ role: 'assistant', content: 'Old answer' }] });
+    }));
+    render(<App />);
+    const input = await screen.findByRole('textbox', { name: 'Message' });
+
+    await userEvent.type(input, 'New question{Enter}');
+    expect(janusApi.sendChat).not.toHaveBeenCalled();
+    expect(input).toHaveValue('New question');
+    await act(async () => arrive());
+    await userEvent.type(input, '{Enter}');
+
+    expect(janusApi.sendChat).toHaveBeenCalledOnce();
+    expect(screen.getByText('Old answer')).toBeInTheDocument();
+    expect(screen.getByText('New question')).toBeInTheDocument();
+  });
+});
+
 describe('App session', () => {
   beforeEach(() => {
     vi.resetAllMocks();

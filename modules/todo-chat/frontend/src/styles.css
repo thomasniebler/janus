@@ -56,6 +56,7 @@ select:focus, input:focus, textarea:focus { border-color: #7c8cff; } select { pa
 .approval-card pre { max-height: 160px; overflow: auto; margin: 8px 0; padding: 8px; border-radius: 6px; background: #15171d; color: #dfe4ee; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .approval-actions { display: flex; gap: 7px; } .approval-actions button:disabled { opacity: .6; cursor: wait; }
 .storage-note { padding: 7px 20px; color: #d3c8ad; background: #26221a; font-size: 12px; }
+.primary:disabled { opacity: .6; cursor: wait; }
 .quick-prompts { display: grid; gap: 7px; } .quick-prompts button { padding: 9px 10px; border: 1px solid #303747; border-radius: 8px; background: #1a1f29; color: #aeb8ca; text-align: left; font-size: 11px; }
 .login-shell { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 20%, #282e49, #111318 65%); }
 .card { border: 1px solid #343a48; background: #191c24; border-radius: 14px; box-shadow: 0 20px 70px #0006; } .login-card { width: min(390px, 100%); padding: 26px; }

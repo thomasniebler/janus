@@ -18,9 +18,13 @@ type ChatPaneProps = {
 export function ChatPane({ settings, conversations, input, onInput, onSettings, onReplied, onError }: ChatPaneProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
+  /** The conversation whose messages are in the transcript. */
+  const [loadedId, setLoadedId] = useState<number | null>(null);
   const shownConversation = useRef<number | null>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const conversationId = settings.conversation_id;
+  // Sending waits for the history, which replaces the transcript when it arrives.
+  const loading = conversationId !== null && loadedId !== conversationId;
 
   useEffect(() => {
     if (conversationId === shownConversation.current) return;
@@ -28,7 +32,9 @@ export function ChatPane({ settings, conversations, input, onInput, onSettings, 
     if (conversationId === null) return;
     janusApi.getConversation(conversationId).then((conversation) => {
       if (shownConversation.current === conversationId) setMessages(conversation.messages);
-    }).catch(onError);
+    }).catch(onError).finally(() => {
+      if (shownConversation.current === conversationId) setLoadedId(conversationId);
+    });
   }, [conversationId, onError]);
 
   useEffect(() => {
@@ -48,13 +54,16 @@ export function ChatPane({ settings, conversations, input, onInput, onSettings, 
 
   async function send() {
     const prompt = input.trim();
-    if (!prompt || busy) return;
+    if (!prompt || busy || loading) return;
     onInput('');
     setBusy(true);
     setMessages((current) => [...current, { role: 'user', content: prompt }]);
     try {
       await janusApi.sendChat(prompt, 'todo tree', (event) => {
-        if (event.type === 'conversation') shownConversation.current = event.id;
+        if (event.type === 'conversation') {
+          shownConversation.current = event.id;
+          setLoadedId(event.id);
+        }
         setMessages((current) => applyChatEvent(current, event));
       });
     } catch (reason) {
@@ -99,7 +108,7 @@ export function ChatPane({ settings, conversations, input, onInput, onSettings, 
       </div>
       <form onSubmit={(event: FormEvent) => { event.preventDefault(); void send(); }} className="chat-form">
         <textarea aria-label="Message" value={input} onChange={(event) => onInput(event.target.value)} onKeyDown={sendOnEnter} placeholder="What should we plan?" rows={2} />
-        {busy ? <button type="button" className="secondary" onClick={() => void janusApi.stopChat().catch(onError)}>Stop</button> : <button className="primary">Send</button>}
+        {busy ? <button type="button" className="secondary" onClick={() => void janusApi.stopChat().catch(onError)}>Stop</button> : <button className="primary" disabled={loading}>Send</button>}
       </form>
     </section>
   );
