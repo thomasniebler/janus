@@ -71,6 +71,10 @@ MAX_DELEGATION_OBJECTIVE_CHARS = 4_000
 #: Upper bound on how much of the child's result is stored on the row.
 MAX_DELEGATION_RESULT_CHARS = 4_000
 
+#: The same bound for a peer's question. Its result is the audit header plus one JSON object whose ``answer`` may be
+#: 20,000 characters (``a2a_peer_questions.MAX_ANSWER_CHARS``) before escaping; cutting it would break the JSON.
+MAX_PEER_RESULT_CHARS = 48_000
+
 #: How often an interrupted delegation is put back to ``queued`` (JAN-207):
 #: exactly one automatic re-run, then an interruption is reported as a failure.
 MAX_DELEGATION_REQUEUES = 1
@@ -398,6 +402,7 @@ def _finish(
     status: models.RuntimeDelegationStatus,
     result: str | None = None,
     error: str | None = None,
+    max_result_chars: int = MAX_DELEGATION_RESULT_CHARS,
 ) -> bool:
     if not claim_token.strip():
         raise ValueError("claim_token must not be blank")
@@ -412,7 +417,7 @@ def _finish(
             status=status.value,
             claim_token=None,
             completed_at=_database_time(),
-            result=None if result is None else _bounded(result, MAX_DELEGATION_RESULT_CHARS),
+            result=None if result is None else _bounded(result, max_result_chars),
             error=None if error is None else _bounded(error, MAX_DELEGATION_RESULT_CHARS),
         )
     )
@@ -420,9 +425,23 @@ def _finish(
     return outcome.rowcount == 1
 
 
-def complete_delegation(db: Session, record_id: int, claim_token: str, result: str | None) -> bool:
+def complete_delegation(
+    db: Session,
+    record_id: int,
+    claim_token: str,
+    result: str | None,
+    *,
+    max_result_chars: int = MAX_DELEGATION_RESULT_CHARS,
+) -> bool:
     """Record a completed child task when this executor still owns the claim."""
-    return _finish(db, record_id, claim_token, status=models.RuntimeDelegationStatus.COMPLETED, result=result)
+    return _finish(
+        db,
+        record_id,
+        claim_token,
+        status=models.RuntimeDelegationStatus.COMPLETED,
+        result=result,
+        max_result_chars=max_result_chars,
+    )
 
 
 def fail_delegation(db: Session, record_id: int, claim_token: str, error: str) -> bool:
@@ -442,6 +461,7 @@ __all__ = [
     "MAX_DELEGATION_OBJECTIVE_CHARS",
     "MAX_DELEGATION_REQUEUES",
     "MAX_DELEGATION_RESULT_CHARS",
+    "MAX_PEER_RESULT_CHARS",
     "TERMINAL_DELEGATION_STATUSES",
     "claim_delegation",
     "complete_delegation",

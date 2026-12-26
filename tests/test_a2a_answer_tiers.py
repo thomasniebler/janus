@@ -385,13 +385,13 @@ def test_janus_gives_up_after_eight_days_and_says_so(db, remote):
 
 
 def test_checks_slow_down_over_time(db, remote):
-    """Early checks come every two minutes, later ones at most hourly."""
+    """Early checks come every 15 seconds, later ones every five minutes."""
     user = _user(db)
     row = a2a_pending_service.track(db, _agent(db, user), "t1", "Q")
     db.commit()
     created = row.created_at.replace(tzinfo=None)
-    assert a2a_pending_service._next_interval(row, created + timedelta(minutes=1)) == timedelta(minutes=2)
-    assert a2a_pending_service._next_interval(row, created + timedelta(days=3)) == timedelta(hours=1)
+    assert a2a_pending_service._next_interval(row, created + timedelta(minutes=1)) == timedelta(seconds=15)
+    assert a2a_pending_service._next_interval(row, created + timedelta(days=3)) == timedelta(minutes=5)
 
 
 def test_pending_answers_are_capped_and_listed(auth_client, db, remote):

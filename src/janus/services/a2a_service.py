@@ -11,6 +11,7 @@ Deleting an agent also drops its tool policy.
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -34,7 +35,34 @@ def tool_id(agent_id: int) -> str:
 def _origin(url: str) -> str:
     """Scheme, host and port of ``url`` (both URLs are already normalized by ``validate_url``)."""
     parts = urlsplit(url)
-    return f"{parts.scheme}://{parts.netloc}".lower()
+    netloc = parts.netloc.lower().removesuffix({"https": ":443", "http": ":80"}.get(parts.scheme, ""))
+    return f"{parts.scheme}://{netloc}"
+
+
+def _is_loopback(url: str) -> bool:
+    host = urlsplit(url).hostname or ""
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _endpoint_problem(agent: models.A2AAgent) -> str | None:
+    """Why the endpoint the card names cannot be used for this agent, or ``None``."""
+    if not agent.rpc_url or _origin(agent.rpc_url) == _origin(agent.base_url):
+        return None
+    has_credential = bool(agent.encrypted_token or agent.encrypted_pairing_secret)
+    # Without a credential another public host is fine; this machine instead of the agent's never is.
+    if not has_credential and (_is_loopback(agent.base_url) or not _is_loopback(agent.rpc_url)):
+        return None
+    expected = _origin(agent.base_url)
+    problem = f"the agent card points to {_origin(agent.rpc_url)}, not the agent URL's host {expected}"
+    if has_credential:
+        # The card chose the endpoint; the user's token was given for the agent URL's host only.
+        problem += "; Janus sends the saved token only to that host"
+    return f"{problem}. If the agent is another Janus, set JANUS_BASE_URL to {expected} there and restart it"
 
 
 def _clean_name(name: str) -> str:
@@ -83,7 +111,7 @@ class A2AService:
         token: str | None = None,
         pairing_secret: str | None = None,
     ) -> models.A2AAgent:
-        """Register an agent (disabled) and try to fetch its card; a failed fetch is recorded, not raised."""
+        """Register an agent (disabled) and check it: a failed card fetch or pairing is recorded, not raised."""
         if token and pairing_secret:
             raise a2a_client.A2AError("give either a bearer token or a pairing secret, not both")
         agent = models.A2AAgent(
@@ -96,9 +124,9 @@ class A2AService:
                 security.security_service.encrypt(_clean_token(pairing_secret)) if pairing_secret else None
             ),
         )
+        self.refresh(agent)  # before the insert, so no write transaction is open during the requests
         self.db.add(agent)
         self.db.flush()
-        self.refresh(agent)
         return agent
 
     def update_agent(self, agent: models.A2AAgent, changes: dict[str, Any]) -> models.A2AAgent:
@@ -113,6 +141,23 @@ class A2AService:
                 agent.enabled = False
                 # Credentials meant for the old host must not follow the URL to a new one.
                 self._forget_credentials(agent)
+        self._apply_credential(agent, changes)
+        if "enabled" in changes and changes["enabled"] is not None:
+            if changes["enabled"] and not agent.rpc_url:
+                raise a2a_client.A2AError("fetch the agent card successfully before switching the agent on")
+            if changes["enabled"]:
+                problem = _endpoint_problem(agent)
+                if problem:
+                    raise a2a_client.A2AError(problem)
+                if agent.encrypted_pairing_secret and not agent.encrypted_access_token:
+                    self._exchange(agent)
+                agent.last_error = None
+            agent.enabled = bool(changes["enabled"])
+        self.db.flush()
+        return agent
+
+    def _apply_credential(self, agent: models.A2AAgent, changes: dict[str, Any]) -> None:
+        """Replace or remove the credential named in ``changes`` and check what that leaves."""
         if changes.get("token") and changes.get("pairing_secret"):
             raise a2a_client.A2AError("give either a bearer token or a pairing secret, not both")
         if "token" in changes:
@@ -126,12 +171,21 @@ class A2AService:
             if secret:
                 agent.encrypted_pairing_secret = security.security_service.encrypt(_clean_token(secret))
                 agent.encrypted_token = None
-        if "enabled" in changes and changes["enabled"] is not None:
-            if changes["enabled"] and not agent.rpc_url:
-                raise a2a_client.A2AError("fetch the agent card successfully before switching the agent on")
-            agent.enabled = bool(changes["enabled"])
-        self.db.flush()
-        return agent
+        if changes.get("token") or changes.get("pairing_secret"):
+            self._check_new_credential(agent)
+        elif agent.rpc_url and ("token" in changes or "pairing_secret" in changes):  # a credential was removed
+            agent.last_error = _endpoint_problem(agent)
+
+    def _check_new_credential(self, agent: models.A2AAgent) -> None:
+        """Check a replaced credential: a refused pairing secret raises, so the old credential stays."""
+        if agent.encrypted_pairing_secret:
+            self._exchange(agent)
+        if not agent.rpc_url:
+            self.refresh(agent)
+            return
+        agent.last_error = _endpoint_problem(agent)
+        if agent.last_error:
+            agent.enabled = False
 
     @staticmethod
     def _forget_pairing(agent: models.A2AAgent) -> None:
@@ -142,7 +196,7 @@ class A2AService:
         self._forget_pairing(agent)
 
     def refresh(self, agent: models.A2AAgent) -> models.A2AAgent:
-        """Fetch the agent card again; on failure keep the agent but switch it off and record why."""
+        """Fetch the agent card again and test the pairing; on failure switch the agent off and record why."""
         agent.last_checked_at = time_utils.utcnow()
         try:
             card = a2a_client.fetch_card(agent.base_url)
@@ -153,7 +207,15 @@ class A2AService:
         else:
             agent.card = card.as_json()
             agent.rpc_url = card.rpc_url
-            agent.last_error = None
+            agent.last_error = _endpoint_problem(agent)
+            if agent.last_error is None and agent.encrypted_pairing_secret:
+                try:
+                    self._exchange(agent)
+                except a2a_client.A2AError as exc:
+                    agent.last_error = str(exc)
+                    agent.encrypted_access_token = agent.access_token_expires_at = None  # switching on tests again
+            if agent.last_error:
+                agent.enabled = False
         self.db.flush()
         return agent
 
@@ -181,13 +243,9 @@ class A2AService:
     ) -> a2a_client.AgentAnswer:
         if not agent.enabled or not agent.rpc_url:
             raise a2a_client.A2AError("the agent is switched off")
-        has_credential = bool(agent.encrypted_token or agent.encrypted_pairing_secret)
-        if has_credential and _origin(agent.rpc_url) != _origin(agent.base_url):
-            # The card chose the endpoint; the user's token was given for the agent URL's host only.
-            raise a2a_client.A2AError(
-                f"the agent card points to {_origin(agent.rpc_url)}, not the agent URL's host "
-                f"{_origin(agent.base_url)}; Janus sends the saved token only to that host"
-            )
+        problem = _endpoint_problem(agent)
+        if problem:
+            raise a2a_client.A2AError(problem)
         protocol_version = str((agent.card or {}).get("protocol_version") or "")
         try:
             return call(a2a_client.A2AClient(agent.rpc_url, protocol_version, token=self._bearer(agent)))
@@ -208,10 +266,17 @@ class A2AService:
         margin = timedelta(seconds=a2a_client.TOKEN_REFRESH_MARGIN_SECONDS)
         if not force and agent.encrypted_access_token and expires_at is not None and expires_at - margin > now:
             return crypto.decrypt(agent.encrypted_access_token)
+        token = self._exchange(agent)
+        self.db.commit()  # keep the token for the next question; only this agent row changed
+        return token
+
+    @staticmethod
+    def _exchange(agent: models.A2AAgent) -> str:
+        """Trade the pairing secret for a fresh bearer token and cache it on the agent (the caller commits)."""
+        crypto = security.security_service
         token, ttl = a2a_client.exchange_pairing_secret(agent.base_url, crypto.decrypt(agent.encrypted_pairing_secret))
         agent.encrypted_access_token = crypto.encrypt(token)
-        agent.access_token_expires_at = now + timedelta(seconds=ttl)
-        self.db.commit()  # keep the token for the next question; only this agent row changed
+        agent.access_token_expires_at = time_utils.utcnow().replace(tzinfo=None) + timedelta(seconds=ttl)
         return token
 
     def delete_all_for_user(self, user_id: int) -> None:

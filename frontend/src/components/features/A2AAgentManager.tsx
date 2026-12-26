@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
-import { Bot, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Bot, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { a2aApi } from '../../a2aApi';
 import type { A2AAgent } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { formatServerDateTime } from '../../lib/serverTime';
 
-const EMPTY_FORM = { name: '', base_url: '', credential: 'token' as 'token' | 'pairing', secret: '' };
+type Credential = { credential: 'token' | 'pairing'; secret: string };
+
+const EMPTY_FORM = { name: '', base_url: '', credential: 'token', secret: '' } as { name: string; base_url: string } & Credential;
+
+/** The request field a credential is sent in; an empty one is left out. */
+const credentialPayload = ({ credential, secret }: Credential) =>
+  credential === 'pairing' ? { pairing_secret: secret.trim() || undefined } : { token: secret.trim() || undefined };
 
 const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -17,7 +24,50 @@ const errorMessage = (error: unknown): string => {
   return 'The remote agent operation could not be completed.';
 };
 
+/** A bearer token, or a pairing secret from another Janus. `group` keeps the radios of several open forms apart. */
+const CredentialFields: React.FC<{ group: string; value: Credential; tokenOptional?: boolean; onChange: (value: Credential) => void }> = ({ group, value, tokenOptional = false, onChange }) => {
+  const pairing = value.credential === 'pairing';
+  return (
+    <>
+      <fieldset className="space-y-2">
+        <legend className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Credential</legend>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="radio" name={group} checked={!pairing} onChange={() => onChange({ ...value, credential: 'token' })} /> Bearer token</label>
+          <label className="flex items-center gap-2"><input type="radio" name={group} checked={pairing} onChange={() => onChange({ ...value, credential: 'pairing' })} /> Pairing secret from another Janus</label>
+        </div>
+      </fieldset>
+      <Input
+        label={pairing ? 'Pairing secret' : `Bearer token${tokenOptional ? ' (optional)' : ''}`}
+        type="password"
+        autoComplete="off"
+        required={pairing || !tokenOptional}
+        placeholder={pairing ? 'jpair_…' : undefined}
+        value={value.secret}
+        onChange={(event) => onChange({ ...value, secret: event.target.value })}
+      />
+      {pairing && <p className="text-xs text-gray-400">Janus tests the secret now, trades it for short-lived tokens and renews them by itself.</p>}
+    </>
+  );
+};
+
+/** Replaces an agent's credential, for example after the other Janus issued a new pairing secret. */
+const NewCredentialForm: React.FC<{ agent: A2AAgent; onSaved: () => void; onCancel: () => void }> = ({ agent, onSaved, onCancel }) => {
+  const [value, setValue] = useState<Credential>({ credential: agent.token_configured ? 'token' : 'pairing', secret: '' });
+  const save = useMutation({ mutationFn: () => a2aApi.update(agent.id, credentialPayload(value)), onSuccess: onSaved });
+  return (
+    <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+      <CredentialFields group={`a2a-credential-${agent.id}`} value={value} onChange={setValue} />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" isLoading={save.isPending} disabled={!value.secret.trim()}>Save credential</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+      </div>
+      {save.isError && <p className="text-sm text-red-400">{errorMessage(save.error)}</p>}
+    </form>
+  );
+};
+
 const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent, onChanged }) => {
+  const [editing, setEditing] = useState(false);
   const toggle = useMutation({ mutationFn: () => a2aApi.update(agent.id, { enabled: !agent.enabled }), onSuccess: onChanged });
   const refresh = useMutation({ mutationFn: () => a2aApi.refresh(agent.id), onSuccess: onChanged });
   const remove = useMutation({ mutationFn: () => a2aApi.remove(agent.id), onSuccess: onChanged });
@@ -37,15 +87,18 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
           ) : (
             <p className="text-xs text-amber-400">No agent card yet{agent.last_error ? `: ${agent.last_error}` : ''}</p>
           )}
+          {agent.rpc_url && agent.last_error && <p className="text-xs text-amber-400">Not usable yet: {agent.last_error}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={agent.enabled ? 'secondary' : 'primary'} disabled={!agent.rpc_url} isLoading={toggle.isPending} onClick={() => toggle.mutate()}>
             {agent.enabled ? 'Switch off' : 'Switch on'}
           </Button>
           <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} isLoading={refresh.isPending} onClick={() => refresh.mutate()}>Refresh card</Button>
+          <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} aria-expanded={editing} onClick={() => setEditing((current) => !current)}>New credential</Button>
           <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} isLoading={remove.isPending} onClick={() => remove.mutate()} aria-label={`Remove ${agent.name}`}>Remove</Button>
         </div>
       </div>
+      {editing && <NewCredentialForm agent={agent} onSaved={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />}
       {agent.skills.length > 0 && (
         <details className="text-xs text-gray-400">
           <summary>Skills the agent advertises (its own description, unverified)</summary>
@@ -63,14 +116,7 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
 const AddAgentForm: React.FC<{ onAdded: () => void; onCancel: () => void }> = ({ onAdded, onCancel }) => {
   const [form, setForm] = useState(EMPTY_FORM);
   const create = useMutation({
-    mutationFn: () => {
-      const secret = form.secret.trim() || undefined;
-      return a2aApi.create({
-        name: form.name.trim(),
-        base_url: form.base_url.trim(),
-        ...(form.credential === 'pairing' ? { pairing_secret: secret } : { token: secret }),
-      });
-    },
+    mutationFn: () => a2aApi.create({ name: form.name.trim(), base_url: form.base_url.trim(), ...credentialPayload(form) }),
     onSuccess: () => { setForm(EMPTY_FORM); onAdded(); },
   });
   const pairing = form.credential === 'pairing';
@@ -80,23 +126,7 @@ const AddAgentForm: React.FC<{ onAdded: () => void; onCancel: () => void }> = ({
         <Input label="Name" required maxLength={80} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
         <Input label="Agent URL" required type="url" placeholder="https://agent.example.com" value={form.base_url} onChange={(event) => setForm({ ...form, base_url: event.target.value })} />
       </div>
-      <fieldset className="space-y-2">
-        <legend className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Credential</legend>
-        <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex items-center gap-2"><input type="radio" name="a2a-credential" checked={form.credential === 'token'} onChange={() => setForm({ ...form, credential: 'token' })} /> Bearer token</label>
-          <label className="flex items-center gap-2"><input type="radio" name="a2a-credential" checked={form.credential === 'pairing'} onChange={() => setForm({ ...form, credential: 'pairing' })} /> Pairing secret from another Janus</label>
-        </div>
-      </fieldset>
-      <Input
-        label={pairing ? 'Pairing secret' : 'Bearer token (optional)'}
-        type="password"
-        autoComplete="off"
-        required={pairing}
-        placeholder={pairing ? 'jpair_…' : undefined}
-        value={form.secret}
-        onChange={(event) => setForm({ ...form, secret: event.target.value })}
-      />
-      {pairing && <p className="text-xs text-gray-400">Janus trades the secret for short-lived tokens and renews them by itself.</p>}
+      <CredentialFields group="a2a-credential" value={form} tokenOptional onChange={(credential) => setForm({ ...form, ...credential })} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" isLoading={create.isPending} disabled={!form.name.trim() || !form.base_url.trim() || (pairing && !form.secret.trim())}>Add and fetch card</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
@@ -118,7 +148,7 @@ const PendingAnswers: React.FC<{ names: Record<number, string> }> = ({ names }) 
               {pending.data.map((row) => (
                 <li key={row.id} className="rounded-lg bg-black/10 px-3 py-2">
                   <span className="text-gray-400">{names[row.agent_id] ?? 'Remote agent'}: </span>{row.prompt}
-                  <span className="block text-xs text-gray-500">Janus checks again {new Date(row.next_check_at).toLocaleString()} and posts the answer as a new conversation.{row.last_error ? ` Last check failed: ${row.last_error}` : ''}</span>
+                  <span className="block text-xs text-gray-500">Janus checks again {formatServerDateTime(row.next_check_at)} and posts the answer as a new conversation.{row.last_error ? ` Last check failed: ${row.last_error}` : ''}</span>
                 </li>
               ))}
             </ul>

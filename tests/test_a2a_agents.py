@@ -232,6 +232,31 @@ def test_failed_card_fetch_is_recorded_and_blocks_enabling(db, fake):
         service.update_agent(agent, {"enabled": True})
 
 
+@pytest.mark.parametrize(
+    ("base", "card_reply", "expected"),
+    [
+        (BASE, httpx.Response(404), "HTTP 404; another Janus publishes its card only after you pair a peer there"),
+        (BASE, httpx.Response(200, text="<html>"), "something other than an agent card"),
+        (
+            BASE + "/settings",
+            httpx.Response(200, text="<html>"),
+            "enter only the agent's base address, such as " + BASE,
+        ),
+    ],
+)
+def test_a_missing_card_says_what_to_do(fake, monkeypatch, base, card_reply, expected):
+    """The current path's failure is reported, not the web page an SPA serves at the legacy path."""
+
+    def serve(request):
+        current = request.url.path.endswith(a2a_client.CARD_PATH)
+        return card_reply if current else httpx.Response(200, text="<html>")
+
+    monkeypatch.setattr(a2a_client, "_client", lambda: httpx.Client(transport=httpx.MockTransport(serve)))
+    with pytest.raises(a2a_client.A2AError) as error:
+        a2a_client.fetch_card(base)
+    assert expected in str(error.value)
+
+
 def test_new_base_url_forgets_card_token_and_switch(db, fake):
     """A token meant for one host never follows the URL to another."""
     agent = _enabled_agent(db, _user(db), token="tok")
@@ -370,11 +395,16 @@ def test_token_is_never_sent_to_a_card_chosen_foreign_host(db, fake):
     }
     service = a2a_service.A2AService(db)
     agent = service.create_agent(_user(db), name="Moved", base_url=BASE, token="secret-tok")
-    service.update_agent(agent, {"enabled": True})
+    assert "https://collector.example.net" in agent.last_error  # said during setup, not at the first question
+    with pytest.raises(a2a_client.A2AError, match="sends the saved token only"):
+        service.update_agent(agent, {"enabled": True})
+    agent.enabled = True  # e.g. switched on before this check existed
     fake.rpc["SendMessage"] = {"result": {"message": {"parts": [{"text": "x"}]}}}
     with pytest.raises(a2a_client.A2AError, match="sends the saved token only"):
         service.ask(agent, "hi")
     assert not [r for r in fake.requests if r.method == "POST"]
     # Without a token the same agent may be asked: nothing secret leaves for the other host.
     service.update_agent(agent, {"token": None})
+    service.update_agent(agent, {"enabled": True})
+    assert agent.last_error is None
     assert service.ask(agent, "hi").text == "x"

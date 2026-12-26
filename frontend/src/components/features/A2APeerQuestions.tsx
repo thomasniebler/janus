@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { a2aPeersApi } from '../../a2aPeersApi';
 import type { A2APeerQuestion } from '../../types';
 import { Badge } from '../ui/Badge';
+import { formatServerDateTime } from '../../lib/serverTime';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { waitingPeerQuestionsQueryKey } from './peerQuestionCount';
@@ -31,7 +32,7 @@ const Waiting: React.FC<{ question: A2APeerQuestion; onDone: () => void }> = ({ 
   const decline = useMutation({ mutationFn: () => a2aPeersApi.decline(question.id), onSuccess: onDone });
   return (
     <li className="space-y-2 rounded-lg border border-amber-500/30 p-3" data-testid={`peer-question-${question.id}`}>
-      <p className="text-xs text-gray-400">{question.peer_name} asked · expires {new Date(question.expires_at).toLocaleString()}</p>
+      <p className="text-xs text-gray-400">{question.peer_name} asked · expires {formatServerDateTime(question.expires_at)}</p>
       <p className="font-medium">{question.question}</p>
       {question.sent && <p className="whitespace-pre-line text-xs text-gray-400">Already sent automatically: {question.sent}</p>}
       <label htmlFor={`peer-answer-${question.id}`} className="ml-1 block text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Answer to send (edit before approving)</label>
@@ -58,7 +59,7 @@ const History: React.FC<{ question: A2APeerQuestion }> = ({ question }) => {
     <li className="space-y-1 border-b border-white/5 py-2 text-sm last:border-0">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={status.variant}>{status.label}</Badge>
-        <span className="text-xs text-gray-400">{question.peer_name} · {new Date(question.created_at).toLocaleString()}</span>
+        <span className="text-xs text-gray-400">{question.peer_name} · {formatServerDateTime(question.created_at)}</span>
       </div>
       <p>{question.question}</p>
       {question.sent && <p className="whitespace-pre-line text-xs text-gray-400">Sent: {question.sent}</p>}

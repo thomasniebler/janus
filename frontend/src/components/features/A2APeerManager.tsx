@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input } from '../ui/Input';
+import { formatServerDateTime } from '../../lib/serverTime';
 
 /** Answer tiers, lowest first, as the owner chooses them. */
 const TIER_OPTIONS: { value: AnswerTier; label: string; hint: string }[] = [
@@ -24,7 +25,7 @@ const errorMessage = (error: unknown): string => {
   return 'The peer operation could not be completed.';
 };
 
-const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString() : 'never');
+const formatTime = (value?: string | null) => formatServerDateTime(value) ?? 'never';
 
 const TierSelect: React.FC<{ id: string; value: AnswerTier; onChange: (tier: AnswerTier) => void; disabled?: boolean }> = ({ id, value, onChange, disabled }) => (
   <div className="space-y-1.5">

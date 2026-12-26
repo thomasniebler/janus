@@ -138,6 +138,7 @@ def format_step_result(
     model: str | None = None,
     injections: Sequence[TurnToolCall] = (),
     toolset: ToolsetChoice | None = None,
+    max_chars: int = UNATTENDED_RESULT_MAX_CHARS,
 ) -> str:
     """Build the persisted, user- and model-facing record of one executed step.
 
@@ -171,11 +172,11 @@ def format_step_result(
         lines.append(toolset.describe())
     body = output.strip() or "The automation produced no summary."
     rendered = "\n".join([*lines, "", body])
-    if len(rendered) <= UNATTENDED_RESULT_MAX_CHARS:
+    if len(rendered) <= max_chars:
         return rendered
     # Marked rather than silently cut, so a reader never mistakes a truncated
     # summary for the automation stopping where the text ends.
-    return rendered[: UNATTENDED_RESULT_MAX_CHARS - len(_TRUNCATION_MARKER)] + _TRUNCATION_MARKER
+    return rendered[: max_chars - len(_TRUNCATION_MARKER)] + _TRUNCATION_MARKER
 
 
 def select_unattended_toolset(
@@ -244,6 +245,7 @@ def execute_unattended_step(
     model_choice: llm_service.ModelChoice | None = None,
     trigger_id: str | None = None,
     private_context: bool = True,
+    result_max_chars: int = UNATTENDED_RESULT_MAX_CHARS,
 ) -> str:
     """Authorize and execute one human-absent plan step, returning its recorded result."""
     return execute_unattended_step_detailed(
@@ -258,6 +260,7 @@ def execute_unattended_step(
         model_choice=model_choice,
         trigger_id=trigger_id,
         private_context=private_context,
+        result_max_chars=result_max_chars,
     ).result
 
 
@@ -274,6 +277,7 @@ def execute_unattended_step_detailed(
     model_choice: llm_service.ModelChoice | None = None,
     trigger_id: str | None = None,
     private_context: bool = True,
+    result_max_chars: int = UNATTENDED_RESULT_MAX_CHARS,
 ) -> UnattendedOutcome:
     """Authorize and execute one human-absent plan step, returning its recorded result.
 
@@ -448,6 +452,7 @@ def execute_unattended_step_detailed(
         model=llm_service.describe_model(db, model_choice),
         injections=prepared.trace.detections(),
         toolset=prepared.toolset,
+        max_chars=result_max_chars,
     )
     return UnattendedOutcome(result=result, output=run.output.strip())
 

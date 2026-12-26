@@ -459,10 +459,82 @@ def test_a_revoked_token_is_replaced_once_and_the_question_retried(db, janus):
 
 def test_a_rotated_secret_is_reported_not_retried_forever(db, janus):
     """After the owner rotates the secret, asking fails with a clear message."""
-    service, agent = _paired_agent(db, _user(db, "client-user"), secret="jpair_stale")
+    service, agent = _paired_agent(db, _user(db, "client-user"))
+    janus.secret = "jpair_rotated"
+    janus.valid.clear()
     with pytest.raises(a2a_client.A2AAuthError, match="pairing secret"):
         service.ask(agent, "ping")
+    assert janus.exchanges == 1  # only the one at setup
+
+
+def test_a_wrong_pairing_secret_shows_during_setup_and_can_be_replaced(db, janus):
+    """Adding records the refusal and blocks the switch; a wrong replacement is refused, a right one works."""
+    service = a2a_service.A2AService(db)
+    agent = service.create_agent(_user(db, "client-user"), name="Hosted", base_url=BASE, pairing_secret="jpair_typo")
+    db.commit()
+    assert agent.rpc_url and "refused the pairing secret" in agent.last_error
+    with pytest.raises(a2a_client.A2AAuthError):
+        service.update_agent(agent, {"enabled": True})
+    db.rollback()
+    with pytest.raises(a2a_client.A2AAuthError):
+        service.update_agent(agent, {"pairing_secret": "jpair_typo2"})
+    db.rollback()
+    service.update_agent(agent, {"pairing_secret": "jpair_secret"})
+    assert agent.last_error is None
+    service.update_agent(agent, {"enabled": True})
+    db.commit()
+    assert service.ask(agent, "ping").text == "pong"
+    assert janus.exchanges == 1  # the token from the check is reused
+
+
+def test_refreshing_after_a_rotation_switches_the_agent_off(db, janus):
+    """Refresh tests the pairing too, not only the card."""
+    service, agent = _paired_agent(db, _user(db, "client-user"))
+    janus.secret = "jpair_rotated"
+    service.refresh(agent)
+    assert agent.enabled is False and "refused the pairing secret" in agent.last_error
+    with pytest.raises(a2a_client.A2AAuthError):
+        service.update_agent(agent, {"enabled": True})
+
+
+@pytest.mark.parametrize("secret", ["jpair_secret", None])
+def test_a_janus_without_a_public_base_url_is_noticed_during_setup(db, janus, monkeypatch, secret):
+    """Its card names localhost: the asking side says which setting is missing and never calls its own machine."""
+    monkeypatch.setattr(a2a_server, "rpc_url", lambda: "http://localhost:8080/api/a2a/rpc")
+    monkeypatch.setattr(
+        mcp_service,
+        "_resolved_addresses",
+        lambda host, _port: ["127.0.0.1" if host == "localhost" else "93.184.216.34"],
+    )
+    service = a2a_service.A2AService(db)
+    agent = service.create_agent(_user(db, "client-user"), name="Hosted", base_url=BASE, pairing_secret=secret)
+    assert f"set JANUS_BASE_URL to {BASE}" in agent.last_error
+    with pytest.raises(a2a_client.A2AError, match="JANUS_BASE_URL"):
+        service.update_agent(agent, {"enabled": True})
     assert janus.exchanges == 0
+
+
+def test_an_explicit_default_port_is_the_same_origin(db, janus, monkeypatch):
+    """``https://host:443`` and ``https://host`` are one origin."""
+    monkeypatch.setattr(a2a_server, "rpc_url", lambda: f"{BASE}:443/api/a2a/rpc")
+    service, agent = _paired_agent(db, _user(db, "client-user"))
+    assert service.ask(agent, "ping").text == "pong"
+
+
+def test_a_long_answer_reaches_the_peer_whole(db):
+    """The run's JSON is stored uncut, so the peer reads the answer and not a truncated JSON object."""
+    user = _user(db)
+    peer = _peer(db, user).peer
+    record = a2a_peer_runtime.start_task(db, peer, "List everything")
+    answer = 'Line "one"\n' * 1500
+    output = json.dumps({"has_context": True, "pointer": "", "answer": answer.strip()})
+    factory = sessionmaker(bind=db.get_bind(), autocommit=False, autoflush=False)
+    delegation_runtime.run_delegation(
+        factory, record.id, task_executor=lambda *_args: AgentTaskRun(output=output, tool_calls=())
+    )
+    db.expire_all()
+    question = a2a_peer_service.get_question(db, peer, record.delegation_id)
+    assert (question.status, question.answer) == ("answered", answer.strip())
 
 
 def test_pairing_secret_and_static_token_are_exclusive_and_never_returned(db, janus):
@@ -497,7 +569,7 @@ def test_a_card_pointing_to_another_origin_gets_no_pairing_credential(db, janus)
     agent.rpc_url = "https://elsewhere.example.com/rpc"
     with pytest.raises(a2a_client.A2AError, match="sends the saved token only"):
         service.ask(agent, "ping")
-    assert janus.exchanges == 0
+    assert janus.exchanges == 1 and janus.rpc_auth == []
 
 
 def test_our_card_and_answers_are_understood_by_our_own_client(db, janus, monkeypatch):
