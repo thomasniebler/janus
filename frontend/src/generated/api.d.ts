@@ -4962,14 +4962,20 @@ export interface components {
         };
         /** Body_transcribe_api_speech_transcribe_post */
         Body_transcribe_api_speech_transcribe_post: {
-            /** Audio */
+            /**
+             * Audio
+             * Format: binary
+             */
             audio: string;
             /** Conversation Id */
             conversation_id?: number | null;
         };
         /** Body_upload_document_api_knowledge_uploads_post */
         Body_upload_document_api_knowledge_uploads_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
