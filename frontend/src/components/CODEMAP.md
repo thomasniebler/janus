@@ -5,7 +5,7 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | Area | Files |
 | --- | --- |
 | Shell registry | `appShells.ts`, `useAppShell.ts`: lazy shell loader for `App.tsx`; ids in `../contexts/uiVersion.ts` |
-| `layout/` | UIv1 classic shell, plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
+| `layout/` | UIv1 classic shell (phone row: `layout/CompactNav.tsx`), plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
 | `layout-v2/`, `layout-v3/` | UIv2 terminal and UIv3 rusty-console shells; UIv2 page sidebars: `layout-v2/ShellRail.tsx`, `layout-v2/shellRailsContext.ts` |
 | `ui/` | Atomic primitives |
 | Chat (`features/`) | BriefingChat (the chat view), ChatPanel / ChatTranscript / ChatMessageRow (one open chat), ThreadCard / ThreadBar / ThreadPane / chatThreads (threads of the main chat), SubmitIdeaDialog, ChatInput / ChatComposer / TalkModePanel / chatActivity (input, queue, stop, voice), ConversationList, `features/ui-blocks/` (generative blocks), TurnTimeline, turnTimelineDock, ToolCallInspector, ToolApprovalCard, ToolsetSelectionNote, DelegatedTasksPanel, TypingDots, `features/Janus*.tsx`, janusConversations |

@@ -3,7 +3,7 @@
 Existing conversations stay ordinary chats outside the main chat.
 
 Revision ID: e6a1c9d3f7b2
-Revises: c4e8a2d6f0b3
+Revises: d5f9b3e7a1c4
 Create Date: 2026-12-26 20:00:00.000000
 """
 
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e6a1c9d3f7b2"
-down_revision: str | Sequence[str] | None = "c4e8a2d6f0b3"
+down_revision: str | Sequence[str] | None = "d5f9b3e7a1c4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

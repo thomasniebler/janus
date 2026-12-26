@@ -2941,6 +2941,30 @@ def test_speech_telegram_notes_migration_updates_only_an_unedited_delivery_step(
         engine.dispose()
 
 
+def test_baselined_calendars_migration_leaves_existing_accounts_unmarked(tmp_path):
+    """Existing accounts get NULL, so their first sync over the longer window counts as a baseline."""
+    db_url = f"sqlite:///{tmp_path / 'baselined.db'}"
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(config, "c4e8a2d6f0b3")
+    engine = create_engine(db_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (1, 'owner', 'x', 1)")
+        )
+        connection.execute(
+            text("INSERT INTO planner_accounts (id, user_id, name, provider) VALUES (1, 1, 'Work', 'GOOGLE_CALENDAR')")
+        )
+    command.upgrade(config, "d5f9b3e7a1c4")
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT name, baselined_calendar_ids FROM planner_accounts")).all() == [
+            ("Work", None)
+        ]
+    command.downgrade(config, "c4e8a2d6f0b3")
+    assert "baselined_calendar_ids" not in {c["name"] for c in inspect(engine).get_columns("planner_accounts")}
+    engine.dispose()
+
+
 def test_main_chat_migration_keeps_existing_conversations_outside_it(tmp_path):
     """Old chats stay ordinary chats, one main chat per user is enforced, and the downgrade keeps every chat."""
     database_url = f"sqlite:///{tmp_path / 'main-chat.db'}"
@@ -2951,7 +2975,7 @@ def test_main_chat_migration_keeps_existing_conversations_outside_it(tmp_path):
     now = "2026-01-01 00:00:00"
 
     try:
-        command.upgrade(alembic_config, "c4e8a2d6f0b3")
+        command.upgrade(alembic_config, "d5f9b3e7a1c4")
         with engine.begin() as conn:
             conn.execute(text(insert.format("", now, now, "")), {"title": "Old chat"})
 
@@ -2963,7 +2987,7 @@ def test_main_chat_migration_keeps_existing_conversations_outside_it(tmp_path):
         with pytest.raises(IntegrityError), engine.begin() as conn:
             conn.execute(text(insert.format(", is_main", now, now, ", 1")), {"title": "Second main chat"})
 
-        command.downgrade(alembic_config, "c4e8a2d6f0b3")
+        command.downgrade(alembic_config, "d5f9b3e7a1c4")
         with engine.begin() as conn:
             assert conn.execute(text("SELECT title FROM conversations ORDER BY id")).scalars().all() == [
                 "Old chat",

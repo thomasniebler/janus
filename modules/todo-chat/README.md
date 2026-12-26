@@ -12,6 +12,7 @@ does not create a second task database. User-facing docs live in
   `http://localhost:8080` for a local server).
 - Node.js 18 or newer and npm.
 - Rust and Cargo.
+- `xdg-open` (package `xdg-utils`) to open links from replies.
 - Linux desktop development libraries for Tauri/WebKitGTK. On Ubuntu/Debian:
 
   ```sh
@@ -20,8 +21,9 @@ does not create a second task database. User-facing docs live in
   ```
 
 The packaged window stores its authenticated session material in the desktop
-keyring. Passwords are used only during login and are never placed in browser
-storage.
+keyring (Secret Service), or in the kernel keyring until the next reboot when
+no Secret Service runs. Passwords are used only during login and are never
+placed in browser storage.
 
 ## Development
 
@@ -50,19 +52,52 @@ The browser preview can render the login surface, but Janus API calls require
 the Tauri desktop shell. For browser development, allow `http://localhost:1420`
 in Janus's `allowed_origins` setting.
 
+## Code and tests
+
+| Path | What it does |
+| --- | --- |
+| `src-tauri/src/lib.rs` | Tauri commands, window placement and toggle |
+| `src-tauri/src/session.rs` | Login session, config file, requests to Janus |
+| `src-tauri/src/store.rs` | Saving the session in a keyring |
+| `src-tauri/src/chat.rs` | One chat turn over `/ws/chat`: frames in, events out, approvals back |
+| `src-tauri/src/changes.rs` | Changes made elsewhere, from `/ws/changes`, with reconnecting |
+| `frontend/src/App.tsx` | Connection, task changes, undo, and which mood the owl shows |
+| `frontend/src/Owl.tsx` | The owl, drawn from the kind of each eye |
+| `frontend/src/TaskList.tsx`, `TaskDetails.tsx`, `taskTree.ts` | Groups, rows and inline editing |
+| `frontend/src/QuickAdd.tsx`, `quickAdd.ts`, `dates.ts` | One-line entry, reading and showing days |
+| `frontend/src/ChatPane.tsx`, `chat.ts` | Transcript, live reply, conversation list |
+| `frontend/src/approval.ts` | Puts an approval request into words; what it can't word stays raw |
+| `frontend/src/styles.css` | All colors, as variables at the top |
+
+The interface is in German. The font is bundled, and the content policy in
+`tauri.conf.json` blocks `data:` URLs, so Vite must not inline assets.
+
+```sh
+npm --prefix modules/todo-chat/frontend test
+npm --prefix modules/todo-chat/frontend run lint
+(cd modules/todo-chat/src-tauri && cargo test && cargo clippy --all-targets)
+```
+
+One Rust test needs a real, unlocked Secret Service and is skipped by default:
+
+```sh
+cd modules/todo-chat/src-tauri
+dbus-run-session -- sh -c 'printf test | gnome-keyring-daemon --unlock --components=secrets && cargo test -- --ignored'
+```
+
 ## Connect to Janus
 
 1. Start Janus and complete its normal first-run setup.
 2. Launch Todo Chat.
 3. Enter the Janus base URL, your Janus username, and password.
-4. Click **Connect**.
-5. In the **Chat** pane, pick **New conversation** or an existing conversation
-   from the **Conversation** list. Chat always speaks as your Janus character;
+4. Click **Anmelden**.
+5. Write to Janus at the bottom, or pick an earlier conversation under
+   **Verlauf**. Chat always speaks as your Janus character;
    there is no agent to choose.
 
 In chat, Janus reads your local tasks through the `planner.local` toolbox and
-changes them through `planner.local.write`, which asks for your approval in
-chat (see *Read local planner* and *Change local planner* in
+changes them through `planner.local.write`, which asks for your approval on a
+card in the chat (see *Read local planner* and *Change local planner* in
 `docs/docs/tools.md`). The sidebar's task list and task controls call the
 authenticated user's local-task API directly and do not depend on chat.
 
@@ -135,8 +170,8 @@ windowrule = match:class ^(todo-chat)$, animation slide right
 The exact Hyprland syntax varies by release; keep the equivalent syntax used
 by the rest of your local config. On Linux, Tauri exposes the binary name as
 the window class: `todo-chat`. The app stays resident and hidden, while
-`Super+T` slides the right-edge sidebar in or out. `Escape` hides the window
-without stopping the process.
+`Super+T` slides the right-edge sidebar in or out. `Escape` closes an open
+task or the chat first, then hides the window without stopping the process.
 
 ## Troubleshooting
 
@@ -150,6 +185,10 @@ without stopping the process.
 - **Login succeeds but tasks are empty:** confirm the account has Janus-owned
   local tasks and that Janus is serving the local task tree endpoint. Tasks
   imported from Google or Jira are not shown.
+- **You have to log in again after every reboot:** no Secret Service provider
+  (GNOME Keyring, KWallet, KeePassXC) runs in your session.
+- **The chat connection is refused:** the address in `config.toml` must be
+  Janus's own `base_url` or listed in its `allowed_origins`.
 - **The window does not appear:** check `systemctl --user status todo-chat`
   and send `todo-chat --toggle` once more; the resident process intentionally
   starts hidden.

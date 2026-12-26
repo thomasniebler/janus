@@ -106,6 +106,7 @@ struct InboxItem: Decodable, Identifiable, Equatable {
 
     var kindLabel: String {
         switch kind {
+        case "chat_approval": return "Janus needs your approval"
         case "conversation": return "Janus wrote to you"
         case "planner_suggestion": return "Planner suggestion"
         case "trigger_proposal": return "Automation proposal"

@@ -15,6 +15,7 @@ from janus import config, models, security, tool_policy
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
+from janus.services import live_chats
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, TOOL_EVENT_PREFIX, ToolEventTracker
 from janus.websocket.chat_inbox import ChatInbox
@@ -133,6 +134,9 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
         assert request["args"]["title"] == "Buy milk"
         assert request["timeout_seconds"] == config.settings.chat_tool_approval_timeout_seconds
         assert _tasks(db) == []  # paused, nothing ran yet
+        owner = db.query(models.User).filter(models.User.username == "approval-user").one()
+        ((_chat, waiting),) = live_chats.waiting_approvals(owner.id)
+        assert (waiting.call_id, waiting.tool) == (request["call_id"], "Change local planner")
 
         _answer(ws, request["call_id"], "approve")
         frames = _until_end(ws)
@@ -141,6 +145,7 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
     assert (end["call_id"], end["phase"], end["approval"]) == (request["call_id"], "end", "approved")
     assert _tasks(db) == ["Buy milk"]
     assert _stored_calls(db) == [("create_local_task", "end", "approved")]
+    assert live_chats.waiting_approvals(owner.id) == []
 
 
 def test_deny_blocks_the_call_and_is_recorded(auth_client, script, db):

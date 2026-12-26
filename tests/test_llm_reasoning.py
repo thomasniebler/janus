@@ -16,8 +16,8 @@ from janus.services.llm_reasoning import CLAUDE_MAX_TOKENS, claude_output_limit,
         ("anthropic", "claude-haiku-4-5-20251001", "low", {}),
         ("anthropic", "claude-sonnet-4-5", "low", {}),
         ("openai", "gpt-4o-mini", "low", {}),
-        ("openai", "gpt-5-mini", "low", {"reasoning_effort": "low"}),
-        ("openai", "gpt-5-2025-08-07", "low", {"reasoning_effort": "low"}),
+        ("openai", "gpt-5.1", "low", {"reasoning_effort": "low"}),
+        ("openai", "gpt-5.1-2025-11-13", "low", {"reasoning_effort": "low"}),
         ("openai", "gpt-5.4", "medium", {"reasoning": {"effort": "medium"}}),
         ("openai", "gpt-5-chat-latest", "low", {}),
         ("openai", "gpt-5-pro", "low", {}),
@@ -41,7 +41,7 @@ def test_a_level_is_only_sent_to_models_that_take_it(provider, model, effort, ex
 
 @pytest.mark.parametrize(
     ("provider", "model"),
-    [("openai", "gpt-5"), ("anthropic", "claude-opus-5")],
+    [("openai", "gpt-5.1"), ("anthropic", "claude-opus-5")],
 )
 def test_a_custom_base_url_gets_no_level(provider, model):
     """What a proxy forwards to is unknown."""
@@ -81,8 +81,8 @@ def test_known_claude_models_keep_their_listed_output_limit(db):
 
 
 def test_openai_uses_the_responses_api_only_where_tools_need_it(db):
-    """gpt-5.4 refuses reasoning with tools on Chat Completions; gpt-5 does not."""
-    _settings(db, llm_provider=models.LLMProvider.OPENAI, openai_model="gpt-5", openai_api_key=_secret())
+    """gpt-5.4 refuses reasoning with tools on Chat Completions; gpt-5.1 does not."""
+    _settings(db, llm_provider=models.LLMProvider.OPENAI, openai_model="gpt-5.1", openai_api_key=_secret())
     tool = {"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {}}}}
     payload = llm_service.build_llm_service(db, None, purpose="chat").llm._get_request_payload("hi", tools=[tool])
     assert payload["reasoning_effort"] == "medium"

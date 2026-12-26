@@ -633,7 +633,7 @@ def recording_smtp(monkeypatch):
     """Replace SMTP with a recorder whose logins/senders start empty."""
     _RecordingSMTP.logins = []
     _RecordingSMTP.senders = []
-    monkeypatch.setattr("janus.services.email_service.smtplib.SMTP", _RecordingSMTP)
+    monkeypatch.setattr("janus.services.email_sender.smtplib.SMTP", _RecordingSMTP)
     return _RecordingSMTP
 
 
@@ -668,16 +668,16 @@ def test_send_email_tool_never_uses_another_users_account(db, recording_smtp, ta
 
 def test_send_email_without_an_own_account_never_falls_back_to_another_users(db, recording_smtp):
     """A user with no active account of their own cannot send, even when another user has exactly one."""
-    from janus.services.email_service import EmailService
+    from janus.services.email_sender import EmailSender
 
     alice, bob = _make_user(db, "alice"), _make_user(db, "bob")
     account_a = _add_sending_account(db, alice)
     message = {"to": ["someone@example.com"], "subject": "Hi", "body": "Hello"}
 
     with pytest.raises(ValueError, match="no active email accounts are configured"):
-        EmailService(db).send_email(user_id=bob.id, **message)
+        EmailSender(db).send(user_id=bob.id, **message)
     with pytest.raises(ValueError, match=f"email account {account_a.id} not found"):
-        EmailService(db).send_email(user_id=bob.id, account_id=account_a.id, **message)
+        EmailSender(db).send(user_id=bob.id, account_id=account_a.id, **message)
     assert recording_smtp.logins == []
 
 

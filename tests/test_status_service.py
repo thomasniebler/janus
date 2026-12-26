@@ -91,7 +91,7 @@ def test_get_status_overview_tolerates_malformed_incident_details():
     )
     db.commit()
 
-    overview = status_service.get_status_overview(db)
+    overview = status_service.get_status_overview(db, models.User(id=1, is_admin=True))
 
     assert overview["recent_incidents"][0]["service_name"] == "Unknown service"
     assert overview["recent_incidents"][0]["status"] == status_service.STATUS_DEGRADED

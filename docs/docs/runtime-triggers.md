@@ -78,10 +78,11 @@ What each subsystem counts:
 - **WhatsApp:** only live messages from other people. Your own messages, the
   history replayed when you pair, Status updates, broadcasts, channels,
   reactions, edits and deletions never fire.
-- **Planner:** what the 30-minute planner sync finds. An account's first sync
-  is a baseline and fires nothing. The sync covers today and tomorrow, so
-  *New calendar event* fires when an event enters that window. Deleted items
-  fire nothing.
+- **Planner:** what the 30-minute planner sync finds. The first sync
+  of an account or of a newly ticked calendar is a baseline and fires nothing.
+  The sync covers today and the next six weeks, so *New calendar event* fires
+  when an event enters that window, for a repeating event about six weeks
+  ahead. Removed items fire nothing.
 - **Telegram:** only messages from the chat you linked, and only while
   [chatting with Janus in Telegram](integrations.md#chat-with-janus-in-telegram)
   is off. Everyone else is ignored.

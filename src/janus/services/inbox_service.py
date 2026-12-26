@@ -1,6 +1,7 @@
 """The action inbox: one owner-scoped list of what waits for the user, and the low-risk actions on it.
 
-The inbox aggregates existing sources and adds no state of its own; each item stays owned by its model,
+The inbox aggregates existing sources (stored rows, and the approvals live chats wait for) and adds no
+state of its own; each item stays owned by its model,
 so acting in the dashboard and from a device cannot disagree. A device token may only take the actions
 listed per item (``mark_read``, ``dismiss``); approvals stay in the web app (``risk = "needs_web"``
 or simply not offered), because approving, for example, a trigger proposal writes the fingerprint that
@@ -13,13 +14,14 @@ short plain-text form (:func:`clean_text`) and documented as untrusted for every
 from __future__ import annotations
 
 import unicodedata
-from datetime import UTC, datetime
+import zlib
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from janus import models
 from janus.schemas.inbox import InboxItem
 from janus.services import a2a_peer_questions as peer_questions
-from janus.services import vacation_service
+from janus.services import live_chats, vacation_service
 from janus.services.base import BaseService
 from janus.services.local_planner_service import LocalPlannerService
 
@@ -28,10 +30,14 @@ PER_SOURCE_LIMIT = 20
 MAX_ITEMS = 50
 TITLE_CHARS = 120
 SUMMARY_CHARS = 300
+#: How long a chat approval waits before the inbox lists it.
+APPROVAL_DELAY = timedelta(seconds=20)
 
 
 #: kind -> the actions a device token may take on it.
 ACTIONS: dict[str, tuple[str, ...]] = {
+    # Approving runs a tool with the arguments the card shows: web app only.
+    "chat_approval": (),
     "conversation": ("mark_read",),
     "planner_suggestion": ("dismiss",),
     "trigger_proposal": (),
@@ -86,6 +92,7 @@ class InboxService(BaseService):
         arrived during a vacation, not even afterwards: the digest covers them.
         """
         items = [
+            *self._chat_approvals(user),
             *self._conversations(user),
             *self._planner_suggestions(user),
             *self._trigger_proposals(user),
@@ -179,6 +186,35 @@ class InboxService(BaseService):
                 )
             )
         return items
+
+    def _chat_approvals(self, user: models.User) -> list[InboxItem]:
+        """Tool calls that have waited for the owner in a chat for a while; they expire unanswered.
+
+        The delay keeps a card the owner is looking at, and answers right away, out of the notifications.
+        """
+        overdue = datetime.now(UTC) - APPROVAL_DELAY
+        waiting = [entry for entry in live_chats.waiting_approvals(user.id) if entry[1].since <= overdue]
+        if not waiting:
+            return []
+        ids = {conversation_id for conversation_id, _approval in waiting}
+        titles = {
+            row.id: row.title
+            for row in self.db.query(models.Conversation.id, models.Conversation.title).filter(
+                models.Conversation.id.in_(ids), models.Conversation.user_id == user.id
+            )
+        }
+        return [
+            _item(
+                "chat_approval",
+                # Calls have string ids; devices only need one that stays the same while the call waits.
+                zlib.crc32(approval.call_id.encode()),
+                f"Allow {approval.tool}?",
+                f"Waiting in the chat: {titles.get(conversation_id) or 'New chat'}",
+                approval.since,
+                f"/chat?conversation={conversation_id}",
+            )
+            for conversation_id, approval in waiting[:PER_SOURCE_LIMIT]
+        ]
 
     def _planner_suggestions(self, user: models.User) -> list[InboxItem]:
         suggestions: list[dict[str, Any]] = LocalPlannerService(self.db).list_suggestions(user.id)[:PER_SOURCE_LIMIT]

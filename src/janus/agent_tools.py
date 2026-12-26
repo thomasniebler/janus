@@ -68,7 +68,7 @@ def _only(tools: Iterable[BaseTool], names: frozenset[str]) -> list[BaseTool]:
     return [tool for tool in tools if tool.name in names]
 
 
-_MAIL_READ_TOOLS = frozenset({"search_emails", "get_email_detail", "get_email_details_batch"})
+_MAIL_READ_TOOLS = frozenset({"search_emails", "get_email_detail", "get_email_details_batch", "list_mail_accounts"})
 _MAIL_LABEL_TOOLS = frozenset({"relabel_email", "relabel_emails_batch"})
 _MAIL_SEND_TOOLS = frozenset({"send_email"})
 _RULE_READ_TOOLS = frozenset({"list_mail_rules"})

@@ -25,11 +25,14 @@ def _janus_version() -> str:
 
 @router.get("/health")
 async def health(response: Response, db: Session = Depends(database.get_db)):
-    """Returns 200 if all active IMAP monitors are healthy, 500 otherwise."""
+    """Returns 200 if all active IMAP monitors are healthy, 500 otherwise.
+
+    Public, so it carries a count and nothing that names an account.
+    """
     now = datetime.now(UTC)
     accounts = db.query(models.EmailAccount).filter(models.EmailAccount.is_active).all()
 
-    unhealthy = []
+    unhealthy = 0
     for acc in accounts:
         if acc.last_heartbeat is None:
             # Never sent a heartbeat yet — give it a grace window
@@ -39,11 +42,11 @@ async def health(response: Response, db: Session = Depends(database.get_db)):
         if hb.tzinfo is None:
             hb = hb.replace(tzinfo=UTC)
         if now - hb > _HEARTBEAT_TIMEOUT:
-            unhealthy.append(acc.email)
+            unhealthy += 1
 
     if unhealthy:
         response.status_code = 500
-        return {"status": "degraded", "unhealthy_accounts": unhealthy, "version": _janus_version()}
+        return {"status": "degraded", "unhealthy_account_count": unhealthy, "version": _janus_version()}
 
     return {"status": "ok", "version": _janus_version()}
 
@@ -51,13 +54,13 @@ async def health(response: Response, db: Session = Depends(database.get_db)):
 @router.get("/workers")
 async def workers(
     db: Session = Depends(database.get_db),
-    _user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(security.get_current_user),
 ):
-    """Returns live state for all IMAP monitors and planner accounts."""
+    """Returns live state for the mail and planner accounts the user may see: their own, or all for an admin."""
     manager_status = worker_manager.status()
 
     imap_rows = []
-    for acc in db.query(models.EmailAccount).all():
+    for acc in status_service.visible_accounts(db.query(models.EmailAccount).all(), user):
         key = f"imap:{acc.email}"
         ws = manager_status.get(key, {})
         hb = acc.last_heartbeat
@@ -75,7 +78,7 @@ async def workers(
         )
 
     planner_rows = []
-    for pa in db.query(models.PlannerAccount).all():
+    for pa in status_service.visible_accounts(db.query(models.PlannerAccount).all(), user):
         sat = pa.last_sync_at
         planner_rows.append(
             {
@@ -94,10 +97,10 @@ async def workers(
 @router.get("/summary", response_model=status_schemas.StatusOverview)
 async def summary(
     db: Session = Depends(database.get_db),
-    _user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(security.get_current_user),
 ):
-    """Returns the normalized status overview used by the dashboard status page."""
-    return status_service.get_status_overview(db)
+    """Returns the normalized status overview; see ``status_service.get_status_overview``."""
+    return status_service.get_status_overview(db, user)
 
 
 @router.get("/version", response_model=status_schemas.VersionInfo)

@@ -41,7 +41,9 @@ test.describe('Suggested automations (JAN-235)', () => {
 
     // The count shows on the Triggers section entry and the primary Settings entry.
     await expect(page.getByRole('tab', { name: /Triggers/ }).getByLabel('2 suggested automations awaiting review')).toBeVisible();
-    await expect(page.getByLabel('2 suggested automations awaiting review').first()).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: /Settings/ }).getByLabel('2 suggested automations awaiting review'),
+    ).toBeVisible();
 
     const section = page.getByRole('heading', { name: /Suggested automations/ });
     await expect(section).toBeVisible();

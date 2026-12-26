@@ -40,7 +40,7 @@ A model that does not know the option rejects the whole request, so a level is o
 | Provider | Sent as |
 | --- | --- |
 | `anthropic` | `effort`, for models LangChain lists levels for and the current 5.x family |
-| `openai` | `reasoning_effort` for the o-series and gpt-5 or later, except chat and pro models; gpt-5.4 to 5.9 switch to the Responses API, which tools need there |
+| `openai` | `reasoning_effort` for the o-series and gpt-5.1 or later, except chat and pro models; gpt-5.4 to 5.9 switch to the Responses API, which tools need there |
 | `gemini` | thinking level for Gemini 3 and later, thinking budget for 2.5 |
 | `azure_openai` | only on the Responses route, when the deployment's model is known |
 | `ollama` | only `gpt-oss` |

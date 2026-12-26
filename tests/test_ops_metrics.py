@@ -7,6 +7,7 @@ history tests push to a local bare repository.
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -451,3 +452,40 @@ def test_fetch_health_stamps_the_sample_when_the_response_completed(monkeypatch)
     sample = ops.fetch_health("https://j.example", now=lambda: T0 + timedelta(seconds=8) if answered else T0)
     assert sample.ok
     assert sample.at == T0 + timedelta(seconds=8)
+
+
+def test_the_version_check_output_never_carries_the_instance_url(tmp_path, monkeypatch):
+    """GitHub drops an output containing a secret, which recorded every deploy as a failure."""
+    monkeypatch.setattr(ops, "fetch_health", _sequence(_sample()))
+    output, record = tmp_path / "output", tmp_path / "record.json"
+    base = ["verify-version", "--base-url", "https://private-host.example", "--expected", "1.9.0"]
+    assert ops.main([*base, "--step-output", str(output), "--summary", str(tmp_path / "s.md")]) == 0
+
+    name, _, value = output.read_text().strip().partition("=")
+    assert name == "version_check" and "private-host" not in value and "\n" not in value
+
+    check = tmp_path / "check.json"
+    check.write_text(value)
+    assert (
+        ops.main(
+            ["deploy-record", "--started-at", str(int(T0.timestamp()) - 60), "--verify-json", str(check)]
+            + ["--deploy-result", "success", "--ref", "v1.9.0", "--version", "1.9.0", "--out", str(record)]
+        )
+        == 0
+    )
+    stored = json.loads(record.read_text())
+    assert (stored["outcome"], stored["actual_version"]) == ("success", "1.9.0")
+    assert stored["timing"]["duration_seconds"] == 60
+
+
+def test_health_samples_read_the_number_of_unhealthy_accounts(monkeypatch):
+    """The endpoint reports a count, which goes into the record as is."""
+    body = json.dumps({"status": "degraded", "unhealthy_account_count": 2, "version": "1.9.0"}).encode()
+    error = ops.urllib.error.HTTPError("https://j.example", 500, "degraded", {}, io.BytesIO(body))
+
+    def urlopen(request, timeout):
+        raise error
+
+    monkeypatch.setattr(ops.urllib.request, "urlopen", urlopen)
+    sample = ops.fetch_health("https://j.example")
+    assert (sample.http_status, sample.unhealthy_account_count) == (500, 2)

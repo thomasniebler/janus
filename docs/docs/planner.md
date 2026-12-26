@@ -38,13 +38,19 @@ this command. Any other provider is refused before the token prompt.
 
 ## Sync
 
-Janus syncs every active source every 30 minutes. Each sync fetches tasks and
-the calendar events of today and tomorrow.
+Janus syncs every active source every 30 minutes. Each sync fetches your open
+tasks and the calendar events of today and the next six weeks.
+
+Janus mirrors the source: an event you cancel there, and a task you complete,
+delete or hand over there, disappears from Janus with the next sync. Past
+events stay. When a source cannot be reached, nothing is removed and the
+error shows on the source.
 
 Changes found by a sync emit the `planner.task_created`,
 `planner.task_changed`, `planner.calendar_event_created`, and
 `planner.calendar_event_changed` events, which an event trigger can act on.
-The first sync of a new source only records a baseline and emits nothing. See
+The first sync of a new source or a newly ticked calendar only records a
+baseline and emits nothing. See
 [Runtime triggers](runtime-triggers.md).
 
 ## The Planner page

@@ -238,14 +238,9 @@ jobs:
           EXPECTED_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          status=0
           python3 .deploy-tools/scripts/ops_metrics.py verify-version --base-url "$JANUS_PUBLIC_URL" \
             --expected "$EXPECTED_VERSION" --attempts 12 --delay 10 \
-            --json "$RUNNER_TEMP/version-check.json" --summary "$GITHUB_STEP_SUMMARY" || status=$?
-          if [ -f "$RUNNER_TEMP/version-check.json" ]; then
-            echo "version_check=$(tr -d '\n' < "$RUNNER_TEMP/version-check.json")" >> "$GITHUB_OUTPUT"
-          fi
-          exit "$status"
+            --step-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
 
   # Post-release validation: the release is live, at the right version and schema, and healthy.
   # docs/docs/tech-spec/deployment-operations.md#post-release-validation

@@ -25005,7 +25005,7 @@
           "status"
         ],
         "summary": "Health",
-        "description": "Returns 200 if all active IMAP monitors are healthy, 500 otherwise.",
+        "description": "Returns 200 if all active IMAP monitors are healthy, 500 otherwise.\n\nPublic, so it carries a count and nothing that names an account.",
         "operationId": "health_api_status_health_get",
         "parameters": [
           {
@@ -25069,7 +25069,7 @@
           "status"
         ],
         "summary": "Workers",
-        "description": "Returns live state for all IMAP monitors and planner accounts.",
+        "description": "Returns live state for the mail and planner accounts the user may see: their own, or all for an admin.",
         "operationId": "workers_api_status_workers_get",
         "parameters": [
           {
@@ -25149,7 +25149,7 @@
           "status"
         ],
         "summary": "Summary",
-        "description": "Returns the normalized status overview used by the dashboard status page.",
+        "description": "Returns the normalized status overview; see ``status_service.get_status_overview``.",
         "operationId": "summary_api_status_summary_get",
         "parameters": [
           {
@@ -28694,6 +28694,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "chat_approval",
               "conversation",
               "planner_suggestion",
               "trigger_proposal",

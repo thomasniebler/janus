@@ -4506,6 +4506,8 @@ export interface paths {
         /**
          * Health
          * @description Returns 200 if all active IMAP monitors are healthy, 500 otherwise.
+         *
+         *     Public, so it carries a count and nothing that names an account.
          */
         get: operations["health_api_status_health_get"];
         put?: never;
@@ -4525,7 +4527,7 @@ export interface paths {
         };
         /**
          * Workers
-         * @description Returns live state for all IMAP monitors and planner accounts.
+         * @description Returns live state for the mail and planner accounts the user may see: their own, or all for an admin.
          */
         get: operations["workers_api_status_workers_get"];
         put?: never;
@@ -4545,7 +4547,7 @@ export interface paths {
         };
         /**
          * Summary
-         * @description Returns the normalized status overview used by the dashboard status page.
+         * @description Returns the normalized status overview; see ``status_service.get_status_overview``.
          */
         get: operations["summary_api_status_summary_get"];
         put?: never;
@@ -5951,7 +5953,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "conversation" | "planner_suggestion" | "trigger_proposal" | "peer_question" | "vacation_proposal";
+            kind: "chat_approval" | "conversation" | "planner_suggestion" | "trigger_proposal" | "peer_question" | "vacation_proposal";
             /** Id */
             id: number;
             /** Title */

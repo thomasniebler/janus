@@ -146,7 +146,7 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Action inbox
 
-`services/inbox_service.py` aggregates what waits for the user: unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals); anything else is `404`. Trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+`services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from the live chats, gone once answered or expired), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
 
 ## Web Push
 
@@ -169,7 +169,7 @@ The browser side is covered in [frontend](frontend.md#installable-web-app-and-we
 
 ## Status and events
 
-- `GET /api/status/health`: public liveness with version; `500` when a mail monitor is stale. Used by deploy checks.
+- `GET /api/status/health`: public liveness with version; `500` with `unhealthy_account_count` when a mail monitor is stale; it never names an account. Used by deploy checks.
 - `GET /api/status/summary`: service groups (mail, planner, WhatsApp, LLM, knowledge search) with `operational`, `degraded`, `outage` or `unknown`; the overall state is the worst top-level state. Built by `status_service.get_status_overview` from worker state, sync timestamps and the stored LLM probe.
 - `GET /api/status/version?since=X.Y.Z`: running version, changelog path, and up to five release-note entries newer than `since` (`services/changelog_service.py`).
 - `GET /api/events`: newest-first pages (`limit` ≤ 200) filtered by type, source and time range. Admins read every row; other users read rows with their own `user_id` (`services/event_service.visible_events_condition`).

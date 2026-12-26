@@ -260,16 +260,36 @@ Todo Chat is an optional desktop sidebar (Tauri and React) for your local Janus
 tasks and chat. Janus stays the source of truth: the sidebar has no task
 database of its own, and it works with a local or a remote Janus.
 
-It shows:
+The sidebar speaks German. An owl at the top shows how Janus is doing: its left
+eye counts your open tasks, the other one opens wide when Janus needs your
+approval, and it sleeps while Janus is unreachable.
 
-- **Tasks**: your local Janus tasks as a tree, with an urgency filter, **Add
-  task**, and **Add subtask**;
-- **Details**: the selected task's title, notes, and urgency, with **Save
-  changes** and **Mark done**;
-- **Chat**: a chat with Janus in a new or an existing conversation. Janus
-  changes tasks there through its planner tools.
+**Tasks** are your local Janus tasks, grouped by due date (*Überfällig*, *Heute*,
+*Morgen*, *Nächste 7 Tage*, *Später*, *Ohne Datum*). A task with steps stands
+where its first open step is due. Changes made in the web app or by Janus appear
+by themselves. Tasks imported from Google or Jira are not shown; they are
+read-only in Janus.
 
-Tasks imported from Google or Jira are not shown; they are read-only in Janus.
+- **Add**: type one line at the top, such as `Zahnarzt morgen !hoch`. The
+  sidebar reads the day (`heute`, `übermorgen`, `Freitag`, `in 3 Tagen`,
+  `28.12.`, `2026-12-28`) and the urgency (`!hoch`, `!normal`, `!niedrig`). Click
+  the date below the line to leave it in the title instead. The key `N` jumps to
+  this line.
+- **Check off**: click the circle in front of a task. **Zurück** takes it back for
+  eight seconds; later, find it under **Erledigte zeigen** and click it again.
+- **Edit**: click a task to open its notes, which save when you leave the field,
+  and to change its date, urgency and name or add a step. **Janus fragen** starts
+  a message about the task.
+
+**Chat** is docked at the bottom and opens when you write. Replies appear while
+Janus writes them, and **Stopp** ends one early. `Enter` sends, `Shift+Enter`
+starts a new line. Links open in your browser; pictures in replies are not
+loaded. **Verlauf** lists earlier conversations and starts a new one.
+
+Janus changes tasks through its planner tools and asks first: a card in the chat
+says what would change, with the exact tool call under **Genau ansehen**. Answer
+with **Ja**, **Immer erlauben** or **Nein** (see
+[Tools](tools.md#how-permissions-work)).
 
 ### Install on Hyprland
 
@@ -301,12 +321,22 @@ base_url = "https://janus.example.com"
 ```
 
 Press `Super+T`, enter your Janus username and password, and press
-**Connect**. The session is kept in the system keyring; your password is used
-only to log in. If the saved session expired or was revoked, the sidebar
-returns to the login screen.
+**Anmelden**. Your password is used only to log in. If the saved session
+expired or was revoked, the sidebar returns to the login screen. While Janus is
+unreachable at startup, it retries every five seconds.
+
+The session is kept in your desktop keyring, through any Secret Service
+provider: GNOME Keyring, KWallet or KeePassXC. Hyprland does not start one by
+itself. Without one, the session goes to the Linux kernel keyring, which a
+reboot clears, and the sidebar says that you will have to log in again.
+
+If the chat reports that Janus refused the connection, the `base_url` above is
+an address Janus does not know. Set the same address as Janus's own `base_url`,
+or add it to `allowed_origins` (see [Configuration](configuration.md)).
 
 The process stays resident and starts hidden. `todo-chat --toggle` shows or
-hides it, and `Escape` hides it. If the window does not appear, check
+hides it. `Escape` closes what is open, such as a task or the chat, and then
+hides the sidebar. If the window does not appear, check
 `systemctl --user status todo-chat`.
 
 Build and development commands are in `modules/todo-chat/README.md` in the

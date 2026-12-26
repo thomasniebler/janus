@@ -25,9 +25,50 @@ export type ConnectionSettings = {
   conversation_id: number | null;
   connected: boolean;
   username: string | null;
+  /** How long the login lasts; `null` while logged out. */
+  storage: 'persistent' | 'until_reboot' | 'unsaved' | null;
+  /** Why Janus could not check the saved login; asking again checks it again. */
+  unreachable: string | null;
 };
 
-export type TaskFilter = 'all' | Urgency;
+export type Conversation = { id: number; title: string | null };
+
+export type ToolCall = {
+  call_id: string;
+  tool_name: string;
+  phase: 'start' | 'end' | 'error' | 'blocked';
+};
+
+export type ApprovalRequest = {
+  call_id: string;
+  tool_name: string;
+  display_name: string;
+  reason: string;
+  args: unknown;
+  args_truncated: boolean;
+};
+
+export type ApprovalDecision = 'approve' | 'always' | 'deny';
+
+export type ChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  tool_calls?: ToolCall[];
+  approvals?: ApprovalRequest[];
+};
+
+/** What the desktop shell reports while a reply arrives (`ChatEvent` in `chat.rs`). */
+export type ChatEvent =
+  | { type: 'conversation'; id: number }
+  | { type: 'start' }
+  | { type: 'delta'; text: string }
+  | { type: 'tool'; call: ToolCall }
+  | { type: 'approval'; request: ApprovalRequest }
+  | { type: 'stopped' }
+  | { type: 'end' };
+
+/** What the desktop shell reports about other clients (`Change` in `changes.rs`). */
+export type DomainChange = { type: 'live' } | { type: 'offline' } | { type: 'changed'; domains: string[] };
 
 export type TaskPatch = {
   title?: string;

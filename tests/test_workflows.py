@@ -191,6 +191,8 @@ def test_deploy_verifies_the_release_version_and_records_metrics():
     assert ".deploy-tools/scripts/ops_metrics.py verify-version" in verify
     assert "--attempts 12" in verify
     assert "curl" not in verify
+    assert '--step-output "$GITHUB_OUTPUT"' in verify
+    assert "version-check.json" not in verify  # the full record holds the secret instance URL
     # Rollbacks to tags without the script still work; the tooling checkout is never synced to the host.
     assert _step(deploy, "Check out deploy tooling")["with"]["path"] == ".deploy-tools"
     assert "--exclude '.deploy-tools/'" in _step(deploy, "Sync release to the host")["run"]
