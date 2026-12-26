@@ -6,6 +6,9 @@ const { invokeMock } = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
+  Channel: class {
+    onmessage?: (event: unknown) => void;
+  },
 }));
 
 import { janusApi } from './janus';
@@ -23,17 +26,21 @@ describe('janusApi.sendChat', () => {
     Reflect.deleteProperty(globalThis, 'window');
   });
 
-  it('invokes the registered Tauri chat command with the expected payload', async () => {
+  it('streams events from the registered Tauri chat command', async () => {
     const onEvent = vi.fn();
-    invokeMock.mockResolvedValue('planned response');
+    invokeMock.mockImplementation((_command, args) => {
+      args.events.onmessage({ type: 'delta', text: 'planned response' });
+      return Promise.resolve();
+    });
 
     await janusApi.sendChat('Break this down', 'todo tree', onEvent);
 
     expect(invokeMock).toHaveBeenCalledWith('send_chat', {
       text: 'Break this down',
       pageContext: 'todo tree',
+      events: expect.anything(),
     });
-    expect(onEvent).toHaveBeenCalledWith('planned response');
+    expect(onEvent).toHaveBeenCalledWith({ type: 'delta', text: 'planned response' });
   });
 });
 

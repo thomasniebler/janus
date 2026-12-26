@@ -1,11 +1,13 @@
-import { invoke } from '@tauri-apps/api/core';
-import type { ConnectionSettings, PlannerTask, TaskPatch, Urgency } from '../types';
+import { Channel, invoke } from '@tauri-apps/api/core';
+import type { ApprovalDecision, ChatEvent, ChatMessage, ConnectionSettings, Conversation, PlannerTask, TaskPatch, Urgency } from '../types';
 
 const browserPreviewSettings: ConnectionSettings = {
   base_url: 'http://localhost:8080',
   conversation_id: null,
   connected: false,
   username: null,
+  storage: null,
+  unreachable: null,
 };
 
 function inDesktopShell() {
@@ -26,7 +28,9 @@ export const janusApi = {
   saveSettings: (baseUrl: string) => desktopOnly<ConnectionSettings>('save_connection_settings', { baseUrl }),
   listTasks: (includeCompleted: boolean) =>
     desktopOnly<PlannerTask[]>('list_local_tasks', { includeCompleted }),
-  listConversations: () => desktopOnly<{ id: number; title: string | null }[]>('list_conversations'),
+  listConversations: () => desktopOnly<Conversation[]>('list_conversations'),
+  getConversation: (conversationId: number) =>
+    desktopOnly<{ messages: ChatMessage[] }>('get_conversation', { conversationId }),
   setConversationId: (conversationId: number | null) =>
     desktopOnly<ConnectionSettings>('set_conversation_id', { conversationId }),
   updateTask: (taskId: number, patch: TaskPatch) =>
@@ -35,6 +39,14 @@ export const janusApi = {
     desktopOnly<PlannerTask>('create_local_task', { title, parentTaskId, urgency }),
   completeTask: (taskId: number) => desktopOnly<PlannerTask>('complete_local_task', { taskId }),
   hideSidebar: () => desktopOnly<void>('hide_sidebar'),
-  sendChat: (text: string, pageContext: string, onEvent: (event: string) => void) =>
-    desktopOnly<string>('send_chat', { text, pageContext }).then(onEvent),
+  /** Resolves when the reply is complete; `onEvent` gets it piece by piece. */
+  sendChat: (text: string, pageContext: string, onEvent: (event: ChatEvent) => void) => {
+    if (!inDesktopShell()) return desktopOnly<void>('send_chat');
+    const events = new Channel<ChatEvent>();
+    events.onmessage = onEvent;
+    return desktopOnly<void>('send_chat', { text, pageContext, events });
+  },
+  answerApproval: (callId: string, decision: ApprovalDecision) =>
+    desktopOnly<void>('answer_approval', { callId, decision }),
+  stopChat: () => desktopOnly<void>('stop_chat'),
 };

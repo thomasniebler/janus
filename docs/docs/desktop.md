@@ -266,8 +266,13 @@ It shows:
   task**, and **Add subtask**;
 - **Details**: the selected task's title, notes, and urgency, with **Save
   changes** and **Mark done**;
-- **Chat**: a chat with Janus in a new or an existing conversation. Janus
-  changes tasks there through its planner tools.
+- **Chat**: a chat with Janus in a new or an existing conversation, with its
+  earlier messages. Replies appear while Janus writes them, and **Stop** ends
+  one early. `Enter` sends, `Shift+Enter` starts a new line.
+
+Janus changes tasks through its planner tools and asks first: a card in the
+chat shows what the tool would do, with **Approve**, **Always allow** and
+**Deny** (see [Tools](tools.md#how-permissions-work)).
 
 Tasks imported from Google or Jira are not shown; they are read-only in Janus.
 
@@ -301,9 +306,18 @@ base_url = "https://janus.example.com"
 ```
 
 Press `Super+T`, enter your Janus username and password, and press
-**Connect**. The session is kept in the system keyring; your password is used
-only to log in. If the saved session expired or was revoked, the sidebar
-returns to the login screen.
+**Connect**. Your password is used only to log in. If the saved session
+expired or was revoked, the sidebar returns to the login screen. While Janus is
+unreachable at startup, it retries every five seconds.
+
+The session is kept in your desktop keyring, through any Secret Service
+provider: GNOME Keyring, KWallet or KeePassXC. Hyprland does not start one by
+itself. Without one, the session goes to the Linux kernel keyring, which a
+reboot clears, and the sidebar says that you will have to log in again.
+
+If the chat reports that Janus refused the connection, the `base_url` above is
+an address Janus does not know. Set the same address as Janus's own `base_url`,
+or add it to `allowed_origins` (see [Configuration](configuration.md)).
 
 The process stays resident and starts hidden. `todo-chat --toggle` shows or
 hides it, and `Escape` hides it. If the window does not appear, check

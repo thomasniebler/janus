@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ChatPane } from './ChatPane';
 import { janusApi } from './api/janus';
 import { flattenTasks, getNextSelectedTaskId } from './taskTree';
-import type { ConnectionSettings, PlannerTask, TaskFilter, TaskPatch, Urgency } from './types';
+import type { ConnectionSettings, Conversation, PlannerTask, TaskFilter, TaskPatch, Urgency } from './types';
 
 const urgencyOrder: Urgency[] = ['high', 'normal', 'low'];
 
@@ -23,10 +24,13 @@ function formatDueDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+/** How long to wait before asking for the saved login again while Janus is unreachable. */
+const RECONNECT_MS = 5000;
+
 function App() {
   const [settings, setSettings] = useState<ConnectionSettings | null>(null);
   const [tasks, setTasks] = useState<PlannerTask[]>([]);
-  const [conversations, setConversations] = useState<{ id: number; title: string | null }[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -37,7 +41,6 @@ function App() {
   const [editUrgency, setEditUrgency] = useState<Urgency>('normal');
   const [savingTask, setSavingTask] = useState(false);
   const [chatInput, setChatInput] = useState('');
-  const [chatReply, setChatReply] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [login, setLogin] = useState({ baseUrl: 'http://localhost:8080', username: '', password: '' });
   const selectedIdRef = useRef<number | null>(null);
@@ -73,21 +76,53 @@ function App() {
     }
   }, [syncEditor]);
 
+  /** Shows an error, and the login screen when Janus no longer accepts the session. */
+  const fail = useCallback((reason: unknown) => {
+    setError(String(reason));
+    janusApi.settings().then((nextSettings) => {
+      if (!nextSettings.connected) setSettings(nextSettings);
+    }).catch(() => undefined);
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const nextTasks = await janusApi.listTasks(showCompleted);
       setError(null);
       applyRefreshedTasks(nextTasks);
     } catch (reason) {
-      setError(String(reason));
+      fail(reason);
     }
+  }, [applyRefreshedTasks, fail, showCompleted]);
+
+  const refreshAfterReply = useCallback(async () => {
+    applyRefreshedTasks(await janusApi.listTasks(showCompleted));
+    setConversations(await janusApi.listConversations());
   }, [applyRefreshedTasks, showCompleted]);
 
   useEffect(() => {
-    janusApi.settings().then((nextSettings) => {
-      setSettings(nextSettings);
-      setLogin((current) => ({ ...current, baseUrl: nextSettings.base_url }));
-    }).catch((reason) => setError(String(reason)));
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    const connect = (first: boolean) => {
+      janusApi.settings().then((nextSettings) => {
+        if (cancelled) return;
+        // A login typed in meanwhile wins over the saved one.
+        setSettings((current) => (current?.connected ? current : nextSettings));
+        if (first) setLogin((current) => ({ ...current, baseUrl: nextSettings.base_url }));
+        if (nextSettings.unreachable) {
+          setError(`Janus is unreachable, trying again: ${nextSettings.unreachable}`);
+          retry = setTimeout(() => connect(false), RECONNECT_MS);
+        } else if (!first) {
+          setError(null);
+        }
+      }).catch((reason) => {
+        if (!cancelled) setError(String(reason));
+      });
+    };
+    connect(true);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+    };
   }, []);
 
   useEffect(() => {
@@ -105,16 +140,14 @@ function App() {
         applyRefreshedTasks(nextTasks);
         setConversations(nextConversations);
       } catch (reason) {
-        if (!cancelled) {
-          setError(String(reason));
-        }
+        if (!cancelled) fail(reason);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [applyRefreshedTasks, settings?.connected, showCompleted]);
+  }, [applyRefreshedTasks, fail, settings?.connected, showCompleted]);
 
   useEffect(() => {
     const hideOnEscape = (event: KeyboardEvent) => {
@@ -156,7 +189,7 @@ function App() {
       setSelectedTask(created);
       await refresh();
     } catch (reason) {
-      setError(String(reason));
+      fail(reason);
     }
   }
 
@@ -165,7 +198,7 @@ function App() {
       await janusApi.completeTask(taskId);
       await refresh();
     } catch (reason) {
-      setError(String(reason));
+      fail(reason);
     }
   }
 
@@ -179,27 +212,13 @@ function App() {
       await janusApi.updateTask(selectedTask.id, patch);
       await refresh();
     } catch (reason) {
-      setError(String(reason));
+      fail(reason);
     } finally {
       setSavingTask(false);
     }
   }
 
-  async function sendChat(event: FormEvent) {
-    event.preventDefault();
-    if (!chatInput.trim()) return;
-    const prompt = chatInput.trim();
-    setChatInput('');
-    setChatReply('Thinking…');
-    try {
-      await janusApi.sendChat(prompt, 'todo tree', (reply) => setChatReply(reply));
-      await refresh();
-    } catch (reason) {
-      const message = `Chat unavailable: ${String(reason)}`;
-      setChatReply(message);
-      setError(message);
-    }
-  }
+  if (!settings && !error) return <main className="login-shell"><p className="muted">Connecting to Janus…</p></main>;
 
   if (!settings?.connected) {
     return (
@@ -228,8 +247,9 @@ function App() {
         <div><p className="eyebrow">JANUS COMPANION</p><h1>Todo Chat</h1></div>
         <div className="top-actions"><span className="connection-dot">● Connected</span><button onClick={() => void janusApi.hideSidebar()} aria-label="Hide sidebar">Hide</button></div>
       </header>
+      {settings.storage !== 'persistent' && <p className="storage-note">{settings.storage === 'unsaved' ? 'Your login could not be saved' : 'No desktop keyring found'}, so you will have to log in again after a restart.</p>}
       <div className="workspace">
-        <section className="tasks-pane">
+        <div className="work"><section className="tasks-pane">
           <div className="pane-heading"><div><h2>Tasks</h2><span className="muted">{openCount} open · {priorityCount} priority</span></div><button onClick={() => void refresh()}>Refresh</button></div>
           <div className="stat-strip"><div><strong>{openCount}</strong><span>Open</span></div><div><strong>{priorityCount}</strong><span>Priority</span></div><div><strong>{completedCount}</strong><span>Done</span></div></div>
           <div className="filters">
@@ -248,12 +268,8 @@ function App() {
             <div className="detail-meta"><span>{selectedTask.status}</span>{selectedTask.parent_task_id && <span>Subtask</span>}{selectedTask.due_at && <span>Due {formatDueDate(selectedTask.due_at)}</span>}</div>
             <div className="detail-actions"><button className="primary" disabled={savingTask}>{savingTask ? 'Saving…' : 'Save changes'}</button>{selectedTask.status !== 'Done' && <button type="button" className="secondary" onClick={() => void complete(selectedTask.id)}>Mark done</button>}</div>
           </form> : <div className="details-empty"><span className="detail-icon">✦</span><strong>Your task details live here</strong><p>Choose a task from the list to edit its notes, urgency, and status.</p></div>}
-        </section>
-        <section className="chat-pane">
-          <div className="pane-heading"><div><h2>Chat</h2><span className="muted">{settings.username}</span></div><div className="chat-controls"><select aria-label="Conversation" value={settings.conversation_id ?? ''} onChange={(event) => janusApi.setConversationId(event.target.value ? Number(event.target.value) : null).then(setSettings).catch((reason) => setError(String(reason)))}><option value="">New conversation</option>{conversations.map((conversation) => <option key={conversation.id} value={conversation.id}>{conversation.title || `Conversation ${conversation.id}`}</option>)}</select></div></div>
-          <div className="chat-content"><div className="assistant-bubble"><span className="bubble-kicker">JANUS</span>Ask me to break down, prioritize, or update your tasks. All changes are made through the authorized local-task tools.</div>{!chatReply && <div className="quick-prompts"><button onClick={() => setChatInput('What should I focus on today?')}>Focus for today</button><button onClick={() => setChatInput('Break my highest priority task into steps.')}>Break down a task</button><button onClick={() => setChatInput('Clean up my task list and suggest priorities.')}>Tidy my list</button></div>}{chatReply && <div className="assistant-bubble response">{chatReply}</div>}</div>
-          <form onSubmit={sendChat} className="chat-form"><textarea value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="What should we plan?" rows={3} /><button className="primary">Send</button></form>
-        </section>
+        </section></div>
+        <ChatPane settings={settings} conversations={conversations} input={chatInput} onInput={setChatInput} onSettings={setSettings} onReplied={refreshAfterReply} onError={fail} />
       </div>
       {error && <button className="error-toast" onClick={() => setError(null)}>{error}</button>}
     </main>
