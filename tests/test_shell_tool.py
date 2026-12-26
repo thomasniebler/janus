@@ -370,3 +370,27 @@ def test_detached_descendant_cannot_outlast_the_timeout(tmp_path):
     result = sh.run_command(f'{PY} -c "{script}"', _limits(tmp_path, timeout_seconds=0.5))
     assert result.timed_out
     assert time.monotonic() - started < 5
+
+
+# --- end of output before the end of the command (issue #69) --------------------------
+
+
+_CLOSES_OUTPUT_THEN = f"{PY} -c \"import os, sys, time; print('hi', flush=True); os.close(1); os.close(2); {{rest}}\""
+
+
+def test_a_command_that_closes_its_output_early_still_finishes(tmp_path):
+    """Regression (#69): the end of the output is not the end of the command."""
+    rest = "time.sleep(0.3); open('done.txt', 'w').close(); os._exit(3)"
+    result = sh.run_command(_CLOSES_OUTPUT_THEN.format(rest=rest), _limits(tmp_path))
+    assert result.exit_code == 3
+    assert result.output == "hi\n"
+    assert (tmp_path / "done.txt").exists()
+
+
+def test_a_command_that_closes_its_output_early_still_times_out(tmp_path):
+    """Waiting for such a command is bounded by the same deadline."""
+    started = time.monotonic()
+    result = sh.run_command(_CLOSES_OUTPUT_THEN.format(rest="time.sleep(30)"), _limits(tmp_path, timeout_seconds=1))
+    assert result.timed_out
+    assert result.exit_code is None
+    assert time.monotonic() - started < 10

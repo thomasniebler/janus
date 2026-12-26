@@ -20,7 +20,8 @@ Every fence around the process lives here:
   cap (stdout and stderr combined). On a timeout or an output overflow, and in
   any case once the command ends, its whole process group is killed, so
   nothing it started keeps running. Output is read without blocking, against
-  the deadline, and reading stops once the command itself has exited, so a
+  the deadline. A command that closes its output early may still finish within
+  that deadline; reading stops once the command itself has exited, so a
   descendant that detached into its own session and kept the pipe open
   cannot stall the call.
 
@@ -209,9 +210,17 @@ def run_argv(argv: list[str], limits: ShellLimits, *, command: str, env: dict[st
             exited = proc.poll() is not None
             # Once the command itself has exited, take what is buffered and stop:
             # a detached descendant holding the pipe open must not stall the call.
-            if not drain() or exited:
+            more_output = drain()
+            if exited or overflow:
                 break
             remaining = deadline - time.monotonic()
+            if not more_output:
+                # The output has ended but the command has not: let it finish within its time.
+                try:
+                    proc.wait(timeout=max(remaining, 0))
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                break
             if remaining <= 0:
                 timed_out = True
                 break
