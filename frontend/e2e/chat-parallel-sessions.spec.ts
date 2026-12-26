@@ -97,5 +97,5 @@ test('an approval waits while the user is in another thread, and works after com
 
   // It survives a reload too, as an ordinary stored reply.
   await page.reload();
-  await expect(page.getByTestId('chat-page').getByText('The task is there.')).toBeVisible();
+  await expect(transcript.getByText('The task is there.')).toBeVisible();
 });
