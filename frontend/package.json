@@ -24,6 +24,7 @@
     "render:tray-icon": "node scripts/render-tray-icon.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^6.0.0",
     "@tanstack/react-query": "^5.108.4",
     "autoprefixer": "^10.7.0",
     "axios": "^1.21.1",

@@ -127,6 +127,8 @@ const openChat = async (page: Page, shell: UIVersion) => {
     if (version === shell) await expect(html).toHaveClass(new RegExp(`\\b${className}\\b`));
     else await expect(html).not.toHaveClass(new RegExp(`\\b${className}\\b`));
   }
+  // UIv4 keeps the chat closed until the user opens it.
+  if (shell === 'v4') await page.getByRole('button', { name: 'Talk to Janus' }).click();
   const chat = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = chat.getByPlaceholder(PLACEHOLDER);
   await expect(input).toBeVisible();

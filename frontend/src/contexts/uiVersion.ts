@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 
 /** Every selectable app shell, in the order they are offered to the user. */
-export const UI_VERSIONS = ['v1', 'v2', 'v3'] as const;
+export const UI_VERSIONS = ['v1', 'v2', 'v3', 'v4'] as const;
 
 export type UIVersion = (typeof UI_VERSIONS)[number];
 
@@ -10,12 +10,27 @@ export const DEFAULT_UI_VERSION: UIVersion = 'v1';
 
 /**
  * `<html>` identity class per shell. UIv1 is the baseline and adds nothing; every
- * other shell layers its identity on top of the always-present `dark` class.
+ * other shell adds its identity class.
  */
 export const UI_VERSION_HTML_CLASSES: Record<UIVersion, string | null> = {
   v1: null,
   v2: 'ui-v2',
   v3: 'ui-v3',
+  v4: 'ui-v4',
+};
+
+/**
+ * Shells whose shared components render their light styles. Every other shell carries
+ * Tailwind's `dark` class on `<html>`. Mirrored by `public/ui-shell-bootstrap.js`.
+ */
+export const LIGHT_UI_VERSIONS: readonly UIVersion[] = ['v4'];
+
+/** Puts the shell's identity class and colour scheme on `<html>`, and removes every other shell's. */
+export const applyShellClasses = (version: UIVersion, root: HTMLElement = document.documentElement): void => {
+  root.classList.toggle('dark', !LIGHT_UI_VERSIONS.includes(version));
+  for (const [candidate, className] of Object.entries(UI_VERSION_HTML_CLASSES)) {
+    if (className) root.classList.toggle(className, candidate === version);
+  }
 };
 
 /**
@@ -26,6 +41,7 @@ export const UI_VERSION_ICONS: Record<UIVersion, string> = {
   v1: '/assets/janus-v1.svg',
   v2: '/assets/janus-v2.svg',
   v3: '/assets/janus-v3.svg',
+  v4: '/assets/janus-v4.svg',
 };
 
 /** Points the page's favicon at the given shell's owl. */
@@ -70,7 +86,7 @@ export const clearStoredUIVersion = (): void => {
   }
 };
 
-/** Reads a `?ui=v1` / `?ui=v2` / `?ui=v3` override, which wins over storage and the backend. */
+/** Reads a `?ui=<version>` override, which wins over storage and the backend. */
 export const readForcedUIVersion = (search?: string): UIVersion | null => {
   try {
     const query = search ?? window.location.search;

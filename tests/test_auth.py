@@ -462,18 +462,19 @@ def test_ui_preference_round_trips_and_persists(client, db):
     assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == "v2"
 
 
-def test_ui_preference_round_trips_v3(client, db):
-    """UIv3 ("rusty console") round-trips through the API and the database like UIv2 does."""
+@pytest.mark.parametrize("shell", ["v3", "v4"])
+def test_ui_preference_round_trips_every_newer_shell(client, db, shell):
+    """The shells added after UIv2 round-trip through the API and the database like UIv2 does."""
     auth_client = _ui_preference_client(client, db)
 
-    patch_response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v3"})
+    patch_response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": shell})
 
     assert patch_response.status_code == 200
-    assert patch_response.json()["ui_version"] == "v3"
-    assert auth_client.get("/api/auth/me").json()["ui_version"] == "v3"
+    assert patch_response.json()["ui_version"] == shell
+    assert auth_client.get("/api/auth/me").json()["ui_version"] == shell
 
     db.expire_all()
-    assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == "v3"
+    assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == shell
 
 
 def test_ui_preference_can_switch_back_to_v1(client, db):

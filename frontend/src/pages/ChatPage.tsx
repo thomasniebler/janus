@@ -20,6 +20,7 @@ const CHAT_PAGE_HEIGHT_CLASS = [
   'h-[calc(100dvh-10rem)]',
   'uiv2:h-[calc(100dvh-16.25rem)] md:uiv2:h-[calc(100dvh-12.75rem)]',
   'uiv3:h-[calc(100dvh-15.5rem)] md:uiv3:h-[calc(100dvh-13.25rem)]',
+  'uiv4:h-[calc(100dvh-13.5rem)] uiv4:min-h-[24rem]',
 ].join(' ');
 
 /** Tailwind's `xl` breakpoint: wide enough to dock the turn timeline beside the transcript. */

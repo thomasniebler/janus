@@ -21,6 +21,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 // deploy removed reloads the tab into the new build instead of crashing it.
 const ChatPage = lazy(withStaleChunkReload(() => import('./pages/ChatPage')));
 const Dashboard = lazy(withStaleChunkReload(() => import('./pages/Dashboard')));
+const NowPage = lazy(withStaleChunkReload(() => import('./pages/NowPage')));
 const Login = lazy(withStaleChunkReload(() => import('./pages/Login')));
 const Emails = lazy(withStaleChunkReload(() => import('./pages/Emails')));
 const PlannerPage = lazy(withStaleChunkReload(() => import('./pages/PlannerPage')));
@@ -67,6 +68,9 @@ const DomainChangeSync: React.FC<{ userId: number }> = ({ userId }) => {
   useDomainChangeSync(userId);
   return null;
 };
+
+/** The home page: the owl shell's own one, or the widget dashboard of the others. */
+const HomePage: React.FC<{ version: UIVersion }> = ({ version }) => (version === 'v4' ? <NowPage /> : <Dashboard />);
 
 const AppRouter: React.FC = () => {
   const location = useLocation();
@@ -150,7 +154,8 @@ const AppRouter: React.FC = () => {
           <AppShellHost version={resolvedUIVersion} currentUser={currentUser}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                <Route path="/" element={<Dashboard />} />
+                <Route path="/" element={<HomePage version={resolvedUIVersion} />} />
+                <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/briefing" element={<MorningBriefing />} />
                 <Route path="/memory" element={<MemoryPage />} />

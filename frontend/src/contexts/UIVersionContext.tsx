@@ -3,19 +3,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_UI_VERSION,
   readForcedUIVersion,
+  applyShellClasses,
   applyShellIcon,
   readStoredUIVersion,
-  UI_VERSION_HTML_CLASSES,
   UIVersionContext,
   writeStoredUIVersion,
   type UIVersion,
   type UIVersionContextValue,
 } from './uiVersion';
-
-/** Every identity class any shell can own, so switching can clear the others. */
-const ALL_SHELL_CLASSES = Object.values(UI_VERSION_HTML_CLASSES).filter(
-  (className): className is string => className !== null
-);
 
 interface UIVersionProviderProps {
   children: React.ReactNode;
@@ -38,15 +33,7 @@ export const UIVersionProvider: React.FC<UIVersionProviderProps> = ({ children, 
   const uiVersion = forcedUIVersion ?? preferredUIVersion;
 
   useEffect(() => {
-    // Every shell is dark: the shared feature components always render their dark
-    // palette, and a shell's identity class (if it has one) layers on top of it.
-    const { classList } = document.documentElement;
-    classList.add('dark');
-
-    const activeClass = UI_VERSION_HTML_CLASSES[uiVersion];
-    for (const shellClass of ALL_SHELL_CLASSES) {
-      classList.toggle(shellClass, shellClass === activeClass);
-    }
+    applyShellClasses(uiVersion);
     applyShellIcon(uiVersion);
   }, [uiVersion]);
 

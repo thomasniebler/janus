@@ -31,7 +31,7 @@ export const proposalBadgeLabel = (count: number): string =>
   `${count} suggested automation${count === 1 ? '' : 's'} awaiting review`;
 
 /**
- * Shared primary navigation used by all three shells. Settings carries the
+ * Shared primary navigation used by all shells. Settings carries the
  * count of automations Janus suggested that await review (they live on
  * Settings -> Triggers) plus peer questions awaiting approval (Settings ->
  * Tools & Safety); Chat carries the count of conversations Janus started

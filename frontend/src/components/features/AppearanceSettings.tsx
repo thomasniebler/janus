@@ -37,10 +37,17 @@ const SHELL_OPTIONS: ShellOption[] = [
     description:
       'A weathered hacker terminal: a warm almost-black-red ground stained with corrosion and film grain, rust-red rules around every panel and nav key, typewriter lettering, and a slow roll band drifting down a tired tube.',
   },
+  {
+    id: 'v4',
+    name: 'Owl (UIv4)',
+    tagline: 'Light lilac, one question at a time',
+    description:
+      'A bright shell with a living owl: one eye is a clock, the other counts what waits for you. The home page asks one question at a time, your day hangs from a branch, and the chat opens from a bar at the bottom.',
+  },
 ];
 
 /**
- * Appearance settings: switches the app shell between UIv1, UIv2 and UIv3. The switch is
+ * Appearance settings: switches the app shell between the shells in `SHELL_OPTIONS`. The switch is
  * applied optimistically (instant re-render) and persisted to the backend in the
  * background; localStorage is written through so reloads never flash the wrong shell.
  */

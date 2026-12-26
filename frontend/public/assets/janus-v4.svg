@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Janus owl</title>
+  <path d="M8 12Q18 22 34 20Q64 13 94 20Q110 22 120 12Q126 38 118 60Q128 92 122 122H6Q0 92 10 60Q2 38 8 12Z" fill="#5d2a68"/>
+  <circle cx="39" cy="60" r="28" fill="#fff6e6"/>
+  <circle cx="89" cy="60" r="28" fill="#fff6e6"/>
+  <circle cx="39" cy="60" r="22" fill="#ff7a2f"/>
+  <circle cx="89" cy="60" r="22" fill="#ffc23d"/>
+  <circle cx="39" cy="60" r="14" fill="#3b1541"/>
+  <circle cx="89" cy="60" r="14" fill="#3b1541"/>
+  <path d="M39 60 44 50M39 60 32 64" fill="none" stroke="#fff6e6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M64 68 56 79Q64 98 72 79Z" fill="#d9541a"/>
+</svg>

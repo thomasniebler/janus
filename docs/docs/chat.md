@@ -11,7 +11,8 @@ There are two views of the same chat:
   list on the left and the transcript on the right.
 - **The chat panel** on every other page: a sidebar (Classic shell) or a
   drawer (Terminal and Rusty Console shells) on wide screens, and an inline
-  panel below the page content on narrow ones.
+  panel below the page content on narrow ones. In the Owl shell the panel stays
+  closed until you press **Talk to Janus**.
 
 Both views show one chat session per browser tab. Moving between pages,
 switching shells, or opening `/chat` keeps the open conversation and your
@@ -259,14 +260,15 @@ enter.
 
 ## UI shells
 
-Janus has three app shells. They show the same pages and data; only the chrome
-around them differs.
+Janus has four app shells. They show the same pages and data; only the chrome
+around them differs, and Owl has its own home page.
 
 | Shell | Look | Chat on wide screens |
 | --- | --- | --- |
 | **Classic (UIv1)** | Blurred wallpaper, glass panels, left sidebar navigation. | Right-hand sidebar, always shown. |
 | **Terminal (UIv2)** | Near-black CRT look, lime accents, monospaced chrome, icon-only command bar on top. | Right-hand drawer; the **Chat** icon in the top bar shows or hides it. |
 | **Rusty Console (UIv3)** | Black-red weathered terminal, rust-ruled panels, typewriter type. | Right-hand drawer, as in Terminal. |
+| **Owl (UIv4)** | Light and warm: an owl that shows how things stand and asks one question at a time. Navigation at the bottom. | Closed; **Talk to Janus** opens a panel over the page. |
 
 ### Wide screens in Terminal
 
@@ -282,6 +284,26 @@ at the screen edges.
 
 Below 1280 px these lists appear inside the page, as in the other shells.
 
+### The Owl home page
+
+In the Owl shell the start page is **Now**. The owl's left eye is a clock, its
+right eye counts what waits for you, and the page asks about one thing at a
+time:
+
+- a chat that waits for your approval, or a new chat Janus started: **Take a look** opens it;
+- a [planner suggestion](planner.md#planner-suggestions) from your mail: **Yes**
+  adds it, **No** dismisses it;
+- suggested automations: the button opens them in Settings.
+
+**Later** shows the next question and keeps this one for afterwards. Below or
+beside the question you see the day ahead and important mail. **All widgets**
+opens the widget dashboard, which every shell also has at `/dashboard`.
+
+The owl changes with the situation: alert when it needs your approval, thinking
+while Janus replies, ruffled on a day with six or more booked hours, asleep in
+vacation mode, unwell when your planner cannot be read, and content when
+nothing is left today.
+
 ### Switch shells
 
 Open **Settings → Appearance** and pick a shell. The switch is instant and is
@@ -289,7 +311,7 @@ saved to your account, so it follows you to other browsers and devices.
 
 ### If a shell does not load
 
-Add `?ui=v1`, `?ui=v2`, or `?ui=v3` to any Janus URL to force that shell for
+Add `?ui=v1`, `?ui=v2`, `?ui=v3`, or `?ui=v4` to any Janus URL to force that shell for
 one page load, for example `http://localhost:8080/settings?ui=v1`. Your saved
 choice still applies once you drop the parameter. To change it for good, open
 **Settings → Appearance** while the override is active and pick a shell.

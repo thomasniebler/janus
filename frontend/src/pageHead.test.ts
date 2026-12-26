@@ -24,12 +24,13 @@ const drawnColours = (svg: string) =>
   [...svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{3,8})"/gi)].map(([, hex]) => hex.toLowerCase());
 
 // Each shell's owl may only use that shell's palette. UIv1 (Classic) has no token block: its
-// colours are the literal ones in index.css outside the `--color-v2-*`/`--color-v3-*` tokens.
+// colours are the literal ones in index.css outside the `--color-v2-*` to `--color-v4-*` tokens.
 const tokenLines = (prefix: string) => indexCss.split('\n').filter((line) => line.includes(prefix)).join('\n');
 const palettes: Record<UIVersion, Set<string>> = {
-  v1: new Set(hexes(indexCss.split('\n').filter((line) => !/--color-v[23]-/.test(line)).join('\n'))),
+  v1: new Set(hexes(indexCss.split('\n').filter((line) => !/--color-v[234]-/.test(line)).join('\n'))),
   v2: new Set(hexes(tokenLines('--color-v2-'))),
   v3: new Set(hexes(tokenLines('--color-v3-'))),
+  v4: new Set(hexes(tokenLines('--color-v4-'))),
 };
 
 describe('index.html head', () => {
@@ -61,7 +62,8 @@ describe.each(UI_VERSIONS)('the %s owl', (version) => {
     expect(/\brx=/.test(owl(version))).toBe(version === 'v1');
   });
 
-  it('is the same owl as the others, only recoloured', () => {
+  // UIv4 is built around an owl character of its own.
+  it.skipIf(version === 'v4')('is the same owl as the others, only recoloured', () => {
     const shape = (svg: string) => svg.replace(/(?:fill|stroke)="#[0-9a-f]+"/gi, '').replace(/ rx="\d+"/, '');
     expect(shape(owl(version))).toBe(shape(owl(DEFAULT_UI_VERSION)));
   });

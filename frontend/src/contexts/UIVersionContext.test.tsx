@@ -28,6 +28,9 @@ const Probe: React.FC<{ serverUIVersion?: UIVersion }> = ({ serverUIVersion }) =
       <button type="button" onClick={() => setUIVersion('v3')}>
         use v3
       </button>
+      <button type="button" onClick={() => setUIVersion('v4')}>
+        use v4
+      </button>
       <button type="button" onClick={() => setUIVersion('v1')}>
         use v1
       </button>
@@ -50,7 +53,7 @@ describe('UIVersionContext', () => {
     setSearch('');
   });
 
-  it('defaults to the classic shell and keeps dark mode forced', () => {
+  it('defaults to the classic shell and is dark', () => {
     render(
       <UIVersionProvider>
         <Probe />
@@ -118,6 +121,23 @@ describe('UIVersionContext', () => {
     // The previous shell's identity class must not survive the swap.
     expect(document.documentElement).not.toHaveClass('ui-v2');
     expect(document.documentElement).toHaveClass('dark');
+  });
+
+  it('drops dark mode for the light owl shell and restores it afterwards', async () => {
+    const user = userEvent.setup();
+    render(
+      <UIVersionProvider>
+        <Probe />
+      </UIVersionProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'use v4' }));
+    expect(document.documentElement).toHaveClass('ui-v4');
+    expect(document.documentElement).not.toHaveClass('dark');
+
+    await user.click(screen.getByRole('button', { name: 'use v2' }));
+    expect(document.documentElement).toHaveClass('ui-v2', 'dark');
+    expect(document.documentElement).not.toHaveClass('ui-v4');
   });
 
   it('swaps the favicon to the active shell’s owl', async () => {
