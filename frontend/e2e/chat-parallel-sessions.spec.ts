@@ -91,6 +91,8 @@ test('an approval waits while the user is in another chat, and works after comin
   await expect(transcript.getByText('Something else.')).toBeVisible();
   await expect(card).toHaveCount(0);
   const waiting = chat.getByTestId('chat-activity');
+  // The chat just answered may still show "Working…" for a moment.
+  await expect(waiting).toHaveCount(1);
   await expect(waiting).toHaveText('Needs your approval');
 
   await waiting.click();
