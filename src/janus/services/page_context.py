@@ -75,8 +75,12 @@ class MessageFrame:
     #: The client's id of a ``steer`` frame that runs as a normal message (it arrived between turns
     #: or the turn it was meant for ended first); ``None`` for an ordinary message.
     steer_id: str | None = None
+    #: The client's id of an ordinary message, if it gave one (it queued the message before sending it).
+    message_id: str | None = None
     #: The user is talking by voice (``"input_mode": "voice"``) and hears the reply read aloud.
     voice: bool = False
+    #: The user writes from Telegram (``"input_mode": "telegram"``) and reads the reply there.
+    telegram: bool = False
 
 
 def clean_text(value: object, limit: int) -> str:
@@ -204,14 +208,15 @@ def parse_message_frame(raw: str) -> MessageFrame:
         return MessageFrame(text=raw)
     text = payload.get("text", "")
     raw_id = payload.get("id")
-    steer_id = None
-    if payload.get("type") == "steer":
-        steer_id = raw_id[:_MAX_CLIENT_ID_CHARS] if isinstance(raw_id, str) else ""
+    client_id = raw_id[:_MAX_CLIENT_ID_CHARS] if isinstance(raw_id, str) else ""
+    steered = payload.get("type") == "steer"
     return MessageFrame(
         text=text if isinstance(text, str) else str(text),
         page_context=sanitize_page_context(payload.get("page_context")),
-        steer_id=steer_id,
+        steer_id=client_id if steered else None,
+        message_id=None if steered else client_id or None,
         voice=payload.get("input_mode") == "voice",
+        telegram=payload.get("input_mode") == "telegram",
     )
 
 

@@ -7,6 +7,8 @@ import type { ToolCallRecord } from '../types';
 export type ToolApprovalAnswer = NonNullable<ToolCallRecord['approvalAnswer']>;
 
 export interface ChatMessage {
+  /** The stored message's id; absent on what this tab showed live. */
+  id?: number;
   role: 'user' | 'assistant';
   content: string;
   /** Tool calls of an assistant message, in call order (JAN-249). */
@@ -30,12 +32,13 @@ export const MAX_QUEUED_MESSAGES = 8;
 /**
  * A message typed while Janus works on a reply. It is sent when that reply ends
  * (`queued`, editable and removable until then), or the user sent it into the
- * running reply (`steering`) and the backend has not yet said where it went.
+ * running reply (`steering`) and the backend has not yet said where it went. A
+ * `sent` one already waits on the server, because the user left the chat meanwhile.
  */
 export interface QueuedMessage {
   id: string;
   text: string;
-  status: 'queued' | 'steering';
+  status: 'queued' | 'steering' | 'sent';
   inputMode?: InputMode;
 }
 
@@ -66,7 +69,8 @@ export interface ToolsetSelection {
  * The tab-wide chat session (JAN-248). One `ChatSessionProvider` owns the only
  * `/ws/chat` socket in the tab; every chat view reads and drives it through
  * `useChatSession()`, so navigating, switching shells, or remounting a view never
- * loses the transcript or the draft.
+ * loses the transcript or the draft. It shows one conversation at a time; the others
+ * go on working on the server.
  */
 export interface ChatSessionValue {
   messages: ChatMessage[];

@@ -69,8 +69,9 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
     def add_memory_fact(summary: str, detail: str | None = None) -> dict[str, Any]:
         """Remember a durable fact so a future session can rely on it without the user repeating it.
 
-        Use it when the user asks you to remember something, or when something is clearly worth
-        remembering; not for what you can look up again, and not for tracked topics. Put the user's
+        In a chat, use it only when the user asks you to remember something: the nightly memory review
+        learns the rest. In a run without the user, use it when something is clearly worth remembering.
+        Not for what you can look up again, and not for tracked topics. Put the user's
         exact words for anything precise (names, numbers, terms) in ``detail``. The fact starts
         unverified until the memory review checks it against this conversation.
         """

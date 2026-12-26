@@ -96,7 +96,7 @@ describe('Settings', () => {
     expect(screen.getByText('Mock llm config')).toBeInTheDocument();
     expect(screen.getByText('Mock surface model config')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Search & images' }));
+    await user.click(screen.getByRole('tab', { name: 'Search, speech & images' }));
     expect(screen.getByText('Mock capability settings')).toBeInTheDocument();
     expect(screen.queryByText('Mock llm config')).not.toBeInTheDocument();
   });

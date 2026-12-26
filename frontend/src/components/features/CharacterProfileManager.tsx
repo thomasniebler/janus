@@ -203,8 +203,8 @@ export const CharacterProfileManager: React.FC = () => {
         <CardHeader>
           <h3 className="font-bold">Memory instructions</h3>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            After every chat turn Janus decides whether something is worth remembering as a memory fact. These rules replace
-            the built-in ones; leave empty to use the defaults (shown in the preview below).
+            The nightly memory review reads your chats and decides what is worth remembering as a memory fact. These rules
+            replace the built-in ones; leave empty to use the defaults (shown in the preview below).
           </p>
         </CardHeader>
         <CardContent>

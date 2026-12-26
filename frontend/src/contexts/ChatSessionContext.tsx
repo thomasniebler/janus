@@ -3,18 +3,21 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { conversationApi } from '../api';
 import { buildWebSocketUrl } from '../lib/network';
-import type { ToolCallRecord } from '../types';
 import {
   activeConversationStorageKey,
   ChatSessionContext,
   chatDraftStorageKey,
   type ChatMessage,
   type ChatSessionValue,
-  type ToolApprovalAnswer,
   type ToolSelectionEvent,
 } from './chatSession';
-import { readStoredConversationId, readStoredDraft, writeStoredConversationId, writeStoredDraft } from './chatStorage';
+import { readStoredDraft, writeStoredConversationId, writeStoredDraft } from './chatStorage';
+import type { ResumeState } from './chatResume';
 import { useOutbox } from './useOutbox';
+import { useReconnectOnReturn } from './useReconnectOnReturn';
+import { useRestoredConversation } from './useRestoredConversation';
+import { useResume } from './useResume';
+import { useToolApprovalAnswer } from './useToolApprovalAnswer';
 import { useTurnState } from './useTurnState';
 import { currentPageContext, usePageContextStore } from './pageContext';
 import { useChatSideFrames } from '../hooks/useUIActions';
@@ -30,10 +33,10 @@ import {
 const normalizeChatEventData = (data: MessageEvent['data']): string | null =>
   typeof data === 'string' ? data : null;
 
-/** Loads a conversation the user opens; opening one Janus started marks it read, so the list and badge refresh (JAN-319). */
+/** Loads a conversation the user opens; opening it marks it read, so the list and badge refresh (JAN-319). */
 const openConversation = async (queryClient: QueryClient, conversationId: number) => {
   const detail = (await conversationApi.get(conversationId)).data;
-  if (detail.origin === 'janus') queryClient.invalidateQueries({ queryKey: ['conversations'] });
+  queryClient.invalidateQueries({ queryKey: ['conversations'] });
   return detail;
 };
 
@@ -64,7 +67,6 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const draftKey = chatDraftStorageKey(userId);
   const pageContextStore = usePageContextStore();
   const consumeSideFrame = useChatSideFrames();
-  const [restoreConversationId] = useState(() => readStoredConversationId(storageKey));
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState(() => readStoredDraft(draftKey));
@@ -72,9 +74,10 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const [toolSelection, setToolSelection] = useState<ToolSelectionEvent | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
-  const [isRestoring, setIsRestoring] = useState(restoreConversationId != null);
 
   const chatSocketRef = useRef<WebSocket | null>(null);
+  // The current socket closed on its own (network, sleeping phone): opened again when the tab is visible.
+  const wasDroppedRef = useRef(false);
   const intentionalClosesRef = useRef(new WeakSet<WebSocket>());
   const socketMetadataRef = useRef(new WeakMap<WebSocket, { conversationId: number | null }>());
   // Bumped by every conversation switch so a slower, older load never overwrites a newer one.
@@ -86,49 +89,52 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   }, []);
   const refreshConversations = useCallback(() => queryClient.invalidateQueries({ queryKey: ['conversations'] }), [queryClient]);
   const turn = useTurnState(appendMessages, setMessages, refreshConversations);
-  const { isChatting, isBusy, isStopping, activeToolCalls, applyTurnFrame, resetTurn, markStopping, clearToolCalls } = turn;
-
-  /** Applies `update` to the tool calls of every message that has any. */
-  const updateToolCalls = useCallback(
-    (update: (calls: ToolCallRecord[] | undefined) => ToolCallRecord[] | undefined) => {
-      setMessages((previous) => {
-        let changed = false;
-        const next = previous.map((message) => {
-          if (!message.toolCalls) return message;
-          const toolCalls = update(message.toolCalls);
-          if (toolCalls === message.toolCalls) return message;
-          changed = true;
-          return { ...message, toolCalls };
-        });
-        return changed ? next : previous;
-      });
-    },
-    []
-  );
+  const { isChatting, isBusy, isStopping, activeToolCalls, applyTurnFrame, resetTurn, markStopping } = turn;
 
   const pageContext = useCallback(() => currentPageContext(pageContextStore), [pageContextStore]);
-  const outbox = useOutbox({
+  const { markAwaitingReply } = turn;
+  // Declared before the outbox it feeds, so the callback reaches it through a ref.
+  const applyResumeRef = useRef<(state: ResumeState, transcript: ChatMessage[]) => void>(() => {});
+  const resume = useResume({
     socketRef: chatSocketRef,
+    onResume: useCallback(
+      (state: ResumeState, transcript: ChatMessage[]) => {
+        setMessages(transcript);
+        resetTurn();
+        if (state.running) markAwaitingReply();
+        if (state.error) setConnectionError(state.error);
+        applyResumeRef.current(state, transcript);
+        setSocketOpenCount((count) => count + 1);
+      },
+      [markAwaitingReply, resetTurn]
+    ),
+    onLoadError: useCallback(() => setConnectionError('Failed to load conversation.'), []),
+  });
+  const { rememberLoaded, markReady, usableSocket, consumeResume } = resume;
+  const outbox = useOutbox({
+    usableSocket,
     isBusy,
     socketOpenCount,
     pageContext,
     appendMessages,
     setDraft,
-    markAwaitingReply: turn.markAwaitingReply,
+    markAwaitingReply,
     markStopping,
   });
-  const { applySteered, requeueSteering, clearQueue } = outbox;
+  const { applySteered, applyUserMessage, applyResume, leaveChat, enterChat, clearQueue } = outbox;
   const { sendText } = outbox.api;
+
+  useEffect(() => {
+    applyResumeRef.current = applyResume;
+  }, [applyResume]);
 
   const resetTurnState = useCallback(() => {
     resetTurn();
-    requeueSteering();
     setToolSelection(null);
-    // The backend refuses every call still waiting for approval once the socket
-    // is gone, and a reconnect never asks again (JAN-254); no closing step frame
-    // will arrive either, so an unfinished step failed (JAN-316).
+    // Without a socket nothing here can be answered or finish. The turn itself goes on
+    // in the backend; a reconnect shows it again, with the approvals still waiting.
     setMessages(closeInterruptedTurn);
-  }, [requeueSteering, resetTurn]);
+  }, [resetTurn]);
 
   const socketMatchesDesiredState = useCallback((socket: WebSocket | null, conversationId: number | null) => {
     if (!socket) return false;
@@ -146,19 +152,21 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const connectSocket = useCallback(
     (conversationId?: number) => {
       closeSocket(chatSocketRef.current);
+      wasDroppedRef.current = false;
 
-      // Auto-reconnect is out of scope; views offer a manual "Reconnect" action so
-      // the user can re-establish the connection after an error or unexpected
-      // disconnect. The backend authorizes a fresh toolset per message (JAN-163).
+      // After an error views offer a manual "Reconnect"; a dropped connection is also
+      // opened again when the tab becomes visible. The backend authorizes a fresh toolset per message (JAN-163).
       // `tool_events=1` opts into the structured `__TOOL_EVENT__` frames (JAN-249),
       // the `__PLAN_EVENT__` step timeline (JAN-316), and the `__TOOL_APPROVAL__`
-      // requests this provider answers (JAN-254).
-      const params = new URLSearchParams({ tool_events: '1' });
+      // requests this provider answers (JAN-254); `resume=1` into `__RESUME__` and `__USER_MESSAGE__`.
+      const params = new URLSearchParams({ tool_events: '1', resume: '1' });
       if (conversationId != null) params.set('conversation_id', String(conversationId));
       const wsUrl = `${buildWebSocketUrl('/ws/chat')}?${params.toString()}`;
       const socket = new WebSocket(wsUrl);
       chatSocketRef.current = socket;
       socketMetadataRef.current.set(socket, { conversationId: conversationId ?? null });
+      // A stored conversation takes messages once `__RESUME__` was handled.
+      if (conversationId == null) markReady(socket);
       setConnectionError(null);
 
       socket.onopen = () => {
@@ -167,12 +175,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
         setSocketOpenCount((count) => count + 1);
       };
 
-      socket.onmessage = (event) => {
-        if (chatSocketRef.current !== socket) return;
-
-        const message = normalizeChatEventData(event.data);
-        if (message == null) return;
-
+      const handleFrame = (message: string) => {
         if (message.startsWith('__CONVERSATION_ID__:')) {
           const newId = parseInt(message.split(':')[1], 10);
           if (!isNaN(newId)) {
@@ -188,8 +191,9 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
           }
         } else if (applyTurnFrame(message)) {
           // __START__ / __END__, __STOPPED__, and tool-call events of the turn.
-        } else if (applySteered(message)) {
+        } else if (applySteered(message) || applyUserMessage(message)) {
           // __STEERED__: a queued message the user sent into this reply (read by it, or the next turn).
+          // __USER_MESSAGE__: one this socket did not send (left waiting on the server, or another tab's).
         } else if (applyAssistantFrame(message, appendMessages)) {
           // A confirmation-required call paused for Approve / Deny (JAN-254), shown as an inline
           // card on its call until its next tool event, a UI block of the reply (JAN-252), or a
@@ -206,6 +210,13 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
         } else {
           appendMessages((prev) => updateLastAssistant(prev, (last) => ({ ...last, content: last.content + message })));
         }
+      };
+
+      socket.onmessage = (event) => {
+        if (chatSocketRef.current !== socket) return;
+        const message = normalizeChatEventData(event.data);
+        if (message == null || consumeResume(message, socket, conversationId ?? null, handleFrame)) return;
+        handleFrame(message);
       };
 
       socket.onerror = () => {
@@ -229,41 +240,34 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
 
         resetTurnState();
         if (!wasIntentional) {
+          wasDroppedRef.current = true;
           setConnectionError((current) => current ?? 'Chat disconnected. Reconnect to continue.');
         }
       };
     },
-    [appendMessages, applySteered, applyTurnFrame, closeSocket, consumeSideFrame, queryClient, resetTurnState]
+    [
+      appendMessages,
+      applySteered,
+      applyTurnFrame,
+      applyUserMessage,
+      closeSocket,
+      consumeResume,
+      consumeSideFrame,
+      markReady,
+      queryClient,
+      resetTurnState,
+    ]
   );
 
-  // Restore the tab's active conversation (persisted below) before the first
-  // socket opens, so the socket binds to it instead of starting a fresh chat.
-  useEffect(() => {
-    if (restoreConversationId == null) return;
-    let cancelled = false;
-    const sequence = ++loadSequenceRef.current;
-
-    conversationApi
-      .get(restoreConversationId)
-      .then((response) => {
-        if (cancelled || loadSequenceRef.current !== sequence) return;
-        setMessages(toChatMessages(response.data.messages));
-        setActiveConversationId(restoreConversationId);
-      })
-      .catch(() => {
-        // Deleted, another user's, or unreachable: start a fresh chat instead.
-        if (cancelled || loadSequenceRef.current !== sequence) return;
-        writeStoredConversationId(storageKey, null);
-      })
-      .finally(() => {
-        if (cancelled || loadSequenceRef.current !== sequence) return;
-        setIsRestoring(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [restoreConversationId, storageKey]);
+  const showConversation = useCallback(
+    (conversationId: number, loaded: ChatMessage[]) => {
+      rememberLoaded(loaded);
+      setMessages(loaded);
+      setActiveConversationId(conversationId);
+    },
+    [rememberLoaded]
+  );
+  const isRestoring = useRestoredConversation(storageKey, loadSequenceRef, showConversation);
 
   useEffect(() => {
     if (isRestoring) return;
@@ -309,40 +313,51 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     return true;
   }, [draft, sendText]);
 
+  /**
+   * Shows another conversation. The one before keeps working on the server (its reply, its
+   * approvals, its waiting messages); this one starts with a free composer.
+   */
+  const switchTo = useCallback(
+    (conversationId: number, loaded: ChatMessage[]) => {
+      leaveChat(activeConversationId);
+      closeSocket(chatSocketRef.current);
+      chatSocketRef.current = null;
+      resetTurn();
+      setToolSelection(null);
+      setConnectionError(null);
+      enterChat(conversationId);
+      showConversation(conversationId, loaded);
+    },
+    [activeConversationId, closeSocket, enterChat, leaveChat, resetTurn, showConversation]
+  );
+
   const newConversation = useCallback(async () => {
     const sequence = ++loadSequenceRef.current;
     try {
       const conversation = (await conversationApi.create()).data;
       if (loadSequenceRef.current !== sequence) return;
-      setIsRestoring(false);
-      setMessages([]);
-      clearQueue();
-      setActiveConversationId(conversation.id);
-      clearToolCalls();
-      setToolSelection(null);
+      switchTo(conversation.id, []);
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
     } catch (error) {
       console.error('Failed to create conversation:', error);
       setConnectionError('Failed to create new conversation. Please try again.');
     }
-  }, [clearQueue, clearToolCalls, queryClient]);
+  }, [queryClient, switchTo]);
 
   const selectConversation = useCallback(async (conversationId: number) => {
     const sequence = ++loadSequenceRef.current;
+    // Already open and connected: reloading it would only cut into a running reply.
+    if (conversationId === activeConversationId && chatSocketRef.current) return;
     try {
       const detail = await openConversation(queryClient, conversationId);
       if (loadSequenceRef.current !== sequence) return;
-      setIsRestoring(false);
-      setMessages(toChatMessages(detail.messages));
-      clearQueue();
-      setActiveConversationId(conversationId);
-      clearToolCalls();
-      setToolSelection(null);
+      switchTo(conversationId, toChatMessages(detail.messages));
+      if (conversationId === activeConversationId) connectSocket(conversationId);
     } catch {
       if (loadSequenceRef.current !== sequence) return;
       setConnectionError('Failed to load conversation.');
     }
-  }, [clearQueue, clearToolCalls, queryClient]);
+  }, [activeConversationId, connectSocket, queryClient, switchTo]);
 
   const deleteMutation = useMutation({
     mutationFn: (conversationId: number) => conversationApi.delete(conversationId),
@@ -361,36 +376,27 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       if (activeConversationId === conversationId) {
         loadSequenceRef.current += 1;
         closeSocket(chatSocketRef.current);
+        chatSocketRef.current = null;
         setActiveConversationId(null);
+        rememberLoaded([]);
         setMessages([]);
         clearQueue();
-        clearToolCalls();
+        resetTurn();
         setToolSelection(null);
         setConnectionError(null);
       }
       mutateDelete(conversationId);
     },
-    [activeConversationId, clearQueue, clearToolCalls, closeSocket, mutateDelete]
+    [activeConversationId, clearQueue, closeSocket, mutateDelete, rememberLoaded, resetTurn]
   );
 
   const reconnect = useCallback(() => {
     connectSocket(activeConversationId ?? undefined);
   }, [activeConversationId, connectSocket]);
 
-  const answerToolApproval = useCallback(
-    (callId: string, decision: ToolApprovalAnswer) => {
-      const socket = chatSocketRef.current;
-      if (!socket || socket.readyState !== WebSocket.OPEN) return false;
-      socket.send(JSON.stringify({ type: 'tool_approval', call_id: callId, decision }));
-      updateToolCalls((calls) =>
-        calls?.some((call) => call.call_id === callId && call.approvalRequest)
-          ? calls.map((call) => (call.call_id === callId ? { ...call, approvalAnswer: decision } : call))
-          : calls
-      );
-      return true;
-    },
-    [updateToolCalls]
-  );
+  useReconnectOnReturn(wasDroppedRef, reconnect);
+
+  const answerToolApproval = useToolApprovalAnswer(usableSocket, setMessages);
 
   const deletingConversationId = deleteMutation.isPending ? (deleteMutation.variables ?? null) : null;
 

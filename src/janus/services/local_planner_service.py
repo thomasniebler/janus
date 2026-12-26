@@ -943,7 +943,7 @@ class LocalPlannerService(BaseService):
             return []
 
         planner_context = self.build_context_data(user.id)
-        extracted = llm_service.LLMService(db=self.db).extract_planner_suggestions(
+        extracted = llm_service.small_job_service(self.db).extract_planner_suggestions(
             {
                 "message_id": email.message_id,
                 "sender": email.sender,

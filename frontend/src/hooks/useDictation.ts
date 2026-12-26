@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getSpeechEngine, speechLanguage, type RecognitionSession } from '../lib/speech/speechEngine';
+import { speechErrorDetail } from '../lib/speech/speechError';
+import type { RecognitionSession } from '../lib/speech/speechEngine';
+import type { Speech } from './useSpeech';
 
 export interface Dictation {
   supported: boolean;
@@ -16,8 +18,7 @@ export interface Dictation {
  * Dictation into the chat input: each finished phrase is handed to `onText`, which the
  * composer appends to the draft. The user still reviews and sends the message.
  */
-export const useDictation = (onText: (text: string) => void): Dictation => {
-  const engine = getSpeechEngine();
+export const useDictation = ({ engine, lang, conversationId }: Speech, onText: (text: string) => void): Dictation => {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,13 +39,13 @@ export const useDictation = (onText: (text: string) => void): Dictation => {
     }
     setError(null);
     const session = engine.listen(
-      { lang: speechLanguage(), continuous: true },
+      { lang, continuous: true, conversationId },
       {
         onInterim: setInterim,
         onFinal: (text) => text && onTextRef.current(text),
-        onError: (kind) => {
+        onError: (kind, cause) => {
           if (kind === 'not-allowed') setError('Allow microphone access for this site to dictate.');
-          else if (kind !== 'no-speech' && kind !== 'aborted') setError('Dictation stopped working.');
+          else if (kind !== 'no-speech' && kind !== 'aborted') setError(speechErrorDetail(cause) ?? 'Dictation stopped working.');
         },
         onEnd: () => {
           sessionRef.current = null;
@@ -59,7 +60,7 @@ export const useDictation = (onText: (text: string) => void): Dictation => {
     }
     sessionRef.current = session;
     setListening(true);
-  }, [engine]);
+  }, [conversationId, engine, lang]);
 
   useEffect(() => () => sessionRef.current?.abort(), []);
 

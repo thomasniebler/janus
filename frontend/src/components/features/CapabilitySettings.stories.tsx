@@ -3,7 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, within } from 'storybook/test';
 import type { PlannerSettings } from '../../types';
 import { withQueryData } from '../../test/storybookQueryClient';
+import { speechQueryKey } from '../../speechApi';
 import { CapabilitySettings } from './CapabilitySettings';
+import { speechStatus } from './speechFixtures';
 
 // Only the fields the cards read; the rest of PlannerSettings is omitted.
 const baseSettings = {
@@ -34,6 +36,7 @@ const seed =
   (settings: Partial<PlannerSettings>) =>
   (queryClient: QueryClient) => {
     queryClient.setQueryData(['system-settings'], { ...baseSettings, ...settings });
+    queryClient.setQueryData(speechQueryKey, speechStatus());
     queryClient.setQueryData(['web-search-settings'], {
       provider: null,
       api_key_configured: false,
@@ -60,6 +63,7 @@ export const Defaults: Story = {
     await expect(canvas.getByRole('heading', { name: 'Semantic search' })).toBeInTheDocument();
     await expect(canvas.getByRole('heading', { name: 'Web Search' })).toBeInTheDocument();
     await expect(canvas.getByRole('heading', { name: 'Image generation' })).toBeInTheDocument();
+    await expect(canvas.getByRole('heading', { name: 'Speech' })).toBeInTheDocument();
   },
 };
 

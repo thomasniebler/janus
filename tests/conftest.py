@@ -245,6 +245,21 @@ def mailbox_workers(monkeypatch):
 
 
 @pytest.fixture
+def file_database(monkeypatch, tmp_path):
+    """Moves ``db``, ``client`` and ``testing_session_local`` to a database file for one test.
+
+    For tests whose threads work at the same time: on the shared in-memory connection, one thread's
+    commit or rollback would hit another's open transaction. Request it before those fixtures
+    (``pytest.mark.usefixtures``).
+    """
+    engine = create_engine(f"sqlite:///{tmp_path / 'janus.db'}", connect_args={"timeout": 10})
+    monkeypatch.setitem(globals(), "_engine", engine)
+    monkeypatch.setitem(globals(), "_TestingSessionLocal", sessionmaker(autocommit=False, autoflush=False, bind=engine))
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
 def db():
     """Creates all tables, yields a session, then drops all tables."""
     Base.metadata.create_all(bind=_engine)

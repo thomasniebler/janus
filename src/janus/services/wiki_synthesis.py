@@ -414,7 +414,8 @@ def run_synthesis(db: Session, user_id: int, definition: models.TriggerDefinitio
             summary.budget_reached = True
             break
         if service is None:
-            service = llm_service.build_llm_service(db, budget.model_choice(db, definition), purpose="utility")
+            choice = budget.model_choice(db, definition)
+            service = llm_service.build_llm_service(db, choice, purpose="utility", effort="high")
         message = service.llm.invoke(prompt)
         budget.record_usage(db, user_id, *budget.message_usage(message, prompt))
         text, citations = cite(db, llm_messages.message_text(message), inputs.chunks, inputs.facts)

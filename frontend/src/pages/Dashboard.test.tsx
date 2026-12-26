@@ -5,10 +5,19 @@ import type { AxiosResponse } from 'axios';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dashboardApi, plannerApi } from '../api';
+import { vacationApi } from '../lib/vacationApi';
+import { vacationOff } from '../test/vacationFixtures';
 import type { TopicSummary } from '../types';
 import Dashboard from './Dashboard';
 
 vi.mock('../api', async (importOriginal) => {
+  const { mockApiModule } = await import('../test/apiMock');
+  return mockApiModule(importOriginal);
+});
+
+// The page renders the vacation banner. Under `isolate: false`, loading it here with the real
+// client would leave `useVacation` bound to that client and break Vacation.test.tsx.
+vi.mock('../lib/vacationApi', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
 });
@@ -164,6 +173,7 @@ describe('Dashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
+    vi.mocked(vacationApi.get).mockResolvedValue(mockResponse(vacationOff));
     vi.mocked(dashboardApi.getImportantEmails).mockResolvedValue(mockResponse(importantEmails));
     vi.mocked(dashboardApi.getWhatsAppMessages).mockResolvedValue(mockResponse(whatsappMessages));
     vi.mocked(dashboardApi.getTopics).mockResolvedValue(mockResponse(topics));

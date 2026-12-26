@@ -98,7 +98,6 @@ def fake_llm(monkeypatch, testing_session_local):
 
     monkeypatch.setattr(llm_mod.LLMService, "stream_agent_chat", fake_stream_agent_chat)
     monkeypatch.setattr(llm_mod.LLMService, "generate_conversation_title", fake_title)
-    monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
     return llm
 
 
@@ -308,7 +307,7 @@ def test_a_steer_reaches_the_running_turn_and_is_stored_before_the_reply(auth_cl
         frames += _until_end(ws)
     conversation_id = _conversation_id(frames)
 
-    assert _steered(frames) == [{"id": "s-1", "mode": "inline"}]
+    assert _steered(frames) == [{"id": "s-1", "mode": "inline", "text": "and include the weekend"}]
     assert "Saw: and include the weekend" in frames
     assert _stored(db, conversation_id) == [
         ("user", "summarise my week"),
@@ -338,8 +337,8 @@ def test_a_steer_the_turn_never_read_runs_as_the_next_message(auth_client, fake_
         fake_llm.mode = "plain"
         frames = _until_end(ws)
 
-    assert _steered(frames) == [{"id": "s-2", "mode": "next"}]
-    assert frames.index(chat_turn_control.steer_marker("s-2", "next")) < frames.index("__START__")
+    assert _steered(frames) == [{"id": "s-2", "mode": "next", "text": "one more thing"}]
+    assert frames.index(chat_turn_control.steer_marker("s-2", "next", "one more thing")) < frames.index("__START__")
     assert [seen["user_msg"] for seen in fake_llm.seen] == ["quick question", "one more thing"]
     assert _stored(db, _conversation_id_from_db(db))[-2:] == [("user", "one more thing"), ("assistant", "Hi.")]
 
@@ -355,7 +354,7 @@ def test_a_steer_after_a_stop_runs_next_instead_of_being_lost(auth_client, fake_
         _until_end(ws)
         fake_llm.mode = "plain"
         frames = _until_end(ws)
-    assert _steered(frames) == [{"id": "s-3", "mode": "next"}]
+    assert _steered(frames) == [{"id": "s-3", "mode": "next", "text": "actually, do this instead"}]
     assert fake_llm.seen[-1]["user_msg"] == "actually, do this instead"
 
 
@@ -364,7 +363,7 @@ def test_a_steer_between_turns_is_an_ordinary_message(auth_client, fake_llm):
     with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
         _steer(ws, "s-4", "hello")
         frames = _until_end(ws)
-    assert _steered(frames) == [{"id": "s-4", "mode": "next"}]
+    assert _steered(frames) == [{"id": "s-4", "mode": "next", "text": "hello"}]
     assert "Hi." in frames
 
 

@@ -9,6 +9,7 @@ const idleDictation = { supported: true, listening: false, interim: '', error: n
 const queued: QueuedMessage[] = [
   { id: 'q-1', text: 'Also check whether Friday is free', status: 'queued' },
   { id: 'q-2', text: 'And skip the gym this week', status: 'steering' },
+  { id: 'q-3', text: 'Send me the summary when you are done', status: 'sent' },
 ];
 
 const meta: Meta<typeof ChatComposerView> = {

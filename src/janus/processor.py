@@ -74,7 +74,7 @@ class EmailProcessor:
     def _get_llm(self) -> llm_service.LLMService:
         """Creates the LLM service lazily so regex-only paths stay offline-safe."""
         if self.llm is None:
-            self.llm = llm_service.LLMService()
+            self.llm = llm_service.small_job_service()
         return self.llm
 
     def _get_planner(self) -> planner_service.PlannerService:

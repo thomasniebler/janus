@@ -132,7 +132,7 @@ def utility_service(db: Any, timeout_seconds: float) -> Any:
     from janus import llm_service  # Imported lazily: llm_service is heavy and unrelated to narrowing.
 
     choice = llm_service.model_choice_from_settings(db, "utility")
-    override: dict[str, object] = {"request_timeout": timeout_seconds}
+    override: dict[str, object] = {"request_timeout": timeout_seconds, "reasoning_effort": "low"}
     if choice.provider:
         override["llm_provider"] = choice.provider
     if choice.model:

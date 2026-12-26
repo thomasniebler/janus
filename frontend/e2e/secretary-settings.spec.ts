@@ -25,6 +25,8 @@ test.describe('Secretary settings', () => {
 
     await page.getByRole('combobox', { name: 'Active from' }).selectOption('9');
     await page.getByRole('combobox', { name: 'Active until' }).selectOption('18');
+    await expect(page.getByRole('combobox', { name: 'Collected notes at' })).toHaveValue('17');
+    await page.getByRole('combobox', { name: 'Collected notes at' }).selectOption('19');
     await page.getByRole('checkbox', { name: /whatsapp alerts/i }).check();
     // A number in the 00 form is stored as +digits.
     await page.getByRole('textbox', { name: 'Your WhatsApp number' }).fill('0049 151 1234-5678');
@@ -35,6 +37,7 @@ test.describe('Secretary settings', () => {
     await expect(page.getByRole('heading', { name: 'Secretary', exact: true })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Active from' })).toHaveValue('9');
     await expect(page.getByRole('combobox', { name: 'Active until' })).toHaveValue('18');
+    await expect(page.getByRole('combobox', { name: 'Collected notes at' })).toHaveValue('19');
     await expect(page.getByRole('checkbox', { name: /whatsapp alerts/i })).toBeChecked();
     await expect(page.getByRole('textbox', { name: 'Your WhatsApp number' })).toHaveValue('+4915112345678');
   });

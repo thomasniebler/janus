@@ -23,7 +23,6 @@ deployment picks up its new model. Failures are cached for
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import threading
 import time
 from dataclasses import dataclass, field
@@ -49,8 +48,11 @@ _lock = threading.Lock()
 
 
 def _credential_id(api_key: str | None) -> str:
-    """Separates Entra and API-key lookups (and different keys) so one mode's failure never blocks another."""
-    return "key:" + hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16] if api_key else "entra"
+    """Separates Entra and API-key lookups (and different keys) so one mode's failure never blocks another.
+
+    ``hash()`` is salted per process, which suits this in-memory cache: the id says nothing about the key.
+    """
+    return f"key:{hash(api_key)}" if api_key else "entra"
 
 
 def _fetch_deployment_model(endpoint: str, deployment: str, api_key: str | None) -> str | None:

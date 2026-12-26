@@ -68,6 +68,7 @@ def _run_trigger_scheduler_tick(now=None) -> None:
     """
     # Imported lazily for the same reason as the handler factory below.
     from janus import builtin_triggers, delegation_runtime, trigger_definition_service
+    from janus.services import janus_notes
 
     db = database.SessionLocal()
     try:
@@ -82,6 +83,11 @@ def _run_trigger_scheduler_tick(now=None) -> None:
         delegation_runtime.run_delegation_maintenance(database.SessionLocal, now=now)
     except Exception:  # noqa: BLE001 - retried on the next poll
         logger.exception("Delegation maintenance tick failed")
+    try:
+        with database.SessionLocal() as db:
+            janus_notes.deliver_due(db, now=now)
+    except Exception:  # noqa: BLE001 - retried on the next poll
+        logger.exception("Delivering the Secretary's notes failed")
     # Answers from remote agents that arrive later (after the other instance's owner approved them). The checks
     # call other hosts, so they run on their own daemon thread: an unreachable peer must not delay triggers.
     _start_pending_answer_checks(now)

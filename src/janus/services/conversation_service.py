@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from sqlalchemy import select
+from sqlalchemy.orm.attributes import flag_modified
 
 from janus import delegation_service, models
 from janus.services import image_store, toolset_store
@@ -179,9 +180,10 @@ class ConversationService(BaseService):
         )
 
     def mark_read_for_user(self, conversation: models.Conversation) -> None:
-        """Clears the *new* marker of a conversation Janus started, once its owner opens it (JAN-319)."""
+        """Clears the *new* marker once the owner opens the conversation (JAN-319)."""
         if conversation.unread:
             conversation.unread = False
+            flag_modified(conversation, "updated_at")  # reading is no activity: keep the date
             self.db.commit()
             self.db.refresh(conversation)
 
@@ -220,9 +222,7 @@ class ConversationService(BaseService):
         owner's :data:`MAX_JANUS_CONVERSATIONS_PER_DAY`-plus-first within a
         rolling day. Deleting a conversation gives its slot back.
         """
-        clean_title = _clean_title(title)
-        clean_message = _clean_message(message)
-        _refuse_external_references(clean_title, clean_message)
+        clean_title, clean_message = self.check_janus_text(title, message)
         self._lock_owner(user_id)
         since = datetime.now(UTC) - JANUS_CONVERSATION_WINDOW
         self._check_janus_limits(user_id, trigger_id, since, already_added=0)
@@ -239,10 +239,17 @@ class ConversationService(BaseService):
         self.db.refresh(conversation)
         return conversation
 
-    def start_vacation_digest(self, user_id: int, *, title: str, message: str) -> models.Conversation:
-        """Opens the vacation digest as a new, unread conversation (no commit).
+    @staticmethod
+    def check_janus_text(title: str, message: str) -> tuple[str, str]:
+        """The cleaned title and message a run wants to tell the user; refuses empty, overlong or linking text."""
+        clean_title, clean_message = _clean_title(title), _clean_message(message)
+        _refuse_external_references(clean_title, clean_message)
+        return clean_title, clean_message
 
-        Janus's own code calls this once per vacation, so the limits on what a run may start do not apply; the
+    def start_digest(self, user_id: int, *, title: str, message: str) -> models.Conversation:
+        """Opens a digest (a vacation's, or the day's notes) as a new, unread conversation (no commit).
+
+        Janus's own code calls this at most once a day, so the limits on what a run may start do not apply; the
         ban on URLs, links to other sites and images does.
         """
         _refuse_external_references(title, message)

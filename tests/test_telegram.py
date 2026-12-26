@@ -278,3 +278,15 @@ def test_bot_tokens_are_redacted_from_httpx_logs(caplog):
         )
     assert TOKEN not in caplog.text
     assert "/bot<redacted>/getMe" in caplog.text
+
+
+def test_the_chat_switch_belongs_to_the_bots_owner(client, db, fake):
+    """The API turns the chat off and on; without a bot there is nothing to switch."""
+    _linked_bot(db, fake, _user(db))
+    login = client.post("/api/auth/login", json={"username": "tg-user", "password": "secret"})
+    client.headers[security.CSRF_HEADER_NAME] = login.json()["csrf_token"]
+    assert client.get("/api/telegram").json()["chat_enabled"] is False
+    assert client.put("/api/telegram/chat", json={"enabled": True}).json()["chat_enabled"] is True
+    assert client.put("/api/telegram/chat", json={"enabled": False}).json()["chat_enabled"] is False
+    client.delete("/api/telegram")
+    assert client.put("/api/telegram/chat", json={"enabled": True}).status_code == 404

@@ -126,6 +126,7 @@ class NotificationPreferenceBase(BaseModel):
     secretary_active_end_hour: int = Field(default=21, ge=1, le=24)
     secretary_whatsapp_enabled: bool = False
     secretary_whatsapp_number: str | None = None
+    secretary_notes_hour: int = Field(default=17, ge=0, le=23)
 
 
 class NotificationPreferenceUpdate(BaseModel):
@@ -145,6 +146,7 @@ class NotificationPreferenceUpdate(BaseModel):
     secretary_active_end_hour: int | None = Field(default=None, ge=1, le=24)
     secretary_whatsapp_enabled: bool | None = None
     secretary_whatsapp_number: str | None = None
+    secretary_notes_hour: int | None = Field(default=None, ge=0, le=23)
 
 
 class NotificationPreference(NotificationPreferenceBase):

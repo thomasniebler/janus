@@ -420,7 +420,7 @@ class MemoryService:
                 return
 
             utility = llm_service.build_llm_service(
-                db, llm_service.model_choice_from_settings(db, "utility"), purpose="utility"
+                db, llm_service.model_choice_from_settings(db, "utility"), purpose="utility", effort="high"
             )
             suggestions = utility.suggest_memory_compactions(facts)
             facts_created, facts_archived = memory_curation.apply_compactions(db, run.user_id, facts, suggestions)

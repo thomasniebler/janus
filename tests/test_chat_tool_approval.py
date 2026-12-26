@@ -58,7 +58,6 @@ def script(monkeypatch, testing_session_local):
 
     monkeypatch.setattr(llm_mod.LLMService, "stream_agent_chat", fake_stream_agent_chat)
     monkeypatch.setattr(llm_mod.LLMService, "generate_conversation_title", fake_title)
-    monkeypatch.setattr(llm_mod.LLMService, "suggest_memory_fact", lambda self, *a, **k: None)
     return calls
 
 
@@ -180,27 +179,30 @@ def test_unanswered_request_times_out_as_declined(auth_client, script, db, monke
     assert _stored_calls(db) == [("create_local_task", "blocked", "timeout")]
 
 
-def test_disconnect_mid_approval_refuses_and_reconnect_does_not_replay(auth_client, script, db):
-    """Closing the socket refuses the waiting call; a new connection never sees or approves it."""
-    script.append(("create_local_task", {"title": "Orphan"}))
-    with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
-        ws.send_text("add a task")
-        frames, request = _until_approval(ws)
+def test_an_approval_outlives_its_socket_and_is_answered_after_coming_back(auth_client, script, db):
+    """Leaving the chat refuses nothing: opening it again shows the waiting call, and Approve runs it."""
+    script.append(("create_local_task", {"title": "Still wanted"}))
+    first = auth_client.websocket_connect("/ws/chat?tool_events=1")
+    first.send_text("add a task")
+    frames, request = _until_approval(first)
     conversation_id = int(next(f for f in frames if f.startswith("__CONVERSATION_ID__:")).split(":")[1])
+    first._connection.close()  # not first.close(): the server's handler goes on working
 
-    # The turn still finishes server-side and is stored with the refusal.
-    expected = [("create_local_task", "blocked", "disconnected")]
-    assert _wait_for(lambda: _stored_calls(db), expected) == expected
-    assert _tasks(db) == []
+    assert auth_client.get("/api/conversations/").json()[0]["activity"] == "approval"
+    assert _stored_calls(db) == []
 
     with auth_client.websocket_connect(f"/ws/chat?tool_events=1&conversation_id={conversation_id}") as ws:
         assert ws.receive_text() == f"__CONVERSATION_ID__:{conversation_id}"
-        # An answer for the old connection's call is ignored, not queued as a message.
+        replayed, again = _until_approval(ws)
+        assert replayed[0].startswith("__TOOL_SELECTION__:") and "__START__" in replayed
+        assert again == request
         _answer(ws, request["call_id"], "approve")
-        ws.send_text("hello again")
-        frames = _until_end(ws)
-    assert not any(frame.startswith(TOOL_APPROVAL_PREFIX) for frame in frames)
-    assert _tasks(db) == []
+        _until_end(ws)
+    first.close()
+
+    assert _tasks(db) == ["Still wanted"]
+    assert _stored_calls(db) == [("create_local_task", "end", "approved")]
+    assert auth_client.get("/api/conversations/").json()[0]["activity"] is None
 
 
 def test_an_approval_never_covers_another_call(auth_client, script, db):

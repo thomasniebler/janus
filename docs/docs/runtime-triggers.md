@@ -82,8 +82,9 @@ What each subsystem counts:
   is a baseline and fires nothing. The sync covers today and tomorrow, so
   *New calendar event* fires when an event enters that window. Deleted items
   fire nothing.
-- **Telegram:** only messages from the chat you linked. Everyone else is
-  ignored.
+- **Telegram:** only messages from the chat you linked, and only while
+  [chatting with Janus in Telegram](integrations.md#chat-with-janus-in-telegram)
+  is off. Everyone else is ignored.
 
 A definition that still points at an event Janus no longer publishes is
 flagged in the editor and never fires.
@@ -121,7 +122,7 @@ how they are activated. Janus never overwrites your edits.
 | **Morning briefing** | `builtin.briefing` | Daily at 06:30 | On | Writes today's briefing from your schedule, tasks, reminders, topics and mail. The dashboard shows it. |
 | **Afternoon digest** | `builtin.digest` | Daily at 16:00 | Follows your digest notification settings | Summarizes the `DIGEST` mail since the last digest, grouped by topic. With no new digest mail it finishes without a model call. |
 | **Mail processing** | `builtin.mail` | On `mail.received` | On | Files each new email and records its reminders, topics and planner suggestions. |
-| **Secretary** | `builtin.secretary` | Every 60 min, within your waking hours (default 08:00 to 21:00) | On | Looks ahead across calendar, planner, mail, WhatsApp, topics and memory. Does the safe parts itself and starts a conversation when you should decide something. Skips the hour without a model call when nothing changed. |
+| **Secretary** | `builtin.secretary` | Every 60 min, within your waking hours (default 08:00 to 21:00) | On | Looks ahead across calendar, planner, mail, WhatsApp, topics and memory. Does the safe parts itself and tells you what you should decide: collected once a day, urgent things at once. Skips the hour without a model call when nothing changed. |
 | **Knowledge extraction** | `builtin.knowledge` | Every 30 min | Off | Extracts people, organizations, projects and their relations from newly ingested text. |
 | **Wiki synthesis** | `builtin.wiki` | Every 60 min | Off | Keeps wiki pages for active topics and frequent entities up to date. |
 | **Memory review** | `builtin.memory_review` | Daily at 03:17 UTC | On | Checks the facts Janus remembered against the conversations they came from, fixes or archives wrong ones, merges duplicates, and picks the facts for the [memory index](knowledge.md#the-memory-index). |
@@ -312,7 +313,7 @@ listed in that chat under **Delegated tasks**.
   Outside services send signed JSON to its URL, and each accepted request
   fires `webhook.received`. Filter on `webhook` to react to one sender only.
 - **Telegram:** link your own bot on Settings → Connections → Messaging. A message you
-  send it fires `telegram.message_received`. A trigger with
+  send it fires `telegram.message_received`, unless you chat with Janus there. A trigger with
   [Telegram alerts](tools.md#telegram-alerts) can answer you there.
 
 Setup and signing are in [Integrations](integrations.md).

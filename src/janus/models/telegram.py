@@ -23,6 +23,11 @@ class TelegramBot(database.Base):
     #: The linked private chat (the user's own), or ``None`` while waiting for pairing.
     chat_id = Column(String(32), nullable=True)
     pairing_code = Column(String(16), nullable=True)
+    #: Messages in the linked chat go to Janus's chat instead of starting Telegram triggers.
+    chat_enabled = Column(Boolean, default=False, server_default="0", nullable=False)
+    #: The conversation the linked chat is in; ``None`` = the next message starts a new one. No foreign key: a
+    #: deleted conversation is noticed when the next message arrives.
+    conversation_id = Column(Integer, nullable=True)
     enabled = Column(Boolean, default=True, server_default="1", nullable=False)
     #: Telegram's update offset: the last update already handled.
     last_update_id = Column(Integer, nullable=True)

@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.services.llm_reasoning import Effort
 
 
 @dataclass(frozen=True)
@@ -39,3 +40,5 @@ class BuiltinTrigger:
     finalize: Finalize | None = None
     #: Whether the definition starts enabled; opt-in built-ins are seeded off.
     enabled: bool = True
+    #: Reasoning level of its runs; ``None`` keeps the level of every trigger (``services/llm_reasoning.py``).
+    effort: Effort | None = None

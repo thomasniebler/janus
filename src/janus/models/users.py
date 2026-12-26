@@ -62,6 +62,8 @@ class NotificationPreference(database.Base):
     secretary_active_end_hour = Column(Integer, default=21, server_default="21", nullable=False)
     secretary_whatsapp_enabled = Column(Boolean, default=False, server_default="0", nullable=False)
     secretary_whatsapp_number = Column(String, nullable=True)
+    #: When the day's collected notes from the Secretary become one conversation (same timezone).
+    secretary_notes_hour = Column(Integer, default=17, server_default="17", nullable=False)
     #: Hash of the synced calendar and task content at the Secretary's last real run (change gate; not an API field).
     secretary_planner_fingerprint = Column(String(64), nullable=True)
     #: Vacation mode: senders (names, addresses, ``@domain``) the urgent check judges more leniently.

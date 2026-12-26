@@ -47,7 +47,7 @@ export const parseUIAction = (body: string): UIActionRequest | null => {
   }
 };
 
-const MEMORY_TABS = ['facts', 'topics', 'documents', 'knowledge', 'wiki', 'rules'];
+const MEMORY_TABS = ['facts', 'topics', 'documents', 'knowledge', 'wiki', 'review', 'rules'];
 const SETTINGS_TABS = [
   'system', 'connections', 'tools', 'character', 'skills', 'runtime', 'briefing', 'security', 'appearance',
   'status', 'stats', 'events',

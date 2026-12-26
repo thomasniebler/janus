@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 
 import { useChatSession } from '../../contexts/chatSession';
 import { useDictation } from '../../hooks/useDictation';
+import { useSpeech } from '../../hooks/useSpeech';
 import { useTalkMode } from '../../hooks/useTalkMode';
 import { describeActivity } from './chatActivity';
 import { ChatComposerView } from './ChatComposer';
@@ -19,12 +20,13 @@ interface ChatInputProps {
 export const ChatInput: React.FC<ChatInputProps> = ({ characterName }) => {
   const chat = useChatSession();
   const { draft, setDraft } = chat;
-  const talk = useTalkMode();
+  const speech = useSpeech(chat.activeConversationId);
+  const talk = useTalkMode(speech);
   const appendDictated = useCallback(
     (text: string) => setDraft(`${draft}${draft && !draft.endsWith(' ') ? ' ' : ''}${text}`),
     [draft, setDraft]
   );
-  const dictation = useDictation(appendDictated);
+  const dictation = useDictation(speech, appendDictated);
   const last = chat.messages[chat.messages.length - 1];
   const activity = describeActivity({
     name: characterName,

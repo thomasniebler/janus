@@ -172,7 +172,8 @@ MEMORY_GUIDANCE = (
     "tracked topics, the wiki, and knowledge search (when offered) for the rest.\n"
     "- Before you answer something that depends on the user's preferences, people, projects, or earlier decisions, "
     "look in memory first.\n"
-    "- Write a memory fact when the user asks you to remember something or when something is clearly worth "
+    "- In a chat, write a memory fact only when the user asks you to remember something; the nightly memory review "
+    "reads the chats and learns the rest. In a run without the user, write one when something is clearly worth "
     "remembering. Leave out what you can look up again (today's mail, calendar, tasks).\n"
     "- A fact marked unverified or unsupported is a lead, not a settled truth; when it matters, check it or ask."
 )
