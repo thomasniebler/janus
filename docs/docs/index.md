@@ -11,7 +11,7 @@ Janus watches your mail, calendar, tasks and messages, briefs you in the morning
 
 | Area | What you get | Read more |
 |---|---|---|
-| Chat | One always-on conversation in every page. Janus uses tools, shows each tool call as a chip, asks before risky actions, and can act on the page you are looking at. | [Chat](chat.md) |
+| Chat | One main chat in every page, with threads for longer work. Janus uses tools, shows each tool call as a chip, asks before risky actions, and can act on the page you are looking at. | [Chat](chat.md) |
 | Inbox | Mail sorted into Important, Digest, Ignore and Spam by your rules and the model. The action inbox collects everything that waits for your decision. | [Inbox](inbox.md) |
 | Triggers | The morning briefing, the afternoon digest, mail processing and your own scheduled or event-driven automations all run as triggers. | [Runtime triggers](runtime-triggers.md) |
 | Tools | Toolboxes for mail, planner, messaging, knowledge, the web and more. Each one has an **Unattended** switch and, where it matters, an **In chat** switch. | [Tools and permissions](tools.md) |

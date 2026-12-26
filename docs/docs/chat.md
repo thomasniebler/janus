@@ -81,8 +81,8 @@ your open threads, finished ones under **Done**, chats from before under
 - Janus names a conversation after your first message (a short title from the
   utility model, or the start of your message if that fails).
 
-A browser tab opens the main chat first and then remembers its own open conversation, so two tabs can hold two
-different chats.
+A browser tab opens the main chat first and then remembers its own open
+conversation, so two tabs can hold two different chats.
 
 ### Chats run side by side
 
