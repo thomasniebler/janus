@@ -167,7 +167,7 @@ describe('App refresh selection', () => {
 
     expect(await screen.findByRole('combobox', { name: 'Conversation' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Chat agent' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('High urgency — needs attention now')).toHaveTextContent('!');
+    expect(await screen.findByLabelText('High urgency — needs attention now')).toHaveTextContent('!');
   });
 });
 
