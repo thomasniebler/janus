@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.28.0](https://github.com/thomasniebler/janus/compare/v1.27.0...v1.28.0) (2026-12-26)
+
+
+### Features
+
+* **chat:** add a main chat with threads ([#81](https://github.com/thomasniebler/janus/issues/81)) ([b014a12](https://github.com/thomasniebler/janus/commit/b014a122d81b7c0ba8d6a2e79ea495f950ff9105))
+* **frontend:** add the owl as a fourth app shell ([#79](https://github.com/thomasniebler/janus/issues/79)) ([6b69403](https://github.com/thomasniebler/janus/commit/6b694033bf15036e2103381073376fec09e9e447))
+
 ## [1.27.0](https://github.com/thomasniebler/janus/compare/v1.26.0...v1.27.0) (2026-12-26)
 
 
