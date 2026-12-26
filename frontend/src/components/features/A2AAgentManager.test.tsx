@@ -114,6 +114,25 @@ describe('A2AAgentManager', () => {
     expect(screen.getAllByRole('button', { name: /switch on/i })[1]).toBeDisabled();
   });
 
+  it('replaces the pairing secret and says why an agent is not usable', async () => {
+    vi.mocked(a2aApi.list).mockResolvedValue(
+      response([agent({ pairing_configured: true, last_error: 'the remote agent refused the pairing secret' })])
+    );
+    vi.mocked(a2aApi.update).mockResolvedValue(response(agent({ pairing_configured: true })));
+    renderManager();
+    const user = userEvent.setup();
+
+    expect(await screen.findByTestId('a2a-agent-7')).toHaveTextContent('Not usable yet: the remote agent refused the pairing secret');
+    await user.click(screen.getByRole('button', { name: /new credential/i }));
+    const save = screen.getByRole('button', { name: /save credential/i });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByLabelText('Pairing secret'), ' jpair_new ');
+    await user.click(save);
+
+    expect(a2aApi.update).toHaveBeenCalledWith(7, { pairing_secret: 'jpair_new' });
+    expect(screen.queryByLabelText('Pairing secret')).not.toBeInTheDocument();
+  });
+
   it('refreshes and removes an agent', async () => {
     vi.mocked(a2aApi.list).mockResolvedValue(response([agent({ enabled: true })]));
     vi.mocked(a2aApi.refresh).mockResolvedValue(response(agent({ enabled: true })));

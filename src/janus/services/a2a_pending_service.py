@@ -26,8 +26,8 @@ from janus.services.a2a_service import A2AService
 
 #: Slightly longer than an answering Janus waits for its owner (seven days), so its "expired" still arrives.
 GIVE_UP_AFTER = timedelta(days=8)
-FIRST_CHECK_AFTER = timedelta(minutes=2)
-MAX_CHECK_INTERVAL = timedelta(hours=1)
+FIRST_CHECK_AFTER = timedelta(seconds=15)
+MAX_CHECK_INTERVAL = timedelta(minutes=5)
 MAX_PENDING_PER_USER = 50
 BATCH = 20
 
@@ -81,7 +81,7 @@ def track(
 
 
 def _next_interval(row: models.A2APendingAnswer, now: datetime) -> timedelta:
-    """Check often at first and less often later: a tenth of the time waited so far, between 2 min and 1 h."""
+    """Check often at first and less often later: a tenth of the time waited so far, between 15 s and 5 min."""
     waited = now - row.created_at.replace(tzinfo=None) if row.created_at else timedelta(0)
     return min(MAX_CHECK_INTERVAL, max(FIRST_CHECK_AFTER, waited / 10))
 

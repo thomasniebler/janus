@@ -70,3 +70,12 @@ export const PairedWithPendingAnswer: Story = {
     ),
   ],
 };
+
+/** The card was fetched, but the other Janus refused the pairing secret: a new one can be saved. */
+export const RefusedPairingSecret: Story = {
+  decorators: [
+    withQueryData(
+      seed([{ ...base, id: 5, name: 'Work Janus', enabled: false, base_url: 'https://janus.work.example', card_name: 'Janus', token_configured: false, pairing_configured: true, skills: [], last_error: 'the remote agent refused the pairing secret (it may have been rotated or revoked)' }]),
+    ),
+  ],
+};

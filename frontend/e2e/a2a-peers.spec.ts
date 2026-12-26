@@ -118,6 +118,8 @@ test.describe('Janus peers and answer approval', () => {
         };
       }
       if (request.method === 'POST' && request.url === '/api/a2a/token') {
+        const { client_secret: secret } = JSON.parse(request.body) as { client_secret: string };
+        if (secret !== 'jpair_e2e_secret') return { status: 401, json: { detail: 'invalid pairing secret' } };
         return { json: { access_token: 'jat_e2e', token_type: 'Bearer', expires_in: 3600 } };
       }
       return undefined;
@@ -128,11 +130,20 @@ test.describe('Janus peers and answer approval', () => {
       await page.getByLabel('Name', { exact: true }).fill('Work Janus');
       await page.getByLabel('Agent URL').fill(fake.url);
       await page.getByLabel('Pairing secret from another Janus').check();
-      await page.getByLabel('Pairing secret', { exact: true }).fill('jpair_e2e_secret');
+      await page.getByLabel('Pairing secret', { exact: true }).fill('jpair_e2e_typo');
       await page.getByRole('button', { name: 'Add and fetch card' }).click();
 
       const row = page.getByTestId(/^a2a-agent-/);
       await expect(row).toContainText('paired (token renewed automatically)');
+
+      // The mistyped secret is reported at once, and replacing it does not need a new agent.
+      await expect(row).toContainText('Not usable yet: the remote agent refused the pairing secret');
+      await row.getByRole('button', { name: 'New credential' }).click();
+      await row.getByLabel('Pairing secret', { exact: true }).fill('jpair_e2e_secret');
+      await row.getByRole('button', { name: 'Save credential' }).click();
+      await expect(row).not.toContainText('Not usable yet');
+      await row.getByRole('button', { name: 'Switch on' }).click();
+      await expect(row.getByRole('button', { name: 'Switch off' })).toBeVisible();
       expect(await (await page.request.get('/api/tools/a2a-agents')).text()).not.toContain('jpair_e2e_secret');
 
       await runBackendPython(SEED_PENDING, ['Work Janus', 'Who leads the VPN migration?'], { as: account.username });

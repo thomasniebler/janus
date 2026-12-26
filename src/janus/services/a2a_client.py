@@ -22,6 +22,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -55,6 +56,14 @@ class A2AError(ValueError):
 
 class A2ATaskNotFoundError(A2AError):
     """The remote agent no longer knows the task (JSON-RPC error -32001)."""
+
+
+class A2ANotFoundError(A2AError):
+    """The remote answered HTTP 404."""
+
+
+class A2ANotJSONError(A2AError):
+    """The remote answered with something other than JSON, usually a web page."""
 
 
 class A2AAuthError(A2AError):
@@ -127,6 +136,8 @@ def _request(method: str, url: str, *, body: dict[str, Any] | None, headers: dic
             with client.stream(method, url, json=body, headers=headers) as response:
                 if response.status_code in (401, 403):
                     raise A2AAuthError("the remote agent refused the request (check its token)")
+                if response.status_code == 404:
+                    raise A2ANotFoundError("the remote agent returned HTTP 404")
                 if response.status_code >= 400:
                     raise A2AError(f"the remote agent returned HTTP {response.status_code}")
                 chunks: list[bytes] = []
@@ -143,7 +154,7 @@ def _request(method: str, url: str, *, body: dict[str, Any] | None, headers: dic
     try:
         return json.loads(b"".join(chunks))
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise A2AError("the remote agent returned invalid JSON") from exc
+        raise A2ANotJSONError("the remote agent returned invalid JSON") from exc
 
 
 def _parse_card(data: Any, base_url: str) -> AgentCard:
@@ -182,18 +193,31 @@ def _parse_card(data: Any, base_url: str) -> AgentCard:
     )
 
 
+def _card_failure(error: A2AError, base: str) -> str:
+    """Say why the current card path gave no card, and what to do about it."""
+    parts = urlsplit(base)
+    if parts.path.strip("/"):
+        return f"{error}; enter only the agent's base address, such as {parts.scheme}://{parts.netloc}"
+    if isinstance(error, A2ANotFoundError):
+        return f"{error}; another Janus publishes its card only after you pair a peer there"
+    if isinstance(error, A2ANotJSONError):
+        return "the address answered with something other than an agent card"
+    return str(error)
+
+
 def fetch_card(base_url: str) -> AgentCard:
     """Fetch and parse the agent card at ``base_url`` (current path first, then the legacy one)."""
     base = validate_url(base_url).rstrip("/")
-    last_error: A2AError | None = None
+    first_error: A2AError | None = None  # the current path's: many servers answer the legacy one with a web page
     for path in (CARD_PATH, LEGACY_CARD_PATH):
         try:
             data = _request("GET", base + path, body=None, headers={"accept": "application/json"})
         except A2AError as exc:
-            last_error = exc
+            first_error = first_error or exc
             continue
         return _parse_card(data, base)
-    raise A2AError(f"no agent card found ({last_error})")
+    assert first_error is not None
+    raise A2AError(f"no agent card found ({_card_failure(first_error, base)})")
 
 
 #: A fresh token is requested this long before the old one ends, so it never expires mid-request.

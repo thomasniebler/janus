@@ -33,6 +33,8 @@ from janus.background_tasks import BackgroundTaskRunner, ThreadPoolTaskRunner
 from janus.delegation_service import (
     DELEGATED_TASK_MODE,
     MAX_ACTIVE_DELEGATIONS_PER_OWNER,
+    MAX_DELEGATION_RESULT_CHARS,
+    MAX_PEER_RESULT_CHARS,
     PEER_TASK_PREFIX,
     claim_delegation,
     complete_delegation,
@@ -111,6 +113,7 @@ def _execute_child_step(
     model_choice: ModelChoice | None = None,
     guidance: str = _DELEGATION_GUIDANCE,
     private_context: bool = True,
+    result_max_chars: int = MAX_DELEGATION_RESULT_CHARS,
 ) -> str:
     db = session_factory()
     try:
@@ -131,6 +134,7 @@ def _execute_child_step(
             allowed_tool_ids=allowed_tool_ids,
             model_choice=model_choice,
             private_context=private_context,
+            result_max_chars=result_max_chars,
         )
     finally:
         db.close()
@@ -171,6 +175,7 @@ def run_delegation(
         allowed_tool_ids = frozenset(record.allowed_tool_ids or ())
         model_choice = ModelChoice(provider=record.llm_provider, model=record.llm_model)
         from_peer = parent_task_id.startswith(PEER_TASK_PREFIX)
+        result_max_chars = MAX_PEER_RESULT_CHARS if from_peer else MAX_DELEGATION_RESULT_CHARS
         guidance = _PEER_GUIDANCE if from_peer else _DELEGATION_GUIDANCE
     finally:
         db.close()
@@ -189,6 +194,7 @@ def run_delegation(
                 model_choice,
                 guidance,
                 not from_peer,
+                result_max_chars,
             ),
         )
         # The child's events belong to its owner (JAN-272).
@@ -208,7 +214,7 @@ def run_delegation(
         if failure is None:
             steps = outcome.state.plan.steps if outcome.state.plan is not None else ()
             result = next((step.result for step in reversed(steps) if step.result), None)
-            recorded = complete_delegation(db, record_id, claim_token, result)
+            recorded = complete_delegation(db, record_id, claim_token, result, max_result_chars=result_max_chars)
             status = models.RuntimeDelegationStatus.COMPLETED.value
         else:
             recorded = fail_delegation(db, record_id, claim_token, failure)
