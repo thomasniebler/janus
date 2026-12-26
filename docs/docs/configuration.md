@@ -133,6 +133,7 @@ The environment variable is the TOML key in upper case with a `JANUS_` prefix, f
 |---|---|---|
 | `google_client_id`, `google_client_secret` | empty | OAuth client for Google sign-in and **Connect Google**. Empty keeps both off. |
 | `microsoft_client_id`, `microsoft_tenant_id` | empty | Entra ID app for **Connect Microsoft** and Microsoft 365. Empty keeps it off. |
+| `microsoft_mail_send` | `false` | **Connect Microsoft** also asks for `Mail.Send`, so Janus can send from connected Outlook mailboxes. Add the permission to the app registration first. |
 | `azure_enabled` | `false` | Turns on the read-only Azure resource tools. |
 
 See [Integrations](integrations.md) for how to register the OAuth apps. The environment variables use the `JANUS_` prefix.

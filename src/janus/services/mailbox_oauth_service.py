@@ -2,7 +2,8 @@
 
 Gmail speaks IMAP with an OAuth access token instead of a password, so these
 mailboxes run through the same monitor, UID tracking and classification as a custom IMAP
-account. This module creates them and hands the monitor a fresh access token at login.
+account. This module creates them, hands the monitor a fresh access token at login, and hands
+``EmailSender`` what it needs to send from them (a Gmail token for SMTP, a Graph client for Outlook).
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from janus import database, models
+from janus.connectors.microsoft_graph import MicrosoftGraphClient
 from janus.services import google_client, microsoft_connect_service, oauth_connection_service
 from janus.services.oauth_connection_service import ConnectionUnusableError
 
@@ -96,6 +98,37 @@ def _start_monitor(account: models.EmailAccount) -> None:
     start_mailbox_worker(account)
 
 
+def _connection(db: Session, account: models.EmailAccount) -> models.OAuthConnection:
+    """Returns the connected account behind an OAuth mailbox, or raises ``ConnectionUnusableError``."""
+    connection = (
+        db.query(models.OAuthConnection).filter(models.OAuthConnection.id == account.connection_id).first()
+        if account.connection_id
+        else None
+    )
+    if connection is None:
+        raise ConnectionUnusableError(f"{account.auth_type.title()} is disconnected. Reconnect it in Settings.")
+    return connection
+
+
+def google_mail_token(db: Session, account: models.EmailAccount) -> str:
+    """Returns a fresh Gmail access token, good for both IMAP and SMTP.
+
+    Raises:
+        ConnectionUnusableError: If the connection is gone or its sign-in expired.
+    """
+    return str(oauth_connection_service.google_credentials(db, _connection(db, account)).token)
+
+
+def microsoft_send_client(db: Session, account: models.EmailAccount) -> MicrosoftGraphClient:
+    """Returns a Graph client that may send mail from the account's Outlook mailbox.
+
+    Raises:
+        ConnectionUnusableError: If the connection is gone, expired, or was never allowed to send.
+    """
+    token = microsoft_connect_service.mail_send_token(db, _connection(db, account))
+    return MicrosoftGraphClient(lambda: token)
+
+
 def imap_access_token(account: models.EmailAccount) -> str:
     """Returns a fresh IMAP access token for an OAuth mailbox, on a session of its own.
 
@@ -105,14 +138,7 @@ def imap_access_token(account: models.EmailAccount) -> str:
         ConnectionUnusableError: If the connection is gone or its sign-in expired.
     """
     with database.SessionLocal() as db:
-        connection = (
-            db.query(models.OAuthConnection).filter(models.OAuthConnection.id == account.connection_id).first()
-            if account.connection_id
-            else None
-        )
-        if connection is None:
-            raise ConnectionUnusableError(f"{account.auth_type.title()} is disconnected. Reconnect it in Settings.")
-        if account.auth_type == oauth_connection_service.GOOGLE:
-            token = oauth_connection_service.google_credentials(db, connection).token
-            return str(token)
-        raise ConnectionUnusableError("Outlook mailboxes are read over Graph, not IMAP.")
+        if account.auth_type != oauth_connection_service.GOOGLE:
+            _connection(db, account)
+            raise ConnectionUnusableError("Outlook mailboxes are read over Graph, not IMAP.")
+        return google_mail_token(db, account)

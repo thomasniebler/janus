@@ -220,7 +220,8 @@ your own trigger runs, so a run can check what earlier runs found.
 
 ## Read mail
 
-`mail` · never. Search and read stored mail from your own accounts. Needs a
+`mail` · never. Search and read stored mail from your own accounts, and list
+the mailboxes Janus can send from (`list_mail_accounts`). Needs a
 connected mail account. Mail text is untrusted content.
 
 ## Relabel mail
@@ -233,9 +234,16 @@ never lower one to IGNORE or SPAM, so an injected mail cannot hide itself.
 ## Send mail
 
 `mail.send` · required, Unattended Off. `send_email` sends mail from one of
-your active accounts, through that account's own SMTP server (STARTTLS on port
-587, certificate verified). Needs a connected mail account. Recipients pass
-the [recipient check](#recipient-check).
+your active accounts: a password mailbox through its own SMTP server, a Gmail
+one through Gmail's (both STARTTLS on port 587, certificate verified), and an
+Outlook one through Microsoft Graph, which needs the
+[`Mail.Send` permission](integrations.md#connect-microsoft-per-user).
+
+A reply (`reply_to_email_id`) stays in the original conversation and goes out
+from the mailbox the original arrived on. It adds no recipients: only the ones
+in the call, which you see on the approval card, get the mail. Needs a
+connected mail account. Recipients pass the
+[recipient check](#recipient-check).
 
 ## Mail processing
 

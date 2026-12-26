@@ -499,9 +499,7 @@ def test_user_authored_definition_cannot_send_after_reading_an_injected_mail(
     db.add(record)
     db.commit()
     sent = []
-    monkeypatch.setattr(
-        "janus.services.email_service.EmailService.send_email", lambda self, **kwargs: sent.append(kwargs)
-    )
+    monkeypatch.setattr("janus.services.email_sender.EmailSender.send", lambda self, **kwargs: sent.append(kwargs))
     mine = definitions.create_definition(
         db,
         user.id,
