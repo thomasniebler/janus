@@ -2,8 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 import type { Email } from '../../../types';
-
-const SHOWN = 3;
+import { shownMail } from './shownItems';
 
 /** The newest important mails, by sender and subject. */
 export const ImportantMail: React.FC<{ emails: Email[] | undefined; isError: boolean }> = ({ emails, isError }) => (
@@ -15,7 +14,7 @@ export const ImportantMail: React.FC<{ emails: Email[] | undefined; isError: boo
       <p className="mt-2 text-base">No important mail right now.</p>
     ) : (
       <ul className="mt-2 -mx-3">
-        {(emails ?? []).slice(0, SHOWN).map((email) => (
+        {shownMail(emails).map((email) => (
           <li key={email.id} data-ui-item={`email:${email.id}`}>
             <Link to={`/emails?email=${email.id}`} className="block rounded-2xl px-3 py-2 hover:bg-v4-ink/10">
               <span className="block truncate text-[17px] font-semibold">{email.sender}</span>

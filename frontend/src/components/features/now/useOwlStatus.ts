@@ -4,7 +4,7 @@ import { ChatSessionContext } from '../../../contexts/chatSession';
 import { useNow } from '../../../hooks/useNow';
 import { useVacation } from '../../../hooks/useVacation';
 import type { OwlMood } from '../../ui/Owl';
-import { dayAhead, isDayFull, useSchedule } from './dayAhead';
+import { hasMoreToday, isDayFull, useOpenTasks, useSchedule } from './dayAhead';
 import { useOpenQuestions } from './openQuestions';
 
 export interface OwlStatus {
@@ -22,7 +22,7 @@ interface OwlSignals {
   approvalWaiting: boolean;
   onVacation: boolean;
   dayFull: boolean;
-  /** False until the questions and the schedule have loaded. */
+  /** False until the questions, the schedule and the tasks have loaded. */
   isKnown: boolean;
   count: number;
   moreToday: boolean;
@@ -51,18 +51,19 @@ export const useOwlStatus = (): OwlStatus => {
   const chat = useContext(ChatSessionContext);
   const { questions, approvalWaiting, isError, isLoading } = useOpenQuestions();
   const schedule = useSchedule();
+  const tasks = useOpenTasks();
   const { status: vacation } = useVacation();
   const events = schedule.data ?? [];
   return {
     ...owlMood({
       isBusy: chat?.isBusy ?? false,
-      isError: isError || schedule.isError,
+      isError: isError || schedule.isError || tasks.isError,
       approvalWaiting,
       onVacation: vacation?.current?.phase === 'active',
       dayFull: isDayFull(events),
-      isKnown: !isLoading && !schedule.isLoading,
+      isKnown: !isLoading && !schedule.isLoading && !tasks.isLoading,
       count: questions.length,
-      moreToday: dayAhead(events, [], now).length > 0,
+      moreToday: hasMoreToday(events, tasks.data ?? [], now),
     }),
     count: questions.length,
     now,

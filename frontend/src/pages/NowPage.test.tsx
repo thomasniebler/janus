@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dashboardApi, plannerApi } from '../api';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import { triggerProposalCountQueryKey } from '../components/features/triggers/triggerProposalCount';
+import { createPageContextStore, PageContextStoreContext } from '../contexts/pageContext';
 import { vacationApi } from '../lib/vacationApi';
 import { stubMatchMedia } from '../test/matchMedia';
 import { vacationOff } from '../test/vacationFixtures';
@@ -32,7 +33,7 @@ const suggestion = (id: number, title: string, type: PlannerSuggestion['suggesti
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
-const renderNow = (conversations: ConversationSummary[] = []) => {
+const renderNow = (conversations: ConversationSummary[] = [], store = createPageContextStore()) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Queries of modules that other test files share are seeded (see `triggerProposalCount.ts`).
   queryClient.setQueryDefaults(['conversations'], { staleTime: Infinity });
@@ -42,7 +43,9 @@ const renderNow = (conversations: ConversationSummary[] = []) => {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <NowPage />
+        <PageContextStoreContext.Provider value={store}>
+          <NowPage />
+        </PageContextStoreContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -133,6 +136,34 @@ describe('NowPage', () => {
     expect(await screen.findByRole('heading', { name: 'Nothing needs you.' })).toBeInTheDocument();
     expect(screen.getByText('Nothing else is planned.')).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('[data-owl-mood="happy"]')).toBeInTheDocument());
+  });
+
+  it('does not call the day done while a task is overdue', async () => {
+    vi.mocked(dashboardApi.getTasks).mockResolvedValue(ok([task(2, 'Tax return', inHours(-30))]));
+    const { container } = renderNow();
+    expect(await screen.findByText('Tax return')).toBeInTheDocument();
+    expect(await screen.findByText('I will speak up when something comes in.')).toBeInTheDocument();
+    expect(container.querySelector('[data-owl-mood="awake"]')).toBeInTheDocument();
+  });
+
+  it('tells Janus only about the items it shows', async () => {
+    const over = event(1, 'Over', inHours(-2), inHours(-1));
+    const ahead = [2, 3, 4, 5, 6].map((id) => event(id, `Event ${id}`, inHours(id), inHours(id + 0.5)));
+    vi.mocked(dashboardApi.getSchedule).mockResolvedValue(ok([over, ...ahead]));
+    vi.mocked(dashboardApi.getTasks).mockResolvedValue(
+      ok([task(7, 'Undated', null), task(8, 'Late', inHours(-30), { children: [task(9, 'Hidden subtask', null)] })])
+    );
+    vi.mocked(dashboardApi.getImportantEmails).mockResolvedValue(ok([1, 2, 3, 4].map((id) => email(id, 'Anna', `Mail ${id}`))));
+    const store = createPageContextStore();
+    const { container } = renderNow([], store);
+    await screen.findByText('Late');
+    await screen.findByText('Event 2');
+    await screen.findByText('Mail 3');
+
+    const rendered = [...container.querySelectorAll('[data-ui-item]')].map((node) => node.getAttribute('data-ui-item'));
+    const published = store.current('/', '').visible_items?.map((item) => `${item.type}:${item.id}`);
+    expect(published?.sort()).toEqual(rendered.sort());
+    expect(rendered).toHaveLength(7);
   });
 
   it('looks sick instead of content when the planner cannot be read', async () => {

@@ -71,6 +71,7 @@ SETTINGS_TABS = (
 #: Navigation targets: path -> allowed ``tab`` values (``()`` means no query at all).
 ROUTES: dict[str, tuple[str, ...]] = {
     "/": (),
+    "/dashboard": (),
     "/chat": (),
     "/briefing": (),
     "/emails": (),

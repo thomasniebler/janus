@@ -77,6 +77,19 @@ export const dayAhead = (events: readonly CalendarEvent[], tasks: readonly Task[
   return items.sort((a, b) => a.at - b.at).map(({ key, uiItem, when, title, tone }) => ({ key, uiItem, when, title, tone }));
 };
 
+/** Whether the user still has something to do today: an event ahead, or an open task that is due today or overdue. */
+export const hasMoreToday = (events: readonly CalendarEvent[], tasks: readonly Task[], now: Date): boolean => {
+  const dayEnd = new Date(now);
+  dayEnd.setHours(24, 0, 0, 0);
+  return (
+    events.some((event) => isAhead(event, now)) ||
+    flattenTaskTree(tasks).some((task) => {
+      const due = parseServerDate(task.due_at);
+      return due !== null && task.status !== 'Done' && due < dayEnd;
+    })
+  );
+};
+
 /** Whether today's timed events add up to a day with too little room left. */
 export const isDayFull = (events: readonly CalendarEvent[]): boolean => {
   const booked = events

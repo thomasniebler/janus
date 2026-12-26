@@ -50,6 +50,7 @@ def _user(db, name: str = "ui-user") -> models.User:
         ("/", "/"),
         ("/emails", "/emails"),
         ("/emails/", "/emails"),
+        ("/dashboard", "/dashboard"),
         ("/memory?tab=topics", "/memory?tab=topics"),
         ("/settings?tab=runtime", "/settings?tab=runtime"),
         ("/memory", "/memory"),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayAhead, isDayFull } from './dayAhead';
+import { dayAhead, hasMoreToday, isDayFull } from './dayAhead';
 import { event, NOW, task } from './nowFixtures';
 
 describe('dayAhead', () => {
@@ -36,6 +36,20 @@ describe('dayAhead', () => {
     );
     expect(items.map((item) => item.title)).toEqual(['Fair', 'Child']);
     expect(items[0].when).toBe('All day');
+  });
+});
+
+describe('hasMoreToday', () => {
+  it.each([
+    ['nothing', [], [], false],
+    ['an event ahead', [event(1, 'Dentist', '2026-12-28T14:30:00Z', '2026-12-28T15:00:00Z')], [], true],
+    ['only events that are over', [event(1, 'Over', '2026-12-28T06:00:00Z', '2026-12-28T07:00:00Z')], [], false],
+    ['a task due later today', [], [task(1, 'Today', '2026-12-28T12:00:00Z')], true],
+    ['an overdue subtask', [], [task(1, 'Parent', null, { children: [task(2, 'Late', '2026-12-20T10:00:00Z')] })], true],
+    ['a finished task', [], [task(1, 'Done', '2026-12-28T12:00:00Z', { status: 'Done' })], false],
+    ['tasks for later or without a date', [], [task(1, 'Later', '2026-12-30T10:00:00Z'), task(2, 'Someday', null)], false],
+  ])('%s', (_name, events, tasks, expected) => {
+    expect(hasMoreToday(events, tasks, NOW)).toBe(expected);
   });
 });
 

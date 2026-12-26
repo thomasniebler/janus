@@ -8,6 +8,7 @@ import { ImportantMail } from '../components/features/now/ImportantMail';
 import { QuestionCard } from '../components/features/now/QuestionCard';
 import { dayAhead, useOpenTasks, useSchedule } from '../components/features/now/dayAhead';
 import { useOpenQuestions } from '../components/features/now/openQuestions';
+import { shownMail, shownPlan } from '../components/features/now/shownItems';
 import { useOwlStatus } from '../components/features/now/useOwlStatus';
 import { VacationBanner } from '../components/features/VacationBanner';
 import { Owl } from '../components/ui/Owl';
@@ -58,12 +59,16 @@ const NowPage: React.FC = () => {
     queryFn: async () => (await dashboardApi.getImportantEmails()).data,
     refetchInterval: 30000,
   });
-  useDashboardPageContext(WIDGETS, NO_PREFERENCES, {
-    importantEmailsQuery, scheduleQuery, tasksQuery, topicsQuery: {}, whatsappMessagesQuery: {},
-  });
-
   const ahead = dayAhead(scheduleQuery.data ?? [], tasksQuery.data ?? [], owl.now);
   const items = ahead.slice(0, isWide ? HANGING : UPRIGHT);
+  const shown = shownPlan(items, scheduleQuery.data, tasksQuery.data);
+  useDashboardPageContext(WIDGETS, NO_PREFERENCES, {
+    importantEmailsQuery: { data: shownMail(importantEmailsQuery.data) },
+    scheduleQuery: { data: shown.events },
+    tasksQuery: { data: shown.tasks },
+    topicsQuery: {},
+    whatsappMessagesQuery: {},
+  });
   const emptyDay = emptyDayText([scheduleQuery, tasksQuery]);
 
   const question = <QuestionCard questions={questions} idle={idleQuestion(isLoading, owl.mood === 'happy')} />;

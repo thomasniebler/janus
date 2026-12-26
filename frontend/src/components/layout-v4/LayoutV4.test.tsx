@@ -33,6 +33,7 @@ const renderLayout = (path = '/memory') => {
   queryClient.setQueryData(['planner', 'suggestions'], []);
   queryClient.setQueryData(['conversations'], []);
   queryClient.setQueryData(['dashboard', 'schedule'], []);
+  queryClient.setQueryData(['dashboard', 'tasks'], []);
   queryClient.setQueryData(triggerProposalCountQueryKey, { open: 2 });
   return render(
     <QueryClientProvider client={queryClient}>

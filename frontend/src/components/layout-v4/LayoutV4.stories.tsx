@@ -23,6 +23,7 @@ const seedEmptyChat = (queryClient: QueryClient) => {
   queryClient.setQueryData(['conversations'], []);
   queryClient.setQueryData(['planner', 'suggestions'], []);
   queryClient.setQueryData(['dashboard', 'schedule'], []);
+  queryClient.setQueryData(['dashboard', 'tasks'], []);
   queryClient.setQueryData(['vacation'], vacationOff);
 };
 
