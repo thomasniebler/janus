@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import type { Locator, Page, Route } from '@playwright/test';
-import { api } from './helpers';
+import { api, resumeStubbedChat } from './helpers';
 
 // JAN-208: the tasks Janus delegated from a conversation are listed above its
 // transcript with status, objective, granted tools and result or error. The e2e
@@ -45,6 +45,7 @@ const servePaged = (rows: () => Row[]) => (route: Route) => {
 /** Sends one chat message whose replayed turn opens `CONVERSATION_ID`; `onTurn` runs just before the turn ends. */
 const chatOneTurn = async (page: Page, onTurn: () => void = () => {}): Promise<Locator> => {
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
       if (!text.includes('invoices')) return;

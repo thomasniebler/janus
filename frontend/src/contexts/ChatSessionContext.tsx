@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { conversationApi } from '../api';
 import { buildWebSocketUrl } from '../lib/network';
@@ -13,6 +13,9 @@ import {
 } from './chatSession';
 import { readStoredDraft, writeStoredConversationId, writeStoredDraft } from './chatStorage';
 import type { ResumeState } from './chatResume';
+import { useConversationDeletion } from './useConversationDeletion';
+import { useEarlierMessages } from './useEarlierMessages';
+import { useOnUnmount } from './useOnUnmount';
 import { useOutbox } from './useOutbox';
 import { useReconnectOnReturn } from './useReconnectOnReturn';
 import { useRestoredConversation } from './useRestoredConversation';
@@ -44,10 +47,12 @@ interface ChatSessionProviderProps {
   children: React.ReactNode;
   /** Scopes the persisted active conversation to the signed-in user. */
   userId: number;
+  /** Makes this a second session that shows one thread beside the tab's own; it keeps its own draft. */
+  pinnedConversationId?: number;
 }
 
 /**
- * Owns the tab's single `/ws/chat` socket and all chat session state (JAN-248).
+ * Owns the tab's `/ws/chat` socket and all chat session state (JAN-248).
  * Mounted once around the authenticated app shell; chat views are presentational
  * consumers of `useChatSession()`.
  *
@@ -56,15 +61,20 @@ interface ChatSessionProviderProps {
  * account's socket is closed and its transcript, draft and conversation are
  * dropped instead of leaking into the new account's session.
  */
-export const ChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId }) => (
-  <UserChatSessionProvider key={userId} userId={userId}>
+export const ChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId, pinnedConversationId }) => (
+  <UserChatSessionProvider
+    key={`${userId}.${pinnedConversationId ?? ''}`}
+    userId={userId}
+    pinnedConversationId={pinnedConversationId}
+  >
     {children}
   </UserChatSessionProvider>
 );
 
-const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId }) => {
-  const storageKey = activeConversationStorageKey(userId);
-  const draftKey = chatDraftStorageKey(userId);
+const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId, pinnedConversationId }) => {
+  const scope = pinnedConversationId == null ? userId : `${userId}.thread.${pinnedConversationId}`;
+  const storageKey = activeConversationStorageKey(scope);
+  const draftKey = chatDraftStorageKey(scope);
   const pageContextStore = usePageContextStore();
   const consumeSideFrame = useChatSideFrames();
 
@@ -84,9 +94,22 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const loadSequenceRef = useRef(0);
   const queryClient = useQueryClient();
 
+  const retainedRef = useRef(MAX_RETAINED_MESSAGES);
   const appendMessages = useCallback((updater: (previous: ChatMessage[]) => ChatMessage[]) => {
-    setMessages((previous) => updater(previous).slice(-MAX_RETAINED_MESSAGES));
+    const createdAt = new Date().toISOString();
+    setMessages((previous) =>
+      updater(previous)
+        .slice(-retainedRef.current)
+        .map((message) => (message.createdAt ? message : { ...message, createdAt }))
+    );
   }, []);
+  const earlier = useEarlierMessages({
+    conversationId: activeConversationId,
+    messages,
+    retainedRef,
+    setMessages,
+    onError: setConnectionError,
+  });
   const refreshConversations = useCallback(() => queryClient.invalidateQueries({ queryKey: ['conversations'] }), [queryClient]);
   const turn = useTurnState(appendMessages, setMessages, refreshConversations);
   const { isChatting, isBusy, isStopping, activeToolCalls, applyTurnFrame, resetTurn, markStopping } = turn;
@@ -99,6 +122,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     socketRef: chatSocketRef,
     onResume: useCallback(
       (state: ResumeState, transcript: ChatMessage[]) => {
+        retainedRef.current = MAX_RETAINED_MESSAGES;
         setMessages(transcript);
         resetTurn();
         if (state.running) markAwaitingReply();
@@ -262,12 +286,18 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const showConversation = useCallback(
     (conversationId: number, loaded: ChatMessage[]) => {
       rememberLoaded(loaded);
+      retainedRef.current = MAX_RETAINED_MESSAGES;
       setMessages(loaded);
       setActiveConversationId(conversationId);
     },
     [rememberLoaded]
   );
-  const isRestoring = useRestoredConversation(storageKey, loadSequenceRef, showConversation);
+  const isRestoring = useRestoredConversation({
+    storageKey,
+    pinnedId: pinnedConversationId ?? null,
+    loadSequenceRef,
+    show: showConversation,
+  });
 
   useEffect(() => {
     if (isRestoring) return;
@@ -298,12 +328,10 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     };
   }, [activeConversationId, connectSocket, isRestoring, socketMatchesDesiredState]);
 
-  useEffect(
-    () => () => {
-      closeSocket(chatSocketRef.current);
-    },
-    [closeSocket]
-  );
+  useOnUnmount(() => {
+    leaveChat(activeConversationId); // what still waits runs without the view
+    closeSocket(chatSocketRef.current);
+  });
 
   useEffect(() => writeStoredDraft(draftKey, draft), [draft, draftKey]);
 
@@ -331,19 +359,6 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     [activeConversationId, closeSocket, enterChat, leaveChat, resetTurn, showConversation]
   );
 
-  const newConversation = useCallback(async () => {
-    const sequence = ++loadSequenceRef.current;
-    try {
-      const conversation = (await conversationApi.create()).data;
-      if (loadSequenceRef.current !== sequence) return;
-      switchTo(conversation.id, []);
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
-    } catch (error) {
-      console.error('Failed to create conversation:', error);
-      setConnectionError('Failed to create new conversation. Please try again.');
-    }
-  }, [queryClient, switchTo]);
-
   const selectConversation = useCallback(async (conversationId: number) => {
     const sequence = ++loadSequenceRef.current;
     // Already open and connected: reloading it would only cut into a running reply.
@@ -359,36 +374,25 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     }
   }, [activeConversationId, connectSocket, queryClient, switchTo]);
 
-  const deleteMutation = useMutation({
-    mutationFn: (conversationId: number) => conversationApi.delete(conversationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
-    },
-    onError: () => {
-      setConnectionError('Failed to delete chat. Please try again.');
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
-    },
+  /** Empties the view: the conversation it shows is being deleted. */
+  const closeActive = useCallback(() => {
+    loadSequenceRef.current += 1;
+    closeSocket(chatSocketRef.current);
+    chatSocketRef.current = null;
+    setActiveConversationId(null);
+    rememberLoaded([]);
+    setMessages([]);
+    clearQueue();
+    resetTurn();
+    setToolSelection(null);
+    setConnectionError(null);
+  }, [clearQueue, closeSocket, rememberLoaded, resetTurn]);
+  const { deleteConversation, deletingConversationId } = useConversationDeletion({
+    activeConversationId,
+    closeActive,
+    selectConversation,
+    onError: setConnectionError,
   });
-  const { mutate: mutateDelete } = deleteMutation;
-
-  const deleteConversation = useCallback(
-    (conversationId: number) => {
-      if (activeConversationId === conversationId) {
-        loadSequenceRef.current += 1;
-        closeSocket(chatSocketRef.current);
-        chatSocketRef.current = null;
-        setActiveConversationId(null);
-        rememberLoaded([]);
-        setMessages([]);
-        clearQueue();
-        resetTurn();
-        setToolSelection(null);
-        setConnectionError(null);
-      }
-      mutateDelete(conversationId);
-    },
-    [activeConversationId, clearQueue, closeSocket, mutateDelete, rememberLoaded, resetTurn]
-  );
 
   const reconnect = useCallback(() => {
     connectSocket(activeConversationId ?? undefined);
@@ -398,10 +402,9 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
 
   const answerToolApproval = useToolApprovalAnswer(usableSocket, setMessages);
 
-  const deletingConversationId = deleteMutation.isPending ? (deleteMutation.variables ?? null) : null;
-
   const value = useMemo<ChatSessionValue>(
     () => ({
+      userId,
       messages,
       draft,
       setDraft,
@@ -416,13 +419,14 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       deletingConversationId,
       sendMessage,
       ...outbox.api,
-      newConversation,
+      ...earlier,
       selectConversation,
       deleteConversation,
       reconnect,
       answerToolApproval,
     }),
     [
+      userId,
       messages,
       draft,
       isChatting,
@@ -436,7 +440,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       deletingConversationId,
       sendMessage,
       outbox.api,
-      newConversation,
+      earlier,
       selectConversation,
       deleteConversation,
       reconnect,

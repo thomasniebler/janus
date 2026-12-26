@@ -1,25 +1,19 @@
-import { formatServerDateTime } from '../../lib/serverTime';
-import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Bot, ExternalLink, MessageSquare, Plus, RefreshCw, Sparkles, User } from 'lucide-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { Bot, ExternalLink, MessageSquare, Plus } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { characterApi, linearApi } from '../../api';
-import { useChatSession } from '../../contexts/chatSession';
-import { DEFAULT_AGENT_COLOR, withAlpha } from '../../lib/agentColors';
+import { useChatNavigation } from '../../contexts/chatNavigation';
+import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Card } from '../ui/Card';
-import { Modal } from '../ui/Modal';
-import { ToolCallInspector } from './ToolCallInspector';
-import { JanusMarkdown } from './JanusMarkdown';
 import { ChatTurnStatus } from './TurnTimeline';
-import { ChatInput } from './ChatInput';
-import { DelegatedTasksPanel } from './DelegatedTasksPanel';
-import { TypingDots } from './TypingDots';
-import { UIBlockList } from './ui-blocks/UIBlockView';
+import { ChatPanel } from './ChatPanel';
+import { SubmitIdeaDialog } from './SubmitIdeaDialog';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useConversations } from './janusConversations';
-import { JanusStartedNote } from './JanusConversationMarkers';
 import { ConversationList } from './ConversationList';
+import { isDone, isThread, useStartThread } from './chatThreads';
+import { conversationTitle } from './conversationTitle';
 import { ShellRail } from '../layout-v2/ShellRail';
 import { useHasShellRail } from '../layout-v2/shellRailsContext';
 import type { ConversationSummary } from '../../types';
@@ -35,6 +29,96 @@ const COMPACT_SIDEBAR_PANEL_CLASS = 'flex-1 min-h-[10rem]';
 // applies where the parent is unbounded (the inline chat below page content).
 const FULL_PAGE_PANEL_CLASS = 'h-full min-h-[18rem]';
 
+/** Tailwind's `md` breakpoint as an upper bound: there the chat page shows the list or the chat, not both. */
+const PHONE_MEDIA_QUERY = '(max-width: 767.98px)';
+
+interface ChatHeaderProps {
+  characterName: string;
+  isStartingThread: boolean;
+  onNewThread: () => void;
+  /** Files an idea in Linear; absent while Linear is not connected. */
+  onSubmitIdea?: () => void;
+}
+
+const ChatHeader: React.FC<ChatHeaderProps> = ({ characterName, isStartingThread, onNewThread, onSubmitIdea }) => {
+  const { isChatting } = useChatSession();
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-xl font-bold flex items-center gap-2">
+        <MessageSquare size={24} className="text-primary" />
+        Chat with Janus
+      </h2>
+      <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-1.5 rounded-full border border-primary/40 sm:flex bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+          <Bot size={13} />
+          {characterName}
+          {isChatting && <span className="opacity-70">• responding</span>}
+        </div>
+        {onSubmitIdea && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onSubmitIdea}
+            icon={<ExternalLink size={14} />}
+            title="Submit idea as Linear issue"
+          >
+            Submit Idea
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="whitespace-nowrap"
+          isLoading={isStartingThread}
+          onClick={onNewThread}
+          icon={<Plus size={14} />}
+        >
+          New thread
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const PhoneTabs: React.FC<{ showsList: boolean; onMain: boolean; openThreads: number; onChange: (list: boolean) => void }> = ({
+  showsList,
+  onMain,
+  openThreads,
+  onChange,
+}) => {
+  const tab = (label: string, selected: boolean, list: boolean) => (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={() => onChange(list)}
+      className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        selected
+          ? 'bg-white text-primary shadow-sm dark:bg-gray-900 uiv2:text-v2-accent uiv3:text-v3-accent'
+          : 'text-gray-600 dark:text-gray-300'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div role="group" aria-label="Chat view" className="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+      {tab('Main chat', !showsList && onMain, false)}
+      {tab(openThreads > 0 ? `Threads ${openThreads}` : 'Threads', showsList || !onMain, true)}
+    </div>
+  );
+};
+
+const lastReply = (messages: ChatMessage[]): string =>
+  [...messages].reverse().find((message) => message.role === 'assistant')?.content ?? '';
+
+const layoutClass = (variant: 'fullPage' | 'compactSidebar', isSingleColumn: boolean) => {
+  if (variant === 'compactSidebar') return 'flex flex-1 min-h-0 flex-col gap-3';
+  const columns = isSingleColumn ? '' : 'md:grid-cols-[220px_1fr]';
+  return `grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 items-stretch ${columns}`;
+};
+
 interface BriefingChatProps {
   variant?: 'fullPage' | 'compactSidebar';
 }
@@ -43,61 +127,23 @@ interface BriefingChatProps {
  * A view of the tab-wide chat session (JAN-248). The socket, transcript, draft
  * and tool activity live in `ChatSessionProvider`; this component only renders
  * them, so any number of remounts (or a switch between the sidebar and `/chat`)
- * keeps the same conversation.
+ * keeps the same conversation. The full page shows the list beside the chat, or on a
+ * phone either of them, switched with tabs.
  */
 export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage' }) => {
   // UIv2 lists the conversations in its left sidebar on wide screens (full page only).
   const listInShellRail = useHasShellRail('left') && variant === 'fullPage';
+  const isPhonePage = useMediaQuery(PHONE_MEDIA_QUERY) && variant === 'fullPage';
+  const [listOnPhone, setListOnPhone] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
-  const {
-    messages,
-    isChatting,
-    activeToolCalls,
-    connectionError,
-    activeConversationId,
-    deletingConversationId,
-    sendText,
-    newConversation,
-    selectConversation,
-    deleteConversation,
-    reconnect,
-    answerToolApproval,
-  } = useChatSession();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Linear issue modal state
+  const { messages, activeConversationId, deletingConversationId, deleteConversation } = useChatSession();
+  const { openConversation, paneThreadId } = useChatNavigation();
+  const startThread = useStartThread();
   const [showIssueModal, setShowIssueModal] = useState(false);
-  const [issueTitle, setIssueTitle] = useState('');
-  const [issueBody, setIssueBody] = useState('');
-  const [issueFeedback, setIssueFeedback] = useState<{ status: 'success' | 'error'; message: string; url?: string } | null>(null);
-  const activeToolStatusText =
-    activeToolCalls.length === 1
-      ? `Running tool ${activeToolCalls[0]}.`
-      : `Running tools ${activeToolCalls.join(', ')}.`;
 
   const { data: conversations = [] } = useConversations();
-
-  const createIssueMutation = useMutation({
-    mutationFn: (data: { title: string; body: string }) =>
-      linearApi.createIssue({ title: data.title, description: data.body }),
-    onSuccess: (response) => {
-      const issue = response.data;
-      setIssueFeedback({
-        status: 'success',
-        message: `Issue created: ${issue.title}`,
-        url: issue.url,
-      });
-      setIssueTitle('');
-      setIssueBody('');
-    },
-    onError: (error: unknown) => {
-      const detail =
-        error && typeof error === 'object' && 'response' in error
-          ? ((error as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Failed to create issue.')
-          : 'Failed to create issue.';
-      setIssueFeedback({ status: 'error', message: detail });
-    },
-  });
+  const main = conversations.find((conversation) => conversation.is_main);
+  const active = conversations.find((conversation) => conversation.id === activeConversationId);
 
   // Display-only: chat always speaks as the user's Janus character.
   const { data: character } = useQuery({
@@ -109,308 +155,85 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
     queryFn: async () => (await linearApi.getSettings()).data,
   });
   const characterName = character?.name ?? 'Janus';
-  const selectedAgentColor = DEFAULT_AGENT_COLOR;
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  const openIssueModal = () => {
-    // Pre-fill body with the last assistant message for convenience
-    const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
-    setIssueTitle('');
-    setIssueBody(lastAssistant?.content ?? '');
-    setIssueFeedback(null);
-    setShowIssueModal(true);
-  };
-
-  const displayTitle = (conv: ConversationSummary) =>
-    conv.title?.trim() || (formatServerDateTime(conv.created_at) ?? conv.created_at);
 
   const handleDeleteConversation = (conv: ConversationSummary) =>
     confirm({
       title: 'Delete chat?',
-      message: `Delete chat "${displayTitle(conv)}"?`,
+      message: `Delete chat "${conversationTitle(conv)}"?`,
       confirmLabel: 'Delete',
       tone: 'warning',
       onConfirm: () => deleteConversation(conv.id),
     });
+  const open = (conversation: ConversationSummary) => {
+    setListOnPhone(false);
+    openConversation(conversation);
+  };
+  const changePhoneView = (list: boolean) => {
+    if (list || !main) setListOnPhone(list);
+    else open(main);
+  };
 
-  // --- Active chat ---
   const conversationList = (
     <ConversationList
       variant={variant}
       conversations={conversations}
-      activeConversationId={activeConversationId}
+      activeConversationId={paneThreadId ?? activeConversationId}
       deletingConversationId={deletingConversationId}
-      displayTitle={displayTitle}
-      onSelect={(id) => void selectConversation(id)}
+      displayTitle={conversationTitle}
+      onSelect={open}
       onDelete={handleDeleteConversation}
     />
   );
+  const list =
+    variant === 'compactSidebar' ? (
+      conversationList
+    ) : (
+      <ShellRail side="left" fallback={conversationList}>
+        {/* The sidebar is outside this component's `data-janus-chat` root, so mark the list itself. */}
+        <div data-janus-chat="" className="min-h-0">
+          {conversationList}
+        </div>
+      </ShellRail>
+    );
 
   return (
     <div data-janus-chat="" className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto' : 'flex h-full min-h-0 flex-1 flex-col gap-4'}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <MessageSquare size={24} className="text-primary" />
-          Chat with Janus
-        </h2>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <Bot size={13} />
-            {characterName}
-            {isChatting && <span className="opacity-70">• responding</span>}
-          </div>
-          {linearSettings?.api_key_configured && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={openIssueModal}
-              icon={<ExternalLink size={14} />}
-              title="Submit idea as Linear issue"
-            >
-              Submit Idea
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void newConversation()}
-            icon={<Plus size={14} />}
-          >
-            New Chat
-          </Button>
-        </div>
-      </div>
+      <ChatHeader
+        characterName={characterName}
+        isStartingThread={startThread.isPending}
+        onNewThread={() => {
+          setListOnPhone(false);
+          startThread.mutate(undefined);
+        }}
+        onSubmitIdea={linearSettings?.api_key_configured ? () => setShowIssueModal(true) : undefined}
+      />
 
       <ChatTurnStatus />
 
-      <div className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-3' : (listInShellRail ? 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 items-stretch' : 'grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 items-stretch md:grid-cols-[220px_1fr] md:grid-rows-[minmax(0,1fr)]')}>
-        {variant === 'fullPage' ? (
-          <ShellRail side="left" fallback={conversationList}>
-            {/* The sidebar is outside this component's `data-janus-chat` root, so mark the list itself. */}
-            <div data-janus-chat="" className="min-h-0">
-              {conversationList}
-            </div>
-          </ShellRail>
-        ) : (
-          conversationList
+      {isPhonePage && (
+        <PhoneTabs
+          showsList={listOnPhone}
+          onMain={active?.is_main ?? true}
+          openThreads={conversations.filter((conversation) => isThread(conversation) && !isDone(conversation)).length}
+          onChange={changePhoneView}
+        />
+      )}
+      <div className={layoutClass(variant, listInShellRail || isPhonePage)}>
+        {(!isPhonePage || listOnPhone) && list}
+        {!(isPhonePage && listOnPhone) && (
+          <ChatPanel
+            className={variant === 'compactSidebar' ? COMPACT_SIDEBAR_PANEL_CLASS : FULL_PAGE_PANEL_CLASS}
+            characterName={characterName}
+            conversations={conversations}
+          />
         )}
-
-        {/* Chat panel */}
-        <Card
-          className={`flex flex-col ${
-            variant === 'compactSidebar' ? COMPACT_SIDEBAR_PANEL_CLASS : FULL_PAGE_PANEL_CLASS
-          }`}
-        >
-          {connectionError && (
-            <div className="mx-3 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-700 dark:border-amber-900/30 dark:bg-amber-900/20 dark:text-amber-300">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <AlertCircle size={16} />
-                  <span>{connectionError}</span>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={reconnect}
-                  icon={<RefreshCw size={14} />}
-                >
-                  Reconnect
-                </Button>
-              </div>
-            </div>
-          )}
-          <DelegatedTasksPanel conversationId={activeConversationId} isChatting={isChatting} />
-          <div
-            ref={scrollRef}
-            role="region"
-            aria-label="Conversation history"
-            tabIndex={0}
-            className="min-h-0 flex-grow space-y-3 overflow-y-auto p-4 scroll-smooth"
-          >
-            <JanusStartedNote conversation={conversations.find((conv) => conv.id === activeConversationId)} />
-            {messages.length === 0 && (
-              <div className="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-50">
-                <Sparkles size={48} className="text-gray-300" />
-                <p className="text-sm max-w-xs font-medium">
-                  Ask Janus anything about your schedule, tasks, or for advice on how to start your day.
-                </p>
-              </div>
-            )}
-            {messages.map((msg, idx) => {
-              const isActiveAssistantMessage = msg.role === 'assistant' && isChatting && idx === messages.length - 1;
-
-              return (
-                <div key={idx} className={`flex gap-2.5 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    msg.role === 'user'
-                      ? 'bg-primary text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]'
-                      : ''
-                  }`}
-                  style={
-                    msg.role === 'assistant'
-                      ? {
-                          backgroundColor: withAlpha(selectedAgentColor, '1A'),
-                          color: selectedAgentColor,
-                        }
-                      : undefined
-                  }
-                >
-                  {msg.role === 'user' ? <User size={16} /> : <Sparkles size={16} />}
-                </div>
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                    msg.role === 'user'
-                      ? 'bg-primary text-white rounded-tr-none uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]'
-                      : 'text-gray-800 dark:text-gray-200 rounded-tl-none border'
-                  }`}
-                  style={
-                    msg.role === 'assistant'
-                      ? {
-                          backgroundColor: withAlpha(selectedAgentColor, '0F'),
-                          borderColor: withAlpha(selectedAgentColor, isActiveAssistantMessage ? 'AA' : '4D'),
-                          ...(isActiveAssistantMessage && {
-                            boxShadow: `0 0 0 2px ${withAlpha(selectedAgentColor, '33')}`,
-                          }),
-                        }
-                      : undefined
-                  }
-                >
-                  {msg.role === 'assistant' ? (
-                    <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-pre:my-2 prose-ul:my-2 prose-ol:my-2">
-                      <JanusMarkdown>{msg.content}</JanusMarkdown>
-                    </article>
-                  ) : (
-                    <span className="whitespace-pre-wrap">{msg.content}</span>
-                  )}
-                  {msg.role === 'assistant' && msg.content === '' && !msg.uiBlocks && <TypingDots color={selectedAgentColor} />}
-                  {msg.role === 'assistant' && <UIBlockList blocks={msg.uiBlocks} onAction={sendText} />}
-                  {msg.role === 'assistant' && msg.toolCalls && msg.toolCalls.length > 0 && (
-                    <ToolCallInspector calls={msg.toolCalls} onAnswerApproval={answerToolApproval} />
-                  )}
-                  {isActiveAssistantMessage && activeToolCalls.length > 0 && (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      aria-atomic="true"
-                      className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md border border-gray-200/80 bg-gray-100/70 px-2 py-1 text-[11px] text-gray-600 dark:border-gray-700 dark:bg-gray-800/70 dark:text-gray-300"
-                    >
-                      <RefreshCw size={11} className="animate-spin" aria-hidden="true" />
-                      <span className="sr-only">{activeToolStatusText}</span>
-                      <span className="font-medium" aria-hidden="true">
-                        {activeToolCalls.length === 1 ? 'Running tool' : 'Running tools'}
-                      </span>
-                      {activeToolCalls.map((toolName) => (
-                        <span
-                          key={toolName}
-                          aria-hidden="true"
-                          className="rounded-full border border-gray-300/80 bg-white/80 px-1.5 py-0.5 dark:border-gray-600 dark:bg-gray-900/70"
-                        >
-                          {toolName}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              );
-            })}
-          </div>
-
-          <ChatInput characterName={characterName} />
-        </Card>
       </div>
 
-      {/* Linear Issue Modal */}
       {showIssueModal && (
-        <Modal
-          isOpen={showIssueModal}
-          title="Submit Idea as Linear Issue"
-          onClose={() => {
-            setShowIssueModal(false);
-            setIssueFeedback(null);
-          }}
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              This will create a new Linear issue in the configured team. The body is pre-filled
-              with the last assistant message — edit as needed.
-            </p>
-
-            <Input
-              label="Issue title"
-              value={issueTitle}
-              onChange={(e) => setIssueTitle(e.target.value)}
-              placeholder="Brief description of the idea"
-              required
-            />
-
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Issue description
-              </label>
-              <textarea
-                value={issueBody}
-                onChange={(e) => setIssueBody(e.target.value)}
-                placeholder="Describe the idea in detail…"
-                rows={6}
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y"
-              />
-            </div>
-
-            {issueFeedback && (
-              <div
-                className={`p-3 rounded-xl text-sm flex flex-col gap-1 ${
-                  issueFeedback.status === 'success'
-                    ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
-                    : 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400'
-                }`}
-              >
-                <span className="font-medium">{issueFeedback.message}</span>
-                {issueFeedback.url && (
-                  <a
-                    href={issueFeedback.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline text-xs"
-                  >
-                    {issueFeedback.url}
-                  </a>
-                )}
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 pt-1">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setShowIssueModal(false);
-                  setIssueFeedback(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                onClick={() => createIssueMutation.mutate({ title: issueTitle, body: issueBody })}
-                isLoading={createIssueMutation.isPending}
-                disabled={!issueTitle.trim()}
-                icon={<ExternalLink size={15} />}
-              >
-                Create Issue
-              </Button>
-            </div>
-          </div>
-        </Modal>
+        <SubmitIdeaDialog
+          initialBody={lastReply(messages)}
+          onClose={() => setShowIssueModal(false)}
+        />
       )}
       {dialog}
     </div>

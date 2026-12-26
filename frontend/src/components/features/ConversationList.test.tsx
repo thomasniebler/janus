@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationSummary } from '../../types';
+import { chatThread, mainChat } from '../../test/chatFixtures';
 import { ConversationList } from './ConversationList';
 
 const conversation = (id: number, title: string, origin: 'user' | 'janus', unread = false): ConversationSummary => ({
@@ -48,6 +49,24 @@ describe('ConversationList', () => {
 
   it('has no such row while Janus started nothing', () => {
     renderIt([conversation(2, 'Mine', 'user')]);
-    expect(screen.queryByTestId('from-janus')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('section-fromJanus')).not.toBeInTheDocument();
+  });
+
+  it('lists the main chat first, then its open threads, and folds the rest away', async () => {
+    renderIt([
+      conversation(9, 'Old chat', 'user'),
+      chatThread({ id: 3, title: 'Gift', state: 'done', done_at: '2026-12-26T10:00:00Z' }),
+      chatThread({ id: 2, title: 'Trip', state: 'running', activity: 'running' }),
+      mainChat,
+    ]);
+    expect(screen.getByRole('group', { name: 'Threads' })).toHaveTextContent('Trip');
+    expect(screen.getByRole('group', { name: 'Threads' })).toHaveTextContent('Working…');
+    expect(screen.queryByText('Gift')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete chat Main chat' })).not.toBeInTheDocument();
+    const [main, trip] = [screen.getByText('Main chat'), screen.getByText('Trip')];
+    expect(main.compareDocumentPosition(trip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /^Done/ }));
+    expect(screen.getByText('Gift')).toBeInTheDocument();
   });
 });

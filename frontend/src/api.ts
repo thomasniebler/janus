@@ -21,6 +21,7 @@ import type {
   CharacterProfileUpdate,
   CharacterPromptPreview,
   ConversationDetail,
+  ConversationMessagePage,
   ConversationSummary,
   DashboardData,
   DashboardWidgetPreference,
@@ -416,10 +417,19 @@ export const webSearchApi = {
 const ks = knowledgeSchemas;
 export const conversationApi = {
   list: (): Parsed<ConversationSummary[]> => parseResponse(ks.conversationSummaryListSchema)(api.get('/api/conversations/')),
-  create: (title?: string): Parsed<ConversationSummary> =>
-    parseResponse(ks.conversationSummarySchema)(api.post('/api/conversations/', { title: title ?? null })),
-  get: (id: number): Parsed<ConversationDetail> => parseResponse(ks.conversationDetailSchema)(api.get(`/api/conversations/${id}`)),
+  /** The conversation with its newest messages. */
+  get: (id: number): Parsed<ConversationDetail> => parseResponse(ks.conversationDetailSchema)(api.get(`/api/conversations/${id}`, { params: { message_limit: 50 } })),
+  /** Messages older than the message `before`. */
+  earlier: (id: number, before: number): Parsed<ConversationMessagePage> =>
+    parseResponse(ks.conversationMessagePageSchema)(api.get(`/api/conversations/${id}/messages`, { params: { before } })),
   delete: (id: number) => api.delete(`/api/conversations/${id}`),
+  /** The user's main chat, created on first use. */
+  main: (): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.get('/api/conversations/main')),
+  /** A new thread; with `text` Janus answers it at once. */
+  startThread: (text?: string): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.post('/api/conversations/main/threads', { text: text ?? null })),
+  setDone: (id: number, done: boolean): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.patch(`/api/conversations/${id}`, { done })),
+  /** Answers the message or task a restart or an error left without a reply. */
+  continue: (id: number) => api.post(`/api/conversations/${id}/continue`),
 };
 
 export const knowledgeApi = {

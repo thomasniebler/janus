@@ -1,5 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-285: Janus reads the page the user has open. The e2e account has no LLM,
 // so the chat socket is replayed (`page.routeWebSocket`): it sends what /ws/chat
@@ -46,6 +47,7 @@ const toolEvent = (tool: string, index: number, phase: 'start' | 'end') =>
 const replayIntrospection = async (page: Page, styleTarget: string) => {
   const results: IntrospectionResult[] = [];
   await page.routeWebSocket(/\/ws\/chat/, (ws: WebSocketRoute) => {
+    resumeStubbedChat(ws);
     let started = false;
     ws.onMessage((raw) => {
       const frame = JSON.parse(typeof raw === 'string' ? raw : raw.toString()) as Record<string, unknown>;

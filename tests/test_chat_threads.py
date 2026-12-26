@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from langchain_core.messages import AIMessage
+from langchain_core.runnables.config import var_child_runnable_config
 from sqlalchemy.exc import IntegrityError
 
 import janus.database as db_module
@@ -65,7 +66,13 @@ def model(monkeypatch, testing_session_local, user):
     async def stream(self, system_prompt, tools, history, user_msg, **_kwargs):
         by_name = {tool.name: tool for tool in tools}
         script.turns.append(
-            {"system": system_prompt, "message": user_msg, "tools": set(by_name), "history": list(history)}
+            {
+                "system": system_prompt,
+                "message": user_msg,
+                "tools": set(by_name),
+                "history": list(history),
+                "parent_run": var_child_runnable_config.get(),
+            }
         )
         said = user_msg.rsplit("\n\n", 1)[-1]
         yield "On it. "
@@ -189,6 +196,15 @@ def test_janus_starts_threads_that_work_by_themselves(client, model, user, db):
     assert [message["role"] for message in detail["messages"]] == ["assistant"]
     assert detail["brief"] == "Find trains to Rome" and detail["has_earlier"] is False
     assert db.query(models.ConversationMessage).filter_by(content="Find trains to Rome").count() == 0
+
+
+def test_a_threads_reply_stays_out_of_the_main_chats_reply(client, model, user):
+    """The thread does not run inside the tool call that started it, whose stream would show its replies as well."""
+    main = _main(client)
+    model.calls["go"] = [_start("Trip", "Find trains")]
+    _say(client, main, "go")
+    _wait_until(lambda: _states(client) == ["open"])
+    assert model.seen("Find trains")["parent_run"] is None
 
 
 def test_a_thread_is_a_full_chat_but_starts_no_threads(client, model, user):
@@ -516,7 +532,7 @@ def test_the_thread_tools_belong_to_the_main_chat_only(user, db):
 
 def test_previews_are_plain_single_lines():
     """A card shows text, not Markdown."""
-    text = "## Result\n\n**Two** trains, see [the list](https://example.org/a)"
+    text = "## Result\n\n**Two** trains, see [the list](https://example.org/a)\n\n| From | To |\n|---|---|"
     assert chat_threads.plain_preview(text) == "Result Two trains, see the list"
     assert len(chat_threads.plain_preview("x" * 999)) == chat_threads.PREVIEW_CHARS
     assert prompt_injection.scan_text(INJECTION).suspected and live_chats.activities(999) == {}

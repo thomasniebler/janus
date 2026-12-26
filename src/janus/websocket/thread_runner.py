@@ -10,6 +10,7 @@ continues it.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import logging
 import threading
@@ -82,7 +83,9 @@ class ThreadRunner:
                 return
             queue.append((conversation_id, frame))
         live_chats.announce(user_id)
-        self._loop.call_soon_threadsafe(self._fill, user_id)
+        # In an empty context: with the tool call's own, the agent stream of the main chat would take the thread's
+        # replies and tool calls for its own and show them in the main chat's reply.
+        self._loop.call_soon_threadsafe(self._fill, user_id, context=contextvars.Context())
 
     def waiting(self, user_id: int) -> frozenset[int]:
         """The user's conversations with a message handed over that nothing answers yet, or that is being answered."""

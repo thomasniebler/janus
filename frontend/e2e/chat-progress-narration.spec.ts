@@ -1,5 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // Progress narration: on a multi-step turn Janus writes a short plan before its first
 // tool call, one line after each round, then the answer. The backend
@@ -42,6 +43,7 @@ const runStep = (ws: WebSocketRoute, stepId: string, index: number, callId: stri
 
 const routeChat = async (page: Page) => {
   await page.routeWebSocket(/\/ws\/chat/, (ws: WebSocketRoute) => {
+    resumeStubbedChat(ws);
     ws.onMessage(() => {
       ws.send('__CONVERSATION_ID__:424317');
       ws.send('__START__');

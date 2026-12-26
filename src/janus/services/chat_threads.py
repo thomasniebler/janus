@@ -83,8 +83,9 @@ class ThreadStatus:
 
 
 def plain_preview(markdown: str, limit: int = PREVIEW_CHARS) -> str:
-    """The start of a reply on one line, without the Markdown signs."""
-    text = " ".join(_MARKDOWN_NOISE.sub(lambda match: match.group(1) or "", markdown).split())
+    """The start of a reply on one line, without the Markdown signs and tables."""
+    prose = "\n".join(line for line in markdown.splitlines() if not line.lstrip().startswith("|"))
+    text = " ".join(_MARKDOWN_NOISE.sub(lambda match: match.group(1) or "", prose).split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 

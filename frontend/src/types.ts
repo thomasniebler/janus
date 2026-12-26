@@ -1041,30 +1041,7 @@ export interface ToolCallRecord {
   approvalAnswer?: 'approve' | 'deny' | 'always'; // `always`: also Always allow (JAN-359)
 }
 
-export interface ConversationMessage {
-  id: number;
-  role: 'user' | 'assistant';
-  content: string;
-  created_at: string;
-  tool_calls?: ToolCallRecord[];
-}
-
-export interface ConversationSummary {
-  id: number;
-  title: string | null;
-  created_at: string;
-  updated_at: string;
-  /** `janus` when a trigger run started it with `start_conversation` (JAN-319); absent on older payloads. */
-  origin?: 'user' | 'janus';
-  /** It has something the user has not opened yet: Janus started it (JAN-319), or a reply ended unwatched. */
-  unread?: boolean;
-  /** What Janus is doing in it right now; null when nothing runs. */
-  activity?: 'running' | 'approval' | null;
-}
-
-export interface ConversationDetail extends ConversationSummary {
-  messages: ConversationMessage[];
-}
+export * from './conversationTypes';
 
 export interface AgentMemoryFact {
   id: number;

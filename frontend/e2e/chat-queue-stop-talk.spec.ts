@@ -1,6 +1,6 @@
-import { type Locator, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { deferred, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
+import { deferred, openNewChat, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, lastUserMessage, LLMStub, type StubReply, type StubRequest } from './llm-stub';
 
 // The chat input never locks while Janus works (queue, Stop, sending a message into the
@@ -23,16 +23,6 @@ const openChat = async (page: Page) => {
   await expect(input).toBeVisible();
   await waitForOpenChatSocket(page);
   return { chat, input };
-};
-
-/** Starts a new conversation and waits for its socket, so the next message belongs to it. */
-const startNewChat = async (page: Page, chat: Locator) => {
-  const opened = await page.evaluate(() => (window as unknown as { __e2eOpenChatSockets: number }).__e2eOpenChatSockets);
-  await chat.getByRole('button', { name: 'New Chat' }).click();
-  await page.waitForFunction(
-    (before) => (window as unknown as { __e2eOpenChatSockets: number }).__e2eOpenChatSockets > before,
-    opened
-  );
 };
 
 /** Fake Web Speech APIs: the test says what the user speaks and reads what Janus says. */
@@ -120,7 +110,7 @@ test.describe('Chat while Janus works', () => {
       })
     );
     const { chat, input } = await openChat(page);
-    await startNewChat(page, chat);
+    await openNewChat(page);
 
     await input.fill('Hold this reply');
     await input.press('Enter');
@@ -152,7 +142,7 @@ test.describe('Chat while Janus works', () => {
       )
     );
     const { chat, input } = await openChat(page);
-    await startNewChat(page, chat);
+    await openNewChat(page);
 
     await input.fill('Tell me a long story');
     await input.press('Enter');
@@ -184,7 +174,7 @@ test.describe('Chat while Janus works', () => {
       })
     );
     const { chat, input } = await openChat(page);
-    await startNewChat(page, chat);
+    await openNewChat(page);
 
     await input.fill('Plan my week');
     await input.press('Enter');
@@ -212,7 +202,7 @@ test.describe('Chat while Janus works', () => {
       )
     );
     const { chat } = await openChat(page);
-    await startNewChat(page, chat);
+    await openNewChat(page);
 
     await chat.getByRole('button', { name: 'Talk to Janus' }).click();
     const panel = chat.getByRole('region', { name: 'Talk mode' });

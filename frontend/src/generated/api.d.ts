@@ -506,6 +506,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations/main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Main Chat
+         * @description Returns the user's main chat, created on first use.
+         */
+        get: operations["get_main_chat_api_conversations_main_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Thread
+         * @description Starts a thread of the main chat; with ``text`` Janus answers it at once, also with no browser open.
+         */
+        post: operations["create_thread_api_conversations_main_threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations/{conversation_id}": {
         parameters: {
             query?: never;
@@ -515,7 +555,7 @@ export interface paths {
         };
         /**
          * Get Conversation
-         * @description Returns a conversation with all of its messages; opening one Janus started marks it read (JAN-319).
+         * @description Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.
          */
         get: operations["get_conversation_api_conversations__conversation_id__get"];
         put?: never;
@@ -525,6 +565,50 @@ export interface paths {
          * @description Deletes a conversation and all its messages.
          */
         delete: operations["delete_conversation_api_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Thread
+         * @description Marks a thread as done, or opens it again.
+         */
+        patch: operations["update_thread_api_conversations__conversation_id__patch"];
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Conversation
+         * @description Answers the message (or the task) a restart or an error left without a reply.
+         */
+        post: operations["continue_conversation_api_conversations__conversation_id__continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Messages
+         * @description Returns the newest messages older than the message ``before``.
+         */
+        get: operations["list_messages_api_conversations__conversation_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5319,9 +5403,16 @@ export interface components {
         };
         /**
          * ConversationDetail
-         * @description Detail response for a conversation including its messages.
+         * @description Detail response for a conversation including its messages (all, or the newest ``message_limit``).
          */
         ConversationDetail: {
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
+            /**
+             * Has Earlier
+             * @default false
+             */
+            has_earlier: boolean;
             /** Id */
             id: number;
             /** Title */
@@ -5348,8 +5439,21 @@ export interface components {
             unread: boolean;
             /** Activity */
             activity?: ("running" | "approval") | null;
-            /** Messages */
-            messages: components["schemas"]["MessageResponse"][];
+            /**
+             * Is Main
+             * @default false
+             */
+            is_main: boolean;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Brief */
+            brief?: string | null;
+            /** Done At */
+            done_at?: string | null;
+            /** State */
+            state?: ("empty" | "waiting" | "running" | "approval" | "interrupted" | "open" | "done") | null;
+            /** Preview */
+            preview?: string | null;
         };
         /**
          * ConversationSummary
@@ -5382,6 +5486,21 @@ export interface components {
             unread: boolean;
             /** Activity */
             activity?: ("running" | "approval") | null;
+            /**
+             * Is Main
+             * @default false
+             */
+            is_main: boolean;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Brief */
+            brief?: string | null;
+            /** Done At */
+            done_at?: string | null;
+            /** State */
+            state?: ("empty" | "waiting" | "running" | "approval" | "interrupted" | "open" | "done") | null;
+            /** Preview */
+            preview?: string | null;
         };
         /**
          * DashboardData
@@ -6865,6 +6984,19 @@ export interface components {
             wiki_pages: number;
             /** Knowledge Sources */
             knowledge_sources: number;
+        };
+        /**
+         * MessagePage
+         * @description Some messages of a conversation, oldest first.
+         */
+        MessagePage: {
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
+            /**
+             * Has Earlier
+             * @default false
+             */
+            has_earlier: boolean;
         };
         /**
          * MessageResponse
@@ -8849,6 +8981,22 @@ export interface components {
              * @default false
              */
             chat_enabled: boolean;
+        };
+        /**
+         * ThreadCreate
+         * @description Request schema for a thread the user starts.
+         */
+        ThreadCreate: {
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * ThreadUpdate
+         * @description Request schema for marking a thread as done, or opening it again.
+         */
+        ThreadUpdate: {
+            /** Done */
+            done: boolean;
         };
         /**
          * ToneDimension
@@ -11765,9 +11913,83 @@ export interface operations {
             };
         };
     };
-    get_conversation_api_conversations__conversation_id__get: {
+    get_main_chat_api_conversations_main_get: {
         parameters: {
             query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_thread_api_conversations_main_threads_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conversation_api_conversations__conversation_id__get: {
+        parameters: {
+            query?: {
+                message_limit?: number | null;
+            };
             header?: {
                 "X-CSRF-Token"?: string | null;
                 authorization?: string | null;
@@ -11823,6 +12045,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_thread_api_conversations__conversation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_conversation_api_conversations__conversation_id__continue_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_api_conversations__conversation_id__messages_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+                limit?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePage"];
+                };
             };
             /** @description Validation Error */
             422: {

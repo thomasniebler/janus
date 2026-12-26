@@ -78,6 +78,13 @@ export const conversationSummarySchema = z.looseObject({
   unread: z.boolean().optional(),
   // What Janus is doing in it right now: writing a reply, or waiting for Approve / Deny.
   activity: z.enum(['running', 'approval']).nullable().optional(),
+  // The main chat and its threads.
+  is_main: z.boolean().optional(),
+  parent_id: z.number().int().nullable().optional(),
+  brief: z.string().nullable().optional(),
+  done_at: z.string().nullable().optional(),
+  state: z.enum(['empty', 'waiting', 'running', 'approval', 'interrupted', 'open', 'done']).nullable().optional(),
+  preview: z.string().nullable().optional(),
 });
 
 export const conversationSummaryListSchema = z.array(conversationSummarySchema);
@@ -96,7 +103,7 @@ const storedToolCallSchema = z.looseObject({
   approval: z.enum(['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped']).nullable().optional(),
 });
 
-export const conversationDetailSchema = conversationSummarySchema.extend({
+export const conversationMessagePageSchema = z.looseObject({
   messages: z.array(
     z.looseObject({
       id: z.number().int(),
@@ -106,7 +113,10 @@ export const conversationDetailSchema = conversationSummarySchema.extend({
       tool_calls: z.array(storedToolCallSchema).optional(),
     })
   ),
+  has_earlier: z.boolean().optional(),
 });
+
+export const conversationDetailSchema = conversationSummarySchema.extend(conversationMessagePageSchema.shape);
 
 // --- Knowledge --------------------------------------------------------------
 

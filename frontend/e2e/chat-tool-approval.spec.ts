@@ -1,5 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-254: a confirmation-required tool call pauses on an inline approval card;
 // Approve / Deny goes back over /ws/chat for that one call_id, and the card then
@@ -31,6 +32,7 @@ const approvalRequest = {
 
 const routeChat = async (page: Page, answers: Array<Record<string, unknown>>) => {
   await page.routeWebSocket(/\/ws\/chat/, (ws: WebSocketRoute) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
       const frame = JSON.parse(text) as Record<string, unknown>;

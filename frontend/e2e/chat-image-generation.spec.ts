@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { api } from './helpers';
+import { api, resumeStubbedChat } from './helpers';
 
 // JAN-253: Janus generates an image with a cloud model and shows it inline. The e2e
 // account has no LLM or image provider, so the live turn replays the exact frames
@@ -44,6 +44,7 @@ test('a generated image renders inline with a download link, live and after a re
     route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Cache-Control': 'no-store' } }),
   );
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
       if (!text.includes('lighthouse')) return;
@@ -81,7 +82,7 @@ test('a generated image renders inline with a download link, live and after a re
   };
   await checkImage();
 
-  await page.route(`**/api/conversations/${CONVERSATION_ID}`, (route) =>
+  await page.route(`**/api/conversations/${CONVERSATION_ID}?*`, (route) =>
     route.fulfill({
       json: {
         id: CONVERSATION_ID,
