@@ -19,6 +19,6 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 
 - Adding or renaming a shell: `../contexts/uiVersion.ts`, `appShells.ts`, `frontend/public/ui-shell-bootstrap.js`
 - Chat session and socket: `../contexts/ChatSessionContext.tsx` (turn state `useTurnState.ts`, queue `useOutbox.ts`, leaving and rejoining a chat `useQueueHandover.ts` + `useResume.ts`); frame parsing in `../lib/`
-- Voice: `../lib/speech/` (engine adapter), `../hooks/useTalkMode.ts`, `../hooks/useDictation.ts`
+- Voice: `../lib/speech/` (engines: browser, server), `features/SpeechConfig.tsx`, `../hooks/useSpeech.ts`, `../hooks/useTalkMode.ts`, `../hooks/useDictation.ts`
 - Brand mark (owl) on login, setup and the classic header: `ui/JanusMark.tsx`
 - Confirm prompts: `ui/ConfirmDialog.tsx` via `../hooks/useConfirmDialog.tsx`

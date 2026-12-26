@@ -19,7 +19,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 | Reminders and topics | `reminder_memory`, `tracked_topics`, `topic_evidence`, `topic_suggestions`, `topic_tracking_preferences` |
 | Memory | `agent_memory_facts` (with the memory review's `verification`, `verified_at`, `evidence_quote`, `review_due_at`, `access_count`, `promoted` and the user's `pin`, migration `f3c5e7a9b1d4`), `agent_memory_compaction_runs` |
 | Knowledge | `knowledge_sources`, `knowledge_chunks`, `knowledge_embeddings`, `knowledge_entities`, `knowledge_mentions`, `knowledge_relations`, `knowledge_relation_evidence`, `knowledge_merge_suggestions`, `knowledge_preferences`, `knowledge_llm_usage`, `wiki_pages`, `wiki_page_revisions` |
-| Chat | `conversations`, `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks`, `generated_images` |
+| Chat | `conversations`, `janus_notes` (what the Secretary collects for the day's conversation), `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks`, `generated_images` |
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals`, `skill_suggestion_intents` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
 | Vacation mode | `vacation_periods`, `vacation_items` (copies of Teams messages, calendar changes and held alerts, deleted 30 days after the digest) |
@@ -46,7 +46,7 @@ Not ORM tables: the `knowledge_fts_*` FTS5 tables (created and backfilled at sta
 
 - Every user-owned table has a `user_id`, or is owned through a parent (an email through its account, topic evidence through its topic, a reminder through its source email, an imported event or task through its planner account).
 - `rules.user_id`, `email_accounts.user_id` and `planner_accounts.user_id` are `NOT NULL`.
-- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes device tokens, webhook endpoints, A2A agents and their pending answers, A2A peers with their tokens and questions, the Telegram bot and character state, and turns events into system rows; deleting a definition unlinks its runs.
+- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes device tokens, webhook endpoints, A2A agents and their pending answers, A2A peers with their tokens and questions, the Telegram bot, collected notes and character state, and turns events into system rows; deleting a definition unlinks its runs.
 - `agent_skills` is the one instance-wide content table; only admins write it.
 
 ## Secrets

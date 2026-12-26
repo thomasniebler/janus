@@ -2867,3 +2867,75 @@ def test_reviewed_at_migration_counts_existing_chats_as_read(tmp_path):
             assert conn.execute(text("SELECT title FROM conversations")).scalar_one() == "Old"
     finally:
         engine.dispose()
+
+
+def test_speech_telegram_notes_migration_updates_only_an_unedited_delivery_step(tmp_path):
+    """Bots keep starting triggers, notes arrive at 17:00, and the user's own wording of the Secretary stays."""
+    from janus.builtin_triggers import SECRETARY_OBJECTIVE
+
+    database_url = f"sqlite:///{tmp_path / 'notes.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    new_step = SECRETARY_OBJECTIVE[
+        SECRETARY_OBJECTIVE.index("At most one per run.") : SECRETARY_OBJECTIVE.index("short notify_me_on_whatsapp")
+    ]
+    old_step = (
+        "At most one per run.\n3. Only if it is time-critical (I must act within about a day and would miss it "
+        "otherwise): also send one short notify_me_on_whatsapp message, in addition to the conversation, so I find "
+        "the details there."
+    )
+
+    def insert(conn, table, **values):
+        values |= {
+            column["name"]: "2026-01-01 08:00:00" if "_at" in column["name"] else 0
+            for column in inspect(conn).get_columns(table)
+            if not column["nullable"]
+            and column["default"] is None
+            and not column["primary_key"]
+            and column["name"] not in values
+        }
+        names = ", ".join(values)
+        conn.execute(
+            text(f"INSERT INTO {table} ({names}) VALUES ({', '.join(':' + name for name in values)})"),  # noqa: S608
+            values,
+        )
+
+    def objectives():
+        with engine.connect() as conn:
+            return list(conn.execute(text("SELECT objective FROM trigger_definitions ORDER BY id")).scalars())
+
+    before = [f"Mine first. {old_step} Bye.", "Entirely my own.", f"Not built in. {old_step}"]
+    try:
+        command.upgrade(alembic_config, "b8e2d4a6c1f7")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (2, 'bob', 'x')"))
+            insert(conn, "telegram_bots", user_id=1, encrypted_token="t", bot_username="b", chat_id="7")
+            insert(conn, "notification_preferences", user_id=1)
+            for user_id, key, objective in zip((1, 2, 1), ("builtin.secretary",) * 2 + (None,), before, strict=True):
+                insert(
+                    conn,
+                    "trigger_definitions",
+                    user_id=user_id,
+                    name=objective[:9],
+                    objective=objective,
+                    builtin_key=key,
+                )
+
+        command.upgrade(alembic_config, "c4e8a2d6f0b3")
+        after = objectives()
+        assert new_step in after[0] and after[0].startswith("Mine first.") and after[0].endswith("message. Bye.")
+        assert after[1:] == before[1:]
+        with engine.connect() as conn:
+            bot = conn.execute(text("SELECT chat_id, chat_enabled, conversation_id FROM telegram_bots")).one()
+            assert tuple(bot) == ("7", 0, None)
+            assert conn.execute(text("SELECT secretary_notes_hour FROM notification_preferences")).scalar() == 17
+            assert conn.execute(text("SELECT COUNT(*) FROM janus_notes")).scalar() == 0
+
+        command.downgrade(alembic_config, "b8e2d4a6c1f7")
+        assert objectives() == before
+        assert "janus_notes" not in inspect(engine).get_table_names()
+        assert "speech_provider" not in {column["name"] for column in inspect(engine).get_columns("settings")}
+    finally:
+        engine.dispose()

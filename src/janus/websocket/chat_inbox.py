@@ -160,6 +160,10 @@ class ChatInbox:
             return None
         return "approval" if self._broker is not None and self._broker.waiting else "running"
 
+    def answer_approval(self, frame: str, call_id: str) -> bool:
+        """Apply the owner's ``tool_approval`` frame from outside a socket; whether ``call_id`` still waited."""
+        return self._broker is not None and call_id in self._broker.waiting and self._broker.handle_frame(frame)
+
     @property
     def watched(self) -> bool:
         """Whether a client is attached (or attaching)."""

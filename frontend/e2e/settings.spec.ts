@@ -206,7 +206,7 @@ test.describe('Settings page', () => {
   test('configures semantic search, keeps it across a reload, and turns it off again', async ({ page }) => {
     await page.goto('/settings?tab=system&sub=capabilities');
     await expect(page.getByRole('heading', { name: 'Semantic search' })).toBeVisible();
-    // Every control below is unique on the Search & images tab.
+    // Every control below is unique on the Search, speech & images tab.
     const card = page;
     const provider = card.getByLabel('Embedding provider');
     const save = card.getByRole('button', { name: 'Save semantic search' });

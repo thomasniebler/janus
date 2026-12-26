@@ -2,7 +2,8 @@ import React from 'react';
 import { MessageSquare, Trash2 } from 'lucide-react';
 
 import type { ConversationSummary } from '../../types';
-import { ConversationEntryTitle } from './JanusConversationMarkers';
+import { ConversationEntryTitle, JanusSection } from './JanusConversationMarkers';
+import { isJanusStarted } from './janusConversations';
 
 interface ConversationListProps {
   variant: 'fullPage' | 'compactSidebar';
@@ -14,7 +15,10 @@ interface ConversationListProps {
   onDelete: (conversation: ConversationSummary) => void;
 }
 
-/** The chat's conversation picker: a card in the compact drawer, a plain list on the full page. */
+/**
+ * The chat's conversation picker: a card in the compact drawer, a plain list on the full page. What
+ * Janus started is folded into one row, so it never pushes the user's own chats down.
+ */
 export const ConversationList: React.FC<ConversationListProps> = ({
   variant,
   conversations,
@@ -30,6 +34,44 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       onSelect(conv.id);
     }
   };
+
+  const entry = (conv: ConversationSummary) => (
+    <div
+      key={conv.id}
+      className={`group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
+        conv.id === activeConversationId
+          ? 'bg-primary/10 text-primary font-medium'
+          : 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+      }`}
+      role="button"
+      aria-current={conv.id === activeConversationId ? 'true' : undefined}
+      tabIndex={0}
+      onClick={() => onSelect(conv.id)}
+      onKeyDown={(event) => handleKeyDown(event, conv)}
+    >
+      <ConversationEntryTitle conversation={conv} title={displayTitle(conv)} />
+      <button
+        type="button"
+        className={`shrink-0 rounded-md p-1 transition-colors ${
+          deletingConversationId === conv.id
+            ? 'cursor-wait text-gray-300'
+            : conv.id === activeConversationId
+              ? 'text-red-500 hover:bg-red-500/10'
+              : 'text-gray-400 hover:bg-red-500/10 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
+        }`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(conv);
+        }}
+        aria-label={`Delete chat ${displayTitle(conv)}`}
+        title="Delete chat"
+        disabled={deletingConversationId != null}
+      >
+        <Trash2 size={13} />
+      </button>
+    </div>
+  );
+  const fromJanus = conversations.filter(isJanusStarted);
 
   return (
     <div
@@ -53,42 +95,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         }
       >
         {conversations.length === 0 && <p className="text-xs text-gray-400 italic px-2">No conversations yet.</p>}
-        {conversations.map((conv) => (
-          <div
-            key={conv.id}
-            className={`group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
-              conv.id === activeConversationId
-                ? 'bg-primary/10 text-primary font-medium'
-                : 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-            }`}
-            role="button"
-            aria-current={conv.id === activeConversationId ? 'true' : undefined}
-            tabIndex={0}
-            onClick={() => onSelect(conv.id)}
-            onKeyDown={(event) => handleKeyDown(event, conv)}
-          >
-            <ConversationEntryTitle conversation={conv} title={displayTitle(conv)} />
-            <button
-              type="button"
-              className={`shrink-0 rounded-md p-1 transition-colors ${
-                deletingConversationId === conv.id
-                  ? 'cursor-wait text-gray-300'
-                  : conv.id === activeConversationId
-                    ? 'text-red-500 hover:bg-red-500/10'
-                    : 'text-gray-400 hover:bg-red-500/10 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
-              }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(conv);
-              }}
-              aria-label={`Delete chat ${displayTitle(conv)}`}
-              title="Delete chat"
-              disabled={deletingConversationId != null}
-            >
-              <Trash2 size={13} />
-            </button>
-          </div>
-        ))}
+        {fromJanus.length > 0 && (
+          <JanusSection conversations={fromJanus}>{fromJanus.map(entry)}</JanusSection>
+        )}
+        {conversations.filter((conv) => !isJanusStarted(conv)).map(entry)}
       </div>
     </div>
   );

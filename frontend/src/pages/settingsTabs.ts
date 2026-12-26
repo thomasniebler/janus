@@ -27,7 +27,7 @@ export interface SettingsSubTab {
 export const SETTINGS_SUB_TABS: Partial<Record<TabId, readonly SettingsSubTab[]>> = {
   system: [
     { id: 'models', name: 'Models' },
-    { id: 'capabilities', name: 'Search & images' },
+    { id: 'capabilities', name: 'Search, speech & images' },
   ],
   connections: [
     { id: 'mail', name: 'Mail' },

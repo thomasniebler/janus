@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { expect, userEvent, within } from 'storybook/test';
+
 import type { ConversationSummary } from '../../types';
 import { ConversationList } from './ConversationList';
 
@@ -42,7 +44,17 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** What Janus started is folded into one row. */
 export const FullPage: Story = {};
+
+/** The row opened. */
+export const FromJanusOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    if (!canvas.queryByText('Weekly review')) await userEvent.click(canvas.getByRole('button', { name: /From Janus/ }));
+    await expect(canvas.getByText('Weekly review')).toBeInTheDocument();
+  },
+};
 
 export const CompactSidebar: Story = { args: { variant: 'compactSidebar' } };
 

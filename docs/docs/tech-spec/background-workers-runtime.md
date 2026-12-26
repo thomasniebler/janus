@@ -217,7 +217,11 @@ A failed plan raises after its state is persisted, so the row's status follows t
 
 ### Janus-started conversations
 
-`start_conversation(title, message)` (`conversations.start`, `trigger` and `automation` modes only) creates a new conversation for the run's owner whose first message is Janus's (`conversations.origin = "janus"`, `unread = true`, `origin_trigger_id`). `services/conversation_service.py` fails closed without a durable run, allows one per run and five per owner per rolling day (counted again inside the write transaction), caps title and message, and refuses URLs, links and images. The web app marks such conversations **Started by Janus**; the action inbox lists them while unread.
+`start_conversation(title, message, urgent=False)` (`conversations.start`, `trigger` and `automation` modes only) creates a new conversation for the run's owner whose first message is Janus's (`conversations.origin = "janus"`, `unread = true`, `origin_trigger_id`). `services/conversation_service.py` fails closed without a durable run, allows one per run and five per owner per rolling day (counted again inside the write transaction), caps title and message, and refuses URLs, links and images. The web app marks such conversations **Started by Janus**; the action inbox lists them while unread.
+
+**Collected notes.** What a Secretary run, or a follow-up one of them scheduled, writes without `urgent` becomes a `janus_notes` row instead (`services/janus_notes.py`): the same content rules, one per run, ten per owner per rolling day. The trigger scheduler opens one conversation with all waiting notes once a day, after `notification_preferences.secretary_notes_hour` (default 17) on the Secretary's clock. Notes wait while the owner is away. Any other trigger opens its conversation at once, because the owner asked for that trigger.
+
+**Urgent.** The conversation opens at once and `telegram_service.announce_conversation` also sends it to the linked Telegram chat, within the daily limit of `telegram.notify`; the tool result says whether it went out. Not during a vacation.
 
 ### Proposals
 
@@ -253,7 +257,7 @@ The secretary is an ordinary hourly definition whose `prepare` hook (`services/s
 2. `skip_output` when the last run that thought is younger than six hours and nothing changed since: new mail, WhatsApp messages, reminders, planner events, or a changed fingerprint of calendar events and tasks (stored by `finalize`);
 3. otherwise context: the clock, change counts, the last four findings, and the outcome of each conversation it started in the last 14 days, all in `<prepared_context>` blocks.
 
-The objective tells it to end with `NOTHING_TO_REPORT` when nothing deserves attention. Delivery is `start_conversation` or, for urgent items, `notify_me_on_whatsapp`: recipient fixed to the owner's configured number, one per run, three per day, 600 characters, no links.
+The objective tells it to end with `NOTHING_TO_REPORT` when nothing deserves attention. Delivery is `start_conversation` ([collected or urgent](#janus-started-conversations)), whose notes and conversations of the last 14 days the run sees again, or, for urgent items, `notify_me_on_whatsapp`: recipient fixed to the owner's configured number, one per run, three per day, 600 characters, no links.
 
 ### Vacation mode
 
@@ -320,7 +324,17 @@ The `planner` worker runs `PlannerService.sync_all` every 30 minutes over Google
   - Event translation lives in `whatsapp_translate.py`.
 
   A failed native import is probed once per process and never retried, because a re-import can crash the process.
-- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and emits `telegram.message_received` for messages from the linked chat. `telegram.notify` sends only to that chat.
+- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and commits after every update. Messages from the linked chat emit `telegram.message_received`, or go to the [Telegram chat](#telegram-chat) when it is on. `telegram.notify` sends only to that chat.
+
+### Telegram chat
+
+With `telegram_bots.chat_enabled` (off by default, `PUT /api/telegram/chat`) the linked chat is one more window on ordinary conversations, and its messages start no triggers. The polling thread hands texts, voice messages and button presses to `telegram_service.chat_bridge`; `websocket/telegram_chat.py` provides it and runs everything on the app's event loop.
+
+- **Same session as the app.** `TelegramSocket` stands in for a browser's WebSocket and runs `ws_chat`, so tools, policies, approvals and storage are those of the app, and it joins the live session of a conversation that is open there. It leaves once its own messages are answered; replies to messages written in the app are not repeated in Telegram. It offers no page tools (`page_ui=False`), and a note asks the model for plain text.
+- **Which conversation.** `telegram_bots.conversation_id` holds the current one. `/new` starts another, `/stop` stops the reply. An urgent conversation Janus started carries an **Answer here** button; pressing it, or replying to that message, moves the chat there. When the current conversation had no message for 30 minutes, the chat moves by itself and the message says so.
+- **Limits.** Five messages may wait for their reply; more are refused with a notice. Replies are split at 3,500 characters.
+- **Approvals.** The full arguments with **Approve** and **Deny**. The buttons carry a random token that belongs to the user, works once and is kept in memory only. A call too long to show in full can only be approved in the app. There is no "always allow".
+- **Voice messages** are recognised by the [speech provider](backend-api.md#speech), at most 15 MB, and their text is echoed before the reply.
 
 ## Knowledge and memory workers
 

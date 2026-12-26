@@ -49,7 +49,7 @@ REQUEST_TIMEOUT_SECONDS = 10.0
 
 NOT_CONFIGURED_MESSAGE = (
     "Web search is not configured. "
-    "An administrator can enable it in Settings → AI & Models → Search & images → Web Search."
+    "An administrator can enable it in Settings → AI & Models → Search, speech & images → Web Search."
 )
 
 UNTRUSTED_WEB_CONTENT_WARNING = (

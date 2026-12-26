@@ -45,6 +45,7 @@ from janus.api import (
     self_evolution,
     skill_suggestions,
     skills,
+    speech,
     stats,
     telegram,
     tools,
@@ -62,6 +63,7 @@ from janus.config import settings
 from janus.request_origin import TrustedProxyHeadersMiddleware, browser_origins
 from janus.resources import frontend_dist_dir
 from janus.startup import ensure_runtime_initialized, stop_runtime_trigger_worker
+from janus.websocket import telegram_chat
 from janus.websocket.briefing import register_briefing_websocket
 from janus.websocket.changes import register_changes_websocket
 from janus.websocket.chat import register_chat_websocket
@@ -110,6 +112,7 @@ async def initialize_first_run_setup() -> None:
     asyncio.get_running_loop().set_default_executor(
         ThreadPoolExecutor(max_workers=CHAT_WORKER_THREADS, thread_name_prefix="janus-worker")
     )
+    telegram_chat.bind_to_running_loop()  # before the workers that deliver Telegram messages start
     ensure_runtime_initialized()
 
 
@@ -200,6 +203,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(self_evolution.router, dependencies=csrf_dependencies)
     api.include_router(whatsapp.router, dependencies=csrf_dependencies)
     api.include_router(telegram.router, dependencies=csrf_dependencies)
+    api.include_router(speech.router, dependencies=csrf_dependencies)
     api.include_router(vacation.router, dependencies=csrf_dependencies)
     # Its public delivery URL sends no session cookie, so the cookie-only CSRF check never applies to it.
     api.include_router(webhooks.router, dependencies=csrf_dependencies)

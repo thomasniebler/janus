@@ -1,7 +1,7 @@
-import React from 'react';
-import { Hand, RefreshCw, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, Hand, RefreshCw, Sparkles } from 'lucide-react';
 import type { ConversationSummary } from '../../types';
-import { isJanusStarted } from './janusConversations';
+import { countNewJanusConversations, isJanusStarted } from './janusConversations';
 
 const MARKER = 'mt-0.5 flex items-center gap-1 text-[11px] font-normal';
 
@@ -55,6 +55,39 @@ export const ConversationEntryTitle: React.FC<{ conversation: ConversationSummar
       )}
       <ActivityMarker activity={conversation.activity} />
     </span>
+  );
+};
+
+const SECTION_OPEN_KEY = 'janus.chat.fromJanusOpen';
+
+/** The conversations Janus started, folded into one row; whether it is open is remembered in this browser. */
+export const JanusSection: React.FC<{ conversations: ConversationSummary[]; children: React.ReactNode }> = ({
+  conversations,
+  children,
+}) => {
+  const [open, setOpen] = useState(() => window.localStorage.getItem(SECTION_OPEN_KEY) === '1');
+  const unread = countNewJanusConversations(conversations);
+  const toggle = () => {
+    window.localStorage.setItem(SECTION_OPEN_KEY, open ? '0' : '1');
+    setOpen(!open);
+  };
+  return (
+    <div data-testid="from-janus">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+      >
+        <ChevronRight size={13} className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+        <Sparkles size={13} className="shrink-0 text-primary" aria-hidden="true" />
+        <span className="flex-1">From Janus</span>
+        <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+          {unread > 0 ? `${unread} new` : conversations.length}
+        </span>
+      </button>
+      {open && <div className="space-y-1 border-l border-gray-200 pl-1 ml-3 dark:border-gray-700">{children}</div>}
+    </div>
   );
 };
 

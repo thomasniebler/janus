@@ -140,3 +140,20 @@ class ConversationUIBlock(database.Base):
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
 
     message = relationship("ConversationMessage", back_populates="ui_blocks")
+
+
+class JanusNote(database.Base):
+    """Something the Secretary wants to say that can wait: collected, then delivered as one conversation a day."""
+
+    __tablename__ = "janus_notes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String, nullable=False)
+    message = Column(Text, nullable=False)
+    #: The ``RuntimeTrigger.trigger_id`` of the run that wrote it.
+    trigger_id = Column(String, nullable=False, index=True)
+    #: The conversation it was delivered in; the id stays when that conversation is deleted.
+    conversation_id = Column(Integer, nullable=True)
+    delivered_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

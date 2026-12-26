@@ -36,6 +36,12 @@ const seed = async (owner: E2EUser, conversations: [string, string][], runId: st
 const historyEntry = (scope: Locator, title: string): Locator =>
   scope.getByRole('button').filter({ has: scope.page().getByText(title, { exact: true }) });
 
+/** Unfolds the "From Janus" row of the history unless it is open (it is remembered per browser). */
+const openFromJanus = async (scope: Locator) => {
+  const row = scope.getByRole('button', { name: /^From Janus/ });
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+};
+
 const chatNavBadge = (page: Page, label: string) =>
   page.getByRole('link', { name: 'Chat', exact: false }).getByLabel(label).first();
 
@@ -77,6 +83,10 @@ test.describe('Janus-started conversations (JAN-319)', () => {
   test('appear in the sidebar chat history marked as started by Janus and new, with a Chat badge', async ({ page }) => {
     await page.goto('/');
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
+    // One row that says what is new, so they never push the user's own chats down.
+    await expect(sidebar.getByRole('button', { name: /^From Janus/ })).toContainText('2 new');
+    await expect(historyEntry(sidebar, FLIGHT)).toHaveCount(0);
+    await openFromJanus(sidebar);
 
     for (const title of [FLIGHT, INVOICE]) {
       const entry = historyEntry(sidebar, title);
@@ -93,6 +103,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
       await expect(page.locator('a[href="/chat"]').getByLabel('2 new conversations from Janus').first()).toBeVisible();
       // UIv2 lists the history in its left sidebar, UIv3 inside the page.
       const history = shell === 'v2' ? page.getByRole('complementary', { name: 'Conversations' }) : page.getByTestId('chat-page');
+      await openFromJanus(history);
       const entry = historyEntry(history, FLIGHT);
       await expect(entry.getByTestId('janus-started-marker')).toHaveText(/Started by Janus/);
       await expect(entry.getByText('New', { exact: true })).toBeVisible();
@@ -102,6 +113,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
   test('opens with Janus’s message, and New and the badge clear once opened, across a reload', async ({ page }) => {
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
+    await openFromJanus(chatPage);
     const flight = historyEntry(chatPage, FLIGHT);
     await expect(flight.getByText('New', { exact: true })).toBeVisible();
 
@@ -130,6 +142,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
   test('opening the last new one removes the Chat badge entirely', async ({ page }) => {
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
+    await openFromJanus(chatPage);
     await historyEntry(chatPage, INVOICE).click();
 
     await expect(chatPage.getByText('Want me to draft a reminder?', { exact: false })).toBeVisible();
@@ -142,6 +155,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     seededIds.push(id);
     const subscribed = changesSubscribed(page);
     await page.goto('/chat');
+    await openFromJanus(page.getByTestId('chat-page'));
     const entry = historyEntry(page.getByTestId('chat-page'), title);
     await expect(entry.getByText('New', { exact: true })).toBeVisible();
     await expect(chatNavBadge(page, '1 new conversation from Janus')).toBeVisible();

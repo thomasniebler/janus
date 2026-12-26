@@ -4,7 +4,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 
 | Area | Files |
 | --- | --- |
-| Core domain | `auth_service.py`, `email_service.py`, `mailbox_service.py`, `conversation_service.py`, `dashboard_service.py`, `desktop_service.py`, `inbox_service.py`, `device_token_service.py`, `push_subscription_service.py` + `web_push.py` (Web Push subscriptions, encryption and sending), `device_access.py` (revoke tokens and subscriptions together), `stats_service.py`, `year_review_service.py` (Year in Review timeline), `year_wrapped.py` (its story, with model texts), `error_service.py`, `event_service.py`, `memory_service.py`, `memory_curation.py` (memory index, merged-fact review state), `memory_review.py` (nightly Memory review built-in; `memory_learning.py` learns facts from chats), `topic_*.py`, `character_*.py`, `docs_service.py`, `changelog_service.py`, `base.py` (shared base patterns) |
+| Core domain | `auth_service.py`, `email_service.py`, `mailbox_service.py`, `conversation_service.py`, `janus_notes.py` (the Secretary's collected notes), `speech.py` (recognition and voices), `dashboard_service.py`, `desktop_service.py`, `inbox_service.py`, `device_token_service.py`, `push_subscription_service.py` + `web_push.py` (Web Push subscriptions, encryption and sending), `device_access.py` (revoke tokens and subscriptions together), `stats_service.py`, `year_review_service.py` (Year in Review timeline), `year_wrapped.py` (its story, with model texts), `error_service.py`, `event_service.py`, `memory_service.py`, `memory_curation.py` (memory index, merged-fact review state), `memory_review.py` (nightly Memory review built-in; `memory_learning.py` learns facts from chats), `topic_*.py`, `character_*.py`, `docs_service.py`, `changelog_service.py`, `base.py` (shared base patterns) |
 | Agent runs | `runtime_task_service.py` (Agent Tasks read model), `toolset_store.py` (persisted per-task tool selections), `secretary_service.py` (proactive Secretary built-in), `vacation_*.py` (vacation mode; entry: `vacation_service.py`), `skill_catalog_service.py`, `skill_proposer.py`, `skill_library_match.py` |
 | Chat turn | `page_context.py` (inbound frames, page context), `tool_call_events.py`, `plan_step_events.py`, `chat_history.py` + `llm_messages.py` (history sent to the model, replayed tool calls), `tool_approval.py` (per-call approval broker), `ui_*.py`, `image_*.py` |
 | LLM | `llm_*.py` (reasoning level per surface: `llm_reasoning.py`), `azure_*.py`, `embedding_service.py`, `model_locality.py`, `injection_classifier.py` |
@@ -19,6 +19,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - Router for a service -> `../api/CODEMAP.md`; toolbox using it -> `../agent_toolboxes/`
 - Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py`
 - Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
+- Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
 - What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`
 - Vacation mode -> `vacation_service.py`, `../workers/vacation.py`, `../vacation_triggers.py`

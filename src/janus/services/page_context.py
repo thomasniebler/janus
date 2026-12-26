@@ -79,6 +79,8 @@ class MessageFrame:
     message_id: str | None = None
     #: The user is talking by voice (``"input_mode": "voice"``) and hears the reply read aloud.
     voice: bool = False
+    #: The user writes from Telegram (``"input_mode": "telegram"``) and reads the reply there.
+    telegram: bool = False
 
 
 def clean_text(value: object, limit: int) -> str:
@@ -214,6 +216,7 @@ def parse_message_frame(raw: str) -> MessageFrame:
         steer_id=client_id if steered else None,
         message_id=None if steered else client_id or None,
         voice=payload.get("input_mode") == "voice",
+        telegram=payload.get("input_mode") == "telegram",
     )
 
 

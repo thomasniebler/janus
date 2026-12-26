@@ -76,7 +76,7 @@ The **Compaction status** card shows the last run's status and summary. Only one
 
 ### Search
 
-Memory facts and topics are searchable by meaning and by keyword once an embedding model is set (Settings → AI & Models → Search & images). The knowledge-index worker embeds new and changed facts in the background. To embed everything at once, run:
+Memory facts and topics are searchable by meaning and by keyword once an embedding model is set (Settings → AI & Models → Search, speech & images). The knowledge-index worker embeds new and changed facts in the background. To embed everything at once, run:
 
 ```bash
 janus knowledge reembed          # missing or stale embeddings only

@@ -25,6 +25,7 @@ from janus.models.conversations import (
     ConversationOrigin,
     ConversationToolCall,
     ConversationUIBlock,
+    JanusNote,
     MessageRole,
 )
 from janus.models.delegation import (
@@ -205,6 +206,7 @@ __all__ = [
     "ConversationOrigin",
     "ConversationToolCall",
     "ConversationUIBlock",
+    "JanusNote",
     "DashboardWidgetKey",
     "DashboardWidgetPreference",
     "DeviceToken",

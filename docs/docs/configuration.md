@@ -197,7 +197,7 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | Tab | Sub-tab | What you set there | Scope |
 |---|---|---|---|
 | AI & Models | Models | **AI Configuration** (provider, model, keys), **Models per surface** | Admin |
-| AI & Models | Search & images | **Semantic search** (embeddings), **Web search**, **Image generation** | Admin |
+| AI & Models | Search, speech & images | **Semantic search** (embeddings), **Web search**, **Speech**, **Image generation** | Admin |
 | Connections | Mail | IMAP, Google and Microsoft mailboxes; **Mail Ingestion** (how many emails the first sync of a mailbox fetches) | Mailboxes per user, ingestion admin |
 | Connections | Calendar & tasks | Connect Google and Microsoft accounts | Per user |
 | Connections | Messaging | WhatsApp accounts and pairing; your Telegram bot | Per user |
@@ -220,8 +220,9 @@ Links to the earlier tabs (`?tab=accounts`, `whatsapp`, `mail-ingestion`, `githu
 - **Reasoning** needs no setting. Models with adjustable reasoning think little for small jobs (sorting mail, extraction, titles), a medium amount for chat and triggers, and a lot for the Secretary, the wiki and memory reviews. More reasoning means better answers, but also more output tokens and longer waits; **Stats** shows the tokens used. See [which models are covered](tech-spec/llm-agent-safety.md#reasoning-level).
 - **Semantic search** adds an embedding model (Ollama, OpenAI or Gemini) so memory and knowledge search also match by meaning. `janus knowledge reembed` embeds everything at once.
 - **Web search** is off until an admin picks a provider: SearXNG or Brave, or OpenAI, Gemini, Anthropic or OpenRouter, which search with their own tool using the key stored on the Models sub-tab.
+- **Speech** picks who listens and who reads aloud in chat: the browser, OpenAI (listening only), Gemini or your own server. See [Chat](chat.md#who-listens-and-who-speaks).
 - **Image generation** is off until an admin picks an image provider (OpenAI, Gemini or OpenRouter).
 
-The pickers on the Search & images sub-tab list every provider of the Models sub-tab and grey out the ones that do not offer that capability.
+The pickers on the Search, speech & images sub-tab list every provider of the Models sub-tab and grey out the ones that do not offer that capability.
 
 A cloud provider chosen for any of these receives the data that surface works on. Ollama keeps it on your machine.

@@ -269,7 +269,8 @@ rest waits for the digest.
 message to the Telegram chat you linked: 600 characters, no links, at most 20
 a day. Unattended runs only. Needs a linked bot (see
 [Integrations](integrations.md)). During a [vacation](planner.md#vacation-mode)
-alerts wait for the digest.
+alerts wait for the digest. To chat with Janus there, see
+[Chat with Janus in Telegram](integrations.md#chat-with-janus-in-telegram).
 
 ## Calendar tools
 
@@ -356,7 +357,7 @@ administrator sets up.
 `web_search` · never. Sends only the short query Janus writes to the
 configured search provider (SearXNG, Brave, or the search tool of OpenAI, Gemini,
 Anthropic or OpenRouter). Results are untrusted content. Needs a search provider
-set up by an administrator under **Settings → AI & Models → Search & images**.
+set up by an administrator under **Settings → AI & Models → Search, speech & images**.
 After a suspected prompt injection it answers `BLOCKED` for the rest of the
 reply or run, because a query could carry data out.
 
@@ -404,7 +405,9 @@ follow-ups. Bounded by the
 
 `conversations.start` · recommended. Lets a trigger run open a new chat with
 you, marked **Started by Janus**. At most one per run and five a day, no
-outside links. Unattended runs only; delegated tasks never get it.
+outside links. The Secretary's messages are collected into one conversation a
+day (at most ten notes) unless they are urgent; urgent ones also go to your
+linked Telegram chat. Unattended runs only; delegated tasks never get it.
 
 ## Propose automations
 

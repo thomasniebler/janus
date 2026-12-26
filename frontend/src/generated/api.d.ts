@@ -4040,6 +4040,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/telegram/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Chat
+         * @description Switch chatting with Janus in the linked chat on or off.
+         */
+        put: operations["switch_chat_api_telegram_chat_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/telegram/test": {
         parameters: {
             query?: never;
@@ -4054,6 +4074,70 @@ export interface paths {
          * @description Send a test message to the linked chat (counts toward the daily cap).
          */
         post: operations["send_test_api_telegram_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Speech
+         * @description Who listens and who reads aloud.
+         */
+        get: operations["get_speech_api_speech_get"];
+        /**
+         * Update Speech
+         * @description Choose who listens and who reads aloud.
+         */
+        put: operations["update_speech_api_speech_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/speech/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe
+         * @description The words in a recording, recognised in the context of the user's conversation; nothing is stored.
+         */
+        post: operations["transcribe_api_speech_transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/speech/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Speak
+         * @description The text read aloud, as an audio file.
+         */
+        post: operations["speak_api_speech_speak_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4875,6 +4959,13 @@ export interface components {
             automations: components["schemas"]["DecisionStats"];
             chat_tools: components["schemas"]["DecisionStats"];
             character: components["schemas"]["DecisionStats"];
+        };
+        /** Body_transcribe_api_speech_transcribe_post */
+        Body_transcribe_api_speech_transcribe_post: {
+            /** Audio */
+            audio: string;
+            /** Conversation Id */
+            conversation_id?: number | null;
         };
         /** Body_upload_document_api_knowledge_uploads_post */
         Body_upload_document_api_knowledge_uploads_post: {
@@ -6884,6 +6975,11 @@ export interface components {
             secretary_whatsapp_enabled: boolean;
             /** Secretary Whatsapp Number */
             secretary_whatsapp_number?: string | null;
+            /**
+             * Secretary Notes Hour
+             * @default 17
+             */
+            secretary_notes_hour: number;
             /** Id */
             id: number;
             /** User Id */
@@ -6934,6 +7030,8 @@ export interface components {
             secretary_whatsapp_enabled?: boolean | null;
             /** Secretary Whatsapp Number */
             secretary_whatsapp_number?: string | null;
+            /** Secretary Notes Hour */
+            secretary_notes_hour?: number | null;
         };
         /**
          * PasswordChangeRequest
@@ -8466,6 +8564,81 @@ export interface components {
             source_tools?: string[] | null;
         };
         /**
+         * SpeechStatus
+         * @description The speech settings; ``*_ready`` tells the chat whether to use the server instead of the browser.
+         */
+        SpeechStatus: {
+            /** Speech Provider */
+            speech_provider?: string | null;
+            /** Speech Model */
+            speech_model?: string | null;
+            /** Speech Language */
+            speech_language?: string | null;
+            /**
+             * Speech Ready
+             * @default false
+             */
+            speech_ready: boolean;
+            /** Voice Provider */
+            voice_provider?: string | null;
+            /** Voice Model */
+            voice_model?: string | null;
+            /** Voice Name */
+            voice_name?: string | null;
+            /**
+             * Voice Ready
+             * @default false
+             */
+            voice_ready: boolean;
+            /** Speech Base Url */
+            speech_base_url?: string | null;
+            /** Speech Default Models */
+            speech_default_models?: {
+                [key: string]: string;
+            };
+            /** Voice Default Models */
+            voice_default_models?: {
+                [key: string]: string;
+            };
+            /** Voice Default Names */
+            voice_default_names?: {
+                [key: string]: string;
+            };
+            /**
+             * Max Spoken Chars
+             * @default 2000
+             */
+            max_spoken_chars: number;
+        };
+        /**
+         * SpeechUpdate
+         * @description Only the fields sent change; ``null`` or empty resets one (an empty provider = the browser).
+         */
+        SpeechUpdate: {
+            /** Speech Provider */
+            speech_provider?: string | null;
+            /** Speech Model */
+            speech_model?: string | null;
+            /** Speech Language */
+            speech_language?: string | null;
+            /** Speech Base Url */
+            speech_base_url?: string | null;
+            /** Voice Provider */
+            voice_provider?: string | null;
+            /** Voice Model */
+            voice_model?: string | null;
+            /** Voice Name */
+            voice_name?: string | null;
+        };
+        /**
+         * SpokenText
+         * @description A piece of a reply to read aloud.
+         */
+        SpokenText: {
+            /** Text */
+            text: string;
+        };
+        /**
          * StatsSummary
          * @description Everything the Stats tab shows for one range, bucketed in ``timezone``.
          */
@@ -8629,6 +8802,14 @@ export interface components {
          */
         TaskUrgency: "low" | "normal" | "high" | "critical";
         /**
+         * TelegramChatSwitch
+         * @description Whether the linked chat is a chat with Janus.
+         */
+        TelegramChatSwitch: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
          * TelegramConnect
          * @description Connect a bot by its @BotFather token (write-only).
          */
@@ -8657,6 +8838,11 @@ export interface components {
             pairing_code?: string | null;
             /** Last Error */
             last_error?: string | null;
+            /**
+             * Chat Enabled
+             * @default false
+             */
+            chat_enabled: boolean;
         };
         /**
          * ToneDimension
@@ -8997,6 +9183,14 @@ export interface components {
             snoozed_until?: string | null;
             /** Parent Id */
             parent_id?: number | null;
+        };
+        /**
+         * Transcript
+         * @description What was said; empty when no words were heard.
+         */
+        Transcript: {
+            /** Text */
+            text: string;
         };
         /**
          * TriggerDay
@@ -19353,6 +19547,44 @@ export interface operations {
             };
         };
     };
+    switch_chat_api_telegram_chat_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramChatSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_test_api_telegram_test_post: {
         parameters: {
             query?: never;
@@ -19373,6 +19605,154 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_speech_api_speech_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_speech_api_speech_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcribe_api_speech_transcribe_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_transcribe_api_speech_transcribe_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    speak_api_speech_speak_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpokenText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

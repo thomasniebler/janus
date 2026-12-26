@@ -6,12 +6,20 @@ import threading
 import time
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy import event as sa_event
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import sessionmaker
 
 import janus.database as db_module
 import janus.llm_service as llm_mod
 from janus import models, security
 from janus.services import live_chats
+from janus.services.conversation_service import ConversationService
 from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX
+
+# The app's threads and the test each need a connection of their own.
+pytestmark = pytest.mark.usefixtures("file_database")
 
 WAIT = 10
 
@@ -210,4 +218,31 @@ def test_deleting_a_chat_stops_its_unwatched_reply(auth_client, model, db):
     assert auth_client.delete(f"/api/conversations/{chat}").status_code == 204
     ws.close()  # returns without releasing the model
     db.expire_all()
+    assert db.query(models.ConversationMessage).count() == 0
+
+
+def test_a_reply_stored_during_the_delete_does_not_outlive_its_chat(db, file_database):
+    """The delete holds the write lock before it reads the messages, so no reply slips in after that."""
+    user = models.User(username="u", hashed_password="x")
+    db.add(user)
+    db.commit()
+    chat = models.Conversation(user_id=user.id, title="t")
+    db.add(chat)
+    db.commit()
+    impatient = create_engine(file_database.url, connect_args={"timeout": 0.1})
+    outcome = []
+
+    @sa_event.listens_for(db, "before_flush")
+    def store_a_reply(*_args):
+        with sessionmaker(bind=impatient)() as turn:
+            turn.add(models.ConversationMessage(conversation_id=chat_id, role="assistant", content="late"))
+            try:
+                turn.commit()
+            except OperationalError as error:
+                outcome.append(str(error.orig))
+
+    chat_id = chat.id
+    assert ConversationService(db).delete_conversation_for_user(chat_id, user.id)
+    impatient.dispose()
+    assert outcome == ["database is locked"]
     assert db.query(models.ConversationMessage).count() == 0

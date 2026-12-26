@@ -90,7 +90,6 @@ API_HELPER_BASELINE = {
     },
     "src/janus/api/auth.py": {
         "_build_google_login_flow",
-        "_client_ip",
         "_enforce_failed_attempt_rate_limit",
         "_issue_session_cookie",
         "_require_public_setup_enabled",

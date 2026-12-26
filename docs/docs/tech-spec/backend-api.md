@@ -75,13 +75,30 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/web-search` | `web_search.py` | web search backend settings |
 | `/api/self-evolution` | `self_evolution.py` | self-evolution settings, caps and audit |
 | `/api/whatsapp` | `whatsapp.py` | accounts, pairing sessions, conversations, messages |
-| `/api/telegram` | `telegram.py` | link, test and unlink the user's bot |
+| `/api/speech` | `speech.py` | speech settings (change: admin), recording to text, text to audio; see [Speech](#speech) |
+| `/api/telegram` | `telegram.py` | link, test and unlink the user's bot, switch the Telegram chat |
 | `/api/vacation` | `vacation.py` | vacation mode: status, plan, change, end, confirm or dismiss a calendar proposal, VIP senders |
 | `/api/webhooks` | `webhooks.py` | webhook endpoints, plus the public `POST /api/webhooks/in/{key}` |
 | `/api/docs` | `docs.py` | in-app documentation (login required) |
 | `/dev/storybook` | `dev.py` | the built Storybook, admin only |
 
 The router list in `app_factory.py` is the source of truth; `src/janus/api/CODEMAP.md` maps each file.
+
+## Speech
+
+`services/speech.py` turns recordings into text and replies into audio. Listening and speaking are separate choices in `settings` (`speech_provider`, `voice_provider`); without one, or while its key or address is missing, the browser does that half.
+
+| Provider | Listens | Speaks | Credential |
+| --- | --- | --- | --- |
+| `openai` | `gpt-transcribe` | no: its text-to-speech endpoint shuts down in January 2027 | the stored OpenAI key |
+| `gemini` | `gemini-transcribe-1` | `gemini-3.8-flash-lite-tts` | the stored Gemini key |
+| `local` | `whisper-1` | `tts-1` | none; any server with OpenAI's audio endpoints at `speech_base_url` |
+
+Models, voice and language can be changed.
+
+- `POST /api/speech/transcribe` takes a recording (at most 15 MB) and optionally the caller's `conversation_id`. The provider also gets hints: the last 600 characters of that conversation, the character's name and up to 40 active topic titles. The model uses them while it listens; nothing rewrites the text afterwards. Neither the recording nor the text is stored; Gemini is called with `store: false`.
+- `POST /api/speech/speak` takes at most 2,000 characters and answers with an audio file (`no-store`).
+- Every signed-in user may use both; `PUT /api/speech` and reading `speech_base_url` need an administrator. A provider failure is a 502 with a short message that never contains the key.
 
 ## WebSockets
 

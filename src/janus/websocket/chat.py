@@ -295,6 +295,13 @@ _VOICE_NOTE = (
 )
 
 
+#: The same for a message from Telegram, which shows plain text only.
+_TELEGRAM_NOTE = (
+    "(The user writes from Telegram and reads your reply there as plain text. Keep it short, without markdown, "
+    "tables or code blocks.)"
+)
+
+
 def _trusted_text(history: list[HistoryTurn], user_msg: str | None, control: TurnControl) -> Callable[[], str]:
     """What the user wrote in this conversation, read at every send: steers the turn read count too."""
     typed = "\n".join([*(turn.user for turn in history if turn.user), user_msg or ""])
@@ -562,6 +569,8 @@ async def ws_chat(  # noqa: C901
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
             if inbound.voice:
                 llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
+            elif inbound.telegram:
+                llm_user_msg = f"{llm_user_msg}\n\n{_TELEGRAM_NOTE}"
 
             await send(
                 "__TOOL_SELECTION__:"
