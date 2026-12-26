@@ -67,7 +67,8 @@ export type ChatEvent =
   | { type: 'stopped' }
   | { type: 'end' };
 
-export type TaskFilter = 'all' | Urgency;
+/** What the desktop shell reports about other clients (`Change` in `changes.rs`). */
+export type DomainChange = { type: 'live' } | { type: 'offline' } | { type: 'changed'; domains: string[] };
 
 export type TaskPatch = {
   title?: string;

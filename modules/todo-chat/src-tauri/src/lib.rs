@@ -1,9 +1,11 @@
+mod changes;
 mod chat;
 mod session;
 mod store;
 
+use changes::Change;
 use chat::ChatEvent;
-use reqwest::{cookie::Jar, Client};
+use reqwest::{cookie::Jar, Client, Url};
 use serde_json::{json, Value};
 use session::{
     apply_restore_validation, clear_authenticated_session, endpoint, normalize_base_url,
@@ -14,7 +16,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 use tauri::{ipc::Channel, Manager, PhysicalPosition, PhysicalSize, State};
 use tokio::sync::{
     mpsc::{unbounded_channel, UnboundedSender},
-    Mutex, OnceCell,
+    watch, Mutex, OnceCell,
 };
 
 struct AppState {
@@ -72,7 +74,7 @@ impl AppState {
             Err(RequestError::Failed(message)) => Err(message),
             Err(RequestError::Unauthenticated) => {
                 self.expire(&session).await;
-                Err("Your Janus session has expired. Please log in again.".to_string())
+                Err("Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.".to_string())
             }
         }
     }
@@ -100,9 +102,12 @@ impl RunningChat {
             .lock()
             .ok()
             .and_then(|sender| sender.as_ref()?.send(frame).ok())
-            .ok_or_else(|| "Janus is not answering a message right now".to_string())
+            .ok_or_else(|| "Janus schreibt gerade keine Antwort".to_string())
     }
 }
+
+/// Counts calls of `watch_changes`: a new one ends the one before.
+struct Watchers(watch::Sender<u64>);
 
 struct SidebarVisibility(StdMutex<bool>);
 
@@ -167,6 +172,9 @@ async fn login(
         .await
         .map_err(|error| error.to_string())?;
     let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        return Err("Benutzername oder Passwort stimmt nicht".to_string());
+    }
     let payload = response
         .json::<Value>()
         .await
@@ -175,7 +183,7 @@ async fn login(
         return Err(payload
             .get("detail")
             .and_then(Value::as_str)
-            .unwrap_or("Login failed")
+            .unwrap_or("Die Anmeldung hat nicht geklappt")
             .to_string());
     }
     let csrf_token = payload
@@ -220,7 +228,7 @@ async fn list_local_tasks(
     value
         .as_array()
         .cloned()
-        .ok_or_else(|| "Unexpected task response from Janus".to_string())
+        .ok_or_else(|| "Janus hat unerwartet geantwortet".to_string())
 }
 
 #[tauri::command]
@@ -231,7 +239,7 @@ async fn list_conversations(state: State<'_, AppState>) -> Result<Vec<Value>, St
     value
         .as_array()
         .cloned()
-        .ok_or_else(|| "Unexpected conversation response from Janus".to_string())
+        .ok_or_else(|| "Janus hat unerwartet geantwortet".to_string())
 }
 
 #[tauri::command]
@@ -264,12 +272,18 @@ async fn create_local_task(
     title: String,
     parent_task_id: Option<i64>,
     urgency: String,
+    due_at: Option<String>,
 ) -> Result<Value, String> {
     state
         .request(
             reqwest::Method::POST,
             "/api/planner/local/tasks",
-            Some(json!({"title": title, "parent_task_id": parent_task_id, "urgency": urgency})),
+            Some(json!({
+                "title": title,
+                "parent_task_id": parent_task_id,
+                "urgency": urgency,
+                "due_at": due_at,
+            })),
         )
         .await
 }
@@ -375,7 +389,7 @@ async fn send_chat(
     {
         let mut running = running.0.lock().map_err(|error| error.to_string())?;
         if running.is_some() {
-            return Err("Janus is still answering your last message".to_string());
+            return Err("Janus schreibt noch an der letzten Antwort".to_string());
         }
         *running = Some(sender);
     }
@@ -408,13 +422,55 @@ fn answer_approval(
     decision: String,
 ) -> Result<(), String> {
     let frame = chat::approval_answer(&call_id, &decision)
-        .ok_or_else(|| format!("Unknown decision: {decision}"))?;
+        .ok_or_else(|| format!("Unbekannte Antwort: {decision}"))?;
     running.send(frame)
 }
 
 #[tauri::command]
 fn stop_chat(running: State<'_, RunningChat>) -> Result<(), String> {
     running.send(chat::stop_request())
+}
+
+/// Reports changes in Janus to `events` until the next call or until the session ends.
+#[tauri::command]
+async fn watch_changes(
+    state: State<'_, AppState>,
+    watchers: State<'_, Watchers>,
+    events: Channel<Change>,
+) -> Result<(), String> {
+    let mut latest = watchers.0.subscribe();
+    watchers.0.send_modify(|count| *count += 1);
+    let mine = *latest.borrow_and_update();
+    let session = state.session.lock().await.clone();
+    tokio::select! {
+        () = changes::watch(&session, |change| { let _ = events.send(change); }) => {}
+        _ = latest.wait_for(|count| *count != mine) => {}
+    }
+    Ok(())
+}
+
+/// Links in replies are model output, so only web addresses leave the sidebar.
+fn web_link(url: &str) -> Result<Url, String> {
+    Url::parse(url)
+        .ok()
+        .filter(|url| matches!(url.scheme(), "http" | "https"))
+        .ok_or_else(|| "Nur Webadressen lassen sich öffnen".to_string())
+}
+
+#[tauri::command]
+async fn open_link(url: String) -> Result<(), String> {
+    let url = web_link(&url)?;
+    let status = tauri::async_runtime::spawn_blocking(move || {
+        std::process::Command::new("xdg-open")
+            .arg(url.as_str())
+            .status()
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    match status {
+        Ok(status) if status.success() => Ok(()),
+        _ => Err("Der Link lässt sich nicht öffnen".to_string()),
+    }
 }
 
 pub fn run() {
@@ -427,6 +483,7 @@ pub fn run() {
         }))
         .manage(AppState::new())
         .manage(RunningChat::default())
+        .manage(Watchers(watch::Sender::new(0)))
         .manage(SidebarVisibility(StdMutex::new(false)))
         .invoke_handler(tauri::generate_handler![
             get_connection_settings,
@@ -442,6 +499,8 @@ pub fn run() {
             send_chat,
             answer_approval,
             stop_chat,
+            watch_changes,
+            open_link,
             hide_sidebar
         ])
         .setup(|app| {
@@ -458,6 +517,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_web_addresses_can_be_opened() {
+        assert!(web_link("https://example.com/a?b=c").is_ok());
+        assert!(web_link("file:///etc/passwd").is_err());
+        assert!(web_link("--help").is_err());
+    }
 
     #[test]
     fn toggle_argument_shows_a_new_instance() {

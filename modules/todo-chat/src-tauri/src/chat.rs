@@ -137,14 +137,18 @@ fn chat_url(session: &Session) -> String {
         Some(id) => format!("/ws/chat?conversation_id={id}&{query}"),
         None => format!("/ws/chat?{query}"),
     };
-    // "http" becomes "ws" and "https" becomes "wss"; only the scheme changes.
-    endpoint(&session.settings.base_url, &path).replacen("http", "ws", 1)
+    websocket_url(&endpoint(&session.settings.base_url, &path))
 }
 
-fn build_chat_request(
+/// "http" becomes "ws" and "https" becomes "wss"; only the scheme changes.
+pub fn websocket_url(url: &str) -> String {
+    url.replacen("http", "ws", 1)
+}
+
+pub fn build_request(
     url: &str,
     cookie: Option<HeaderValue>,
-    origin: HeaderValue,
+    base_url: &Url,
 ) -> Result<tokio_tungstenite::tungstenite::handshake::client::Request, String> {
     // Build from the URL so tungstenite adds the mandatory WebSocket handshake
     // headers, including Sec-WebSocket-Key. Passing a bare HTTP request skips
@@ -155,21 +159,17 @@ fn build_chat_request(
     if let Some(cookie) = cookie {
         request.headers_mut().insert("Cookie", cookie);
     }
+    let origin = HeaderValue::from_str(&base_url.origin().ascii_serialization())
+        .map_err(|error| format!("Janus origin is invalid: {error}"))?;
     request.headers_mut().insert(ORIGIN, origin);
     Ok(request)
-}
-
-fn websocket_origin(base_url: &str) -> Result<HeaderValue, String> {
-    let parsed = Url::parse(base_url).map_err(|_| "Janus URL is invalid".to_string())?;
-    HeaderValue::from_str(&parsed.origin().ascii_serialization())
-        .map_err(|error| format!("Janus origin is invalid: {error}"))
 }
 
 /// Janus answers 403 when it does not know the address it was opened at.
 fn connect_error(error: &Error, base_url: &str) -> String {
     match error {
         Error::Http(response) if response.status() == StatusCode::FORBIDDEN => format!(
-            "Janus refused the chat connection. Its base_url or allowed_origins setting must name {base_url}"
+            "Janus lehnt den Chat ab. In seiner Einstellung base_url oder allowed_origins muss {base_url} stehen"
         ),
         _ => error.to_string(),
     }
@@ -186,10 +186,10 @@ pub async fn run_turn(
     mut emit: impl FnMut(ChatEvent),
 ) -> Result<(), String> {
     let base_url = Url::parse(&session.settings.base_url).map_err(|error| error.to_string())?;
-    let request = build_chat_request(
+    let request = build_request(
         &chat_url(session),
         session.jar.cookies(&base_url),
-        websocket_origin(&session.settings.base_url)?,
+        &base_url,
     )?;
     let (mut socket, _) = tokio_tungstenite::connect_async(request)
         .await
@@ -216,7 +216,7 @@ pub async fn run_turn(
                 let _ = socket.send(Message::Ping(Default::default())).await;
                 continue;
             }
-            () = &mut silence => return Err("Janus stopped responding".to_string()),
+            () = &mut silence => return Err("Janus antwortet nicht mehr".to_string()),
         };
         silence
             .as_mut()
@@ -224,7 +224,7 @@ pub async fn run_turn(
         let frame = match incoming {
             Some(Ok(Message::Text(frame))) => frame,
             Some(Ok(Message::Close(_))) | None => {
-                return Err("Janus closed the chat before the reply was complete".to_string())
+                return Err("Janus hat den Chat beendet, bevor die Antwort fertig war".to_string())
             }
             Some(Ok(_)) => continue,
             Some(Err(error)) => return Err(error.to_string()),
@@ -264,10 +264,10 @@ mod tests {
 
     #[test]
     fn chat_request_includes_websocket_handshake_headers() {
-        let request = build_chat_request(
+        let request = build_request(
             "ws://localhost:8080/ws/chat?conversation_id=4",
             None,
-            websocket_origin("http://localhost:8080").expect("valid origin"),
+            &Url::parse("http://localhost:8080").expect("valid URL"),
         )
         .expect("valid WebSocket request");
 
@@ -312,7 +312,7 @@ mod tests {
 
         let message = connect_error(&Error::Http(response), "http://nas:8080");
 
-        assert!(message.contains("allowed_origins setting must name http://nas:8080"));
+        assert!(message.contains("allowed_origins muss http://nas:8080 stehen"));
     }
 
     #[test]
@@ -488,6 +488,6 @@ mod tests {
 
         assert!(result
             .expect_err("incomplete reply")
-            .contains("before the reply was complete"));
+            .contains("bevor die Antwort fertig war"));
     }
 }
