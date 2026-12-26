@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.26.0](https://github.com/thomasniebler/janus/compare/v1.25.0...v1.26.0) (2026-12-26)
+
+
+### Features
+
+* chats that run side by side, chat over Telegram, speech providers, and Year in Review ([#67](https://github.com/thomasniebler/janus/issues/67)) ([7f43b80](https://github.com/thomasniebler/janus/commit/7f43b804b78a1e5c5ea9a114b6315fbed0b4004b))
+
 ## [1.25.0](https://github.com/thomasniebler/janus/compare/v1.24.0...v1.25.0) (2026-12-22)
 
 
