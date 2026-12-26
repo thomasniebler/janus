@@ -28,3 +28,6 @@ description = "A small resident Hyprland sidebar for Janus todos"
 edition = "2021"
 name = "todo-chat"
 version = "0.1.0"
+
+[dev-dependencies]
+tokio = {features = ["test-util"], version = "1"}

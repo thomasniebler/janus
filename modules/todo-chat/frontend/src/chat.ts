@@ -48,12 +48,22 @@ export function dropApproval(messages: ChatMessage[], callId: string): ChatMessa
   return messages.map((message) => (message.approvals ? { ...message, approvals: message.approvals.filter((request) => request.call_id !== callId) } : message));
 }
 
+const TOOL_NAMES: Record<string, string> = {
+  list_local_tasks: 'Aufgaben ansehen',
+  get_local_task: 'Aufgabe ansehen',
+  create_local_task: 'Aufgabe anlegen',
+  update_local_task: 'Aufgabe ändern',
+  complete_local_task: 'Aufgabe abhaken',
+  move_local_task: 'Aufgabe verschieben',
+  reorder_local_task: 'Aufgabe umsortieren',
+};
+
 export function toolLabel(call: ToolCall): string {
-  const name = call.tool_name.replace(/_/g, ' ');
-  if (call.phase === 'start') return `${name}…`;
-  if (call.phase === 'blocked') return `${name}: not run`;
-  if (call.phase === 'error') return `${name}: failed`;
-  return `${name}: done`;
+  const name = TOOL_NAMES[call.tool_name] ?? call.tool_name.replace(/_/g, ' ');
+  if (call.phase === 'start') return `${name} …`;
+  if (call.phase === 'blocked') return `${name}: nicht ausgeführt`;
+  if (call.phase === 'error') return `${name}: fehlgeschlagen`;
+  return `${name}: fertig`;
 }
 
 export function formatArguments(request: ApprovalRequest): string {
