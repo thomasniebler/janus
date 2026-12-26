@@ -22,7 +22,11 @@ export function QuickAdd({ today, onAdd }: QuickAddProps) {
     event.preventDefault();
     if (!task.title || busy) return;
     setBusy(true);
-    if (await onAdd(task)) change('');
+    if (await onAdd(task)) {
+      // Keep what was typed while the task was being added.
+      setLine((current) => (current === line ? '' : current));
+      setReadsDay(true);
+    }
     setBusy(false);
   }
 

@@ -23,7 +23,10 @@ export function TaskDetails({ task, today, onSave, onAddStep, onAsk }: TaskActio
   async function saveNotes() {
     if (notes === null) return;
     const description = notes.trim() || null;
-    if (description === task.description || await onSave(task.id, { description })) setNotes(null);
+    if (description === task.description || await onSave(task.id, { description })) {
+      // Keep what was typed while the save was running.
+      setNotes((current) => (current === notes ? null : current));
+    }
   }
 
   return (
@@ -97,7 +100,7 @@ function LineEditor({ label, action, initial = '', placeholder = label, clears =
     event.preventDefault();
     if (!line.trim()) return;
     const saved = await onSubmit(line.trim());
-    if (clears && saved) setLine('');
+    if (clears && saved) setLine((current) => (current === line ? '' : current));
   }
   return (
     <form className="field" onSubmit={(event) => void submit(event)}>

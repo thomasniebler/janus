@@ -140,6 +140,38 @@ describe('App tasks', () => {
     expect(janusApi.hideSidebar).toHaveBeenCalledOnce();
   });
 
+  it('keeps what is typed while an earlier save is still running', async () => {
+    let saved: () => void = () => undefined;
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
+    vi.mocked(janusApi.updateTask).mockReturnValueOnce(new Promise((resolve) => { saved = () => resolve(task()); }));
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Steuererklärung' }));
+    const notes = screen.getByLabelText('Notizen');
+
+    await user.type(notes, 'Blauer Ordner');
+    await user.tab();
+    await user.type(notes, ' im Regal');
+    await act(async () => saved());
+
+    expect(notes).toHaveValue('Blauer Ordner im Regal');
+  });
+
+  it('keeps the next quick add line typed while the first is being added', async () => {
+    let added: () => void = () => undefined;
+    vi.mocked(janusApi.createTask).mockReturnValueOnce(new Promise((resolve) => { added = () => resolve(task()); }));
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText('Neue Aufgabe');
+
+    await user.type(input, 'Zahnarzt{Enter}');
+    await user.clear(input);
+    await user.type(input, 'Fahrrad');
+    await act(async () => added());
+
+    expect(input).toHaveValue('Fahrrad');
+  });
+
   it('changes the day in words and adds a step', async () => {
     vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
     render(<App />);
