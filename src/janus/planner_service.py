@@ -8,7 +8,7 @@ from janus.connectors import google, jira, microsoft_calendar
 from janus.planner_trigger_events import CALENDAR_EVENT_FIELDS, TASK_FIELDS, PendingPlannerEvent
 from janus.services import microsoft_connect_service, oauth_connection_service, topic_service
 from janus.services.local_planner_service import LocalPlannerService
-from janus.time_utils import format_english_month_day, normalize_timestamp
+from janus.time_utils import format_english_month_day, normalize_timestamp, to_naive_utc
 from janus.trigger_events import TriggerEvent
 
 logger = logging.getLogger(__name__)
@@ -63,14 +63,139 @@ class PlannerService:
             query = query.filter(models.PlannerAccount.user_id == user_id)
         return query.all()
 
+    def _log_item(self, message: str, account: models.PlannerAccount, external_id: str) -> None:
+        """Log one added, changed or removed item; unchanged ones are not logged."""
+        event_logger.log(
+            models.EventType.INFO, "PlannerService", message, {"account": account.name, "external_id": external_id}
+        )
+
+    @staticmethod
+    def _is_calendar_baseline(account: models.PlannerAccount, external_id: str) -> bool:
+        """Whether this sync is the first over the event's calendar, whose events are not news to anyone.
+
+        ``baselined_calendar_ids`` is ``None`` until an account's first sync over the whole window, which
+        includes accounts from before the window grew past tomorrow.
+        """
+        if account.baselined_calendar_ids is None:
+            return True
+        added = set(account.selected_calendar_ids or []) - set(account.baselined_calendar_ids)
+        return any(external_id.startswith(f"{calendar_id}:") for calendar_id in added)
+
+    def _remove_missing_tasks(self, account: models.PlannerAccount, fetched_ids: set[str]) -> None:
+        """Remove stored tasks the provider no longer lists as open: completed, deleted or reassigned."""
+        stored = self.db.query(models.TaskRecord).filter(models.TaskRecord.planner_account_id == account.id).all()
+        for task in stored:
+            if task.external_id not in fetched_ids:
+                self.db.delete(task)
+                self._log_item(f"Removed task: {task.title}", account, task.external_id)
+
+    def _remove_missing_events(
+        self, account: models.PlannerAccount, fetched_ids: set[str], start: datetime, end: datetime
+    ) -> None:
+        """Remove stored events in the synced window that the provider no longer has: cancelled or moved away.
+
+        Events outside the window were not asked for, so their absence says nothing; past ones stay.
+        """
+        stored = (
+            self.db.query(models.CalendarEvent)
+            .filter(
+                models.CalendarEvent.planner_account_id == account.id,
+                models.CalendarEvent.end_time > to_naive_utc(start),
+                models.CalendarEvent.start_time < to_naive_utc(end),
+            )
+            .all()
+        )
+        for event in stored:
+            if event.external_id not in fetched_ids:
+                self.db.delete(event)
+                self._log_item(f"Removed event: {event.summary}", account, event.external_id)
+
+    def _sync_tasks(
+        self, account: models.PlannerAccount, new_tasks: list[dict], pending: list[PendingPlannerEvent], now: datetime
+    ) -> None:
+        """Store the fetched tasks, record what is new or changed, and drop the ones no longer listed."""
+        # The first sync is a baseline: it must not fire one trigger run per existing item (JAN-362).
+        baseline = account.last_sync_at is None
+        for task_data in map(planner_trigger_events.to_utc, new_tasks):
+            # Update existing task or create new
+            existing = (
+                self.db.query(models.TaskRecord)
+                .filter(
+                    models.TaskRecord.planner_account_id == account.id,
+                    models.TaskRecord.external_id == task_data["external_id"],
+                )
+                .first()
+            )
+
+            if existing:
+                before = planner_trigger_events.snapshot(existing, TASK_FIELDS)
+                changed = planner_trigger_events.changes(before, task_data)
+                if changed and not baseline:
+                    pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_TASK_CHANGED, existing, changed))
+                planner_trigger_events.apply(existing, task_data, TASK_FIELDS)
+                existing.updated_at = now
+                if changed:
+                    self._log_item(f"Updated task: {task_data['title']}", account, existing.external_id)
+            else:
+                new_task = models.TaskRecord(
+                    planner_account_id=account.id,
+                    external_id=task_data["external_id"],
+                    title=task_data["title"],
+                    status=task_data["status"],
+                    due_date=task_data.get("due_date"),
+                )
+                self.db.add(new_task)
+                if not baseline:
+                    pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_TASK_CREATED, new_task))
+                self._log_item(f"Added new task: {task_data['title']}", account, task_data["external_id"])
+
+        self._remove_missing_tasks(account, {task["external_id"] for task in new_tasks})
+
+    def _sync_events(
+        self, account: models.PlannerAccount, new_events: list[dict], pending: list[PendingPlannerEvent]
+    ) -> None:
+        """Store the fetched calendar events and record what is new or changed."""
+        baseline = account.last_sync_at is None
+        for event_data in map(planner_trigger_events.to_utc, new_events):
+            existing = (
+                self.db.query(models.CalendarEvent)
+                .filter(
+                    models.CalendarEvent.planner_account_id == account.id,
+                    models.CalendarEvent.external_id == event_data["external_id"],
+                )
+                .first()
+            )
+
+            if existing:
+                before = planner_trigger_events.snapshot(existing, CALENDAR_EVENT_FIELDS)
+                changed = planner_trigger_events.changes(before, event_data)
+                if changed and not baseline:
+                    pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CHANGED, existing, changed))
+                planner_trigger_events.apply(existing, event_data, CALENDAR_EVENT_FIELDS)
+                if changed:
+                    self._log_item(f"Updated event: {event_data['summary']}", account, existing.external_id)
+            else:
+                new_event = models.CalendarEvent(
+                    planner_account_id=account.id,
+                    external_id=event_data["external_id"],
+                    summary=event_data["summary"],
+                    start_time=event_data["start_time"],
+                    end_time=event_data["end_time"],
+                    location=event_data.get("location"),
+                )
+                self.db.add(new_event)
+                if not baseline and not self._is_calendar_baseline(account, new_event.external_id):
+                    pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CREATED, new_event))
+                self._log_item(f"Added new event: {event_data['summary']}", account, event_data["external_id"])
+
     def sync_all(self, user_id: int | None = None):
         """Syncs all active planner accounts (tasks and calendar events), or only ``user_id``'s."""
         accounts = self._active_accounts(user_id)
 
-        # Ranges for calendar (Sync today and tomorrow)
+        # Calendar window: today plus everything the preparation outlook looks at.
         now = datetime.now(UTC)
         start_time = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        end_time = start_time + timedelta(days=2)
+        end_time = start_time + reminder_service.PREPARATION_HORIZON + timedelta(days=1)
 
         for account in accounts:
             # Each account syncs as its owner, so its events are owned (JAN-272).
@@ -87,102 +212,15 @@ class PlannerService:
                     connector = self.get_connector(account)
                     if not connector:
                         continue
-                    # The first sync is a baseline: it must not fire one trigger run per existing item (JAN-362).
-                    baseline = previous_sync_at is None
                     pending: list[PendingPlannerEvent] = []
 
-                    # Sync Tasks
-                    new_tasks = connector.fetch_tasks()
-                    for task_data in map(planner_trigger_events.to_utc, new_tasks):
-                        # Update existing task or create new
-                        existing = (
-                            self.db.query(models.TaskRecord)
-                            .filter(
-                                models.TaskRecord.planner_account_id == account.id,
-                                models.TaskRecord.external_id == task_data["external_id"],
-                            )
-                            .first()
-                        )
-
-                        if existing:
-                            before = planner_trigger_events.snapshot(existing, TASK_FIELDS)
-                            changed = planner_trigger_events.changes(before, task_data)
-                            if changed and not baseline:
-                                pending.append(
-                                    PendingPlannerEvent(TriggerEvent.PLANNER_TASK_CHANGED, existing, changed)
-                                )
-                            planner_trigger_events.apply(existing, task_data, TASK_FIELDS)
-                            existing.updated_at = now
-                            event_logger.log(
-                                models.EventType.INFO,
-                                "PlannerService",
-                                f"Updated task: {task_data['title']}",
-                                {"account": account.name, "external_id": task_data["external_id"]},
-                            )
-                        else:
-                            new_task = models.TaskRecord(
-                                planner_account_id=account.id,
-                                external_id=task_data["external_id"],
-                                title=task_data["title"],
-                                status=task_data["status"],
-                                due_date=task_data.get("due_date"),
-                            )
-                            self.db.add(new_task)
-                            if not baseline:
-                                pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_TASK_CREATED, new_task))
-                            event_logger.log(
-                                models.EventType.INFO,
-                                "PlannerService",
-                                f"Added new task: {task_data['title']}",
-                                {"account": account.name, "external_id": task_data["external_id"]},
-                            )
-
-                    # Sync Calendar Events
-                    new_events = connector.fetch_events(start_time, end_time)
-                    for event_data in map(planner_trigger_events.to_utc, new_events):
-                        existing = (
-                            self.db.query(models.CalendarEvent)
-                            .filter(
-                                models.CalendarEvent.planner_account_id == account.id,
-                                models.CalendarEvent.external_id == event_data["external_id"],
-                            )
-                            .first()
-                        )
-
-                        if existing:
-                            before = planner_trigger_events.snapshot(existing, CALENDAR_EVENT_FIELDS)
-                            changed = planner_trigger_events.changes(before, event_data)
-                            if changed and not baseline:
-                                pending.append(
-                                    PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CHANGED, existing, changed)
-                                )
-                            planner_trigger_events.apply(existing, event_data, CALENDAR_EVENT_FIELDS)
-                            event_logger.log(
-                                models.EventType.INFO,
-                                "PlannerService",
-                                f"Updated event: {event_data['summary']}",
-                                {"account": account.name, "external_id": event_data["external_id"]},
-                            )
-                        else:
-                            new_event = models.CalendarEvent(
-                                planner_account_id=account.id,
-                                external_id=event_data["external_id"],
-                                summary=event_data["summary"],
-                                start_time=event_data["start_time"],
-                                end_time=event_data["end_time"],
-                                location=event_data.get("location"),
-                            )
-                            self.db.add(new_event)
-                            if not baseline:
-                                pending.append(
-                                    PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CREATED, new_event)
-                                )
-                            event_logger.log(
-                                models.EventType.INFO,
-                                "PlannerService",
-                                f"Added new event: {event_data['summary']}",
-                                {"account": account.name, "external_id": event_data["external_id"]},
-                            )
+                    self._sync_tasks(account, connector.fetch_tasks(), pending, now)
+                    fetched_events = connector.fetch_events(start_time, end_time)
+                    self._sync_events(account, fetched_events, pending)
+                    self._remove_missing_events(
+                        account, {event["external_id"] for event in fetched_events}, start_time, end_time
+                    )
+                    account.baselined_calendar_ids = list(account.selected_calendar_ids or [])
 
                     self.db.commit()
                     account.last_sync_at = datetime.now(UTC)

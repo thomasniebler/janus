@@ -2939,3 +2939,27 @@ def test_speech_telegram_notes_migration_updates_only_an_unedited_delivery_step(
         assert "speech_provider" not in {column["name"] for column in inspect(engine).get_columns("settings")}
     finally:
         engine.dispose()
+
+
+def test_baselined_calendars_migration_leaves_existing_accounts_unmarked(tmp_path):
+    """Existing accounts get NULL, so their first sync over the longer window counts as a baseline."""
+    db_url = f"sqlite:///{tmp_path / 'baselined.db'}"
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(config, "c4e8a2d6f0b3")
+    engine = create_engine(db_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (1, 'owner', 'x', 1)")
+        )
+        connection.execute(
+            text("INSERT INTO planner_accounts (id, user_id, name, provider) VALUES (1, 1, 'Work', 'GOOGLE_CALENDAR')")
+        )
+    command.upgrade(config, "d5f9b3e7a1c4")
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT name, baselined_calendar_ids FROM planner_accounts")).all() == [
+            ("Work", None)
+        ]
+    command.downgrade(config, "c4e8a2d6f0b3")
+    assert "baselined_calendar_ids" not in {c["name"] for c in inspect(engine).get_columns("planner_accounts")}
+    engine.dispose()
