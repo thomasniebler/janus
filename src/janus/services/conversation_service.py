@@ -92,6 +92,10 @@ class JanusConversationError(ValueError):
     """Raised when Janus may not start a conversation (content, run identity, or a limit)."""
 
 
+class MainChatError(ValueError):
+    """Raised when the main chat would be deleted: its threads belong to it."""
+
+
 def _naive_utc(moment: datetime) -> datetime:
     """Stored timestamps are naive UTC; compare against the same."""
     return moment.astimezone(UTC).replace(tzinfo=None) if moment.tzinfo else moment
@@ -178,6 +182,17 @@ class ConversationService(BaseService):
             )
             .first()
         )
+
+    def messages_page(
+        self, conversation: models.Conversation, *, limit: int, before: int | None = None
+    ) -> tuple[list[models.ConversationMessage], bool]:
+        """The newest ``limit`` messages (older than the message ``before``), oldest first; whether older ones exist."""
+        message = models.ConversationMessage
+        query = self.db.query(message).filter(message.conversation_id == conversation.id)
+        if before is not None:
+            query = query.filter(message.id < before)
+        rows = query.order_by(message.id.desc()).limit(limit + 1).all()
+        return rows[:limit][::-1], len(rows) > limit
 
     def mark_read_for_user(self, conversation: models.Conversation) -> None:
         """Clears the *new* marker once the owner opens the conversation (JAN-319)."""
@@ -305,6 +320,8 @@ class ConversationService(BaseService):
         conversation = self.get_conversation_for_user(conversation_id, user_id)
         if conversation is None:
             return False
+        if conversation.is_main:
+            raise MainChatError("the main chat cannot be deleted")
         image_paths = image_store.conversation_image_paths(self.db, conversation.id)
         # Its brain-selected toolsets (JAN-300) go too, so a reused id never inherits them.
         toolset_store.forget_task(self.db, user_id, f"chat-conversation-{conversation.id}")

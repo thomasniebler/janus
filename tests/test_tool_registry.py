@@ -147,6 +147,7 @@ def test_default_registry_preserves_existing_toolbox_order():
         "ui_introspection",
         "images",
         "self_evolution",
+        "threads",
         "conversations.start",
         "character",
         "character.propose",

@@ -9,10 +9,12 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import relationship
 
@@ -40,6 +42,16 @@ class Conversation(database.Base):
     """Database model for a persisted chat conversation."""
 
     __tablename__ = "conversations"
+    __table_args__ = (
+        # One main chat per user, also when two requests create it at once.
+        Index(
+            "uq_conversations_main_per_user",
+            "user_id",
+            unique=True,
+            sqlite_where=text("is_main = 1"),
+            postgresql_where=text("is_main"),
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
@@ -54,6 +66,24 @@ class Conversation(database.Base):
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
     #: The ``updated_at`` the nightly memory review has read up to; only then is the chat known outside itself.
     reviewed_at = Column(DateTime, nullable=True)
+    #: The user's one main chat, from which threads are started (``services/chat_threads.py``).
+    is_main = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: The main chat a thread belongs to; ``NULL`` for the main chat itself and for a chat outside it.
+    parent_id = Column(
+        Integer,
+        ForeignKey("conversations.id", name="fk_conversations_parent_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    #: The user's message in the main chat a thread was started from; the id stays when the message is gone.
+    parent_message_id = Column(Integer, nullable=True)
+    #: The task Janus wrote for a thread it started. Never stored as a message: the user did not write it.
+    brief = Column(Text, nullable=True)
+    #: When the user marked the thread as done; a new message in it reopens it.
+    done_at = Column(DateTime, nullable=True)
+    #: The condensed older part of a main chat, up to and including message ``summary_until_id``.
+    summary = Column(Text, nullable=True)
+    summary_until_id = Column(Integer, nullable=True)
 
     messages = relationship(
         "ConversationMessage",

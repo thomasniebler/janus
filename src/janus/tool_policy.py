@@ -15,8 +15,9 @@ except for a few fixed limits that stay in code:
   ``ui_actions`` (JAN-251: page actions act on a human's open page),
   ``ui_blocks`` (JAN-252: UI blocks are rendered by the web chat),
   ``images`` (JAN-253: image generation costs money and is shown in chat),
-  ``ui_introspection`` (JAN-283: reading a human's open page), and
-  ``character.propose`` (JAN-301: proposing character-state changes).
+  ``ui_introspection`` (JAN-283: reading a human's open page),
+  ``character.propose`` (JAN-301: proposing character-state changes), and
+  ``threads`` (started from the main chat).
   ``events`` reads only the run owner's rows (JAN-272) and ``triggers``
   enforces its own chain guard (JAN-274), so both follow the switch like any
   other tool, default allowed;
@@ -101,6 +102,8 @@ LOCKED_UNATTENDED: dict[str, str] = {
     "ui_introspection": "Chat only: Janus reads the page you have open in the web UI only while you chat.",
     # JAN-301: Janus proposes character changes only in a chat you are watching; an unattended run never does.
     "character.propose": "Chat only: Janus proposes character changes only while you chat, and you approve them.",
+    # Threads belong to the main chat; a run with nobody watching must not start more work.
+    "threads": "Chat only: threads are started from your main chat.",
 }
 
 

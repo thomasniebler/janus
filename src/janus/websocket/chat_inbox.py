@@ -102,7 +102,8 @@ class ChatClient:
 class _Turn:
     """The running turn: the message it answers and every frame sent since."""
 
-    user_message_id: int
+    #: ``None`` for a thread's task, which is no stored message.
+    user_message_id: int | None
     frames: list[str] = field(default_factory=list)
 
 
@@ -128,6 +129,9 @@ class ChatInbox:
         self.last_message_id: int | None = None
         #: No more messages are taken; a socket that comes now starts a new session.
         self.ended = False
+        #: Set while no reply runs and no message waits.
+        self.idle = asyncio.Event()
+        self.idle.set()
 
     # -- session -------------------------------------------------------------
 
@@ -179,15 +183,18 @@ class ChatInbox:
         if self.key is not None:
             live_chats.announce(self.key[0])
 
-    async def begin_turn(self, user_message_id: int, message: page_context.MessageFrame) -> None:
+    async def begin_turn(self, user_message_id: int | None, message: page_context.MessageFrame) -> None:
         """Record the turn's frames from here on, and announce its message.
 
         A steer that runs as a message of its own is announced to every client as ``__STEERED__``,
         any other message to the clients that did not send it.
         """
         self._turn = _Turn(user_message_id)
+        self.idle.clear()
         self.last_message_id = user_message_id
         self._announce()
+        if message.continues:
+            return  # nobody wrote anything
         if message.steer_id is not None:
             frame, listeners = steer_marker(message.steer_id, STEER_NEXT, message.text), list(self._clients)
         else:
@@ -200,7 +207,13 @@ class ChatInbox:
         """The reply is stored: a client that comes now reads it from the conversation."""
         self._turn = None
         self.last_message_id = last_message_id
+        self.rest()
         self._announce()
+
+    def rest(self) -> None:
+        """Nothing runs any more; :attr:`idle` once no message waits either."""
+        if not self._queue:
+            self.idle.set()
 
     async def fail(self, message: str, *, keep: bool = True) -> None:
         """End the session with ``message``; with ``keep``, the next visit shows it when nobody watches now."""
@@ -216,6 +229,7 @@ class ChatInbox:
         """End the session: refuse what still waits and stop reading."""
         self.ended = True
         self._turn = None
+        self.idle.set()
         if self.key is not None:
             live_chats.unregister(*self.key, self)
             self._announce()
@@ -318,6 +332,7 @@ class ChatInbox:
                     await self._overflow(client)
                     return
                 self._queue.append((raw, client))
+                self.idle.clear()
                 self._wake.set()
         except WebSocketDisconnect as error:
             if error.code == status.WS_1012_SERVICE_RESTART:
