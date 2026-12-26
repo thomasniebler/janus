@@ -1,5 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-316: the current turn's plan steps. Each model round that asks for tools is a
 // step (`__PLAN_EVENT__`), its calls carry its `step_id`, and a step whose call waits
@@ -31,6 +32,7 @@ const toolEvent = (callId: string, toolId: string, toolName: string, stepId: str
 
 const routeChat = async (page: Page) => {
   await page.routeWebSocket(/\/ws\/chat/, (ws: WebSocketRoute) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const frame = JSON.parse(typeof raw === 'string' ? raw : raw.toString()) as Record<string, unknown>;
       if (frame.type === 'tool_approval') {

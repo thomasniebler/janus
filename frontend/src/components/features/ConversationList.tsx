@@ -1,8 +1,9 @@
 import React from 'react';
-import { MessageSquare, Trash2 } from 'lucide-react';
+import { Check, History, MessageSquare, Trash2 } from 'lucide-react';
 
 import type { ConversationSummary } from '../../types';
-import { ConversationEntryTitle, JanusSection } from './JanusConversationMarkers';
+import { ConversationEntryTitle, FoldedSection, JanusSection } from './JanusConversationMarkers';
+import { isDone, isThread } from './chatThreads';
 import { isJanusStarted } from './janusConversations';
 
 interface ConversationListProps {
@@ -11,13 +12,14 @@ interface ConversationListProps {
   activeConversationId: number | null;
   deletingConversationId: number | null;
   displayTitle: (conversation: ConversationSummary) => string;
-  onSelect: (id: number) => void;
+  onSelect: (conversation: ConversationSummary) => void;
   onDelete: (conversation: ConversationSummary) => void;
 }
 
 /**
- * The chat's conversation picker: a card in the compact drawer, a plain list on the full page. What
- * Janus started is folded into one row, so it never pushes the user's own chats down.
+ * The chat's conversation picker: a card in the compact drawer, a plain list on the full page. The
+ * main chat comes first, then its open threads; done threads, what Janus started by itself, and
+ * chats outside the main chat are folded into one row each.
  */
 export const ConversationList: React.FC<ConversationListProps> = ({
   variant,
@@ -31,7 +33,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, conv: ConversationSummary) => {
     if (event.key === 'Enter' || event.key === ' ') {
       if (event.key === ' ') event.preventDefault();
-      onSelect(conv.id);
+      onSelect(conv);
     }
   };
 
@@ -46,32 +48,39 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       role="button"
       aria-current={conv.id === activeConversationId ? 'true' : undefined}
       tabIndex={0}
-      onClick={() => onSelect(conv.id)}
+      onClick={() => onSelect(conv)}
       onKeyDown={(event) => handleKeyDown(event, conv)}
     >
       <ConversationEntryTitle conversation={conv} title={displayTitle(conv)} />
-      <button
-        type="button"
-        className={`shrink-0 rounded-md p-1 transition-colors ${
-          deletingConversationId === conv.id
-            ? 'cursor-wait text-gray-300'
-            : conv.id === activeConversationId
-              ? 'text-red-500 hover:bg-red-500/10'
-              : 'text-gray-400 hover:bg-red-500/10 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
-        }`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(conv);
-        }}
-        aria-label={`Delete chat ${displayTitle(conv)}`}
-        title="Delete chat"
-        disabled={deletingConversationId != null}
-      >
-        <Trash2 size={13} />
-      </button>
+      {!conv.is_main && (
+        <button
+          type="button"
+          className={`shrink-0 rounded-md p-1 transition-colors ${
+            deletingConversationId === conv.id
+              ? 'cursor-wait text-gray-300'
+              : conv.id === activeConversationId
+                ? 'text-red-500 hover:bg-red-500/10'
+                : 'text-gray-400 hover:bg-red-500/10 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
+          }`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(conv);
+          }}
+          aria-label={`Delete chat ${displayTitle(conv)}`}
+          title="Delete chat"
+          disabled={deletingConversationId != null}
+        >
+          <Trash2 size={13} />
+        </button>
+      )}
     </div>
   );
   const fromJanus = conversations.filter(isJanusStarted);
+  const threads = conversations.filter(isThread);
+  const open = threads.filter((conv) => !isDone(conv));
+  const done = threads.filter(isDone);
+  const earlier = conversations.filter((conv) => !conv.is_main && !isThread(conv) && !isJanusStarted(conv));
+  const rowIcon = 'shrink-0 text-gray-400';
 
   return (
     <div
@@ -91,14 +100,41 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         className={
           variant === 'compactSidebar'
             ? 'max-h-[min(11rem,15vh)] space-y-1 overflow-y-auto'
-            : 'max-h-32 space-y-1 overflow-y-auto md:h-full md:max-h-none'
+            : 'h-full space-y-1 overflow-y-auto'
         }
       >
         {conversations.length === 0 && <p className="text-xs text-gray-400 italic px-2">No conversations yet.</p>}
+        {conversations.filter((conv) => conv.is_main).map(entry)}
+        {open.length > 0 && (
+          <div role="group" aria-label="Threads" className="space-y-1">
+            <p className="px-3 pt-2 text-xs font-semibold text-gray-500 dark:text-gray-400">Threads</p>
+            {open.map(entry)}
+          </div>
+        )}
+        {done.length > 0 && (
+          <FoldedSection
+            id="done"
+            label="Done"
+            icon={<Check size={13} className={rowIcon} aria-hidden="true" />}
+            count={String(done.length)}
+          >
+            {done.map(entry)}
+          </FoldedSection>
+        )}
         {fromJanus.length > 0 && (
           <JanusSection conversations={fromJanus}>{fromJanus.map(entry)}</JanusSection>
         )}
-        {conversations.filter((conv) => !isJanusStarted(conv)).map(entry)}
+        {earlier.length > 0 && (
+          <FoldedSection
+            id="earlier"
+            label="Earlier chats"
+            icon={<History size={13} className={rowIcon} aria-hidden="true" />}
+            count={String(earlier.length)}
+            openByDefault
+          >
+            {earlier.map(entry)}
+          </FoldedSection>
+        )}
       </div>
     </div>
   );

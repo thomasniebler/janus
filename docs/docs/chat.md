@@ -26,20 +26,64 @@ this error mean?" work without extra context.
 If the connection drops, a notice with a **Reconnect** button appears above the
 transcript. Janus also reconnects by itself when you return to the tab.
 
+## Main chat and threads
+
+Janus has one **main chat**. It is where you land, it never ends, and you steer
+everything from there. Longer work moves into **threads**: chats of their own
+that belong to the main chat, so several things can go on at once without
+mixing.
+
+- **Janus starts threads.** Ask for something that takes several steps, or for
+  several things at once, and Janus opens a thread for each and gets to work.
+  It does not ask first. Quick questions it answers right in the main chat.
+- **You start threads.** Choose **New thread**, or **Continue in a thread**
+  under one of your messages in the main chat.
+- **Cards.** Each thread has a card in the main chat with its title, what it is
+  doing (**Working…**, **Waiting to start**, **Needs your approval**,
+  **New reply**, **Interrupted**, **Done**) and the start of its newest reply.
+  Click the card to open the thread. On a wide screen it opens beside the main
+  chat; on a phone it takes the whole screen, and the **Main chat** and
+  **Threads** tabs take you around.
+- **A thread is a full chat.** You can answer, correct and stop Janus there. It
+  uses the same tools and shows the same [approval cards](#approval-cards); an
+  approval is given in the thread, not on its card. A thread cannot start
+  threads.
+- **The main chat knows its threads.** Ask "how is the trip going?" there:
+  Janus knows the title, the state and the newest reply of your threads, and can
+  read more of one. A thread knows only its own task and what is said in it.
+- **Done.** Mark a thread as done to move it out of the way. It stays readable,
+  and writing in it opens it again.
+
+At most four threads that Janus works on by itself run at once; others wait
+their turn. A restart of Janus ends the ones that are running: they show
+**Interrupted**, and **Continue** lets Janus pick up the open message.
+
+The main chat is long, so it shows the newest messages first; **Show earlier
+messages** loads older ones. For Janus, older parts are condensed into notes
+by the utility model: decisions, facts, dates and open points stay, the wording
+does not. If you want Janus to message someone you named only in that older
+part, it asks for your approval again. Without a utility model nothing is
+condensed.
+
+You can switch the starting of threads off in chat like any other tool, under
+**Settings → Tools & Safety** ([Threads](tools.md#threads)).
+
 ## Conversations
 
-Every chat is saved as a conversation.
+Every chat is saved as a conversation. The list shows the main chat first, then
+your open threads, finished ones under **Done**, chats from before under
+**Earlier chats**, and what Janus started by itself under **From Janus**.
 
-- **New Chat** starts an empty conversation.
 - Click a conversation in the list (or **Recent chats** in the panel) to
   reopen it and continue where you left off.
 - The trash icon next to a conversation deletes it after you confirm.
-  Deleting a conversation also deletes the images in it.
+  Deleting a conversation also deletes the images in it. The main chat cannot
+  be deleted.
 - Janus names a conversation after your first message (a short title from the
   utility model, or the start of your message if that fails).
 
-Each browser tab remembers its own open conversation, so two tabs can hold two
-different chats.
+A browser tab opens the main chat first and then remembers its own open
+conversation, so two tabs can hold two different chats.
 
 ### Chats run side by side
 

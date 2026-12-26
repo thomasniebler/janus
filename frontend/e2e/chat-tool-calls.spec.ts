@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-249: every tool call of a chat reply stays visible as a chip (status, name,
 // duration) that expands inline to its redacted arguments and plain-text result.
@@ -39,6 +40,7 @@ const REPLY = 'Two invoices arrived; I could not reply because sending mail is n
 test('chat replies keep inspectable tool calls, live and after a reload', async ({ page }) => {
   const chatSocketUrls: string[] = [];
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     chatSocketUrls.push(ws.url());
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
@@ -81,7 +83,7 @@ test('chat replies keep inspectable tool calls, live and after a reload', async 
   await expect(details.getByText(/"api_key": "\[redacted\]"/)).toBeVisible();
 
   // After a reload the same chips come from the stored tool_calls rows.
-  await page.route(`**/api/conversations/${CONVERSATION_ID}`, (route) =>
+  await page.route(`**/api/conversations/${CONVERSATION_ID}?*`, (route) =>
     route.fulfill({
       json: {
         id: CONVERSATION_ID,

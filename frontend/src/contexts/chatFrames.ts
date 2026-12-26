@@ -9,7 +9,7 @@ import {
 import { parseUIBlockFrame, toUIBlockPayloads, UI_BLOCK_PREFIX } from '../lib/uiBlocks';
 import type { ChatMessage, ToolSelectionEvent } from './chatSession';
 
-/** Keeps long sessions bounded (see the tech spec's "Resilient chat UI"). */
+/** Keeps long sessions bounded (see the tech spec's "Resilient chat UI"); the API loads as many. */
 export const MAX_RETAINED_MESSAGES = 50;
 
 type MessageUpdater = (updater: (previous: ChatMessage[]) => ChatMessage[]) => void;
@@ -121,16 +121,16 @@ export const parseToolSelectionEvent = (raw: string): ToolSelectionEvent | null 
 
 /** Messages of `GET /api/conversations/{id}` with their stored tool calls (JAN-249) and UI blocks (JAN-252). */
 export const toChatMessages = (
-  messages: Array<{ id?: number; role: string; content: string; tool_calls?: unknown; ui_blocks?: unknown }>
+  messages: Array<{ id?: number; role: string; content: string; created_at?: string; tool_calls?: unknown; ui_blocks?: unknown }>
 ): ChatMessage[] =>
   messages
     .map((m) => {
       const message: ChatMessage = { role: m.role as ChatMessage['role'], content: m.content };
       if (m.id != null) message.id = m.id;
+      if (m.created_at) message.createdAt = m.created_at;
       const toolCalls = toToolCallRecords(m.tool_calls);
       if (toolCalls.length > 0) message.toolCalls = toolCalls;
       const uiBlocks = toUIBlockPayloads(m.ui_blocks);
       if (uiBlocks.length > 0) message.uiBlocks = uiBlocks;
       return message;
-    })
-    .slice(-MAX_RETAINED_MESSAGES);
+    });

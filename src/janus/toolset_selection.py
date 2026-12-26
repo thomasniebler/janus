@@ -18,9 +18,9 @@ on the narrowed request.
   or a proposal with no authorized id all fall back to the full authorized
   set (today's behaviour). A step with at most
   :data:`MIN_CANDIDATES_TO_NARROW` non-anchor toolboxes is not narrowed at all.
-* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``) stay offered
-  whenever they are authorized, so Janus can always tell the time and look up
-  a tool it was not given.
+* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``, ``threads``) stay
+  offered whenever they are authorized, so Janus can always tell the time, look
+  up a tool it was not given, and start a thread from the main chat.
 * **Persisted.** The choice is stored per ``(user, task, step)`` in
   ``runtime_tool_selections`` (``services/toolset_store.py``); a retried or resumed step (same step id, or a
   continuation step of the same task) reuses it instead of selecting again.
@@ -55,7 +55,7 @@ from janus.tool_registry import ToolRegistryEntry, ToolSelection
 logger = logging.getLogger(__name__)
 
 #: Offered whenever authorized, whatever the selection says.
-ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs"})
+ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads"})
 
 #: Steps with this many non-anchor candidates or fewer are not narrowed (no model call).
 MIN_CANDIDATES_TO_NARROW = 3

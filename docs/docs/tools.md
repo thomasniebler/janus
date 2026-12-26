@@ -411,6 +411,14 @@ Nothing changes until you accept it.
 follow-ups. Bounded by the
 [follow-up chain guard](runtime-triggers.md#the-follow-up-chain-guard).
 
+## Threads
+
+`threads` · recommended. `start_thread` lets Janus start a
+[thread](chat.md#main-chat-and-threads) for a longer task, at most four per
+message; `read_thread` reads what was said in one. Offered in your main chat
+only, so a thread cannot start threads. What a thread does asks for the same
+approvals as any chat. Chat only (locked).
+
 ## Start conversations
 
 `conversations.start` · recommended. Lets a trigger run open a new chat with

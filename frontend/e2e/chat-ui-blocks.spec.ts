@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-252: Janus can answer with validated UI blocks. The e2e account has no LLM
 // provider, so the live turn replays the exact frames /ws/chat sends for a reply with a
@@ -44,6 +45,7 @@ const REPLY = 'Here is the overdue invoice and your open tasks.';
 
 test('chat replies render UI blocks as text, live and after a reload', async ({ page }) => {
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
       if (!text.includes('invoice')) return;
@@ -87,7 +89,7 @@ test('chat replies render UI blocks as text, live and after a reload', async ({ 
   await checkBlocks();
 
   // After a reload the same blocks come from the stored ui_blocks rows.
-  await page.route(`**/api/conversations/${CONVERSATION_ID}`, (route) =>
+  await page.route(`**/api/conversations/${CONVERSATION_ID}?*`, (route) =>
     route.fulfill({
       json: {
         id: CONVERSATION_ID,

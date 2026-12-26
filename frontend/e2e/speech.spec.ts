@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { startFakeUpstream, type FakeUpstream } from './fake-upstream';
 import { expect, test } from './fixtures';
-import { api, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
+import { api, openNewChat, trackChatSocketOpen } from './helpers';
 import { lastUserMessage, LLMStub } from './llm-stub';
 
 // Talking to Janus through a speech provider: Chromium records a WAV file as its microphone, so the
@@ -101,10 +101,8 @@ test('an own speech server chosen in Settings listens in talk mode and reads the
   await expect(card.getByLabel('Language you speak')).toHaveValue('de-DE');
 
   await trackChatSocketOpen(page);
-  await page.goto('/chat');
-  await waitForOpenChatSocket(page);
+  await openNewChat(page);
   const chat = page.getByTestId('chat-page');
-  await chat.getByRole('button', { name: 'New Chat' }).click();
   await chat.getByRole('button', { name: 'Talk to Janus' }).click();
   const panel = chat.getByRole('region', { name: 'Talk mode' });
   await expect(panel).toContainText('your own speech server');

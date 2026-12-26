@@ -1,5 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-251: Janus acts on the page the user sees. The e2e account has no LLM and
 // no mail, so the mail list comes from fixtures (`page.route`) and the chat
@@ -49,6 +50,7 @@ interface ScriptedAction {
 const replayPageActions = async (page: Page, steps: ScriptedAction[]) => {
   const results: Array<Record<string, unknown>> = [];
   await page.routeWebSocket(/\/ws\/chat/, (ws: WebSocketRoute) => {
+    resumeStubbedChat(ws);
     let index = 0;
     const call = (step: ScriptedAction, position: number) => ({
       call_id: `run-${position}`,

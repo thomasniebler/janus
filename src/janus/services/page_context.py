@@ -81,6 +81,8 @@ class MessageFrame:
     voice: bool = False
     #: The user writes from Telegram (``"input_mode": "telegram"``) and reads the reply there.
     telegram: bool = False
+    #: Not a message: answer what the conversation still has no reply to (a thread's task, or its last message).
+    continues: bool = False
 
 
 def clean_text(value: object, limit: int) -> str:
@@ -217,6 +219,7 @@ def parse_message_frame(raw: str) -> MessageFrame:
         message_id=None if steered else client_id or None,
         voice=payload.get("input_mode") == "voice",
         telegram=payload.get("input_mode") == "telegram",
+        continues=payload.get("type") == "continue",
     )
 
 

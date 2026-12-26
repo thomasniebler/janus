@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, userEvent, within } from 'storybook/test';
 
 import type { ConversationSummary } from '../../types';
+import { chatThread, mainChat } from '../../test/chatFixtures';
 import { ConversationList } from './ConversationList';
 
 const conversation = (id: number, title: string, origin: 'user' | 'janus' = 'user', unread = false, activity: ConversationSummary['activity'] = null): ConversationSummary => ({
@@ -74,3 +75,23 @@ export const Busy: Story = {
 };
 
 export const Deleting: Story = { args: { deletingConversationId: 2 } };
+
+/** The main chat on top, its threads below it, and what is done or from before folded away. */
+export const MainChatWithThreads: Story = {
+  args: {
+    activeConversationId: 1,
+    conversations: [
+      mainChat,
+      chatThread({ state: 'running', activity: 'running' }),
+      chatThread({ id: 3, title: 'Gift for Ada', state: 'approval', activity: 'approval' }),
+      chatThread({ id: 4, title: 'Electricity tariff', unread: true }),
+      chatThread({ id: 5, title: 'Dentist', state: 'done', done_at: '2026-12-25T10:00:00Z' }),
+      conversation(6, 'Tax documents'),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('group', { name: 'Threads' })).toHaveTextContent('Gift for Ada');
+    await expect(canvas.getByRole('button', { name: /^Done/ })).toBeInTheDocument();
+  },
+};

@@ -46,6 +46,7 @@ def test_registry_api_locks_only_the_chat_only_toolboxes(auth_client):
         "images",
         "ui_introspection",
         "character.propose",
+        "threads",
         "self_evolution",
     }
     assert builtins["self_evolution"]["unattended_allowed"] is False

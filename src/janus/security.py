@@ -325,6 +325,18 @@ async def admin_required(
     return current_user
 
 
+def get_owned_conversation(
+    conversation_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(get_current_user),
+) -> models.Conversation:
+    """Dependency for ``/{conversation_id}`` routes: another user's conversation answers 404 like a missing one."""
+    conversation = db.query(models.Conversation).filter_by(id=conversation_id, user_id=user.id).first()
+    if conversation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found.")
+    return conversation
+
+
 def create_csrf_token() -> str:
     """Returns a random CSRF token suitable for a signed session claim."""
     return secrets.token_urlsafe(32)

@@ -10,7 +10,7 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | `layout-v4/` | UIv4 owl shell (light): `LayoutV4.tsx` (chat panel, talk bar), `AppNavV4.tsx` |
 | `features/now/` | The owl's home page (`../pages/NowPage.tsx`): open questions, day ahead, important mail, mood in `useOwlStatus.ts` |
 | `ui/` | Atomic primitives; `Owl.tsx` is the UIv4 character |
-| Chat (`features/`) | BriefingChat (the chat view), ChatInput / ChatComposer / TalkModePanel / chatActivity (input, queue, stop, voice), ConversationList, `features/ui-blocks/` (generative blocks), TurnTimeline, turnTimelineDock, ToolCallInspector, ToolApprovalCard, ToolsetSelectionNote, DelegatedTasksPanel, TypingDots, `features/Janus*.tsx`, janusConversations |
+| Chat (`features/`) | BriefingChat (the chat view), ChatPanel / ChatTranscript / ChatMessageRow (one open chat), ThreadCard / ThreadBar / ThreadPane / chatThreads (threads of the main chat), SubmitIdeaDialog, ChatInput / ChatComposer / TalkModePanel / chatActivity (input, queue, stop, voice), ConversationList, `features/ui-blocks/` (generative blocks), TurnTimeline, turnTimelineDock, ToolCallInspector, ToolApprovalCard, ToolsetSelectionNote, DelegatedTasksPanel, TypingDots, `features/Janus*.tsx`, janusConversations |
 | Domain (`features/`) | `features/Briefing*.tsx`, `features/Dashboard*.tsx`, `features/Vacation*.tsx`, `features/Email*.tsx` + emailPriority, `features/Topic*.tsx`, `features/Knowledge*.tsx`, `features/Wiki*.tsx` + wikiLinkTarget, YearInReview, YearWrapped, MemoryManager, RuleManager, SkillManager, SkillCatalogImport, SkillSuggestions, CharacterProfileManager, `features/characterState/` |
 | Settings (`features/`) | `../pages/Settings.tsx` composes them, with nav groups, sub-tabs and legacy `?tab=` ids in `../pages/settingsTabs.ts` and the `ui/SubTabs.tsx` row; `features/*Config.tsx`, `features/*Settings.tsx`, `features/Account*.tsx`, PasswordChangeCard, LLMModelSelect, ModelChoiceFields, GitHubModelsAzureFields, MCPRegistryManager (hosts ToolPermissions with `ToolLine.tsx`, `CategorySettings.tsx`, `toolGroups.ts`, `toolPolicyShared.ts`, A2AAgentManager, A2APeerManager, A2APeerQuestions with `peerQuestionCount.ts` for the Settings badge, InjectionClassifierCard), WhatsAppAccountManager, whatsappSetupSession |
 | Triggers | RuntimeTriggerManager, `features/triggers/` |
@@ -20,7 +20,7 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 ## Where to look
 
 - Adding or renaming a shell: `../contexts/uiVersion.ts`, `appShells.ts`, `frontend/public/ui-shell-bootstrap.js`
-- Chat session and socket: `../contexts/ChatSessionContext.tsx` (turn state `useTurnState.ts`, queue `useOutbox.ts`, leaving and rejoining a chat `useQueueHandover.ts` + `useResume.ts`); frame parsing in `../lib/`
+- Chat session and socket: `../contexts/ChatSessionContext.tsx` (turn state `useTurnState.ts`, queue `useOutbox.ts`, leaving and rejoining a chat `useQueueHandover.ts` + `useResume.ts`); where a chat opens: `../contexts/chatNavigation.ts`, `../hooks/useThreadPane.ts`; frame parsing in `../lib/`
 - Voice: `../lib/speech/` (engines: browser, server), `features/SpeechConfig.tsx`, `../hooks/useSpeech.ts`, `../hooks/useTalkMode.ts`, `../hooks/useDictation.ts`
 - Brand mark (owl) on login, setup and the classic header: `ui/JanusMark.tsx`
 - Confirm prompts: `ui/ConfirmDialog.tsx` via `../hooks/useConfirmDialog.tsx`

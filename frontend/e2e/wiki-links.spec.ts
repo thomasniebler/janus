@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { api } from './helpers';
+import { api, resumeStubbedChat } from './helpers';
 
 // JAN-331: Janus writes Obsidian-style `[[Page Title]]` cross-references in wiki pages and chat replies.
 // They render as links to /memory?tab=wiki&wiki=<title>, which opens the page with that title. Pages are
@@ -56,6 +56,7 @@ test.describe('Wiki links', () => {
   test('a [[link]] in a chat reply opens the wiki page', async ({ page }) => {
     const target = await createWikiPage(page, `E2E Chat Link ${Date.now()}`, 'Opened from chat.');
     await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+      resumeStubbedChat(ws);
       ws.onMessage((raw) => {
         const text = typeof raw === 'string' ? raw : raw.toString();
         if (!text.includes('wiki')) return;

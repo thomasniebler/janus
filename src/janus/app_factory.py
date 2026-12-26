@@ -63,7 +63,7 @@ from janus.config import settings
 from janus.request_origin import TrustedProxyHeadersMiddleware, browser_origins
 from janus.resources import frontend_dist_dir
 from janus.startup import ensure_runtime_initialized, stop_runtime_trigger_worker
-from janus.websocket import telegram_chat
+from janus.websocket import telegram_chat, thread_runner
 from janus.websocket.briefing import register_briefing_websocket
 from janus.websocket.changes import register_changes_websocket
 from janus.websocket.chat import register_chat_websocket
@@ -113,6 +113,7 @@ async def initialize_first_run_setup() -> None:
         ThreadPoolExecutor(max_workers=CHAT_WORKER_THREADS, thread_name_prefix="janus-worker")
     )
     telegram_chat.bind_to_running_loop()  # before the workers that deliver Telegram messages start
+    thread_runner.bind_to_running_loop()
     ensure_runtime_initialized()
 
 

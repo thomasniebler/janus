@@ -42,6 +42,7 @@ from janus.agent_toolboxes.shell import SHELL_ENTRY
 from janus.agent_toolboxes.skills import build_skill_tools
 from janus.agent_toolboxes.tasks import build_task_tools
 from janus.agent_toolboxes.telegram import TELEGRAM_NOTIFY_ENTRY
+from janus.agent_toolboxes.threads import THREADS_ENTRY
 from janus.agent_toolboxes.topics import build_topic_tools
 from janus.agent_toolboxes.triggers import build_trigger_tools
 from janus.agent_toolboxes.ui_actions import UI_ACTIONS_ENTRY
@@ -478,6 +479,7 @@ def _build_default_registry() -> ToolRegistry:
             UI_INTROSPECTION_ENTRY,  # chat-only page outline and element styles (JAN-284)
             IMAGES_ENTRY,  # chat-only cloud image generation (JAN-253)
             SELF_EVOLUTION_ENTRY,  # opt-in autonomous self-evolution loop (JAN-320)
+            THREADS_ENTRY,  # main chat only: start and read its threads
             CONVERSATIONS_START_ENTRY,  # unattended runs start a conversation with their owner (JAN-319)
             *CHARACTER_ENTRIES,  # adaptive character state: read, and propose from chat only (JAN-301)
             SHELL_ENTRY,  # run a command on the Janus host: operator opt-in, admins only (JAN-353)
