@@ -6,7 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { authApi, statusApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { AppSidebar } from './AppSidebar';
-import { isChatRoute, isNavItemActive, useNavItems } from './useNavItems';
+import { CompactNav } from './CompactNav';
+import { isChatRoute, useNavItems } from './useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { JanusMark } from '../ui/JanusMark';
@@ -74,14 +75,13 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
         <header
           className="sticky top-0 z-50 w-full border-b"
           style={{
-            height: '56px',
             background: 'rgba(4, 12, 40, 0.60)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
             borderBottomColor: 'rgba(99, 160, 255, 0.14)',
           }}
         >
-          <div className="w-full h-full px-4 sm:px-5 lg:px-6 flex items-center justify-between">
+          <div className="w-full h-14 px-4 sm:px-5 lg:px-6 flex items-center justify-between">
             <div className="flex items-center gap-4 lg:gap-6">
               <Link to="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
                 <JanusMark size={24} />
@@ -105,26 +105,6 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
                   </span>
                 </span>
               </Link>
-
-              <nav className="hidden md:flex lg:hidden items-center gap-0.5">
-                {visibleNavItems.map((item) => {
-                  const isActive = isNavItemActive(item, location.pathname);
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className="px-3 py-2 rounded-[6px] text-[13px] font-medium flex items-center gap-2 transition-all"
-                      style={{
-                        background: isActive ? 'rgba(59, 130, 246, 0.18)' : undefined,
-                        color: isActive ? '#93c5fd' : 'rgba(180, 210, 255, 0.65)',
-                      }}
-                    >
-                      <item.icon size={15} />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </nav>
             </div>
 
             <div className="flex items-center gap-1">
@@ -137,6 +117,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
               </button>
             </div>
           </div>
+          <CompactNav items={visibleNavItems} pathname={location.pathname} />
         </header>
 
         <AppSidebar items={visibleNavItems} pathname={location.pathname} currentUser={currentUser} />
