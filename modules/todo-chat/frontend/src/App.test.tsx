@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { janusApi } from './api/janus';
-import type { ChatEvent, ConnectionSettings, PlannerTask } from './types';
+import { addDays, daysUntil, toDueAt } from './dates';
+import { task } from './test/task';
+import type { ChatEvent, ConnectionSettings, DomainChange } from './types';
 
 vi.mock('./api/janus', () => ({
   janusApi: {
@@ -21,6 +23,8 @@ vi.mock('./api/janus', () => ({
     sendChat: vi.fn(),
     answerApproval: vi.fn(),
     stopChat: vi.fn(),
+    watchChanges: vi.fn(),
+    openLink: vi.fn(),
   },
 }));
 
@@ -33,141 +37,200 @@ const connectedSettings: ConnectionSettings = {
   unreachable: null,
 };
 
-function task(overrides: Partial<PlannerTask> = {}): PlannerTask {
-  return {
-    id: 1,
-    title: 'Root task',
-    description: null,
-    status: 'Todo',
-    urgency: 'normal',
-    priority: null,
-    due_at: null,
-    scheduled_for: null,
-    completed_at: null,
-    parent_task_id: null,
-    sort_order: null,
-    child_count: 0,
-    open_child_count: 0,
-    read_only: false,
-    source: 'manual',
-    children: [],
-    ...overrides,
-  };
+/** Janus with a saved login; `report` plays a change made elsewhere. */
+function connect() {
+  vi.resetAllMocks();
+  vi.mocked(janusApi.settings).mockResolvedValue(connectedSettings);
+  vi.mocked(janusApi.listTasks).mockResolvedValue([]);
+  vi.mocked(janusApi.listConversations).mockResolvedValue([{ id: 7, title: 'Wochenplanung' }]);
+  vi.mocked(janusApi.hideSidebar).mockResolvedValue(undefined);
+  let onChange: (change: DomainChange) => void = () => undefined;
+  let end: () => void = () => undefined;
+  vi.mocked(janusApi.watchChanges).mockImplementation((listener) => {
+    onChange = listener;
+    return new Promise<void>((resolve) => {
+      end = resolve;
+    });
+  });
+  return { report: (change: DomainChange) => act(async () => onChange(change)), end: () => act(async () => end()) };
 }
 
-describe('App refresh selection', () => {
+describe('App tasks', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(janusApi.settings).mockResolvedValue(connectedSettings);
-    vi.mocked(janusApi.listConversations).mockResolvedValue([]);
+    connect();
+    vi.mocked(janusApi.createTask).mockResolvedValue(task());
+    vi.mocked(janusApi.updateTask).mockResolvedValue(task());
+    vi.mocked(janusApi.completeTask).mockResolvedValue(task());
   });
 
-  it('falls back when the selected task disappears after refresh', async () => {
-    const child = task({
-      id: 2,
-      title: 'Nested task',
-      parent_task_id: 1,
-    });
+  it('reads day and urgency from the quick add line', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Neue Aufgabe'), 'Zahnarzt morgen !hoch{Enter}');
+
+    const [title, parent, urgency, dueAt] = vi.mocked(janusApi.createTask).mock.calls[0];
+    expect([title, parent, urgency]).toEqual(['Zahnarzt', null, 'high']);
+    expect(daysUntil(new Date(dueAt as string), new Date())).toBe(1);
+    expect(screen.getByLabelText('Neue Aufgabe')).toHaveValue('');
+  });
+
+  it('keeps a day in the title when its chip is dismissed', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText('Neue Aufgabe');
+
+    await user.type(input, 'Film morgen');
+    await user.click(screen.getByRole('button', { name: 'Kein Datum, Text behalten' }));
+    await user.type(input, '{Enter}');
+
+    expect(janusApi.createTask).toHaveBeenCalledWith('Film morgen', null, 'normal', null);
+  });
+
+  it('keeps the line when Janus refuses the task', async () => {
+    vi.mocked(janusApi.createTask).mockRejectedValue('Kein Platz');
+    render(<App />);
+
+    await userEvent.type(await screen.findByLabelText('Neue Aufgabe'), 'Zahnarzt{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kein Platz');
+    expect(screen.getByLabelText('Neue Aufgabe')).toHaveValue('Zahnarzt');
+  });
+
+  it('completes a task and takes it back with its earlier status', async () => {
+    vi.mocked(janusApi.listTasks).mockResolvedValueOnce([task({ status: 'In Progress' }), task({ id: 2, title: 'Rad' })]).mockResolvedValue([task({ status: 'Done' }), task({ id: 2, title: 'Rad' })]);
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: '„Steuererklärung“ abhaken' }));
+    expect(janusApi.completeTask).toHaveBeenCalledWith(1);
+    expect(await screen.findByRole('heading', { name: 'Eine weniger' })).toBeInTheDocument();
+    expect(screen.getByText('1 Aufgabe offen')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zurück' }));
+
+    expect(janusApi.updateTask).toHaveBeenCalledWith(1, { status: 'In Progress' });
+  });
+
+  it('shows progress on steps and hides finished tasks until asked', async () => {
+    vi.mocked(janusApi.listTasks).mockResolvedValue([
+      task({ children: [task({ id: 2, title: 'Belege', status: 'Done' }), task({ id: 3, title: 'Spenden' })] }),
+      task({ id: 4, title: 'Alte Aufgabe', status: 'Done' }),
+    ]);
+    render(<App />);
+
+    expect(await screen.findByText('1 von 2')).toBeInTheDocument();
+    expect(screen.getByText('Belege')).toBeInTheDocument();
+    expect(screen.queryByText('Alte Aufgabe')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Erledigte zeigen (1)' }));
+    expect(screen.getByText('Alte Aufgabe')).toBeInTheDocument();
+  });
+
+  it('saves notes on leaving the field, also through Escape', async () => {
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Steuererklärung' }));
+    await user.type(screen.getByLabelText('Notizen'), 'Blauer Ordner{Escape}');
+
+    expect(janusApi.updateTask).toHaveBeenCalledWith(1, { description: 'Blauer Ordner' });
+    expect(janusApi.hideSidebar).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText('Notizen')).not.toBeInTheDocument());
+    await user.keyboard('{Escape}');
+    expect(janusApi.hideSidebar).toHaveBeenCalledOnce();
+  });
+
+  it('keeps what is typed while an earlier save is still running', async () => {
+    let saved: () => void = () => undefined;
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
+    vi.mocked(janusApi.updateTask).mockReturnValueOnce(new Promise((resolve) => { saved = () => resolve(task()); }));
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Steuererklärung' }));
+    const notes = screen.getByLabelText('Notizen');
+
+    await user.type(notes, 'Blauer Ordner');
+    await user.tab();
+    await user.type(notes, ' im Regal');
+    await act(async () => saved());
+
+    expect(notes).toHaveValue('Blauer Ordner im Regal');
+  });
+
+  it('keeps the next quick add line typed while the first is being added', async () => {
+    let added: () => void = () => undefined;
+    vi.mocked(janusApi.createTask).mockReturnValueOnce(new Promise((resolve) => { added = () => resolve(task()); }));
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText('Neue Aufgabe');
+
+    await user.type(input, 'Zahnarzt{Enter}');
+    await user.clear(input);
+    await user.type(input, 'Fahrrad');
+    await act(async () => added());
+
+    expect(input).toHaveValue('Fahrrad');
+  });
+
+  it('changes the day in words and adds a step', async () => {
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Steuererklärung' }));
+
+    await user.click(screen.getByRole('button', { name: '+ Datum' }));
+    await user.type(screen.getByLabelText('Anderer Tag'), 'irgendwann{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('verstehe ich nicht');
+    await user.clear(screen.getByLabelText('Anderer Tag'));
+    await user.type(screen.getByLabelText('Anderer Tag'), 'in 3 Tagen{Enter}');
+    expect(janusApi.updateTask).toHaveBeenCalledWith(1, { due_at: toDueAt(addDays(new Date(), 3)) });
+
+    await user.click(screen.getByRole('button', { name: '+ Schritt' }));
+    await user.type(screen.getByLabelText('Neuer Schritt'), 'Belege sortieren{Enter}');
+    expect(janusApi.createTask).toHaveBeenCalledWith('Belege sortieren', 1, 'normal', null);
+  });
+
+  it('shows changes made elsewhere', async () => {
+    const janus = connect();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Alles erledigt' })).toBeInTheDocument();
+
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task({ title: 'Vom Handy' })]);
+    await janus.report({ type: 'changed', domains: ['emails'] });
+    expect(screen.queryByText('Vom Handy')).not.toBeInTheDocument();
+    await janus.report({ type: 'changed', domains: ['planner'] });
+
+    expect(screen.getByText('Vom Handy')).toBeInTheDocument();
+  });
+
+  it('sleeps while Janus is away and wakes up afterwards', async () => {
+    const janus = connect();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Alles erledigt' });
+
+    vi.mocked(janusApi.listTasks).mockRejectedValueOnce('connection refused');
+    await janus.report({ type: 'offline' });
+    expect(screen.getByRole('heading', { name: 'Offline' })).toBeInTheDocument();
+    await janus.report({ type: 'live' });
+
+    expect(screen.getByRole('heading', { name: 'Alles erledigt' })).toBeInTheDocument();
+  });
+
+  it('ignores a slow old answer that arrives after a newer one', async () => {
+    const janus = connect();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Alles erledigt' });
+    let arriveLate: () => void = () => undefined;
     vi.mocked(janusApi.listTasks)
-      .mockResolvedValueOnce([
-        task({
-          title: 'Parent task',
-          child_count: 1,
-          open_child_count: 1,
-          children: [child],
-        }),
-      ])
-      .mockResolvedValueOnce([
-        task({
-          id: 3,
-          title: 'Replacement task',
-        }),
-      ]);
+      .mockReturnValueOnce(new Promise((resolve) => { arriveLate = () => resolve([task({ title: 'Veraltet' })]); }))
+      .mockResolvedValueOnce([task({ title: 'Aktuell' })]);
 
-    render(<App />);
-    const user = userEvent.setup();
+    await janus.report({ type: 'changed', domains: ['planner'] });
+    await janus.report({ type: 'changed', domains: ['planner'] });
+    await act(async () => arriveLate());
 
-    await screen.findByRole('button', { name: /nested tasktodo/i });
-    await user.click(screen.getByRole('button', { name: /nested tasktodo/i }));
-    expect(await screen.findByDisplayValue('Nested task')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Refresh' }));
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Replacement task')).toBeInTheDocument();
-    });
-  });
-
-  it('creates a root task even when another task is selected', async () => {
-    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
-    vi.mocked(janusApi.createTask).mockResolvedValue(task({ id: 2, title: 'New root' }));
-
-    render(<App />);
-    const user = userEvent.setup();
-
-    await screen.findByRole('button', { name: /root tasktodo/i });
-    await user.type(screen.getByPlaceholderText('Add a task…'), 'New root');
-    await user.click(screen.getByRole('button', { name: 'Add task' }));
-
-    await waitFor(() => {
-      expect(janusApi.createTask).toHaveBeenCalledWith('New root', null, 'normal');
-    });
-  });
-
-  it('creates a subtask only when explicitly requested', async () => {
-    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
-    vi.mocked(janusApi.createTask).mockResolvedValue(task({ id: 2, title: 'New child', parent_task_id: 1 }));
-
-    render(<App />);
-    const user = userEvent.setup();
-
-    await screen.findByRole('button', { name: /root tasktodo/i });
-    await user.type(screen.getByPlaceholderText('Add a task…'), 'New child');
-    await user.click(screen.getByRole('button', { name: 'Add subtask' }));
-
-    await waitFor(() => {
-      expect(janusApi.createTask).toHaveBeenCalledWith('New child', 1, 'normal');
-    });
-  });
-
-  it('prefills the login form from the desktop shell endpoint', async () => {
-    vi.mocked(janusApi.settings).mockResolvedValue({
-      ...connectedSettings,
-      base_url: 'https://janus.example.com',
-      connected: false,
-    });
-
-    render(<App />);
-
-    expect(await screen.findByDisplayValue('https://janus.example.com')).toBeInTheDocument();
-  });
-
-  it('does not ask for an agent while authenticating', async () => {
-    vi.mocked(janusApi.settings).mockResolvedValue({ ...connectedSettings, connected: false });
-    vi.mocked(janusApi.login).mockResolvedValue(connectedSettings);
-
-    render(<App />);
-    const user = userEvent.setup();
-
-    expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument();
-    expect(screen.queryByText(/agent id/i)).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Username'), 'alice');
-    await user.type(screen.getByLabelText('Password'), 'secret');
-    await user.click(screen.getByRole('button', { name: 'Connect' }));
-
-    await waitFor(() => {
-      expect(janusApi.login).toHaveBeenCalledWith('http://localhost:8080', 'alice', 'secret');
-    });
-  });
-
-  it('offers no agent picker: chat always speaks as the Janus character', async () => {
-    vi.mocked(janusApi.listTasks).mockResolvedValue([task({ urgency: 'critical' })]);
-
-    render(<App />);
-
-    expect(await screen.findByRole('combobox', { name: 'Conversation' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Chat agent' })).not.toBeInTheDocument();
-    expect(await screen.findByLabelText('High urgency — needs attention now')).toHaveTextContent('!');
+    expect(screen.getByText('Aktuell')).toBeInTheDocument();
+    expect(screen.queryByText('Veraltet')).not.toBeInTheDocument();
   });
 });
 
@@ -193,21 +256,18 @@ describe('App chat', () => {
 
   const approval: ChatEvent = {
     type: 'approval',
-    request: { call_id: 'c1', tool_name: 'update_task', display_name: 'Change local planner', reason: 'Changes your tasks', args: { due: '2027-01-04' }, args_truncated: false },
+    request: { call_id: 'c1', tool_name: 'complete_local_task', display_name: 'Local planner', reason: 'Changes your tasks', args: { task_id: 1 }, args_truncated: false },
   };
 
   async function ask(text: string) {
     const user = userEvent.setup();
     render(<App />);
-    await user.type(await screen.findByRole('textbox', { name: 'Message' }), `${text}{Enter}`);
+    await user.type(await screen.findByRole('textbox', { name: 'Nachricht' }), `${text}{Enter}`);
     return user;
   }
 
   beforeEach(() => {
-    vi.resetAllMocks();
-    vi.mocked(janusApi.settings).mockResolvedValue(connectedSettings);
-    vi.mocked(janusApi.listTasks).mockResolvedValue([]);
-    vi.mocked(janusApi.listConversations).mockResolvedValue([{ id: 7, title: 'Week plan' }]);
+    connect();
     vi.mocked(janusApi.answerApproval).mockResolvedValue(undefined);
   });
 
@@ -221,7 +281,7 @@ describe('App chat', () => {
     reply.emit({ type: 'delta', text: 'answer' });
     reply.emit({ type: 'end' });
     await reply.finish();
-    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Second question{Enter}');
+    await user.type(screen.getByRole('textbox', { name: 'Nachricht' }), 'Second question{Enter}');
 
     expect(screen.getByText('First question')).toBeInTheDocument();
     expect(screen.getByText('Half an answer')).toBeInTheDocument();
@@ -229,14 +289,16 @@ describe('App chat', () => {
   });
 
   it('asks for approval and passes the answer on', async () => {
+    vi.mocked(janusApi.listTasks).mockResolvedValue([task()]);
     const reply = holdReply();
     const user = await ask('Move the dentist');
 
     reply.emit({ type: 'start' });
     reply.emit(approval);
-    const card = screen.getByRole('group', { name: 'Approve Change local planner' });
-    expect(card).toHaveTextContent('2027-01-04');
-    await user.click(within(card).getByRole('button', { name: 'Approve' }));
+    const card = screen.getByRole('group', { name: 'Darf ich das abhaken?' });
+    expect(card).toHaveTextContent('Steuererklärung');
+    expect(screen.getByRole('heading', { name: 'Kurze Frage' })).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Ja, abhaken' }));
 
     expect(janusApi.answerApproval).toHaveBeenCalledWith('c1', 'approve');
     expect(card).not.toBeInTheDocument();
@@ -249,7 +311,7 @@ describe('App chat', () => {
     reply.emit(approval);
     await reply.fail('Janus closed the chat');
 
-    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ja, abhaken' })).not.toBeInTheDocument();
     expect(screen.getByText(/Janus closed the chat/)).toBeInTheDocument();
   });
 
@@ -258,7 +320,7 @@ describe('App chat', () => {
     vi.mocked(janusApi.stopChat).mockResolvedValue(undefined);
     const user = await ask('Long question');
 
-    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: 'Stopp' }));
 
     expect(janusApi.stopChat).toHaveBeenCalled();
   });
@@ -270,27 +332,38 @@ describe('App chat', () => {
     });
     render(<App />);
 
-    await screen.findByRole('option', { name: 'Week plan' });
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Conversation' }), '7');
+    await userEvent.click(await screen.findByRole('button', { name: 'Verlauf' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Wochenplanung' }));
 
     expect(await screen.findByText('Old answer')).toBeInTheDocument();
     expect(screen.getByText('Old question')).toBeInTheDocument();
+  });
+
+  it('formats replies, opens links outside and loads no pictures', async () => {
+    vi.mocked(janusApi.openLink).mockResolvedValue(undefined);
+    const reply = holdReply();
+    const user = await ask('Links?');
+
+    reply.emit({ type: 'delta', text: '**Wichtig**: [Seite](https://example.com) ![Bild](https://example.com/x.png)' });
+    expect(screen.getByText('Wichtig').tagName).toBe('STRONG');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Seite' }));
+
+    expect(janusApi.openLink).toHaveBeenCalledWith('https://example.com');
   });
 });
 
 describe('App chat history', () => {
   it('does not send before the history arrived, so it cannot erase a live reply', async () => {
-    vi.resetAllMocks();
+    connect();
     vi.mocked(janusApi.settings).mockResolvedValue({ ...connectedSettings, conversation_id: 7 });
-    vi.mocked(janusApi.listTasks).mockResolvedValue([]);
-    vi.mocked(janusApi.listConversations).mockResolvedValue([]);
     vi.mocked(janusApi.sendChat).mockResolvedValue(undefined);
     let arrive: () => void = () => undefined;
     vi.mocked(janusApi.getConversation).mockReturnValue(new Promise((resolve) => {
       arrive = () => resolve({ messages: [{ role: 'assistant', content: 'Old answer' }] });
     }));
     render(<App />);
-    const input = await screen.findByRole('textbox', { name: 'Message' });
+    const input = await screen.findByRole('textbox', { name: 'Nachricht' });
 
     await userEvent.type(input, 'New question{Enter}');
     expect(janusApi.sendChat).not.toHaveBeenCalled();
@@ -306,21 +379,33 @@ describe('App chat history', () => {
 
 describe('App session', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    vi.mocked(janusApi.listTasks).mockResolvedValue([]);
-    vi.mocked(janusApi.listConversations).mockResolvedValue([]);
+    connect();
   });
 
   it('returns to the login screen when the session expires', async () => {
     vi.mocked(janusApi.settings)
       .mockResolvedValueOnce(connectedSettings)
       .mockResolvedValue({ ...connectedSettings, connected: false, storage: null });
-    vi.mocked(janusApi.listTasks).mockRejectedValue('Your Janus session has expired. Please log in again.');
+    vi.mocked(janusApi.listTasks).mockRejectedValue('Deine Anmeldung ist abgelaufen.');
 
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument();
-    expect(screen.getByText(/session has expired/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Anmelden' })).toBeInTheDocument();
+    expect(screen.getByText(/Anmeldung ist abgelaufen/)).toBeInTheDocument();
+  });
+
+  it('passes the login on to the desktop shell', async () => {
+    vi.mocked(janusApi.settings).mockResolvedValue({ ...connectedSettings, base_url: 'https://janus.example.com', connected: false });
+    vi.mocked(janusApi.login).mockResolvedValue(connectedSettings);
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Benutzername'), 'alice');
+    await user.type(screen.getByLabelText('Passwort'), 'secret');
+    await user.click(screen.getByRole('button', { name: 'Anmelden' }));
+
+    expect(janusApi.login).toHaveBeenCalledWith('https://janus.example.com', 'alice', 'secret');
+    expect(await screen.findByRole('heading', { name: 'Alles erledigt' })).toBeInTheDocument();
   });
 
   it('says when the login will not survive a restart', async () => {
@@ -328,7 +413,7 @@ describe('App session', () => {
 
     render(<App />);
 
-    expect(await screen.findByText(/log in again after a restart/)).toBeInTheDocument();
+    expect(await screen.findByText(/musst du dich wieder anmelden/)).toBeInTheDocument();
   });
 
   it('keeps trying the saved login while Janus is unreachable', async () => {
@@ -338,11 +423,11 @@ describe('App session', () => {
 
       render(<App />);
       await act(() => vi.advanceTimersByTimeAsync(0));
-      expect(screen.getByLabelText('Janus URL')).toHaveValue('http://nas:8080');
+      expect(screen.getByLabelText('Adresse von Janus')).toHaveValue('http://nas:8080');
       expect(screen.getByText(/connection refused/)).toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(5000));
 
-      expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Alles erledigt' })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

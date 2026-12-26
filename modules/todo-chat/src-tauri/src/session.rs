@@ -49,9 +49,9 @@ pub enum RestoreValidationOutcome {
 
 pub fn normalize_base_url(value: &str) -> Result<String, String> {
     let trimmed = value.trim().trim_end_matches('/');
-    let parsed = Url::parse(trimmed).map_err(|_| "Janus URL is invalid".to_string())?;
+    let parsed = Url::parse(trimmed).map_err(|_| "Die Janus-Adresse ist ungültig".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
-        return Err("Janus URL must use http:// or https://".to_string());
+        return Err("Die Janus-Adresse muss mit http:// oder https:// beginnen".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -161,7 +161,7 @@ fn error_detail(value: &Value) -> String {
     value
         .get("detail")
         .and_then(Value::as_str)
-        .unwrap_or("Janus request failed")
+        .unwrap_or("Janus hat die Anfrage abgelehnt")
         .to_string()
 }
 
