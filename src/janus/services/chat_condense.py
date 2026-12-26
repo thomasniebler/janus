@@ -62,6 +62,17 @@ def load(db: Session, conversation: models.Conversation) -> tuple[list[models.Co
     return messages, history
 
 
+def current_history(
+    db: Session, conversation: models.Conversation | None, history: list[HistoryTurn]
+) -> list[HistoryTurn]:
+    """A session's ``history``, loaded again when older turns were condensed since it was."""
+    if conversation is None or not conversation.summary:
+        return history
+    if history and history[0].user == SUMMARY_PLACEHOLDER and history[0].assistant == conversation.summary:
+        return history
+    return load(db, conversation)[1]
+
+
 def _turn_starts(messages: Sequence[models.ConversationMessage]) -> list[int]:
     """Where each turn begins: a user message that does not follow another one (that would be a steer)."""
     return [
@@ -91,9 +102,10 @@ _tasks: set[asyncio.Task[None]] = set()
 _condensing: set[int] = set()
 
 
-def start(conversation_id: int) -> None:
-    """Condense the main chat beside its session, if it got long; the session reloads its history when it is done."""
-    if conversation_id in _condensing:
+def start(conversation: models.Conversation) -> None:
+    """Condense a main chat beside its session, if it got long; :func:`current_history` then has the summary."""
+    conversation_id = conversation.id
+    if not conversation.is_main or conversation_id in _condensing:
         return
     _condensing.add(conversation_id)
     task = asyncio.create_task(_run(conversation_id))

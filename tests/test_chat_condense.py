@@ -91,8 +91,8 @@ def test_a_failure_keeps_the_whole_history(db, chat, utility, monkeypatch, testi
     )
 
     async def run():
-        chat_condense.start(chat.id)
-        chat_condense.start(chat.id)  # one at a time
+        chat_condense.start(chat)
+        chat_condense.start(chat)  # one at a time
         assert len(chat_condense._tasks) == 1
         await asyncio.gather(*chat_condense._tasks)
 

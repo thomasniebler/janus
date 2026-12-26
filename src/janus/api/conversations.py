@@ -103,6 +103,19 @@ class ConversationSummary(BaseModel):
     #: The start of a thread's newest reply, as plain text.
     preview: str | None = None
 
+    @classmethod
+    def of(cls, db: Session, user_id: int, rows: list[models.Conversation]) -> "list[ConversationSummary]":
+        """The user's conversations ``rows`` with what runs in each."""
+        activities = live_chats.activities(user_id)
+        statuses = ChatThreadService(db).statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
+        result = []
+        for row in rows:
+            update: dict[str, Any] = {"activity": activities.get(row.id)}
+            if (thread := statuses.get(row.id)) is not None:
+                update |= {"state": thread.state, "preview": thread.preview}
+            result.append(ConversationSummary.model_validate(row).model_copy(update=update))
+        return result
+
 
 class MessagePage(BaseModel):
     """Some messages of a conversation, oldest first."""
@@ -168,25 +181,6 @@ class ConversationCreate(BaseModel):
     title: str | None = None
 
 
-def _summaries(db: Session, user_id: int, rows: list[models.Conversation]) -> list[ConversationSummary]:
-    activities = live_chats.activities(user_id)
-    statuses = ChatThreadService(db).statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
-    result = []
-    for row in rows:
-        update: dict[str, Any] = {"activity": activities.get(row.id)}
-        if (thread := statuses.get(row.id)) is not None:
-            update |= {"state": thread.state, "preview": thread.preview}
-        result.append(ConversationSummary.model_validate(row).model_copy(update=update))
-    return result
-
-
-def _owned(db: Session, user_id: int, conversation_id: int) -> models.Conversation:
-    conversation = ConversationService(db).get_conversation_for_user(conversation_id, user_id)
-    if not conversation:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found.")
-    return conversation
-
-
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
@@ -198,7 +192,7 @@ def list_conversations(
     user: models.User = Depends(security.get_current_user),
 ):
     """Returns all conversations belonging to the current user, newest first."""
-    return _summaries(db, user.id, ConversationService(db).list_conversations_for_user(user.id))
+    return ConversationSummary.of(db, user.id, ConversationService(db).list_conversations_for_user(user.id))
 
 
 @router.post("/", response_model=ConversationSummary, status_code=status.HTTP_201_CREATED)
@@ -217,7 +211,7 @@ def get_main_chat(
     user: models.User = Depends(security.get_current_user),
 ):
     """Returns the user's main chat, created on first use."""
-    return _summaries(db, user.id, [ChatThreadService(db).main_chat(user.id)])[0]
+    return ConversationSummary.of(db, user.id, [ChatThreadService(db).main_chat(user.id)])[0]
 
 
 @router.post("/main/threads", response_model=ConversationSummary, status_code=status.HTTP_201_CREATED)
@@ -231,34 +225,32 @@ def create_thread(
         thread = ChatThreadService(db).start_by_user(user.id, payload.text)
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
-    return _summaries(db, user.id, [thread])[0]
+    return ConversationSummary.of(db, user.id, [thread])[0]
 
 
 @router.patch("/{conversation_id}", response_model=ConversationSummary)
 def update_thread(
-    conversation_id: int,
     payload: ThreadUpdate,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
     """Marks a thread as done, or opens it again."""
-    thread = _owned(db, user.id, conversation_id)
     try:
-        ChatThreadService(db).set_done(thread, payload.done)
+        ChatThreadService(db).set_done(conversation, payload.done)
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
-    return _summaries(db, user.id, [thread])[0]
+    return ConversationSummary.of(db, user.id, [conversation])[0]
 
 
 @router.post("/{conversation_id}/continue", status_code=status.HTTP_202_ACCEPTED)
 def continue_conversation(
-    conversation_id: int,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
     db: Session = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
 ) -> dict[str, str]:
     """Answers the message (or the task) a restart or an error left without a reply."""
     try:
-        ChatThreadService(db).resume(_owned(db, user.id, conversation_id))
+        ChatThreadService(db).resume(conversation)
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return {"status": "started"}
@@ -266,16 +258,13 @@ def continue_conversation(
 
 @router.get("/{conversation_id}/messages", response_model=MessagePage)
 def list_messages(
-    conversation_id: int,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
     before: int | None = Query(default=None, ge=1, le=MAX_MESSAGE_ID),
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
 ):
     """Returns the newest messages older than the message ``before``."""
-    messages, has_earlier = ConversationService(db).messages_page(
-        _owned(db, user.id, conversation_id), limit=limit, before=before
-    )
+    messages, has_earlier = ConversationService(db).messages_page(conversation, limit=limit, before=before)
     return MessagePage(
         messages=[MessageResponse.model_validate(message) for message in messages], has_earlier=has_earlier
     )
@@ -283,13 +272,12 @@ def list_messages(
 
 @router.get("/{conversation_id}", response_model=ConversationDetail)
 def get_conversation(
-    conversation_id: int,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
     message_limit: int | None = Query(default=None, ge=1, le=200),
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
     """Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read."""
-    conversation = _owned(db, user.id, conversation_id)
     service = ConversationService(db)
     service.mark_read_for_user(conversation)
     if message_limit is None:
@@ -297,7 +285,7 @@ def get_conversation(
     else:
         messages, has_earlier = service.messages_page(conversation, limit=message_limit)
     return ConversationDetail(
-        **_summaries(db, user.id, [conversation])[0].model_dump(),
+        **ConversationSummary.of(db, user.id, [conversation])[0].model_dump(),
         messages=[MessageResponse.model_validate(message) for message in messages],
         has_earlier=has_earlier,
     )
@@ -305,18 +293,18 @@ def get_conversation(
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(
-    conversation_id: int,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
     """Deletes a conversation and all its messages."""
     # Its session works without a browser, so deleting the chat must end a reply still running.
-    if _owned(db, user.id, conversation_id).is_main:
+    if conversation.is_main:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The main chat cannot be deleted.")
-    live_chats.stop(user.id, conversation_id)
+    live_chats.stop(user.id, conversation.id)
     if chat_threads.runner is not None:
-        chat_threads.runner.forget(user.id, conversation_id)
-    ConversationService(db).delete_conversation_for_user(conversation_id, user.id)
+        chat_threads.runner.forget(user.id, conversation.id)
+    ConversationService(db).delete_conversation_for_user(conversation.id, user.id)
 
 
 @router.get("/{conversation_id}/delegations", response_model=DelegationPage)

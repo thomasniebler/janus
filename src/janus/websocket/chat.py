@@ -39,6 +39,7 @@ import json
 import logging
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
@@ -321,8 +322,36 @@ def _with_thread_overview(
 _START_TASK = "(Start working on the task of this thread now.)"
 
 
-def _unanswered(db: Session, conversation: models.Conversation) -> models.ConversationMessage | str | None:
-    """What a ``continue`` frame answers: the last message if the user wrote it, a new thread's task, or nothing."""
+@dataclass(frozen=True)
+class _Ask:
+    """What a turn answers."""
+
+    #: What the model reads as the message.
+    text: str
+    #: What Janus is asked to do; for a thread's task that is not something the user wrote.
+    objective: str
+    #: The user's own words, ``""`` for a thread's task.
+    said: str
+    #: The stored message it answers; a new message has none yet, a task never.
+    message_id: int | None = None
+    #: It arrived just now and is stored with the turn.
+    is_new: bool = False
+
+
+def _next_ask(
+    db: Session,
+    conversation: models.Conversation | None,
+    inbound: page_context.MessageFrame,
+    history: list[HistoryTurn],
+) -> _Ask | None:
+    """What ``inbound`` asks for, or ``None`` for a ``continue`` frame where nothing waits for a reply.
+
+    A ``continue`` frame answers the last message if the user wrote it, else a new thread's task.
+    """
+    if not inbound.continues:
+        return _Ask(inbound.text, inbound.text, inbound.text, is_new=True)
+    if conversation is None:
+        return None
     last = (
         db.query(models.ConversationMessage)
         .filter(models.ConversationMessage.conversation_id == conversation.id)
@@ -330,18 +359,40 @@ def _unanswered(db: Session, conversation: models.Conversation) -> models.Conver
         .first()
     )
     if last is None:
-        return conversation.brief
-    return last if last.role == models.MessageRole.USER else None
+        return _Ask(_START_TASK, conversation.brief, "") if conversation.brief else None
+    if last.role != models.MessageRole.USER:
+        return None
+    text = last.content
+    if history and not history[-1].assistant:
+        text = history.pop().user  # with the messages added to it
+    return _Ask(text, text, text, last.id)
+
+
+def _store_ask(db: Session, conversation_id: int, conversation: models.Conversation, ask: _Ask) -> int | None:
+    """Store a new message of the user; returns the id of the message the turn answers, ``None`` for a task."""
+    if not ask.is_new:
+        return ask.message_id
+    record = models.ConversationMessage(
+        conversation_id=conversation_id,
+        role=models.MessageRole.USER,
+        content=ask.said,
+        # Explicit, so a steer stored during the turn always sorts after it.
+        created_at=utcnow(),
+    )
+    db.add(record)
+    conversation.done_at = None  # writing in a finished thread opens it again
+    db.flush()
+    return record.id
 
 
 def _trusted_text(
-    history: list[HistoryTurn], user_msg: str | None, control: TurnControl, before: str = ""
+    history: list[HistoryTurn], user_msg: str, control: TurnControl, before: str = ""
 ) -> Callable[[], str]:
     """What the user wrote in this conversation, read at every send: steers the turn read count too.
 
     ``before`` is the user's message in the main chat a thread came from.
     """
-    typed = "\n".join([before, *(turn.user for turn in history if turn.user), user_msg or ""])
+    typed = "\n".join([before, *(turn.user for turn in history if turn.user), user_msg])
     return lambda: "\n".join([typed, *(steer.text for steer in control.placed_steers())])
 
 
@@ -473,7 +524,6 @@ async def ws_chat(  # noqa: C901
         inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
         is_first_message = len(stored_messages) == 0
         message_index = len(history)
-        condensed_until = conversation.summary_until_id if conversation is not None else None
         # Steers a turn did not reach, as message frames; they run before anything else is read.
         carried_over: deque[str] = deque()
 
@@ -487,24 +537,11 @@ async def ws_chat(  # noqa: C901
             # envelope with a sanitized page snapshot (JAN-250).
             raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
             inbound = page_context.parse_message_frame(raw_frame)
-            user_msg = inbound.text
-            if conversation is not None and conversation.summary_until_id != condensed_until:
-                condensed_until = conversation.summary_until_id  # older turns were condensed meanwhile
-                _messages, history = chat_condense.load(db, conversation)
-            #: What Janus is asked to do; for a thread's task that is not something the user wrote.
-            objective = user_msg
-            unanswered = None
-            if inbound.continues:
-                unanswered = _unanswered(db, conversation) if conversation is not None else None
-                if unanswered is None:
-                    inbox.rest()
-                    continue
-                if isinstance(unanswered, str):
-                    user_msg, objective = _START_TASK, unanswered
-                else:
-                    user_msg = objective = unanswered.content
-                    if history and not history[-1].assistant:
-                        user_msg = objective = history.pop().user  # with the messages added to it
+            history = chat_condense.current_history(db, conversation, history)
+            ask = _next_ask(db, conversation, inbound, history)
+            if ask is None:
+                inbox.rest()
+                continue
             turn_control.begin_turn()
             broker.begin_turn()
 
@@ -524,20 +561,7 @@ async def ws_chat(  # noqa: C901
             # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
             conversation_id = conversation.id
 
-            if inbound.continues:
-                user_message_id = None if isinstance(unanswered, str) else unanswered.id
-            else:
-                user_record = models.ConversationMessage(
-                    conversation_id=conversation_id,
-                    role=models.MessageRole.USER,
-                    content=user_msg,
-                    # Explicit, so a steer stored during the turn always sorts after it.
-                    created_at=utcnow(),
-                )
-                db.add(user_record)
-                conversation.done_at = None  # writing in a finished thread opens it again
-                db.flush()
-                user_message_id = user_record.id
+            user_message_id = _store_ask(db, conversation_id, conversation, ask)
             # Durable before the turn runs, so the user finds it when they leave and come back.
             _commit_turn(db, conversation_id, user.id)
             await inbox.begin_turn(user_message_id, inbound)
@@ -574,7 +598,7 @@ async def ws_chat(  # noqa: C901
                 task_id=task_id,
                 step_id=step_id,
                 objective="\n".join(
-                    part for part in (objective, _PAGE_OPEN_NOTE if inbound.page_context else "") if part
+                    part for part in (ask.objective, _PAGE_OPEN_NOTE if inbound.page_context else "") if part
                 ),
                 requested_tool_ids=requested_tool_ids,
                 allowed_tool_ids=chat_allowed,
@@ -584,7 +608,7 @@ async def ws_chat(  # noqa: C901
             prepared = adapter.prepare_step(
                 task_id=task_id,
                 step_id=step_id,
-                objective=objective or "Continue the conversation",
+                objective=ask.objective or "Continue the conversation",
                 requested_tool_ids=requested_tool_ids,
                 task_mode="chat",
                 allowed_tool_ids=chat_allowed,
@@ -604,10 +628,7 @@ async def ws_chat(  # noqa: C901
                 toolset=toolset,
                 # The user's own messages name whom Janus may message without a card (outbound_guard).
                 trusted_text=_trusted_text(
-                    history,
-                    None if isinstance(unanswered, str) else user_msg,
-                    turn_control,
-                    chat_threads.words_of_parent_message(db, conversation),
+                    history, ask.said, turn_control, chat_threads.words_of_parent_message(db, conversation)
                 ),
             )
             cached_tools = list(prepared.tools)
@@ -619,7 +640,7 @@ async def ws_chat(  # noqa: C901
             block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
             # The snapshot is untrusted data for this turn only: never stored,
             # never in the history or objective (JAN-250).
-            llm_user_msg = _with_page_context(prepared, user_msg, inbound.page_context)
+            llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
             llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
@@ -728,21 +749,19 @@ async def ws_chat(  # noqa: C901
                 try:
                     if utility_llm is None:
                         raise RuntimeError("utility model unavailable")
-                    conversation.title = await utility_llm.generate_conversation_title(user_msg)
+                    conversation.title = await utility_llm.generate_conversation_title(ask.text)
                 except Exception:
-                    conversation.title = user_msg[:60].strip() or "New Conversation"
+                    conversation.title = ask.text[:60].strip() or "New Conversation"
 
             _commit_turn(db, conversation_id, user.id)
 
             is_first_message = False
             # A thread's task is in the system prompt; the user wrote nothing that belongs in the history.
-            said = "" if isinstance(unanswered, str) else user_msg
-            turn_text = "\n\n".join(filter(None, [said, *(steer.text for steer in turn_control.placed_steers())]))
+            turn_text = "\n\n".join(filter(None, [ask.said, *(steer.text for steer in turn_control.placed_steers())]))
             history.append(
                 HistoryTurn(turn_text, full_response, chat_history.stored_tool_calls(assistant_record.tool_calls))
             )
-            if conversation.is_main:
-                chat_condense.start(conversation_id)
+            chat_condense.start(conversation)
 
     except WebSocketDisconnect:
         logger.info("WebSocket chat disconnected")
