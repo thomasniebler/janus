@@ -39,11 +39,12 @@ import json
 import logging
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from janus import (
@@ -66,7 +67,9 @@ from janus.capability_profile import user_connected_capabilities
 from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TOOL_IDS, PreparedStep, RuntimeAdapter
 from janus.services import (
     character_state_service,
+    chat_condense,
     chat_history,
+    chat_threads,
     image_store,
     live_chats,
     memory_curation,
@@ -172,8 +175,10 @@ async def _join_live_session(client: ChatClient, user_id: int, conversation_id: 
     return True
 
 
-def _build_janus_system_prompt(db: Session, user: models.User) -> str:
-    """Return the chat system prompt from the user's character constitution and the skill library."""
+def _build_janus_system_prompt(
+    db: Session, user: models.User, conversation: models.Conversation, *, can_start_threads: bool
+) -> str:
+    """Return the chat system prompt: the character constitution, the skill library, and what kind of chat this is."""
     constitution, state = character_state_service.prompt_character(db, user.id)
     return agent_runtime.build_janus_system_prompt(
         constitution,
@@ -181,7 +186,7 @@ def _build_janus_system_prompt(db: Session, user: models.User) -> str:
         character_state=state,
         progress_updates=True,
         memory_index=memory_curation.index_facts(db, user.id),
-    )
+    ) + chat_threads.system_note(conversation, can_start=can_start_threads)
 
 
 def _safety_notice(prepared: PreparedStep) -> str:
@@ -302,9 +307,92 @@ _TELEGRAM_NOTE = (
 )
 
 
-def _trusted_text(history: list[HistoryTurn], user_msg: str | None, control: TurnControl) -> Callable[[], str]:
-    """What the user wrote in this conversation, read at every send: steers the turn read count too."""
-    typed = "\n".join([*(turn.user for turn in history if turn.user), user_msg or ""])
+def _with_thread_overview(
+    db: Session, conversation: models.Conversation, prepared: PreparedStep, model_msg: str, user_id: int
+) -> str:
+    """Return the main chat's model message with the state of its threads in front, as an untrusted read."""
+    block = chat_threads.overview(db, user_id) if conversation.is_main else None
+    if block is None:
+        return model_msg
+    prepared.trace.record(TurnToolCall("threads", "threads_overview", True))
+    return f"The current state of the threads:\n{block}\n\n{model_msg}"
+
+
+#: What the model reads as the message when a thread starts on its task (``conversations.brief``).
+_START_TASK = "(Start working on the task of this thread now.)"
+
+
+@dataclass(frozen=True)
+class _Ask:
+    """What a turn answers."""
+
+    #: What the model reads as the message.
+    text: str
+    #: What Janus is asked to do; for a thread's task that is not something the user wrote.
+    objective: str
+    #: The user's own words, ``""`` for a thread's task.
+    said: str
+    #: The stored message it answers; a new message has none yet, a task never.
+    message_id: int | None = None
+    #: It arrived just now and is stored with the turn.
+    is_new: bool = False
+
+
+def _next_ask(
+    db: Session,
+    conversation: models.Conversation | None,
+    inbound: page_context.MessageFrame,
+    history: list[HistoryTurn],
+) -> _Ask | None:
+    """What ``inbound`` asks for, or ``None`` for a ``continue`` frame where nothing waits for a reply.
+
+    A ``continue`` frame answers the last message if the user wrote it, else a new thread's task.
+    """
+    if not inbound.continues:
+        return _Ask(inbound.text, inbound.text, inbound.text, is_new=True)
+    if conversation is None:
+        return None
+    last = (
+        db.query(models.ConversationMessage)
+        .filter(models.ConversationMessage.conversation_id == conversation.id)
+        .order_by(models.ConversationMessage.id.desc())
+        .first()
+    )
+    if last is None:
+        return _Ask(_START_TASK, conversation.brief, "") if conversation.brief else None
+    if last.role != models.MessageRole.USER:
+        return None
+    text = last.content
+    if history and not history[-1].assistant:
+        text = history.pop().user  # with the messages added to it
+    return _Ask(text, text, text, last.id)
+
+
+def _store_ask(db: Session, conversation_id: int, conversation: models.Conversation, ask: _Ask) -> int | None:
+    """Store a new message of the user; returns the id of the message the turn answers, ``None`` for a task."""
+    if not ask.is_new:
+        return ask.message_id
+    record = models.ConversationMessage(
+        conversation_id=conversation_id,
+        role=models.MessageRole.USER,
+        content=ask.said,
+        # Explicit, so a steer stored during the turn always sorts after it.
+        created_at=utcnow(),
+    )
+    db.add(record)
+    conversation.done_at = None  # writing in a finished thread opens it again
+    db.flush()
+    return record.id
+
+
+def _trusted_text(
+    history: list[HistoryTurn], user_msg: str, control: TurnControl, before: str = ""
+) -> Callable[[], str]:
+    """What the user wrote in this conversation, read at every send: steers the turn read count too.
+
+    ``before`` is the user's message in the main chat a thread came from.
+    """
+    typed = "\n".join([before, *(turn.user for turn in history if turn.user), user_msg])
     return lambda: "\n".join([typed, *(steer.text for steer in control.placed_steers())])
 
 
@@ -406,18 +494,10 @@ async def ws_chat(  # noqa: C901
 
         stored_messages = []
         if conversation is not None:
-            stored_messages = (
-                db.query(models.ConversationMessage)
-                .options(selectinload(models.ConversationMessage.tool_calls))
-                .filter(models.ConversationMessage.conversation_id == conversation.id)
-                .order_by(models.ConversationMessage.created_at)
-                .all()
-            )
+            # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
+            stored_messages, history = chat_condense.load(db, conversation)
 
             await inbox.greet(stored_messages[-1].id if stored_messages else None)
-
-        # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
-        history = chat_history.load_history(stored_messages)
 
         # Chat and the small per-turn helpers (title, tool selection) may
         # each run on their own model (JAN-233). An unusable explicit choice
@@ -442,7 +522,7 @@ async def ws_chat(  # noqa: C901
         turn_control = TurnControl()
         turn_control.on_stop(broker.stop_turn)
         inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
-        is_first_message = len(stored_messages) == 0
+        is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
         message_index = len(history)
         # Steers a turn did not reach, as message frames; they run before anything else is read.
         carried_over: deque[str] = deque()
@@ -457,7 +537,11 @@ async def ws_chat(  # noqa: C901
             # envelope with a sanitized page snapshot (JAN-250).
             raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
             inbound = page_context.parse_message_frame(raw_frame)
-            user_msg = inbound.text
+            history = chat_condense.current_history(db, conversation, history)
+            ask = _next_ask(db, conversation, inbound, history)
+            if ask is None:
+                inbox.rest()
+                continue
             turn_control.begin_turn()
             broker.begin_turn()
 
@@ -477,16 +561,7 @@ async def ws_chat(  # noqa: C901
             # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
             conversation_id = conversation.id
 
-            user_record = models.ConversationMessage(
-                conversation_id=conversation_id,
-                role=models.MessageRole.USER,
-                content=user_msg,
-                # Explicit, so a steer stored during the turn always sorts after it.
-                created_at=utcnow(),
-            )
-            db.add(user_record)
-            db.flush()
-            user_message_id = user_record.id
+            user_message_id = _store_ask(db, conversation_id, conversation, ask)
             # Durable before the turn runs, so the user finds it when they leave and come back.
             _commit_turn(db, conversation_id, user.id)
             await inbox.begin_turn(user_message_id, inbound)
@@ -523,7 +598,7 @@ async def ws_chat(  # noqa: C901
                 task_id=task_id,
                 step_id=step_id,
                 objective="\n".join(
-                    part for part in (user_msg, _PAGE_OPEN_NOTE if inbound.page_context else "") if part
+                    part for part in (ask.objective, _PAGE_OPEN_NOTE if inbound.page_context else "") if part
                 ),
                 requested_tool_ids=requested_tool_ids,
                 allowed_tool_ids=chat_allowed,
@@ -533,7 +608,7 @@ async def ws_chat(  # noqa: C901
             prepared = adapter.prepare_step(
                 task_id=task_id,
                 step_id=step_id,
-                objective=user_msg or "Continue the conversation",
+                objective=ask.objective or "Continue the conversation",
                 requested_tool_ids=requested_tool_ids,
                 task_mode="chat",
                 allowed_tool_ids=chat_allowed,
@@ -552,7 +627,9 @@ async def ws_chat(  # noqa: C901
                 model_choice=chat_model_choice,
                 toolset=toolset,
                 # The user's own messages name whom Janus may message without a card (outbound_guard).
-                trusted_text=_trusted_text(history, user_msg, turn_control),
+                trusted_text=_trusted_text(
+                    history, ask.said, turn_control, chat_threads.words_of_parent_message(db, conversation)
+                ),
             )
             cached_tools = list(prepared.tools)
             cached_tools.extend(
@@ -563,7 +640,8 @@ async def ws_chat(  # noqa: C901
             block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
             # The snapshot is untrusted data for this turn only: never stored,
             # never in the history or objective (JAN-250).
-            llm_user_msg = _with_page_context(prepared, user_msg, inbound.page_context)
+            llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
+            llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
@@ -593,7 +671,9 @@ async def ws_chat(  # noqa: C901
             await send("__START__")
             recorder = tool_call_events.ToolCallRecorder(prepared.tool_ids_by_name, broker.decisions)
             # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
-            agent_system_prompt = _build_janus_system_prompt(db, user)
+            agent_system_prompt = _build_janus_system_prompt(
+                db, user, conversation, can_start_threads="start_thread" in prepared.tool_ids_by_name
+            )
             reply_stream = llm.stream_agent_chat(
                 agent_system_prompt,
                 cached_tools,
@@ -669,17 +749,19 @@ async def ws_chat(  # noqa: C901
                 try:
                     if utility_llm is None:
                         raise RuntimeError("utility model unavailable")
-                    conversation.title = await utility_llm.generate_conversation_title(user_msg)
+                    conversation.title = await utility_llm.generate_conversation_title(ask.text)
                 except Exception:
-                    conversation.title = user_msg[:60].strip() or "New Conversation"
+                    conversation.title = ask.text[:60].strip() or "New Conversation"
 
             _commit_turn(db, conversation_id, user.id)
 
             is_first_message = False
-            turn_text = "\n\n".join([user_msg, *(steer.text for steer in turn_control.placed_steers())])
+            # A thread's task is in the system prompt; the user wrote nothing that belongs in the history.
+            turn_text = "\n\n".join(filter(None, [ask.said, *(steer.text for steer in turn_control.placed_steers())]))
             history.append(
                 HistoryTurn(turn_text, full_response, chat_history.stored_tool_calls(assistant_record.tool_calls))
             )
+            chat_condense.start(conversation)
 
     except WebSocketDisconnect:
         logger.info("WebSocket chat disconnected")

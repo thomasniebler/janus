@@ -29,21 +29,17 @@ const openChatPage = async (page: Page) => {
   return chat;
 };
 
-const openedSockets = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __e2eOpenChatSockets: number }).__e2eOpenChatSockets);
-
-/** Starts a new chat with `text`; the composer must be free, whatever other chats are doing. */
-const startChat = async (page: Page, chat: Locator, text: string) => {
-  const before = await openedSockets(page);
-  await chat.getByRole('button', { name: 'New Chat' }).click();
-  await expect.poll(() => openedSockets(page)).toBeGreaterThan(before);
-  await expect(chat.getByRole('region', { name: 'Conversation history' })).not.toContainText('marker');
-  const input = chat.getByPlaceholder(PLACEHOLDER);
+/** Starts a thread with `text` beside the main chat; its composer is free, whatever other chats are doing. */
+const startThread = async (chat: Locator, text: string) => {
+  await chat.getByRole('button', { name: 'New thread', exact: true }).click();
+  const thread = chat.getByRole('region', { name: 'Thread', exact: true });
+  await expect(thread.getByText('A thread for one subject.')).toBeVisible();
+  const input = thread.getByPlaceholder(PLACEHOLDER);
   await input.fill(text);
   await input.press('Enter');
 };
 
-test('two chats answer side by side, and the one left behind finishes on its own', async ({ page }) => {
+test('two threads answer side by side, and the one left behind finishes on its own', async ({ page }) => {
   const gate = deferred();
   stub.reply((request) => {
     if (isBriefingRequest(request)) return { chunks: ['Stub briefing.'] };
@@ -52,15 +48,15 @@ test('two chats answer side by side, and the one left behind finishes on its own
     return { chunks: ['Quick answer.'] };
   });
   const chat = await openChatPage(page);
-  const transcript = chat.getByRole('region', { name: 'Conversation history' });
+  const transcript = chat.getByRole('region', { name: 'Thread messages' });
 
-  await startChat(page, chat, 'slow marker please');
+  await startThread(chat, 'slow marker please');
   await expect(transcript.getByText('Slow start.')).toBeVisible();
 
-  await startChat(page, chat, 'quick one');
+  await startThread(chat, 'quick one');
   await expect(transcript.getByText('Quick answer.')).toBeVisible();
   const working = chat.getByTestId('chat-activity');
-  // Only the slow one: the quick chat may still show it for a moment after its answer.
+  // Only the slow one: the quick thread may still show it for a moment after its answer.
   await expect(working).toHaveCount(1);
   await expect(working).toHaveText('Working…');
 
@@ -72,7 +68,7 @@ test('two chats answer side by side, and the one left behind finishes on its own
   await expect(left).toHaveCount(0);
 });
 
-test('an approval waits while the user is in another chat, and works after coming back', async ({ page }) => {
+test('an approval waits while the user is in another thread, and works after coming back', async ({ page }) => {
   const title = `Parallel approval ${Date.now()}`;
   stub.reply((request) => {
     if (isBriefingRequest(request)) return { chunks: ['Stub briefing.'] };
@@ -81,19 +77,17 @@ test('an approval waits while the user is in another chat, and works after comin
     return { chunks: [], toolCalls: [{ name: 'create_local_task', arguments: { title } }] };
   });
   const chat = await openChatPage(page);
-  const transcript = chat.getByRole('region', { name: 'Conversation history' });
+  const transcript = chat.getByRole('region', { name: 'Thread messages' });
   const card = chat.getByRole('group', { name: /^Janus wants to use/ });
 
-  await startChat(page, chat, 'task marker: add it');
+  await startThread(chat, 'task marker: add it');
   await expect(card).toBeVisible();
 
-  await startChat(page, chat, 'another chat');
+  await startThread(chat, 'another chat');
   await expect(transcript.getByText('Something else.')).toBeVisible();
   await expect(card).toHaveCount(0);
-  const waiting = chat.getByTestId('chat-activity');
-  // The other chat may still show that it works for a moment after its answer.
-  await expect(waiting).toHaveCount(1);
-  await expect(waiting).toHaveText('Needs your approval');
+  const waiting = chat.getByTestId('chat-activity').filter({ hasText: 'Needs your approval' });
+  await expect(waiting).toBeVisible();
 
   await waiting.click();
   await expect(transcript.getByText('task marker: add it')).toHaveCount(1);
@@ -103,5 +97,5 @@ test('an approval waits while the user is in another chat, and works after comin
 
   // It survives a reload too, as an ordinary stored reply.
   await page.reload();
-  await expect(page.getByTestId('chat-page').getByText('The task is there.')).toBeVisible();
+  await expect(transcript.getByText('The task is there.')).toBeVisible();
 });

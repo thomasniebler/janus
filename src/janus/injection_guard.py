@@ -41,7 +41,7 @@ from janus.tool_registry import ToolRegistryEntry
 #: it, so after a detection it is still saved but labelled
 #: ``injection_suspected``. Every page action (JAN-251) is here: a redirect or
 #: highlight can be an injection's goal. So are ``generate_image`` (JAN-253),
-#: ``start_conversation`` (JAN-319), ``delegate_task`` (a child run would carry
+#: ``start_conversation`` (JAN-319), ``start_thread`` and ``delegate_task`` (a thread or child run would carry
 #: the injected task on with a clean trace), and ``web_search`` (the query is
 #: model-chosen text sent to a third party).
 INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozenset(
@@ -55,6 +55,7 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "clear_dashboard_widget_prompt",
         "generate_image",
         "start_conversation",
+        "start_thread",
         "notify_me_on_whatsapp",
         "notify_me_on_telegram",
         "delegate_task",
@@ -75,7 +76,7 @@ RELAYING_TOOL_IDS: frozenset[str] = frozenset({"delegation"})
 RELAYED_RULE = "delegated_injection"
 #: Tools of an untrusted entry whose answer is Janus's own bookkeeping (ids,
 #: status notes), not outside text: their output is passed through unwrapped.
-OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset({"delegate_task", "wait_for_delegated_tasks"})
+OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset({"delegate_task", "wait_for_delegated_tasks", "start_thread"})
 
 #: Pseudo tool id/name recorded in the turn trace when an unattended
 #: objective's embedded ``<event_data>``/``<email_content>``/``<prepared_context>`` blocks were scanned.

@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-250: every chat message carries a structured snapshot of the page the
 // user is on. The e2e account has no LLM and no mail, so the mail lists are
@@ -39,6 +40,7 @@ const emails = [
 const captureChatFrames = async (page: Page) => {
   const sent: Array<Record<string, unknown>> = [];
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const frame = JSON.parse(typeof raw === 'string' ? raw : raw.toString());
       sent.push(frame);

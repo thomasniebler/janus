@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 import { UI_VERSION_HTML_CLASSES, UI_VERSIONS, type UIVersion } from '../src/contexts/uiVersion';
 import { expect, test } from './fixtures';
-import { answerConfirm, api, confirmDialog, deferred, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
+import { answerConfirm, api, confirmDialog, deferred, openNewChat, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, LLMStub, type StubReply, type StubRequest } from './llm-stub';
 
 // JAN-248: one tab-wide chat session. The sidebar chat and the /chat page are two
@@ -53,25 +53,27 @@ test.describe('Chat session', () => {
     expect(chatSockets).toHaveLength(1);
   });
 
-  test('a conversation started on /chat stays active in the sidebar and across a reload', async ({ page }) => {
+  test('a conversation opened on /chat stays active in the sidebar and across a reload', async ({ page }) => {
+    const title = `E2E open chat ${Date.now()}`;
+    await api(page, 'post', '/api/conversations/', { title });
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
     await expect(chatPage.getByPlaceholder(PLACEHOLDER)).toBeVisible();
 
-    await chatPage.getByRole('button', { name: 'New Chat' }).click();
+    await chatPage.getByText(title, { exact: true }).click();
     const activeOnPage = chatPage.locator('[aria-current="true"]');
     await expect(activeOnPage).toHaveCount(1);
-    const activeTitle = (await activeOnPage.innerText()).trim();
+    await expect(activeOnPage).toHaveText(title);
 
     await page.getByRole('link', { name: 'Dashboard' }).click();
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     const activeInSidebar = sidebar.locator('[aria-current="true"]');
     await expect(activeInSidebar).toHaveCount(1);
-    await expect(activeInSidebar).toHaveText(activeTitle);
+    await expect(activeInSidebar).toHaveText(title);
 
     // The active conversation id is persisted for the tab and restored on reload.
     await page.reload();
-    await expect(sidebar.locator('[aria-current="true"]')).toHaveText(activeTitle);
+    await expect(sidebar.locator('[aria-current="true"]')).toHaveText(title);
   });
 
   test('deletes a chat from the history only after the in-app confirmation (JAN-292)', async ({ page }) => {
@@ -120,6 +122,7 @@ const replies =
 
 /** Opens the dashboard in the chosen shell and waits until its chat can send. */
 const openChat = async (page: Page, shell: UIVersion) => {
+  await openNewChat(page);
   await page.goto('/');
   const html = page.locator('html');
   for (const [version, className] of Object.entries(UI_VERSION_HTML_CLASSES)) {

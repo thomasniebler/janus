@@ -2963,3 +2963,35 @@ def test_baselined_calendars_migration_leaves_existing_accounts_unmarked(tmp_pat
     command.downgrade(config, "c4e8a2d6f0b3")
     assert "baselined_calendar_ids" not in {c["name"] for c in inspect(engine).get_columns("planner_accounts")}
     engine.dispose()
+
+
+def test_main_chat_migration_keeps_existing_conversations_outside_it(tmp_path):
+    """Old chats stay ordinary chats, one main chat per user is enforced, and the downgrade keeps every chat."""
+    database_url = f"sqlite:///{tmp_path / 'main-chat.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    insert = "INSERT INTO conversations (user_id, title, created_at, updated_at{}) VALUES (1, :title, '{}', '{}'{})"
+    now = "2026-01-01 00:00:00"
+
+    try:
+        command.upgrade(alembic_config, "d5f9b3e7a1c4")
+        with engine.begin() as conn:
+            conn.execute(text(insert.format("", now, now, "")), {"title": "Old chat"})
+
+        command.upgrade(alembic_config, "e6a1c9d3f7b2")
+        with engine.begin() as conn:
+            old = conn.execute(text("SELECT is_main, parent_id, brief, done_at, summary FROM conversations")).one()
+            assert tuple(old) == (0, None, None, None, None)
+            conn.execute(text(insert.format(", is_main", now, now, ", 1")), {"title": "Main chat"})
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(text(insert.format(", is_main", now, now, ", 1")), {"title": "Second main chat"})
+
+        command.downgrade(alembic_config, "d5f9b3e7a1c4")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT title FROM conversations ORDER BY id")).scalars().all() == [
+                "Old chat",
+                "Main chat",
+            ]
+    finally:
+        engine.dispose()

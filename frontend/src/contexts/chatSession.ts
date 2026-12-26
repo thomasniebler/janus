@@ -11,6 +11,8 @@ export interface ChatMessage {
   id?: number;
   role: 'user' | 'assistant';
   content: string;
+  /** When it was stored, or shown live. */
+  createdAt?: string;
   /** Tool calls of an assistant message, in call order (JAN-249). */
   toolCalls?: ToolCallRecord[];
   /** Raw UI blocks of an assistant message, in render order (JAN-252); validated when they render. */
@@ -66,13 +68,16 @@ export interface ToolsetSelection {
 }
 
 /**
- * The tab-wide chat session (JAN-248). One `ChatSessionProvider` owns the only
- * `/ws/chat` socket in the tab; every chat view reads and drives it through
- * `useChatSession()`, so navigating, switching shells, or remounting a view never
- * loses the transcript or the draft. It shows one conversation at a time; the others
- * go on working on the server.
+ * A chat session (JAN-248). The tab's `ChatSessionProvider` owns one `/ws/chat`
+ * socket; every chat view reads and drives it through `useChatSession()`, so
+ * navigating, switching shells, or remounting a view never loses the transcript or
+ * the draft. It shows one conversation at a time; the others go on working on the
+ * server. On a wide Chat page a second provider, pinned to a thread, shows that
+ * thread beside the main chat.
  */
 export interface ChatSessionValue {
+  /** The signed-in user whose chat this is. */
+  userId: number;
   messages: ChatMessage[];
   draft: string;
   setDraft: (value: string) => void;
@@ -114,7 +119,9 @@ export interface ChatSessionValue {
   sendQueuedNow: (id: string) => boolean;
   /** Asks the backend to stop the running reply; false when nothing is running. */
   stopReply: () => boolean;
-  newConversation: () => Promise<void>;
+  /** Older messages of the conversation may exist; `loadEarlier` puts them in front. */
+  hasEarlier: boolean;
+  loadEarlier: () => Promise<void>;
   selectConversation: (conversationId: number) => Promise<void>;
   deleteConversation: (conversationId: number) => void;
   reconnect: () => void;
@@ -137,6 +144,9 @@ export const useChatSession = (): ChatSessionValue => {
 
 /** sessionStorage key holding a user's unsent chat draft for this tab. */
 export const chatDraftStorageKey = (userId: number | string) => `janus.chat.draft.${userId}`;
+
+/** sessionStorage key holding the thread a user has open beside the main chat in this tab. */
+export const threadPaneStorageKey = (userId: number | string) => `janus.chat.threadPane.${userId}`;
 
 /** sessionStorage key holding a user's active conversation id for this tab. */
 export const activeConversationStorageKey = (userId: number | string) =>

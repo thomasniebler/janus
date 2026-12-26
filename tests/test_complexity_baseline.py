@@ -29,7 +29,7 @@ COMPLEXITY_BASELINE = {
     "src/janus/processor.py:_process_email": 16,
     "src/janus/runtime_adapter.py:prepare_step": 19,
     "src/janus/services/topic_service.py:update_topic": 21,
-    "src/janus/websocket/chat.py:ws_chat": 30,
+    "src/janus/websocket/chat.py:ws_chat": 29,
 }
 
 

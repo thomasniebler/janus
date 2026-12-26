@@ -67,6 +67,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
     "chat": frozenset(
         {
             "core",
+            "threads",  # enabled in the main chat only
             "events",
             "trigger-history",
             "mail",

@@ -384,8 +384,8 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
 
     Every registry entry is offered, and every entry is allowed except the
     ``confirmation="required"`` ones (off by default). Only the chat-only
-    ``triggers.propose``, ``ui_actions``, ``ui_blocks``, ``images``, ``ui_introspection``, and ``character.propose``
-    are locked:
+    ``triggers.propose``, ``ui_actions``, ``ui_blocks``, ``images``, ``ui_introspection``, ``character.propose``
+    and ``threads`` are locked:
     ``events`` reads only the owner's rows and ``triggers`` carries its own chain guard. This is the rule saved
     automations always had; ad-hoc triggers and delegated tasks follow it too. Any change must be as
     deliberate and update this test.
@@ -394,7 +394,15 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
     entries = runtime_adapter.DEFAULT_TOOL_REGISTRY.entries()
     offered, confirmed = tool_policy.unattended_tool_sets(db, user.id, entries, task_mode="trigger")
 
-    locked = {"triggers.propose", "ui_actions", "ui_blocks", "images", "ui_introspection", "character.propose"}
+    locked = {
+        "triggers.propose",
+        "ui_actions",
+        "ui_blocks",
+        "images",
+        "ui_introspection",
+        "character.propose",
+        "threads",
+    }
     assert set(tool_policy.LOCKED_UNATTENDED) == locked
     assert offered == frozenset(entry.id for entry in entries) - locked
     assert offered - confirmed == frozenset(

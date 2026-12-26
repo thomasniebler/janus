@@ -18,11 +18,16 @@ type Stored = { id: number; role: 'user' | 'assistant'; content: string };
 /** What the server has stored, by conversation; a test changes it as the server works on. */
 let stored: Record<number, Stored[]>;
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ChatSessionProvider userId={1}>{children}</ChatSessionProvider>
-  </QueryClientProvider>
-);
+const wrapperFor =
+  (pinnedConversationId?: number) =>
+  ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ChatSessionProvider userId={1} pinnedConversationId={pinnedConversationId}>
+        {children}
+      </ChatSessionProvider>
+    </QueryClientProvider>
+  );
+const wrapper = wrapperFor();
 
 const socket = () => FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
 const emit = (...frames: string[]) => act(async () => frames.forEach((frame) => socket().emit(frame)));
@@ -183,5 +188,106 @@ describe('independent chats', () => {
     await waitFor(() => expect(socket()).not.toBe(dropped));
     expect(socket().url).toContain('conversation_id=1');
     expect(session.current.connectionError).toBeNull();
+  });
+});
+
+describe('the main chat', () => {
+  const stay = [{ id: 10, role: 'user' as const, content: 'Hi' }];
+  beforeEach(() => {
+    stored[7] = stay;
+    vi.mocked(conversationApi.main).mockResolvedValue({ data: { id: 7 } } as never);
+  });
+  // Later tests start without a main chat, as the shared mock did before.
+  afterEach(() => vi.mocked(conversationApi.main).mockReset());
+
+  it('opens when the tab has no chat of its own', async () => {
+    const session = await start();
+    expect(socket().url).toContain('conversation_id=7');
+    expect(lines(session)).toEqual(['user: Hi']);
+  });
+
+  it('takes the place of a deleted chat', async () => {
+    vi.mocked(conversationApi.delete).mockResolvedValue({} as never);
+    const session = await start();
+    await open(session, 1);
+    act(() => session.current.deleteConversation(1));
+    await waitFor(() => expect(session.current.activeConversationId).toBe(7));
+    expect(conversationApi.delete).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('a thread beside the main chat', () => {
+  it('keeps its conversation and its draft to itself', async () => {
+    stored[2] = [{ id: 20, role: 'user', content: 'Trains' }];
+    window.sessionStorage.setItem('janus.chat.activeConversation.1', '1');
+    const { result } = renderHook(() => useChatSession(), { wrapper: wrapperFor(2) });
+    await waitFor(() => expect(lines(result)).toEqual(['user: Trains']));
+    act(() => result.current.setDraft('only here'));
+    const drafts = Object.entries({ ...window.sessionStorage }).filter(([, value]) => String(value).includes('only here'));
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0][0]).toContain('1.thread.2');
+    expect(window.sessionStorage.getItem('janus.chat.activeConversation.1')).toBe('1');
+  });
+});
+
+describe('earlier messages', () => {
+  const page = (from: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: from + index, role: 'user' as const, content: `m${from + index}` }));
+
+  it('come in front, a page at a time, until the first one', async () => {
+    stored[1] = page(31, 50);
+    vi.mocked(conversationApi.earlier).mockResolvedValueOnce({ data: { messages: page(1, 30), has_earlier: false } } as never);
+    const session = await start();
+    await open(session, 1);
+    expect(session.current.hasEarlier).toBe(true);
+    await act(() => session.current.loadEarlier());
+    expect(conversationApi.earlier).toHaveBeenCalledWith(1, 31);
+    expect(session.current.messages).toHaveLength(80);
+    expect(session.current.messages[0].content).toBe('m1');
+    expect(session.current.hasEarlier).toBe(false);
+
+    // The transcript stays bounded: what a new message pushes out can be loaded again.
+    act(() => void session.current.sendText('new'));
+    expect(session.current.messages).toHaveLength(80);
+    expect(session.current.hasEarlier).toBe(true);
+  });
+
+  it('can be loaded after so many live messages that no shown one has an id', async () => {
+    const session = await start();
+    await open(session, 1);
+    for (let turn = 0; turn < 30; turn += 1) {
+      act(() => void session.current.sendText(`q${turn}`));
+      await emit('__START__', `a${turn}`, '__END__');
+    }
+    expect(session.current.messages).toHaveLength(50);
+    expect(session.current.messages[0].id).toBeUndefined();
+    expect(session.current.hasEarlier).toBe(true);
+
+    const all = Array.from({ length: 30 }, (_, turn) => [
+      { id: 2 * turn + 1, role: 'user' as const, content: `q${turn}` },
+      { id: 2 * turn + 2, role: 'assistant' as const, content: `a${turn}` },
+    ]).flat();
+    stored[1] = all.slice(-50);
+    vi.mocked(conversationApi.earlier).mockResolvedValueOnce({
+      data: { messages: all.slice(0, 10), has_earlier: false },
+    } as never);
+    const last = session.current.messages.at(-1);
+    await act(() => session.current.loadEarlier());
+    expect(conversationApi.earlier).toHaveBeenLastCalledWith(1, 11);
+    expect(session.current.messages.map((message) => message.content)).toEqual(all.map((message) => message.content));
+    expect(session.current.messages.at(-1)).toBe(last);
+    expect(session.current.hasEarlier).toBe(false);
+  });
+
+  it('say so when they cannot be loaded, and stay away from a short chat', async () => {
+    stored[1] = page(31, 50);
+    vi.mocked(conversationApi.earlier).mockRejectedValueOnce(new Error('offline'));
+    const session = await start();
+    await open(session, 1);
+    await act(() => session.current.loadEarlier());
+    expect(session.current.connectionError).toBe('Failed to load earlier messages.');
+    stored[2] = page(1, 3);
+    await open(session, 2);
+    expect(session.current.hasEarlier).toBe(false);
   });
 });

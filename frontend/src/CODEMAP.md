@@ -6,7 +6,7 @@ React app source. Behavior: `docs/docs/tech-spec/frontend.md`.
 | --- | --- |
 | Entry | `main.tsx`, `index.css`; `App.tsx` (routes, auth/setup gating, QueryClient, shell host) |
 | API | `api.ts` (most endpoints, response-validated), `*Api.ts` (per-feature clients) |
-| Types | `types.ts`, `connectionTypes.ts`, `statsTypes.ts` |
+| Types | `types.ts`, `conversationTypes.ts`, `connectionTypes.ts`, `statsTypes.ts` |
 | `pages/` | Route-level pages |
 | `components/` | [`components/CODEMAP.md`](components/CODEMAP.md) |
 | `contexts/`, `hooks/` | Providers (UI shell, chat session, page context/actions) and shared hooks |

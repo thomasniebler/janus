@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type WebSocketRoute,
 } from '@playwright/test';
 
 /** Who a backend call is made as: a page (its context's session) or an API request context. */
@@ -63,14 +64,16 @@ export const resetUtilityModel = (admin: Session) =>
 export const trackChatSocketOpen = (page: Page) =>
   page.addInitScript(() => {
     const NativeWebSocket = window.WebSocket;
-    const counter = window as unknown as { __e2eOpenChatSockets: number };
+    const counter = window as unknown as { __e2eOpenChatSockets: number; __e2eOpenChatUrls: string[] };
     counter.__e2eOpenChatSockets = 0;
+    counter.__e2eOpenChatUrls = [];
     window.WebSocket = class extends NativeWebSocket {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols);
         if (String(url).includes('/ws/chat')) {
           this.addEventListener('open', () => {
             counter.__e2eOpenChatSockets += 1;
+            counter.__e2eOpenChatUrls.push(String(url));
           });
         }
       }
@@ -79,6 +82,29 @@ export const trackChatSocketOpen = (page: Page) =>
 
 export const waitForOpenChatSocket = (page: Page) =>
   page.waitForFunction(() => ((window as unknown as { __e2eOpenChatSockets?: number }).__e2eOpenChatSockets ?? 0) > 0);
+
+/**
+ * Opens an empty chat of its own on `/chat` and waits for its socket (`trackChatSocketOpen` first), so a
+ * spec neither sees nor adds to what others said in the account's main chat.
+ */
+export const openNewChat = async (page: Page): Promise<number> => {
+  const { id } = (await (await api(page, 'post', '/api/conversations/', {})).json()) as { id: number };
+  await page.goto(`/chat?conversation=${id}`);
+  await page.waitForFunction(
+    (wanted) =>
+      (window as unknown as { __e2eOpenChatUrls: string[] }).__e2eOpenChatUrls.some((url) =>
+        url.endsWith(`conversation_id=${wanted}`)
+      ),
+    id
+  );
+  return id;
+};
+
+/** What the server says first on a socket that opens a stored conversation; the page sends nothing before it. */
+export const resumeStubbedChat = (ws: WebSocketRoute) => {
+  if (!ws.url().includes('conversation_id=')) return;
+  ws.send('__RESUME__:' + JSON.stringify({ running: false, user_message_id: null, last_message_id: null, queued: [], error: null }));
+};
 
 /** A promise plus the function that resolves it, for holding back a stubbed reply. */
 export const deferred = () => {

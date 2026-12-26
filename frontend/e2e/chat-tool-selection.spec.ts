@@ -55,7 +55,7 @@ test.describe('Brain-selected tools in chat (JAN-300)', () => {
     await expect(chat.getByText('You track two topics.')).toBeVisible();
 
     const note = chat.getByRole('note', { name: 'Tool selection' });
-    await expect(note).toContainText(/Tools picked for this message \(3 of \d+\): core, topics, docs/);
+    await expect(note).toContainText(/Tools picked for this message \(4 of \d+\): core, topics, docs, threads/);
     await expect(note).toContainText('Why: The user asks about tracked topics.');
     // mail.send is not available to this account (no mailbox), so the selection cannot add it.
     await expect(note).toContainText('Not available here, dropped: mail.send');

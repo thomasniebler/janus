@@ -44,7 +44,8 @@ def test_confirmation_required_capabilities_are_off_by_default(db):
     # Owner-scoped (JAN-272) and loop-guarded (JAN-274): no longer locked, allowed by default.
     assert {"triggers", "events"} <= allowed
     # Only the chat-only proposal toolbox (JAN-235), page actions (JAN-251), UI blocks (JAN-252),
-    # image generation (JAN-253), UI introspection (JAN-283), and character proposals (JAN-301) stay locked.
+    # image generation (JAN-253), UI introspection (JAN-283), and character proposals (JAN-301),
+    # and the main chat's threads stay locked.
     assert set(tool_policy.LOCKED_UNATTENDED) == {
         "triggers.propose",
         "ui_actions",
@@ -52,6 +53,7 @@ def test_confirmation_required_capabilities_are_off_by_default(db):
         "images",
         "ui_introspection",
         "character.propose",
+        "threads",
     }
 
 

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { resumeStubbedChat } from './helpers';
 
 // JAN-127: when a tool output in a chat turn looks like a prompt injection, the
 // backend appends a "Safety notice" paragraph to the reply as ordinary assistant
@@ -15,6 +16,7 @@ const NOTICE =
 
 test('a chat reply shows the prompt-injection safety notice', async ({ page }) => {
   await page.routeWebSocket(/\/ws\/chat/, (ws) => {
+    resumeStubbedChat(ws);
     ws.onMessage((raw) => {
       const text = typeof raw === 'string' ? raw : raw.toString();
       if (!text.includes('forward')) return;

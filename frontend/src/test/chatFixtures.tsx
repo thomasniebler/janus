@@ -1,0 +1,75 @@
+import type { Decorator } from '@storybook/react';
+
+import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
+import type { ConversationSummary } from '../types';
+
+const nothing = () => {};
+
+/** The user's main chat (id 1). */
+export const mainChat: ConversationSummary = {
+  id: 1,
+  title: 'Main chat',
+  created_at: '2026-12-26T08:00:00Z',
+  updated_at: '2026-12-26T09:10:00Z',
+  origin: 'user',
+  unread: false,
+  activity: null,
+  is_main: true,
+  parent_id: null,
+  brief: null,
+  done_at: null,
+  state: 'open',
+  preview: null,
+};
+
+/** A thread of the main chat. */
+export const chatThread = (overrides: Partial<ConversationSummary> = {}): ConversationSummary => ({
+  ...mainChat,
+  id: 2,
+  title: 'Train to Hamburg',
+  created_at: '2026-12-26T09:00:05Z',
+  is_main: false,
+  parent_id: mainChat.id,
+  preview: 'The 9:06 is direct and takes 2:15 h.',
+  ...overrides,
+});
+
+/** A chat session that holds what it is given and does nothing. */
+export const chatSession = (overrides: Partial<ChatSessionValue> = {}): ChatSessionValue => ({
+  userId: 1,
+  messages: [],
+  draft: '',
+  setDraft: nothing,
+  isChatting: false,
+  isBusy: false,
+  isStopping: false,
+  queuedMessages: [],
+  activeToolCalls: [],
+  toolSelection: null,
+  connectionError: null,
+  activeConversationId: mainChat.id,
+  isRestoring: false,
+  deletingConversationId: null,
+  sendMessage: () => true,
+  sendText: () => true,
+  removeQueuedMessage: nothing,
+  editQueuedMessage: nothing,
+  sendQueuedNow: () => true,
+  stopReply: () => true,
+  hasEarlier: false,
+  loadEarlier: async () => {},
+  selectConversation: async () => {},
+  deleteConversation: nothing,
+  reconnect: nothing,
+  answerToolApproval: () => true,
+  ...overrides,
+});
+
+/** Shows a story with a chat session that stands still. */
+export const withStillChat =
+  (overrides: Partial<ChatSessionValue> = {}): Decorator =>
+  (Story) => (
+    <ChatSessionContext.Provider value={chatSession(overrides)}>
+      <Story />
+    </ChatSessionContext.Provider>
+  );

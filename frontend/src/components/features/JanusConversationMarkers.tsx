@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronRight, Hand, RefreshCw, Sparkles } from 'lucide-react';
 import type { ConversationSummary } from '../../types';
+import { ThreadStateMarker } from './ThreadCard';
 import { countNewJanusConversations, isJanusStarted } from './janusConversations';
 
 const MARKER = 'mt-0.5 flex items-center gap-1 text-[11px] font-normal';
@@ -53,26 +54,36 @@ export const ConversationEntryTitle: React.FC<{ conversation: ConversationSummar
           {conversation.unread && <NewBadge />}
         </span>
       )}
-      <ActivityMarker activity={conversation.activity} />
+      {conversation.state === 'waiting' || conversation.state === 'interrupted' ? (
+        <ThreadStateMarker thread={conversation} className="mt-0.5 font-normal" />
+      ) : (
+        <ActivityMarker activity={conversation.activity} />
+      )}
     </span>
   );
 };
 
-const SECTION_OPEN_KEY = 'janus.chat.fromJanusOpen';
+interface FoldedSectionProps {
+  /** Identifies the row in this browser's storage and in tests. */
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  /** Shown at the right: how many chats it holds, or how many are new. */
+  count: string;
+  openByDefault?: boolean;
+  children: React.ReactNode;
+}
 
-/** The conversations Janus started, folded into one row; whether it is open is remembered in this browser. */
-export const JanusSection: React.FC<{ conversations: ConversationSummary[]; children: React.ReactNode }> = ({
-  conversations,
-  children,
-}) => {
-  const [open, setOpen] = useState(() => window.localStorage.getItem(SECTION_OPEN_KEY) === '1');
-  const unread = countNewJanusConversations(conversations);
+/** Part of the conversation list folded into one row; whether it is open is remembered in this browser. */
+export const FoldedSection: React.FC<FoldedSectionProps> = ({ id, label, icon, count, openByDefault = false, children }) => {
+  const storageKey = `janus.chat.${id}Open`;
+  const [open, setOpen] = useState(() => (window.localStorage.getItem(storageKey) ?? (openByDefault ? '1' : '0')) === '1');
   const toggle = () => {
-    window.localStorage.setItem(SECTION_OPEN_KEY, open ? '0' : '1');
+    window.localStorage.setItem(storageKey, open ? '0' : '1');
     setOpen(!open);
   };
   return (
-    <div data-testid="from-janus">
+    <div data-testid={`section-${id}`}>
       <button
         type="button"
         onClick={toggle}
@@ -80,14 +91,30 @@ export const JanusSection: React.FC<{ conversations: ConversationSummary[]; chil
         className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
       >
         <ChevronRight size={13} className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
-        <Sparkles size={13} className="shrink-0 text-primary" aria-hidden="true" />
-        <span className="flex-1">From Janus</span>
-        <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
-          {unread > 0 ? `${unread} new` : conversations.length}
-        </span>
+        {icon}
+        <span className="flex-1">{label}</span>
+        <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{count}</span>
       </button>
       {open && <div className="space-y-1 border-l border-gray-200 pl-1 ml-3 dark:border-gray-700">{children}</div>}
     </div>
+  );
+};
+
+/** The conversations Janus started from a trigger run. */
+export const JanusSection: React.FC<{ conversations: ConversationSummary[]; children: React.ReactNode }> = ({
+  conversations,
+  children,
+}) => {
+  const unread = countNewJanusConversations(conversations);
+  return (
+    <FoldedSection
+      id="fromJanus"
+      label="From Janus"
+      icon={<Sparkles size={13} className="shrink-0 text-primary" aria-hidden="true" />}
+      count={unread > 0 ? `${unread} new` : String(conversations.length)}
+    >
+      {children}
+    </FoldedSection>
   );
 };
 

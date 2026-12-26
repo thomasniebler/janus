@@ -86,6 +86,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "rules": _P("automation", "Mail rules", "Read"),
     "rules.write": _P("automation", "Mail rules", "Manage"),
     "delegation": _P("automation", "Task delegation", "Delegate"),
+    "threads": _P("automation", "Threads", "Start and read"),
     "conversations.start": _P("automation", "Started conversations", "Start"),
     # Developer
     "github": _P("developer", "GitHub (pull requests)", "Read and write"),
