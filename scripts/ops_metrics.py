@@ -7,6 +7,7 @@ passes arguments. Everything here runs locally too (``task ops:*``). Commands::
         The version a deploy of REF must report. A release tag (vX.Y.Z) must match
         pyproject.toml at that ref, or the command fails.
     verify-version --base-url URL --expected VERSION [--attempts 12] [--delay 10] [--json F] [--summary F]
+        [--step-output F]
         Poll /api/status/health until it answers HTTP 200 with the expected version, at most
         --attempts times, --delay seconds apart. HTTP 200 with another version fails.
     probe --base-url URL [--samples 5] [--interval 30] [--expected VERSION] [--json F] [--summary F]
@@ -35,7 +36,7 @@ Definitions (also in docs/docs/tech-spec/deployment-operations.md#deploy-and-ava
 
 Records carry a fixed allowlist of fields and are checked for anything that looks like a secret
 before they are written: no credentials, tokens or account e-mail addresses (the health
-endpoint's ``unhealthy_accounts`` list is reduced to a count). Standard library only.
+endpoint reports unhealthy accounts as a number only). Standard library only.
 """
 
 from __future__ import annotations
@@ -216,14 +217,14 @@ def fetch_health(base_url: str, now: Callable[[], datetime] = lambda: datetime.n
     except json.JSONDecodeError:
         data = {}
     data = data if isinstance(data, dict) else {}
-    accounts = data.get("unhealthy_accounts")
+    accounts = data.get("unhealthy_account_count")
     return HealthSample(
         at=finished,
         http_status=status,
         health_status=data.get("status") if isinstance(data.get("status"), str) else None,
         version=data.get("version") if isinstance(data.get("version"), str) else None,
         latency_ms=latency,
-        unhealthy_account_count=len(accounts) if isinstance(accounts, list) else 0,
+        unhealthy_account_count=accounts if isinstance(accounts, int) else 0,
         error=None,
     )
 
@@ -294,6 +295,27 @@ def verify_version(
         "verified_at": iso(sample.at) if ok and sample else None,
         "detail": detail,
     }
+
+
+#: What a deploy record needs of a version check, and all that crosses jobs as a step output.
+_VERSION_CHECK_OUTPUT_KEYS = (
+    "ok",
+    "actual_version",
+    "attempts",
+    "max_attempts",
+    "delay_seconds",
+    "last_http_status",
+    "verified_at",
+)
+
+
+def version_check_output(check: dict) -> str:
+    """The ``version_check`` step-output line.
+
+    GitHub drops a whole job output that contains a masked value. The full record holds the
+    instance URL, which is a secret, so only the fields a deploy record reads are passed on.
+    """
+    return "version_check=" + json.dumps({key: check.get(key) for key in _VERSION_CHECK_OUTPUT_KEYS}) + "\n"
 
 
 def version_check_markdown(check: dict) -> str:
@@ -560,6 +582,7 @@ def _build_parser() -> argparse.ArgumentParser:
     cmd.add_argument("--delay", type=float, default=10)
     cmd.add_argument("--json")
     cmd.add_argument("--summary")
+    cmd.add_argument("--step-output", help="append version_check=<fields for deploy-record> to this file")
 
     cmd = commands.add_parser("probe")
     cmd.add_argument("--base-url", required=True)
@@ -614,6 +637,7 @@ def _cmd_verify_version(args, parser) -> int:
     check = verify_version(_base_url(parser, args.base_url), args.expected, args.attempts, args.delay)
     _write(args.json, json.dumps(check, indent=2, sort_keys=True) + "\n")
     _write(args.summary, version_check_markdown(check), append=True)
+    _write(args.step_output, version_check_output(check), append=True)
     verdict = "PASS" if check["ok"] else "FAIL"
     print(f"{verdict}  expected {check['expected_version']}, actual {check['actual_version']}: {check['detail']}")
     return 0 if check["ok"] else 1
