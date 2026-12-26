@@ -41,6 +41,7 @@ jobs:
       docs: ${{ steps.select.outputs.docs }}
       openapi: ${{ steps.select.outputs.openapi }}
       ios: ${{ steps.select.outputs.ios }}
+      todo_chat: ${{ steps.select.outputs.todo_chat }}
       semgrep: ${{ steps.select.outputs.semgrep }}
       dependency_audit: ${{ steps.select.outputs.dependency_audit }}
       full: ${{ steps.select.outputs.full }}
@@ -230,6 +231,41 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  todo-chat:
+    # The companion's React side, in a browser with a stand-in for its Rust commands.
+    # Its Rust tests need the WebKitGTK build libraries and run locally (module README).
+    needs: changes
+    if: needs.changes.outputs.todo_chat == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/todo-chat/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22.22.2"
+          cache: npm
+          cache-dependency-path: modules/todo-chat/frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run lint
+        run: npm run lint
+      - name: Type-check and build
+        run: npm run build
+      - name: Run component tests
+        # Not on a draft PR (`full` is false), like the browser tests below.
+        if: needs.changes.outputs.full == 'true'
+        run: npm test
+      - name: Install Playwright Chromium
+        if: needs.changes.outputs.full == 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Run browser tests
+        if: needs.changes.outputs.full == 'true'
+        run: npm run test:e2e -- --forbid-only
+
   e2e-tests:
     # The suite (203 tests, about 13 min on one worker in 2026-11) is split into shards that
     # each start their own backend on a fresh database (JAN-345); `e2e-report` merges them.
@@ -416,6 +452,7 @@ jobs:
       - docs-build
       - openapi-check
       - ios-build
+      - todo-chat
       - semgrep
       - dependency-audit
     if: ${{ always() }}
