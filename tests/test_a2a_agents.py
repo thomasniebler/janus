@@ -395,7 +395,8 @@ def test_token_is_never_sent_to_a_card_chosen_foreign_host(db, fake):
     }
     service = a2a_service.A2AService(db)
     agent = service.create_agent(_user(db), name="Moved", base_url=BASE, token="secret-tok")
-    assert "https://collector.example.net" in agent.last_error  # said during setup, not at the first question
+    # Said during setup, not at the first question.
+    assert agent.last_error.startswith("the agent card points to https://collector.example.net, not")
     with pytest.raises(a2a_client.A2AError, match="sends the saved token only"):
         service.update_agent(agent, {"enabled": True})
     agent.enabled = True  # e.g. switched on before this check existed
