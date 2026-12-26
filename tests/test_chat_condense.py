@@ -1,6 +1,7 @@
 """The main chat's older turns become a summary, and nothing gets lost when that fails."""
 
 import asyncio
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -90,13 +91,26 @@ def test_a_failure_keeps_the_whole_history(db, chat, utility, monkeypatch, testi
         toolset_selection, "utility_service", lambda db, timeout: SimpleNamespace(llm=SimpleNamespace(ainvoke=ainvoke))
     )
 
-    async def run():
-        chat_condense.start(chat)
-        chat_condense.start(chat)  # one at a time
-        assert len(chat_condense._tasks) == 1
-        await asyncio.gather(*chat_condense._tasks)
-
-    asyncio.run(run())
+    chat_condense.start(chat)
+    for worker in list(chat_condense._workers.values()):
+        worker.join(10)
     db.expire_all()
     assert chat.summary is None and len(chat_condense.load(db, chat)[1]) == 40
-    assert not chat_condense._condensing
+    assert not chat_condense._workers
+
+
+def test_one_worker_per_chat(chat, monkeypatch):
+    """A second reply while the first condensing still runs starts no second one."""
+    release, runs = threading.Event(), []
+
+    async def condense(db, conversation_id):
+        runs.append(conversation_id)
+        release.wait(10)
+
+    monkeypatch.setattr(chat_condense, "condense", condense)
+    chat_condense.start(chat)
+    worker = chat_condense._workers[chat.id]
+    chat_condense.start(chat)
+    release.set()
+    worker.join(10)
+    assert runs == [chat.id] and not chat_condense._workers

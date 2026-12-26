@@ -57,12 +57,12 @@ class ChatThreadError(ValueError):
 class ThreadRunner(Protocol):
     """Runs replies of conversations that no browser has open."""
 
-    def start(self, user_id: int, conversation_id: int, text: str | None = None) -> None:
-        """Answer ``text`` there, or without it whatever still has no reply; safe from any thread."""
+    def start(self, user_id: int, conversation_id: int) -> None:
+        """Answer what still has no reply there; safe from any thread."""
         ...
 
     def waiting(self, user_id: int) -> frozenset[int]:
-        """The user's conversations with a message handed over that nothing answers yet."""
+        """The user's conversations that were handed over and wait for their answer."""
         ...
 
     def forget(self, user_id: int, conversation_id: int) -> None:
@@ -142,10 +142,15 @@ class ChatThreadService(BaseService):
             raise ChatThreadError("threads cannot run here")
         thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id)
         self.db.add(thread)
+        if message is not None:  # stored before it waits for a free slot, so a restart cannot lose it
+            self.db.flush()
+            self.db.add(
+                models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+            )
         self.db.commit()
         self.db.refresh(thread)
         if message is not None and runner is not None:
-            runner.start(user_id, thread.id, message)
+            runner.start(user_id, thread.id)
         return thread
 
     def start_by_janus(self, user_id: int, main_id: int, *, title: str, brief: str) -> models.Conversation:

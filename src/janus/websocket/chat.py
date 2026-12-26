@@ -522,7 +522,7 @@ async def ws_chat(  # noqa: C901
         turn_control = TurnControl()
         turn_control.on_stop(broker.stop_turn)
         inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
-        is_first_message = len(stored_messages) == 0
+        is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
         message_index = len(history)
         # Steers a turn did not reach, as message frames; they run before anything else is read.
         carried_over: deque[str] = deque()

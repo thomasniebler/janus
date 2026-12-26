@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections.abc import Sequence
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -98,29 +99,33 @@ def _transcript(summary: str | None, messages: Sequence[models.ConversationMessa
     return "\n\n".join(lines)
 
 
-_tasks: set[asyncio.Task[None]] = set()
-_condensing: set[int] = set()
+_lock = threading.Lock()
+#: The conversations being condensed, with their worker.
+_workers: dict[int, threading.Thread] = {}
 
 
 def start(conversation: models.Conversation) -> None:
     """Condense a main chat beside its session, if it got long; :func:`current_history` then has the summary."""
     conversation_id = conversation.id
-    if not conversation.is_main or conversation_id in _condensing:
+    if not conversation.is_main:
         return
-    _condensing.add(conversation_id)
-    task = asyncio.create_task(_run(conversation_id))
-    _tasks.add(task)
-    task.add_done_callback(_tasks.discard)
+    with _lock:
+        if conversation_id in _workers:
+            return
+        worker = threading.Thread(target=_run, args=(conversation_id,), daemon=True, name="chat-condense")
+        _workers[conversation_id] = worker
+    worker.start()
 
 
-async def _run(conversation_id: int) -> None:
+def _run(conversation_id: int) -> None:
     try:
         with database.SessionLocal() as db:
-            await condense(db, conversation_id)
+            asyncio.run(condense(db, conversation_id))
     except Exception as error:  # noqa: BLE001 - the chat goes on with its full history
         logger.warning("Condensing the main chat failed: %s", error.__class__.__name__)
     finally:
-        _condensing.discard(conversation_id)
+        with _lock:
+            _workers.pop(conversation_id, None)
 
 
 async def condense(db: Session, conversation_id: int) -> bool:

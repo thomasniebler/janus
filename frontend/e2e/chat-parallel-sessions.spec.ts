@@ -31,7 +31,7 @@ const openChatPage = async (page: Page) => {
 
 /** Starts a thread with `text` beside the main chat; its composer is free, whatever other chats are doing. */
 const startThread = async (chat: Locator, text: string) => {
-  await chat.getByRole('button', { name: 'New thread' }).click();
+  await chat.getByRole('button', { name: 'New thread', exact: true }).click();
   const thread = chat.getByRole('region', { name: 'Thread', exact: true });
   await expect(thread.getByText('A thread for one subject.')).toBeVisible();
   const input = thread.getByPlaceholder(PLACEHOLDER);

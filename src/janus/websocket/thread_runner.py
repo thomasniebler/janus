@@ -68,54 +68,50 @@ class ThreadRunner:
         """Run everything on ``loop``, the app's event loop."""
         self._loop = loop
         self._lock = threading.Lock()
-        self._waiting: dict[int, deque[tuple[int, str]]] = {}
+        self._waiting: dict[int, deque[int]] = {}
         #: Conversations that hold a slot, whether their reply has begun yet or not.
         self._running: dict[int, set[int]] = {}
         self._tasks: set[asyncio.Task[None]] = set()
 
-    def start(self, user_id: int, conversation_id: int, text: str | None = None) -> None:
-        """Answer ``text`` in the conversation, or without it what still has no reply."""
-        frame = json.dumps({"type": "continue"} if text is None else {"type": "message", "text": text})
+    def start(self, user_id: int, conversation_id: int) -> None:
+        """Answer what still has no reply in the conversation."""
         with self._lock:
             queue = self._waiting.setdefault(user_id, deque())
-            held = {waiting for waiting, _frame in queue} | self._running.get(user_id, set())
-            if text is None and conversation_id in held:
+            if conversation_id in queue or conversation_id in self._running.get(user_id, set()):
                 return
-            queue.append((conversation_id, frame))
+            queue.append(conversation_id)
         live_chats.announce(user_id)
         # In an empty context: with the tool call's own, the agent stream of the main chat would take the thread's
         # replies and tool calls for its own and show them in the main chat's reply.
         self._loop.call_soon_threadsafe(self._fill, user_id, context=contextvars.Context())
 
     def waiting(self, user_id: int) -> frozenset[int]:
-        """The user's conversations with a message handed over that nothing answers yet, or that is being answered."""
+        """The user's conversations that wait for a slot or hold one."""
         with self._lock:
-            queued = {conversation_id for conversation_id, _frame in self._waiting.get(user_id, ())}
-            return frozenset(queued | self._running.get(user_id, set()))
+            return frozenset({*self._waiting.get(user_id, ()), *self._running.get(user_id, ())})
 
     def forget(self, user_id: int, conversation_id: int) -> None:
         """Drop what waits for a conversation that is being deleted."""
         with self._lock:
             queue = self._waiting.get(user_id)
             if queue is not None:
-                self._waiting[user_id] = deque(item for item in queue if item[0] != conversation_id)
+                self._waiting[user_id] = deque(item for item in queue if item != conversation_id)
 
     def _fill(self, user_id: int) -> None:
-        """Give free slots to what waits, in order; a conversation that already holds one keeps its place in line."""
+        """Give free slots to what waits, in order."""
         while True:
             with self._lock:
                 queue = self._waiting.get(user_id)
                 running = self._running.setdefault(user_id, set())
-                item = next((item for item in queue or () if item[0] not in running), None)
-                if queue is None or item is None or len(running) >= MAX_RUNNING:
+                if not queue or len(running) >= MAX_RUNNING:
                     if not queue:
                         self._waiting.pop(user_id, None)
                     if not running:
                         del self._running[user_id]
                     return
-                queue.remove(item)
-                running.add(item[0])
-            self._keep(self._run(user_id, *item))
+                conversation_id = queue.popleft()
+                running.add(conversation_id)
+            self._keep(self._run(user_id, conversation_id))
 
     def _keep(self, work: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
         task = self._loop.create_task(work)
@@ -123,9 +119,9 @@ class ThreadRunner:
         task.add_done_callback(self._tasks.discard)
         return task
 
-    async def _run(self, user_id: int, conversation_id: int, frame: str) -> None:
+    async def _run(self, user_id: int, conversation_id: int) -> None:
         """Hold one slot until the conversation has nothing left to answer."""
-        socket = ThreadSocket(frame)
+        socket = ThreadSocket(json.dumps({"type": "continue"}))
         serving = self._keep(self._serve(socket, user_id, conversation_id))
         delivered = self._loop.create_task(socket.delivered.wait())
         try:

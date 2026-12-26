@@ -536,3 +536,13 @@ def test_previews_are_plain_single_lines():
     assert chat_threads.plain_preview(text) == "Result Two trains, see the list"
     assert len(chat_threads.plain_preview("x" * 999)) == chat_threads.PREVIEW_CHARS
     assert prompt_injection.scan_text(INJECTION).suspected and live_chats.activities(999) == {}
+
+
+def test_a_restart_keeps_the_first_message_of_a_waiting_thread(db, user, monkeypatch):
+    """The text of a thread that never got a slot is stored, so the thread can be continued."""
+    lost = SimpleNamespace(start=lambda user_id, conversation_id: None, waiting=lambda user_id: frozenset())
+    monkeypatch.setattr(chat_threads, "runner", lost)
+    service = ChatThreadService(db)
+    thread = service.start_by_user(user.id, "Compare the tariffs")
+    assert [message.content for message in thread.messages] == ["Compare the tariffs"]
+    assert service.statuses(user.id, [thread])[thread.id].state == "interrupted"

@@ -252,6 +252,33 @@ describe('earlier messages', () => {
     expect(session.current.hasEarlier).toBe(true);
   });
 
+  it('can be loaded after so many live messages that no shown one has an id', async () => {
+    const session = await start();
+    await open(session, 1);
+    for (let turn = 0; turn < 30; turn += 1) {
+      act(() => void session.current.sendText(`q${turn}`));
+      await emit('__START__', `a${turn}`, '__END__');
+    }
+    expect(session.current.messages).toHaveLength(50);
+    expect(session.current.messages[0].id).toBeUndefined();
+    expect(session.current.hasEarlier).toBe(true);
+
+    const all = Array.from({ length: 30 }, (_, turn) => [
+      { id: 2 * turn + 1, role: 'user' as const, content: `q${turn}` },
+      { id: 2 * turn + 2, role: 'assistant' as const, content: `a${turn}` },
+    ]).flat();
+    stored[1] = all.slice(-50);
+    vi.mocked(conversationApi.earlier).mockResolvedValueOnce({
+      data: { messages: all.slice(0, 10), has_earlier: false },
+    } as never);
+    const last = session.current.messages.at(-1);
+    await act(() => session.current.loadEarlier());
+    expect(conversationApi.earlier).toHaveBeenLastCalledWith(1, 11);
+    expect(session.current.messages.map((message) => message.content)).toEqual(all.map((message) => message.content));
+    expect(session.current.messages.at(-1)).toBe(last);
+    expect(session.current.hasEarlier).toBe(false);
+  });
+
   it('say so when they cannot be loaded, and stay away from a short chat', async () => {
     stored[1] = page(31, 50);
     vi.mocked(conversationApi.earlier).mockRejectedValueOnce(new Error('offline'));
