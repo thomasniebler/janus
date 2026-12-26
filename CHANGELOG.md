@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.27.0](https://github.com/thomasniebler/janus/compare/v1.26.0...v1.27.0) (2026-12-26)
+
+
+### Features
+
+* **todo-chat:** redesign the sidebar around the owl ([#78](https://github.com/thomasniebler/janus/issues/78)) ([eae30a4](https://github.com/thomasniebler/janus/commit/eae30a48ca68d1a84292a5451bbfa0f94d56802d))
+* **todo-chat:** stream replies, ask for approvals and keep the login ([#72](https://github.com/thomasniebler/janus/issues/72)) ([ad1d691](https://github.com/thomasniebler/janus/commit/ad1d691559d680dd326a36e9f3f3b021d3ded09b))
+
+
+### Bug Fixes
+
+* correct planner sync, status output, phone navigation, approval alerts and mail sending ([#76](https://github.com/thomasniebler/janus/issues/76)) ([9d0c44a](https://github.com/thomasniebler/janus/commit/9d0c44aeedcbf48d8324e70f9623c9b4bd6b1fbd))
+* **shell:** let a command finish after it closes its output ([#73](https://github.com/thomasniebler/janus/issues/73)) ([d3b976b](https://github.com/thomasniebler/janus/commit/d3b976be35bd58dfdce6a17b6368c77afdf7735c))
+
 ## [1.26.0](https://github.com/thomasniebler/janus/compare/v1.25.0...v1.26.0) (2026-12-26)
 
 

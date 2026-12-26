@@ -6,8 +6,8 @@ path to the jobs it can affect with :data:`RULES`. Every downstream job runs onl
 was selected. Any other event (the nightly run on ``main``, a manual dispatch) selects every
 CI job, so ``main`` keeps complete validation.
 
-A draft pull request skips the expensive suites (:data:`DRAFT_SKIPPED`, and the backend and
-frontend test steps through the ``full`` output); they run once the PR is marked ready for
+A draft pull request skips the expensive suites (:data:`DRAFT_SKIPPED`, and the backend,
+frontend and companion test steps through the ``full`` output); they run once the PR is marked ready for
 review. Lint, type checks, builds, the docs build and the drift checks still run on drafts.
 
 Rules, in order of precedence (the first matching rule wins):
@@ -56,11 +56,12 @@ E2E = "e2e"
 DOCS = "docs"
 OPENAPI = "openapi"
 IOS = "ios"
+TODO_CHAT = "todo_chat"
 SEMGREP = "semgrep"
 DEPENDENCY_AUDIT = "dependency_audit"
 
 #: Jobs ``ci.yml`` runs on the nightly ``main`` run and on a manual dispatch.
-CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS)
+CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS, TODO_CHAT)
 #: Security scans that also run on a schedule; on pull requests they follow the selection.
 SECURITY_JOBS: tuple[str, ...] = (SEMGREP, DEPENDENCY_AUDIT)
 ALL_JOBS: tuple[str, ...] = CI_JOBS + SECURITY_JOBS
@@ -68,7 +69,7 @@ FULL = frozenset(ALL_JOBS)
 NONE: frozenset[str] = frozenset()
 #: Jobs a draft pull request skips; they run once the PR is ready for review.
 DRAFT_SKIPPED: tuple[str, ...] = (MIGRATIONS, E2E, SEMGREP)
-#: Output naming whether the test steps inside the backend and frontend jobs run
+#: Output naming whether the test steps inside the backend, frontend and companion jobs run
 #: (false only on a draft pull request).
 FULL_OUTPUT = "full"
 
@@ -167,10 +168,11 @@ RULES: tuple[Rule, ...] = (
     _rule("frontend/package-lock.json", (*_FRONTEND_TOOLING, DEPENDENCY_AUDIT, OPENAPI), "frontend dependency lock"),
     _rule("frontend/**", _FRONTEND_TOOLING, "frontend tooling, assets and configuration"),
     # The companion module has its own toolchain; its installer is tested by the backend suite.
-    _rule("modules/**/package.json", (DEPENDENCY_AUDIT, BACKEND), "companion module dependencies"),
-    _rule("modules/**/package-lock.json", (DEPENDENCY_AUDIT, BACKEND), "companion module dependency lock"),
+    _rule("modules/**/package.json", (DEPENDENCY_AUDIT, BACKEND, TODO_CHAT), "companion module dependencies"),
+    _rule("modules/**/package-lock.json", (DEPENDENCY_AUDIT, BACKEND, TODO_CHAT), "companion module dependency lock"),
     _rule("modules/**/Cargo.lock", (DEPENDENCY_AUDIT, BACKEND), "companion module Rust dependency lock"),
     _rule("modules/**/*.md", NONE, "companion module documentation"),
+    _rule("modules/todo-chat/frontend/**", (BACKEND, TODO_CHAT), "companion frontend and its tests"),
     _rule("modules/**", (BACKEND,), "companion module, read by tests/test_todo_chat_installer.py"),
     # Root npm project: only builds Tailwind CSS for the server-rendered pages, which no CI job does.
     _rule("package.json", (DEPENDENCY_AUDIT,), "root npm dependencies"),
