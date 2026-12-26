@@ -279,9 +279,7 @@ class _FooledExecutor:
 
 def _run_definition(db, testing_session_local, monkeypatch, user, *, origin: str):
     sent: list[dict] = []
-    monkeypatch.setattr(
-        "janus.services.email_service.EmailService.send_email", lambda self, **kwargs: sent.append(kwargs)
-    )
+    monkeypatch.setattr("janus.services.email_sender.EmailSender.send", lambda self, **kwargs: sent.append(kwargs))
     definition = definitions.create_definition(
         db,
         user.id,

@@ -554,6 +554,7 @@ def test_mail_tools_search_detail_and_relabel(db, monkeypatch):
 
     tools = _tool_map(db, user)
     assert "get_email_details_batch" in tools
+    assert "list_mail_accounts" in tools
     assert "relabel_emails_batch" in tools
     assert "send_email" in tools
 
@@ -709,7 +710,10 @@ def test_mail_tools_support_batch_detail_relabel_and_sending(db, monkeypatch):
             sent["subject"] = message["Subject"]
             sent["body"] = message.get_content().strip()
 
-    monkeypatch.setattr("janus.services.email_service.smtplib.SMTP", FakeSMTP)
+    monkeypatch.setattr("janus.services.email_sender.smtplib.SMTP", FakeSMTP)
+
+    listed = tools["list_mail_accounts"].invoke({})
+    assert [(row["account_id"], row["address"]) for row in listed] == [(account.id, "sender@example.com")]
 
     result = tools["send_email"].invoke(
         {

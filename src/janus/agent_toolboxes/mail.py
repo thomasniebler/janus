@@ -10,6 +10,7 @@ from sqlalchemy import or_
 
 from janus import models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
+from janus.services.email_sender import EmailSender
 from janus.services.email_service import EmailService
 
 _BODY_SEARCH_RECENT_CANDIDATE_LIMIT = 250
@@ -40,6 +41,18 @@ def _serialize_email_detail(row: models.EmailRecord) -> dict[str, Any]:
         }
     )
     return payload
+
+
+def _build_list_accounts_tool(context: ToolContext) -> BaseTool:
+    """Build the tool that names the mailboxes a new email can be sent from."""
+
+    @tool("list_mail_accounts")
+    def list_mail_accounts() -> list[dict[str, Any]]:
+        """Lists the user's active mailboxes: the ids send_email takes as account_id."""
+        rows = EmailSender(context.db).list_sender_accounts(context.user.id)
+        return [{"account_id": row.id, "name": row.name, "address": row.email} for row in rows]
+
+    return list_mail_accounts
 
 
 def _normalize_recipients(values: list[str] | None) -> list[str]:
@@ -261,11 +274,14 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         account_id: int | None = None,
         cc: list[str] | None = None,
         bcc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
     ) -> dict[str, Any]:
-        """Sends a plain-text email using a configured Janus mail account.
+        """Sends a plain-text email from one of the user's mailboxes (IMAP, Gmail or Outlook).
 
-        The SMTP server comes from the account, never from the model: the
-        account's password is sent to it.
+        To answer a stored email, pass its id as reply_to_email_id: the reply then stays in that
+        conversation and goes out from the mailbox it arrived on. Still name the recipients in
+        ``to``, and keep the original subject with "Re: " in front. For a new email from a user
+        with several mailboxes, take account_id from list_mail_accounts first.
         """
         normalized_to = _normalize_recipients(to)
         normalized_cc = _normalize_recipients(cc)
@@ -276,7 +292,7 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
             raise ValueError("subject must not be blank")
         if not body.strip():
             raise ValueError("body must not be blank")
-        return service.send_email(
+        return EmailSender(db).send(
             user_id=context.user.id,
             account_id=account_id,
             to=normalized_to,
@@ -284,12 +300,14 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
             body=body,
             cc=normalized_cc,
             bcc=normalized_bcc,
+            reply_to_email_id=reply_to_email_id,
         )
 
     return [
         search_emails,
         get_email_detail,
         get_email_details_batch,
+        _build_list_accounts_tool(context),
         relabel_email,
         relabel_emails_batch,
         send_email,

@@ -139,7 +139,7 @@ Everything written after the snapshot is lost.
 
 | Page | Shows | Who |
 |---|---|---|
-| **Settings → System Status** | Each service (Mail Sync, Planner Sync, WhatsApp Sync, LLM, Knowledge search) with its state and an overall summary. | Every user |
+| **Settings → System Status** | Each service (Mail Sync, Planner Sync, WhatsApp Sync, LLM, Knowledge search) with its state and an overall summary. The state counts every account; only your own are listed by name. | Every user; admins see all accounts |
 | **Settings → Stats** | Your mail, trigger runs, memory, messaging and model token usage over 7, 30 or 90 days. | Every user, own data |
 | **Settings → System Events** | The event log of background work, filterable by type, source and time. | Every user |
 | **Settings → Error Groups** | Repeated errors grouped by cause. | Admins |
@@ -149,8 +149,8 @@ Everything written after the snapshot is lost.
 
 | Endpoint | Auth | Returns |
 |---|---|---|
-| `GET /api/status/health` | None | `{"status": "ok", "version": …}` with 200, or `"degraded"` and the stale accounts with 500 when an IMAP monitor has not sent a heartbeat for 2 minutes. Use it for uptime checks. |
-| `GET /api/status/workers` | Login | IMAP monitors and planner accounts with their last activity. |
+| `GET /api/status/health` | None | `{"status": "ok", "version": …}` with 200, or `"degraded"` and the number of stale accounts (`unhealthy_account_count`) with 500 when an IMAP monitor has not sent a heartbeat for 2 minutes. Use it for uptime checks. |
+| `GET /api/status/workers` | Login | Your IMAP monitors and planner accounts with their last activity; all accounts for an admin. |
 | `GET /api/status/summary` | Login | The service overview shown on **System Status**. |
 | `GET /api/status/version` | Login | The installed version and release notes. |
 

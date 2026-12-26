@@ -67,13 +67,13 @@ def test_health_version_passes_once_the_new_version_answers():
 def test_health_version_fails_on_degraded_imap_monitor():
     """A stale IMAP monitor answers 500 "degraded" and fails the release check."""
     degraded = validation.Response(
-        500, json.dumps({"status": "degraded", "unhealthy_accounts": ["me@example.org"], "version": "1.5.0"})
+        500, json.dumps({"status": "degraded", "unhealthy_account_count": 1, "version": "1.5.0"})
     )
 
     ok, detail = validation.check_health_version(BASE, "1.5.0", get=lambda url: degraded, sleep=lambda _: None)
 
     assert not ok
-    assert "me@example.org" in detail
+    assert "1 unhealthy account(s)" in detail
     assert f"attempt {validation.HEALTH_ATTEMPTS}:" in detail
 
 

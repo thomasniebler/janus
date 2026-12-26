@@ -1,13 +1,9 @@
 """Jira connector for planner integrations."""
 
-import logging
-
 from atlassian import Jira
 
 from janus import models
 from janus.connectors import base
-
-logger = logging.getLogger(__name__)
 
 #: Jira's fixed status categories (``fields.status.statusCategory.key``) as Janus task statuses.
 _STATUS_CATEGORY_TO_TASK_STATUS = {
@@ -40,30 +36,31 @@ class JiraConnector(base.Connector):
     """Connector for Jira tasks and issues."""
 
     def fetch_tasks(self) -> list[dict]:
-        """Fetch active Jira issues assigned to the user.
+        """Fetch every active Jira issue assigned to the user.
+
+        A failure raises: the sync removes stored tasks missing from the answer, so an error must
+        never look like an empty list.
 
         Returns:
             List[dict]: A list of dictionary representations of Jira issues.
         """
-        try:
-            # For Jira, token is often API Token and username might be in name or elsewhere
-            # We'll assume for now token is "email:api_token" or just the PAT
-            # This is a bit tricky, but we'll try to split it if it's formatted as email:token
-            token = self.decrypted_token
-            if ":" in token:
-                username, api_token = token.split(":", 1)
-            else:
-                username = None  # PAT usage
-                api_token = token
+        # The token is either "email:api_token" (Jira Cloud) or a bare PAT.
+        token = self.decrypted_token
+        if ":" in token:
+            username, api_token = token.split(":", 1)
+        else:
+            username = None  # PAT usage
+            api_token = token
 
-            jira = Jira(url=self.account.api_url, username=username, password=api_token, cloud=True)
+        jira = Jira(url=self.account.api_url, username=username, password=api_token, cloud=True)
 
-            # JQL to find active issues assigned to the user
-            jql = "assignee = currentUser() AND statusCategory != Done"
-            issues = jira.jql(jql)["issues"]
-
-            results = []
-            for issue in issues:
+        # JQL to find active issues assigned to the user
+        jql = "assignee = currentUser() AND statusCategory != Done"
+        results = []
+        page_token = None
+        while True:
+            page = jira.enhanced_jql(jql, fields=["summary", "status"], nextPageToken=page_token)
+            for issue in page["issues"]:
                 results.append(
                     {
                         "external_id": issue["key"],
@@ -72,10 +69,9 @@ class JiraConnector(base.Connector):
                         "due_date": None,  # Could extract from fields if present
                     }
                 )
-            return results
-        except Exception as e:
-            logger.error(f"Failed to fetch tasks from Jira ({self.account.name}): {e}")
-            return []
+            page_token = page.get("nextPageToken")
+            if not page_token:
+                return results
 
     def fetch_events(self, start_time, end_time):
         """Jira doesn't provide events like a calendar.

@@ -290,7 +290,7 @@ export const versionInfoSchema = z.looseObject({
 export const healthSchema = z.looseObject({
   status: z.string(),
   version: z.string(),
-  unhealthy_accounts: z.array(z.string()).optional(),
+  unhealthy_account_count: z.number().optional(),
 });
 
 // ---------------------------------------------------------------------------

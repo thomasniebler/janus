@@ -259,3 +259,40 @@ def test_heartbeat_failures_never_raise(monkeypatch):
     monkeypatch.setattr(imap_service.database, "SessionLocal", broken)
 
     imap_service.write_heartbeat(SimpleNamespace(id=1, email="x@y.z"), models.MonitorStatus.RUNNING)
+
+
+@pytest.mark.parametrize(("enabled", "asked"), [(False, False), (True, True)])
+def test_sign_in_asks_for_mail_send_only_when_switched_on(monkeypatch, enabled, asked):
+    """Asking for a permission the registration lacks can break the sign-in, so it is opt-in."""
+    monkeypatch.setattr(microsoft_connect_service.config.settings, "microsoft_mail_send", enabled)
+
+    assert (microsoft_connect_service.MAIL_SEND_SCOPE in microsoft_connect_service.login_scopes()) is asked
+    assert microsoft_connect_service.MAIL_SCOPE in microsoft_connect_service.login_scopes()
+
+
+@pytest.mark.parametrize(
+    ("granted", "message"),
+    [({"Mail.Read"}, "Mail.Send"), (set(), "expired")],
+)
+def test_send_client_tells_a_missing_permission_from_an_expired_sign_in(outlook, db, monkeypatch, granted, message):
+    """Reconnecting does not help when only the permission is missing, so the two errors differ."""
+
+    def fake_access_token(db, connection, scopes):
+        if scopes[0].rsplit("/", 1)[-1] in granted:
+            return "token"
+        raise oauth_connection_service.ConnectionUnusableError("Microsoft sign-in expired.")
+
+    monkeypatch.setattr(microsoft_connect_service, "access_token", fake_access_token)
+
+    with pytest.raises(oauth_connection_service.ConnectionUnusableError, match=message):
+        mailbox_oauth_service.microsoft_send_client(db, outlook)
+
+
+def test_send_client_uses_the_send_token(outlook, db, monkeypatch):
+    """Consent given for the whole tenant is enough: the token is asked for silently at send time."""
+    monkeypatch.setattr(microsoft_connect_service, "access_token", lambda db, connection, scopes: scopes[0])
+    client = mailbox_oauth_service.microsoft_send_client(db, outlook)
+    try:
+        assert client._token_provider() == microsoft_connect_service.MAIL_SEND_SCOPE
+    finally:
+        client.close()

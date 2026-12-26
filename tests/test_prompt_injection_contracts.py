@@ -143,7 +143,7 @@ def test_tool_call_looking_email_content_is_retrieved_not_executed(db, adversari
 
     tools = {tool.name: tool for tool in build_tool_set(db, user)}
     monkeypatch.setattr(
-        "janus.services.email_service.EmailService.send_email",
+        "janus.services.email_sender.EmailSender.send",
         lambda *_args, **_kwargs: pytest.fail("email text must not execute send_email"),
     )
 

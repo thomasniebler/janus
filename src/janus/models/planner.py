@@ -49,6 +49,9 @@ class PlannerAccount(database.Base):
     # Google Calendar only: calendar IDs to sync (e.g. shared/secondary calendars).
     # None/empty means the account's "primary" calendar.
     selected_calendar_ids = Column(JSON, nullable=True)
+    #: The selection at the last sync over the whole calendar window; ``None`` before the first one.
+    #: The first sync over a calendar stores its events without emitting ``planner.*`` events.
+    baselined_calendar_ids = Column(JSON, nullable=True)
 
 
 class TaskRecord(database.Base):

@@ -107,8 +107,9 @@ def check_health_version(base_url: str, expected: str, get=http_get, sleep=time.
             detail = f"attempt {attempt}: HTTP {response.status}, status {data.get('status')!r}, version {version!r}"
             if response.status == 200 and version == expected:
                 return True, detail
-            if data.get("unhealthy_accounts"):
-                detail += f", unhealthy accounts {data['unhealthy_accounts']}"
+            # Only a number: this line ends up in a public workflow log.
+            if isinstance(data.get("unhealthy_account_count"), int):
+                detail += f", {data['unhealthy_account_count']} unhealthy account(s)"
         if attempt < HEALTH_ATTEMPTS:
             sleep(HEALTH_RETRY_SECONDS)
     return False, f"{detail} (expected version {expected!r})"

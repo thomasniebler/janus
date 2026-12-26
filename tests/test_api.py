@@ -2761,6 +2761,72 @@ def test_status_health_endpoint_includes_version(client):
     assert payload["version"]
 
 
+def test_status_health_counts_stale_accounts_without_naming_them(client, db):
+    """The public endpoint says how many accounts are stale, never which."""
+    db.add(models.User(id=77, username="mail-owner", hashed_password="x"))
+    db.add(
+        models.EmailAccount(
+            user_id=77,
+            name="Private",
+            email="private@example.com",
+            username="private@example.com",
+            password="x",
+            is_active=True,
+            last_heartbeat=datetime.now(UTC) - timedelta(minutes=10),
+        )
+    )
+    db.commit()
+
+    response = client.get("/api/status/health")
+
+    assert response.status_code == 500
+    payload = response.json()
+    assert (payload["status"], payload["unhealthy_account_count"]) == ("degraded", 1)
+    assert "private" not in response.text.lower()
+
+
+def test_status_details_of_other_users_accounts_are_for_admins_only(client, auth_client, db):
+    """A user sees that a service is degraded, but only the names and errors of their own accounts."""
+    admin = db.query(models.User).filter(models.User.username == "admin").one()
+    admin.is_admin = True
+    other = models.User(username="other", hashed_password="x", is_admin=False)
+    db.add(other)
+    db.flush()
+    for owner, name in ((admin, "admin-box"), (other, "other-box")):
+        db.add(
+            models.EmailAccount(
+                user_id=owner.id,
+                name=name,
+                email=f"{name}@example.com",
+                username=name,
+                password="x",
+                is_active=True,
+                monitor_status=models.MonitorStatus.ERROR,
+                last_error=f"login failed for {name}",
+            )
+        )
+        db.add(models.PlannerAccount(user_id=owner.id, name=f"{name}-plan", provider=models.Provider.JIRA, token="x"))
+        db.add(
+            models.Event(
+                event_type=models.EventType.ERROR, source="SystemStatus", message=f"{name} incident", user_id=owner.id
+            )
+        )
+    db.commit()
+
+    for path in ("/api/status/workers", "/api/status/summary"):
+        body = auth_client.get(path).text
+        assert "admin-box" in body and "other-box" in body
+
+    admin.is_admin = False
+    db.commit()
+    for path in ("/api/status/workers", "/api/status/summary"):
+        body = auth_client.get(path).text
+        assert "admin-box" in body and "other-box" not in body
+
+    mail = next(s for s in auth_client.get("/api/status/summary").json()["services"] if s["id"] == "mail-sync")
+    assert mail["status"] == "outage" and "2 outage" in mail["summary"] and len(mail["components"]) == 1
+
+
 def test_status_summary_endpoint(auth_client, db, monkeypatch):
     """Returns normalized service summaries and recent status incidents."""
     now = datetime.now(UTC)

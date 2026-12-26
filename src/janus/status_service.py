@@ -2,6 +2,7 @@
 
 import json
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_service, models
 from janus.services import knowledge_index
+from janus.services.event_service import visible_events_condition
 from janus.time_utils import normalize_timestamp, utcnow
 from janus.worker_manager import worker_manager
 
@@ -284,52 +286,70 @@ def _knowledge_component_status(db: Session) -> dict[str, Any]:
     }
 
 
-def get_status_overview(db: Session) -> dict[str, Any]:
-    """Build the authenticated status overview payload."""
+def visible_accounts(accounts: list[Any], viewer: models.User) -> list[Any]:
+    """The accounts whose details ``viewer`` may read: their own, or every one for an admin."""
+    return [account for account in accounts if viewer.is_admin or account.user_id == viewer.id]
+
+
+def _account_service(
+    service_id: str, name: str, accounts: list[Any], viewer: models.User, component_status: Callable[[Any], dict]
+) -> dict[str, Any]:
+    """One service made of user accounts.
+
+    Its state counts every account, so a non-admin (the release check's user, for one) still sees that
+    something is wrong; the components name only the accounts the viewer may read.
+    """
+    components = [component_status(account) for account in accounts]
+    visible_ids = {account.id for account in visible_accounts(accounts, viewer)}
+    return {
+        "id": service_id,
+        "name": name,
+        "status": _combine_statuses([component["status"] for component in components]),
+        "summary": _service_summary(name.removesuffix(" Sync").lower(), components),
+        "updated_at": _latest_timestamp(components),
+        "components": [
+            component for account, component in zip(accounts, components, strict=True) if account.id in visible_ids
+        ],
+    }
+
+
+def get_status_overview(db: Session, viewer: models.User) -> dict[str, Any]:
+    """Build the authenticated status overview payload for ``viewer``.
+
+    Incidents follow the event log's read rule (``event_service.visible_events_condition``).
+    """
     now = utcnow()
     worker_status = worker_manager.status()
 
-    mail_components = [
-        _mail_component_status(account, worker_status.get(f"imap:{account.email}", {}), now)
-        for account in db.query(models.EmailAccount).filter(models.EmailAccount.is_active).all()
-    ]
-    planner_components = [
-        _planner_component_status(account, now)
-        for account in db.query(models.PlannerAccount).filter(models.PlannerAccount.is_active).all()
-    ]
-    whatsapp_components = [
-        _whatsapp_component_status(account, now)
-        for account in db.query(models.WhatsAppAccount).filter(models.WhatsAppAccount.is_enabled).all()
-    ]
+    email_accounts = db.query(models.EmailAccount).filter(models.EmailAccount.is_active).all()
+    planner_accounts = db.query(models.PlannerAccount).filter(models.PlannerAccount.is_active).all()
+    whatsapp_accounts = db.query(models.WhatsAppAccount).filter(models.WhatsAppAccount.is_enabled).all()
     settings = db.query(models.Settings).first()
     llm_components = [_llm_component_status(settings, now)]
     knowledge_components = [_knowledge_component_status(db)]
 
     services = [
-        {
-            "id": "mail-sync",
-            "name": "Mail Sync",
-            "status": _combine_statuses([component["status"] for component in mail_components]),
-            "summary": _service_summary("mail", mail_components),
-            "updated_at": _latest_timestamp(mail_components),
-            "components": mail_components,
-        },
-        {
-            "id": "planner-sync",
-            "name": "Planner Sync",
-            "status": _combine_statuses([component["status"] for component in planner_components]),
-            "summary": _service_summary("planner", planner_components),
-            "updated_at": _latest_timestamp(planner_components),
-            "components": planner_components,
-        },
-        {
-            "id": "whatsapp-sync",
-            "name": "WhatsApp Sync",
-            "status": _combine_statuses([component["status"] for component in whatsapp_components]),
-            "summary": _service_summary("whatsapp", whatsapp_components),
-            "updated_at": _latest_timestamp(whatsapp_components),
-            "components": whatsapp_components,
-        },
+        _account_service(
+            "mail-sync",
+            "Mail Sync",
+            email_accounts,
+            viewer,
+            lambda account: _mail_component_status(account, worker_status.get(f"imap:{account.email}", {}), now),
+        ),
+        _account_service(
+            "planner-sync",
+            "Planner Sync",
+            planner_accounts,
+            viewer,
+            lambda account: _planner_component_status(account, now),
+        ),
+        _account_service(
+            "whatsapp-sync",
+            "WhatsApp Sync",
+            whatsapp_accounts,
+            viewer,
+            lambda account: _whatsapp_component_status(account, now),
+        ),
         {
             "id": "llm",
             "name": "LLM",
@@ -357,13 +377,11 @@ def get_status_overview(db: Session) -> dict[str, Any]:
     }
 
     recent_incidents = []
-    events = (
-        db.query(models.Event)
-        .filter(models.Event.source == "SystemStatus")
-        .order_by(models.Event.timestamp.desc())
-        .limit(RECENT_INCIDENT_LIMIT)
-        .all()
-    )
+    event_query = db.query(models.Event).filter(models.Event.source == "SystemStatus")
+    visible = visible_events_condition(viewer)
+    if visible is not None:
+        event_query = event_query.filter(visible)
+    events = event_query.order_by(models.Event.timestamp.desc()).limit(RECENT_INCIDENT_LIMIT).all()
     for event in events:
         try:
             details = json.loads(event.details) if event.details else {}

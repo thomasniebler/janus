@@ -1642,3 +1642,27 @@ def test_fetch_events_reads_every_page_of_a_calendar():
     first, second = service.events.return_value.list.call_args_list
     assert "pageToken" not in first.kwargs
     assert second.kwargs["pageToken"] == "p2"
+
+
+def test_tasks_connector_reads_every_page():
+    """Google serves 20 tasks a page by default; longer lists must arrive whole."""
+    connector = google_connectors.GoogleTasksConnector(MagicMock())
+    service = MagicMock()
+    service.tasklists.return_value.list.return_value.execute.side_effect = [
+        {"items": [{"id": "list-1"}], "nextPageToken": "lists-2"},
+        {"items": [{"id": "list-2"}]},
+    ]
+    service.tasks.return_value.list.return_value.execute.side_effect = [
+        {"items": [{"id": "a"}], "nextPageToken": "tasks-2"},
+        {"items": [{"id": "b"}]},
+        {"items": [{"id": "c"}]},
+    ]
+    with (
+        patch.object(connector, "_get_credentials"),
+        patch("janus.connectors.google.build", return_value=service),
+    ):
+        tasks = connector.fetch_tasks()
+
+    assert [task["external_id"] for task in tasks] == ["a", "b", "c"]
+    pages = [call.kwargs.get("pageToken") for call in service.tasks.return_value.list.call_args_list]
+    assert pages == [None, "tasks-2", None]

@@ -190,9 +190,7 @@ def test_a_blocked_tool_is_offered_but_refused_and_the_refusal_is_recorded(db, t
     monkeypatch.setattr(database, "SessionLocal", testing_session_local)
     user = _user(db)
     sent = []
-    monkeypatch.setattr(
-        "janus.services.email_service.EmailService.send_email", lambda self, **kwargs: sent.append(kwargs)
-    )
+    monkeypatch.setattr("janus.services.email_sender.EmailSender.send", lambda self, **kwargs: sent.append(kwargs))
     seeded = definitions.create_definition(
         db,
         user.id,
@@ -223,7 +221,7 @@ def test_a_user_authored_trigger_may_use_its_selected_blocked_tool(db, testing_s
     user = _user(db)
     sent = []
     monkeypatch.setattr(
-        "janus.services.email_service.EmailService.send_email",
+        "janus.services.email_sender.EmailSender.send",
         lambda self, **kwargs: sent.append(kwargs) or {"sent": True},
     )
     mine = definitions.create_definition(
@@ -255,7 +253,7 @@ def test_a_failing_tool_answers_error_instead_of_aborting_the_run(db, testing_se
         """Explode."""
         raise RuntimeError("SMTP down")
 
-    monkeypatch.setattr("janus.services.email_service.EmailService.send_email", explode)
+    monkeypatch.setattr("janus.services.email_sender.EmailSender.send", explode)
     mine = definitions.create_definition(
         db,
         user.id,

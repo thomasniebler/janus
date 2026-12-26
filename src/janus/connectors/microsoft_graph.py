@@ -11,6 +11,7 @@ and avoids passing whole Graph payloads (and their tracking metadata) to the mod
 
 from __future__ import annotations
 
+import base64
 import html
 import re
 import time
@@ -155,9 +156,10 @@ class MicrosoftGraphClient:
         params: dict[str, Any] | None,
         json: dict[str, Any] | None,
         headers: dict[str, str],
+        content: bytes | None = None,
     ) -> httpx.Response:
         try:
-            return self._client.request(method, path, params=params, json=json, headers=headers)
+            return self._client.request(method, path, params=params, json=json, content=content, headers=headers)
         except httpx.HTTPError as exc:
             raise GraphError(f"Microsoft Graph request failed: {exc.__class__.__name__}") from exc
 
@@ -169,15 +171,16 @@ class MicrosoftGraphClient:
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        content: bytes | None = None,
     ) -> Any:
         request_headers = {"Authorization": f"Bearer {self._token_provider()}", **(headers or {})}
-        response = self._send(method, path, params, json, request_headers)
+        response = self._send(method, path, params, json, request_headers, content)
         if response.status_code == 429:
             # One bounded retry on throttling; longer waits are surfaced instead of blocking a worker.
             delay = _retry_after_seconds(response)
             if delay is not None:
                 time.sleep(delay)
-                response = self._send(method, path, params, json, request_headers)
+                response = self._send(method, path, params, json, request_headers, content)
         if response.status_code >= 400:
             raise GraphError(_error_message(response), response.status_code)
         if response.status_code == 204 or not response.content:
@@ -262,7 +265,9 @@ class MicrosoftGraphClient:
         message["body_truncated"] = len(body) > max_chars
         return message
 
-    def send_mail(self, *, to: list[str], subject: str, body: str, cc: list[str] | None = None) -> dict[str, Any]:
+    def send_mail(
+        self, *, to: list[str], subject: str, body: str, cc: list[str] | None = None, bcc: list[str] | None = None
+    ) -> dict[str, Any]:
         """Send a plain-text mail from the signed-in user's mailbox."""
         payload = {
             "message": {
@@ -270,11 +275,19 @@ class MicrosoftGraphClient:
                 "body": {"contentType": "Text", "content": body},
                 "toRecipients": [{"emailAddress": {"address": address}} for address in to],
                 "ccRecipients": [{"emailAddress": {"address": address}} for address in cc or []],
+                "bccRecipients": [{"emailAddress": {"address": address}} for address in bcc or []],
             },
             "saveToSentItems": True,
         }
         self._request("POST", "/me/sendMail", json=payload)
         return {"status": "sent", "to": to, "cc": cc or [], "subject": subject}
+
+    def send_mime(self, message: bytes) -> None:
+        """Send a complete MIME message, for headers the JSON form refuses (``In-Reply-To``, ``References``).
+
+        The recipients are the message's own To, Cc and Bcc. Graph saves it to Sent Items.
+        """
+        self._request("POST", "/me/sendMail", content=base64.b64encode(message), headers={"Content-Type": "text/plain"})
 
     # --- Outlook calendar ---------------------------------------------------------
 

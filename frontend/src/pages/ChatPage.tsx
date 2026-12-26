@@ -10,14 +10,14 @@ import { ShellRail } from '../components/layout-v2/ShellRail';
 import { useHasShellRail } from '../components/layout-v2/shellRailsContext';
 
 // Viewport height minus each shell's chrome (measured in a browser): UIv1's 56px
-// header, UIv2's/UIv3's taller top nav (plus its compact nav row below `md`), the
+// header (plus its 56px nav row below `lg`), UIv2's/UIv3's taller top nav (plus its compact nav row below `md`), the
 // `<main>` padding and the footer. `dvh` keeps mobile browser toolbars from
 // pushing the composer off screen; the floor keeps the panel usable on very short
 // viewports (the page then scrolls as a whole, but still never overlaps the
 // footer). Update these offsets when a shell's header, padding or footer changes.
 const CHAT_PAGE_HEIGHT_CLASS = [
   'flex min-h-[32rem] flex-col gap-4',
-  'h-[calc(100dvh-10rem)]',
+  'h-[calc(100dvh-13.5rem)] lg:h-[calc(100dvh-10rem)]',
   'uiv2:h-[calc(100dvh-16.25rem)] md:uiv2:h-[calc(100dvh-12.75rem)]',
   'uiv3:h-[calc(100dvh-15.5rem)] md:uiv3:h-[calc(100dvh-13.25rem)]',
 ].join(' ');
