@@ -113,7 +113,8 @@ test('an own speech server chosen in Settings listens in talk mode and reads the
   await expect(chat.getByText('Zwei Termine. Der erste ist um neun.')).toBeVisible();
   const spoken = () =>
     server.requests.filter((request) => request.url === '/v1/audio/speech').map((request) => (JSON.parse(request.body) as { input: string }).input);
-  await expect.poll(spoken).toEqual(['Zwei Termine.', 'Der erste ist um neun.']);
+  // The sentences load side by side, so either may arrive first; `serverSpeech.test.ts` checks that they play in order.
+  await expect.poll(() => spoken().sort()).toEqual(['Der erste ist um neun.', 'Zwei Termine.']);
   // Both were played (nothing blocked them), so Janus listens again.
   await expect(panel.getByText('Listening…')).toBeVisible();
   const heard = server.requests.find((request) => request.url === '/v1/audio/transcriptions');
