@@ -87,8 +87,10 @@ The **approval card** shows the tool, the reason, and the exact arguments
 - **Approve** runs this one call.
 - **Always allow** runs it and switches the toolbox to *Always allow*.
 - **Deny** does not run it. Janus is told `BLOCKED` and carries on.
-- No answer within 5 minutes (`chat_tool_approval_timeout_seconds`), a closed
-  tab or a lost connection also means no run.
+- No answer within 15 minutes (`chat_tool_approval_timeout_seconds`) also means
+  no run. The card keeps waiting when you close the chat; open the same chat
+  again to answer it. With [notifications](mobile.md) on, Janus tells your
+  phone that a card is waiting.
 
 A card always shows the whole call. A call too long to show in full is
 refused without a card.

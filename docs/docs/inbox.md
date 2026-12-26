@@ -107,6 +107,7 @@ a script to show without opening the dashboard.
 
 | Item | Where it comes from | Action from a device | Where to approve |
 | --- | --- | --- | --- |
+| Tool call waiting for your approval for more than 20 seconds | A chat | none | Open it in Chat |
 | Conversation Janus started, unread | A trigger run, such as the Secretary | `mark_read` | Open it in Chat |
 | Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Planner Suggestions |
 | Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Settings → Daily Briefing |
@@ -117,7 +118,7 @@ vacation proposal. Items that arrive during a vacation
 stay in the web app; a device does not get them.
 **Approving stays in the web app**: an approval can let an unattended run use a
 tool, and a token on a laptop should not be able to grant that. Items marked
-`needs_web` (automation proposals) can only be opened.
+`needs_web` (automation proposals, waiting tool calls) can only be opened.
 
 In the web app, the same items show up where they live: the **New** badge on
 Chat, **Planner Suggestions** on the Dashboard, and the proposal count on
@@ -151,7 +152,7 @@ Each item has:
 
 | Field | Content |
 | --- | --- |
-| `kind` | `conversation`, `planner_suggestion`, or `trigger_proposal` |
+| `kind` | `chat_approval`, `conversation`, `planner_suggestion`, `trigger_proposal`, `peer_question`, or `vacation_proposal` |
 | `id` | The item's id within its kind |
 | `title`, `summary` | Short plain text (at most 120 and 300 characters) |
 | `created_at` | When the item appeared |

@@ -222,7 +222,7 @@ _SETTINGS_TEMPLATE = f"""\
 
 # Seconds a chat approval card (Approve / Deny before a tool such as Send mail
 # runs, JAN-254) waits for an answer before the call counts as declined.
-# chat_tool_approval_timeout_seconds = 300
+# chat_tool_approval_timeout_seconds = 900
 
 # Brain-selected toolsets (JAN-300): before a chat message, an ad-hoc trigger
 # run, or a delegated task, the utility model picks which of the authorized
@@ -370,7 +370,7 @@ class Settings(BaseSettings):
         ),
     )
     chat_tool_approval_timeout_seconds: float = Field(
-        default=300,
+        default=900,
         gt=0,
         validation_alias=AliasChoices("JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS", "chat_tool_approval_timeout_seconds"),
     )

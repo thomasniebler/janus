@@ -8,6 +8,8 @@ as one backend process.
 from __future__ import annotations
 
 import threading
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, Protocol
 
 from janus import domain_changes
@@ -16,12 +18,27 @@ from janus import domain_changes
 Activity = Literal["running", "approval"]
 
 
+@dataclass(frozen=True)
+class WaitingApproval:
+    """One tool call that waits for the user's Approve / Deny."""
+
+    call_id: str
+    #: The tool as the approval card names it.
+    tool: str
+    since: datetime
+
+
 class LiveChat(Protocol):
     """A chat session as other code sees it."""
 
     @property
     def activity(self) -> Activity | None:
         """What the session is doing, or ``None`` between turns."""
+        ...
+
+    @property
+    def waiting_approvals(self) -> list[WaitingApproval]:
+        """The calls that wait for the user; safe from any thread."""
         ...
 
     def request_stop(self) -> None:
@@ -59,6 +76,15 @@ def activities(user_id: int) -> dict[int, Activity]:
     with _lock:
         sessions = [(key[1], session) for key, session in _sessions.items() if key[0] == user_id]
     return {conversation_id: activity for conversation_id, session in sessions if (activity := session.activity)}
+
+
+def waiting_approvals(user_id: int) -> list[tuple[int, WaitingApproval]]:
+    """Every tool call that waits for the user, with the id of its conversation."""
+    with _lock:
+        sessions = [(key[1], session) for key, session in _sessions.items() if key[0] == user_id]
+    return [
+        (conversation_id, approval) for conversation_id, session in sessions for approval in session.waiting_approvals
+    ]
 
 
 def stop(user_id: int, conversation_id: int) -> None:
