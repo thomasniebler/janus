@@ -33,11 +33,12 @@ MAX_CAPTURES_PER_MINUTE = 10
 #: A task due on a day, without a time, is due at noon there, so no nearby time zone moves it to another day.
 WHOLE_DAY = clock_time(12, 0)
 
-_BULLET = re.compile(r"^(?:-|–|•|\*|\d{1,2}[.)])\s+")
+_BULLET = re.compile(r"^(?:-|–|•|\*|\d{1,2}[.)]) ")
 _LEAD = re.compile(
-    r"^(?:(?:bis|am|zum|ab|by|on|until|due|next|nächste[nr]?|kommende[nr]?|spätestens)\s+)+", re.IGNORECASE
+    r"^(?:(?:bis|am|zum|ab|by|on|until|due|next|nächste[nr]?|kommende[nr]?|spätestens) )+", re.IGNORECASE
 )
-_TIME = re.compile(r"[\s,]*\b(?:um|at)?\s*(\d{1,2})(?::(\d{2})(?:\s*uhr)?|\s*uhr(?:\s+(\d{2}))?)$", re.IGNORECASE)
+#: Matched against text with single spaces, so nothing here repeats without a bound (no slow backtracking).
+_TIME = re.compile(r"\b(?:um |at )?(\d{1,2})(?::(\d{2})(?: uhr)?| ?uhr(?: (\d{2}))?)$", re.IGNORECASE)
 _NO_DAY = frozenset(
     {"", "-", "–", "?", "none", "no date", "null", "n/a", "kein", "keine", "kein datum", "ohne", "ohne datum"}
 )

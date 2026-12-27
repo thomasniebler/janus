@@ -66,6 +66,23 @@ def test_days_are_worked_out_from_the_words(words, expected):
     assert parse_day(words, SUNDAY) == expected
 
 
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        ("Freitag, 15:30", datetime(2027, 1, 1, 15, 30, tzinfo=BERLIN)),
+        ("tomorrow at 9:00", datetime(2026, 12, 28, 9, 0, tzinfo=BERLIN)),
+        ("um 20 Uhr 15", datetime(2026, 12, 27, 20, 15, tzinfo=BERLIN)),
+        ("morgen  \t um 8uhr", datetime(2026, 12, 28, 8, 0, tzinfo=BERLIN)),
+        ("morgen um 25:00", None),
+    ],
+)
+def test_a_time_at_the_end_is_read_with_the_day(words, expected):
+    """A time alone means today; an impossible one leaves the words in the title."""
+    (task,) = parse_tasks(f"Anruf | {words}", NOW)
+    assert task.due == expected
+    assert task.title == ("Anruf" if expected else f"Anruf ({words})")
+
+
 def test_lines_become_tasks_and_nothing_said_is_lost():
     """Bullets and code fences go, "no day" markers go, and words that name no day stay in the title."""
     text = """```
