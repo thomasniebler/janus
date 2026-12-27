@@ -483,3 +483,60 @@ def test_a_week_over_several_months_stays_quiet_and_consistent(db, coach):
         moment += timedelta(days=1)
     assert max(row.day for row in db.query(models.CoachCheckin)) <= date(2027, 3, 21)
     assert db.query(models.CoachReview).count() == 3
+
+
+# --- regressions ------------------------------------------------------------------------------------------------
+
+
+def test_the_worker_runs_on_the_real_clock(db, coach):
+    """Without an explicit time, stored timestamps are compared in the same form, so no coach fails on them."""
+    now = coach_service.naive(None)
+    assert now.tzinfo is None
+    coach.synced_at = now - timedelta(hours=2)
+    coach.sync_due_at = now - timedelta(minutes=1)
+    db.commit()
+    db.expire_all()
+
+    coach_rhythm.run_due(db)
+
+    db.expire_all()
+    assert coach.sync_due_at is None
+    assert coach.synced_at >= now
+
+
+def test_undo_never_writes_into_the_row_that_took_a_deleted_weeks_place(db, coach, drive):  # noqa: F811
+    """The row of the shortened week is gone; the next week's 30 minutes now stand at its old address."""
+    _report(db, coach, 2, "dropped")
+    _report(db, coach, 4, "dropped")
+    _report(db, coach, 7)
+    assert drive.cell("F5") == 30
+    del drive.tabs["Year"][4]
+    assert drive.cell("F5") == 30, "the same amount, but of another week"
+
+    changes = coach_service.target_changes(db, coach, since=date(2027, 3, 8))
+    coach_changes.undo(db, coach, changes, at(7, "21:00"))
+
+    assert drive.cell("F5") == 30
+    assert {change.status for change in changes} == {"overruled"}
+
+
+def test_a_dropped_unit_still_counts_as_left(db, guitar):
+    """Three units not done leave three to do, so the coach asks once the days get tight."""
+    for day in (1, 2, 3):
+        _report(db, guitar, day, "dropped")
+    coach_rhythm.run_due(db, now=at(5, "20:00"))
+    assert _questions(db, guitar)[-1] == (5, "unit", "open")
+
+
+@pytest.mark.parametrize("reports", [True, False])
+def test_a_week_is_judged_by_the_sheet_as_it_is_now(db, coach, drive, reports):  # noqa: F811
+    """The owner lowered this week's targets after the last read; the verdict follows them."""
+    if not reports:
+        coach.sheet_columns = {**coach.sheet_columns, "actual": None, "feedback": None}
+        db.commit()
+    for cell in ("F4", "H4", "K4"):
+        drive.put(cell, 20)
+    _report(db, coach, 2, "shorter", actual=20)
+    _report(db, coach, 4, "shorter", actual=20)
+    review = _report(db, coach, 7, "shorter", actual=20)
+    assert (review.light, review.planned) == ("green", 60)

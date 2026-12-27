@@ -169,12 +169,17 @@ def undo(db: Session, coach: models.Coach, changes: list[models.CoachChange], no
         return
     weeks = coach_sheet.load(db, coach, naive(now))
     cells = {unit.day: unit.cell for week in weeks for unit in week.units}
-    # A cell the owner has emptied is no longer in the plan; the check before writing then leaves it alone.
-    places = {change.id: cells.get(change.day) or change.cell for change in standing}
-    writes = [CellWrite(places[change.id], unpack(change.new_value), unpack(change.old_value)) for change in standing]
+    # A day the owner has emptied or deleted is no longer in the plan. Its old address may belong to another week by
+    # now, so nothing is written there.
+    places = {change.id: cells[change.day] for change in standing if cells.get(change.day)}
+    writes = [
+        CellWrite(places[change.id], unpack(change.new_value), unpack(change.old_value))
+        for change in standing
+        if change.id in places
+    ]
     written = coach_sheet.write(db, coach, writes)
     for change in standing:
-        change.status = UNDONE if places[change.id] in written else OVERRULED
+        change.status = UNDONE if places.get(change.id) in written else OVERRULED
     db.commit()
     reload(db, coach, naive(now))
 

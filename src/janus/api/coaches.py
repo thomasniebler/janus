@@ -13,7 +13,6 @@ from janus.connectors.google_drive import GoogleDriveError
 from janus.schemas import coaches as schemas
 from janus.services import coach_changes, coach_rhythm, coach_service, coach_sheet, coach_status, drive_service
 from janus.services.coach_plan import PlanError
-from janus.time_utils import utcnow
 
 router = APIRouter(prefix="/api/coaches", tags=["coaches"])
 
@@ -111,7 +110,7 @@ def refresh_coach(
     """Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``."""
     coach = _owned(db, user, coach_id)
     if coach.source == coach_service.SHEET:
-        coach_rhythm.catch_up(db, coach, utcnow())
+        coach_rhythm.catch_up(db, coach, coach_service.naive(None))
     return coach_status.get_info(db, coach)
 
 
@@ -169,7 +168,7 @@ def apply_review(
     if review is None or review.coach_id != coach.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found.")
     if review.cut_status in ("suggested", "pending"):
-        coach_changes.shorten_next_week(db, coach, review, utcnow())
+        coach_changes.shorten_next_week(db, coach, review, coach_service.naive(None))
     return coach_status.get_info(db, coach)
 
 

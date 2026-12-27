@@ -38,7 +38,7 @@ class CoachError(ValueError):
 
 def naive(now: datetime | None) -> datetime:
     """``now`` in the form the ``DateTime`` columns store."""
-    return to_naive_utc(now) if now is not None else utcnow()
+    return to_naive_utc(now or utcnow())
 
 
 def local_now(coach: models.Coach, now: datetime) -> datetime:

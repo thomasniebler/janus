@@ -88,7 +88,9 @@ def question_for(db: Session, coach: models.Coach, today: date) -> tuple[str, fl
         planned = unit.target if unit else None
     else:
         # Without fixed days there is only something to ask once the units left need every day left.
-        done = sum(row.status == ANSWERED for row in checkins(db, coach, week.start, today).values())
+        done = sum(
+            row.status == ANSWERED and bool(row.actual) for row in checkins(db, coach, week.start, today).values()
+        )
         left = len(week.units) - done
         planned = coach.unit_amount if left > 0 and left >= (week.end - today).days + 1 else None
     if planned is None and not is_last_day:
@@ -100,11 +102,11 @@ def question_for(db: Session, coach: models.Coach, today: date) -> tuple[str, fl
     return None if _is_quiet(db, coach, today) else (UNIT, planned)
 
 
-def _refresh(db: Session, coach: models.Coach, now: datetime) -> None:
+def _refresh(db: Session, coach: models.Coach, now: datetime, max_age: timedelta = PLAN_MAX_AGE) -> None:
     """Read the spreadsheet again if the cached plan is old; without Google the cached plan is used."""
     if coach.source != coach_service.SHEET or (coach.sync_due_at and coach.sync_due_at > now):
         return
-    if coach.synced_at is not None and now - coach.synced_at < PLAN_MAX_AGE:
+    if coach.synced_at is not None and now - coach.synced_at < max_age:
         return
     try:
         coach_sheet.load(db, coach, now)
@@ -271,6 +273,11 @@ def close_week(db: Session, coach: models.Coach, week: PlanWeek, now: datetime) 
     existing = review_of(db, coach, week.start)
     if existing is not None:
         return existing
+    if coach.source == coach_service.SHEET:
+        # Judged by the plan as it is now, not as it was when it was last read.
+        _refresh(db, coach, now, max_age=timedelta(0))
+        fresh = coach_service.week_of(db, coach, week.start)
+        week = fresh if fresh is not None and fresh.start == week.start else week
     write_reports(db, coach, week, now)
     facts, last = day_facts(db, coach, week)
     verdict = coach_rules.assess(
