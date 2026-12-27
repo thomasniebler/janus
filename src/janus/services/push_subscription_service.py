@@ -31,6 +31,7 @@ MAX_FAILED_CHECKS = 3
 
 KIND_TITLES: dict[str, str] = {
     "chat_approval": "Janus needs your approval",
+    "coach_question": "Your coach",
     "conversation": "Janus wrote to you",
     "planner_suggestion": "Planner suggestion",
     "trigger_proposal": "Automation proposal",

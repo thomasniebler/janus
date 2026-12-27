@@ -21,6 +21,8 @@ CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
 TASKS_SCOPE = "https://www.googleapis.com/auth/tasks.readonly"
 #: Full Gmail access over IMAP (XOAUTH2); Google offers no narrower IMAP scope.
 MAIL_SCOPE = "https://mail.google.com/"
+#: The whole Drive, asked for separately ("Allow Google Drive"). ``connectors/google_drive.py`` is the narrower limit.
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
 #: Scopes a planner connection cannot work without; Google's consent screen lets users untick them.
 REQUIRED_SCOPES = (CALENDAR_SCOPE, TASKS_SCOPE)
 CONNECT_SCOPES = ["openid", "email", *REQUIRED_SCOPES, MAIL_SCOPE]

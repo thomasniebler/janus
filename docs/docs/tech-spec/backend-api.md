@@ -62,7 +62,8 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/knowledge` | `knowledge.py` | uploads, sources, extraction settings, entities, merge suggestions, search, graph |
 | `/api/wiki` | `wiki.py` | wiki pages, revisions, proposals, provenance, the page tree (`PUT /pages/{id}/parent`, `POST /groups`) and backlinks |
 | `/api/planner` | `planner.py`, `planner_sources.py`, `planner_items.py`, `planner_suggestions.py`, `llm_models.py` | planner accounts and sync, imported events and tasks, local tasks and events, suggestions and bulk dismissal, LLM settings, model listing and connection test |
-| `/api/connections` | `connections.py` | Google and Microsoft OAuth connections, mailbox creation |
+| `/api/coaches` | `coaches.py` | coaches: list, create, settings, reports, undo, spreadsheet search and preview; see [Coaches](coaches.md#api) |
+| `/api/connections` | `connections.py` | Google and Microsoft OAuth connections (`files=true` also asks for Google Drive), mailbox creation |
 | `/api/runtime/triggers` | `runtime_triggers.py` | queue an ad-hoc trigger, run history, worker status |
 | `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
 | `/api/runtime/tasks` | `runtime_tasks.py` | Agent Tasks: trigger, automation and delegated runs with step traces |
@@ -148,7 +149,7 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Action inbox
 
-`services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from the live chats, gone once answered or expired), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+`services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from the live chats, gone once answered or expired), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar, open questions of [coaches](coaches.md) and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals, coach questions); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
 
 ## Quick capture
 

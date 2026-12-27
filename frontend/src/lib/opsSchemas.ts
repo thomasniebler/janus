@@ -245,6 +245,8 @@ export const connectionStatusSchema = z.looseObject({
   account_email: z.string().nullable().optional(),
   mail_supported: z.boolean(),
   mail_ready: z.boolean(),
+  files_supported: z.boolean(),
+  files_ready: z.boolean(),
   redirect_uris: z.array(z.string()),
   config_keys: z.array(z.string()),
 });

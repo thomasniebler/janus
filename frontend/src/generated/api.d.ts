@@ -2322,7 +2322,7 @@ export interface paths {
         };
         /**
          * Auth Url
-         * @description Starts "Connect <provider>" and returns the provider's sign-in URL.
+         * @description Starts "Connect <provider>" and returns the provider's sign-in URL; ``files`` also asks for Google Drive.
          */
         get: operations["auth_url_api_connections__provider__auth_url_get"];
         put?: never;
@@ -4493,6 +4493,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Coaches
+         * @description All coaches with their current week; answered from storage, without calling Google.
+         */
+        get: operations["list_coaches_api_coaches_get"];
+        put?: never;
+        /**
+         * Create Coach
+         * @description Start a coach. A spreadsheet is read once first, so that a coach never starts without a plan.
+         */
+        post: operations["create_coach_api_coaches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Sheets
+         * @description The owner's spreadsheets matching ``q``, last changed first.
+         */
+        get: operations["search_sheets_api_coaches_sheets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/sheets/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Sheet
+         * @description What a coach would read from a spreadsheet, given its link or id.
+         */
+        get: operations["preview_sheet_api_coaches_sheets_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Coach
+         * @description Delete a coach and its history; a spreadsheet stays as it is.
+         */
+        delete: operations["delete_coach_api_coaches__coach_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Coach
+         * @description Change a coach's settings, or pause and resume it.
+         */
+        patch: operations["update_coach_api_coaches__coach_id__patch"];
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Coach
+         * @description Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``.
+         */
+        post: operations["refresh_coach_api_coaches__coach_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report Day
+         * @description Store how a day went, asked or not. The last day of a week closes the week.
+         */
+        put: operations["report_day_api_coaches__coach_id__days__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Question
+         * @description Skip the open question; nothing happens when it was answered elsewhere.
+         */
+        post: operations["skip_question_api_coaches__coach_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Hold
+         * @description Say whether the complaints are gone; with ``full_plan`` every shortening still ahead is taken back.
+         */
+        post: operations["answer_hold_api_coaches__coach_id__hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/reviews/{review_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Review
+         * @description Shorten the next week as a verdict suggested, for a coach that does not do so on its own.
+         */
+        post: operations["apply_review_api_coaches__coach_id__reviews__review_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Change
+         * @description Put one shortened target back, unless the owner has changed it since.
+         */
+        post: operations["undo_change_api_coaches__coach_id__changes__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/webhooks": {
         parameters: {
             query?: never;
@@ -5493,6 +5701,320 @@ export interface components {
             description: string;
         };
         /**
+         * CoachChangeInfo
+         * @description A shortened target. ``can_undo`` is false once its day is over.
+         */
+        CoachChangeInfo: {
+            /** Id */
+            id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Day */
+            day?: string | null;
+            /** Old */
+            old?: number | null;
+            /** New */
+            new?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "undone" | "overruled";
+            /** Can Undo */
+            can_undo: boolean;
+        };
+        /**
+         * CoachCreate
+         * @description Start a coach, from a spreadsheet or with a number of units per week.
+         */
+        CoachCreate: {
+            /** Name */
+            name: string;
+            /** Goal */
+            goal?: string | null;
+            /** Goal Date */
+            goal_date?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sheet" | "weekly";
+            /**
+             * Unit
+             * @default min
+             */
+            unit: string;
+            /** Weekly Units */
+            weekly_units?: number | null;
+            /** Unit Amount */
+            unit_amount?: number | null;
+            /** Sheet Id */
+            sheet_id?: string | null;
+            /** Sheet Title */
+            sheet_title?: string | null;
+            /** Sheet Tab */
+            sheet_tab?: string | null;
+            sheet_columns?: components["schemas"]["SheetColumns"] | null;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /**
+             * Ask At
+             * @default 19:30
+             */
+            ask_at: string;
+            /**
+             * May Shorten
+             * @default true
+             */
+            may_shorten: boolean;
+        };
+        /**
+         * CoachDay
+         * @description One day of a week: the plan, and what was reported.
+         */
+        CoachDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Planned */
+            planned?: number | null;
+            /** Planned Before */
+            planned_before?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Result */
+            result?: ("as_planned" | "shorter" | "dropped") | null;
+            /** Actual */
+            actual?: number | null;
+            /** Effort */
+            effort?: ("easy" | "medium" | "hard") | null;
+            /**
+             * Complaints
+             * @default false
+             */
+            complaints: boolean;
+        };
+        /**
+         * CoachInfo
+         * @description A coach as its page shows it.
+         */
+        CoachInfo: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Goal */
+            goal?: string | null;
+            /** Goal Date */
+            goal_date?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sheet" | "weekly";
+            /** Unit */
+            unit: string;
+            /** Weekly Units */
+            weekly_units?: number | null;
+            /** Unit Amount */
+            unit_amount?: number | null;
+            /** Sheet Title */
+            sheet_title?: string | null;
+            /** Sheet Tab */
+            sheet_tab?: string | null;
+            /** Sheet Url */
+            sheet_url?: string | null;
+            /**
+             * Writes Reports
+             * @default false
+             */
+            writes_reports: boolean;
+            /** Timezone */
+            timezone: string;
+            /** Ask At */
+            ask_at: string;
+            /** May Shorten */
+            may_shorten: boolean;
+            rules: components["schemas"]["CoachRules"];
+            /** On Hold Since */
+            on_hold_since?: string | null;
+            /** Synced At */
+            synced_at?: string | null;
+            /** Sync Error */
+            sync_error?: string | null;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            question?: components["schemas"]["CoachQuestion"] | null;
+            /** Can Report Today */
+            can_report_today: boolean;
+            week?: components["schemas"]["CoachWeek"] | null;
+            next_week?: components["schemas"]["CoachWeek"] | null;
+            /** Reviews */
+            reviews: components["schemas"]["CoachReviewInfo"][];
+            /** Changes */
+            changes: components["schemas"]["CoachChangeInfo"][];
+        };
+        /**
+         * CoachOverview
+         * @description The owner's coaches, and whether Google Drive is allowed for new ones.
+         */
+        CoachOverview: {
+            /** Coaches */
+            coaches: components["schemas"]["CoachInfo"][];
+            /** Drive Allowed */
+            drive_allowed: boolean;
+        };
+        /**
+         * CoachQuestion
+         * @description The question a coach waits on.
+         */
+        CoachQuestion: {
+            /** Id */
+            id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "unit" | "hold" | "week";
+            /** Planned */
+            planned?: number | null;
+        };
+        /**
+         * CoachReviewInfo
+         * @description The verdict on one week. ``reasons`` are codes: ``complaints``, ``little_done``, ``many_hard``, ``tired``.
+         */
+        CoachReviewInfo: {
+            /** Id */
+            id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Light
+             * @enum {string}
+             */
+            light: "green" | "yellow" | "red" | "unknown";
+            /** Reasons */
+            reasons: string[];
+            /** Planned */
+            planned: number;
+            /** Actual */
+            actual: number;
+            /** Units Planned */
+            units_planned: number;
+            /** Units Done */
+            units_done: number;
+            /** Cut Percent */
+            cut_percent: number;
+            /**
+             * Cut Status
+             * @enum {string}
+             */
+            cut_status: "none" | "suggested" | "pending" | "done";
+        };
+        /**
+         * CoachRules
+         * @description The limits of the traffic light and of the shortening.
+         */
+        CoachRules: {
+            /**
+             * Min Done Percent
+             * @default 70
+             */
+            min_done_percent: number;
+            /**
+             * Max Hard
+             * @default 2
+             */
+            max_hard: number;
+            /**
+             * Yellow Cut
+             * @default 20
+             */
+            yellow_cut: number;
+            /**
+             * Red Cut
+             * @default 50
+             */
+            red_cut: number;
+        };
+        /**
+         * CoachUpdate
+         * @description Changed settings; fields left out stay.
+         */
+        CoachUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Goal */
+            goal?: string | null;
+            /** Goal Date */
+            goal_date?: string | null;
+            /** Status */
+            status?: ("active" | "paused") | null;
+            /** Weekly Units */
+            weekly_units?: number | null;
+            /** Unit Amount */
+            unit_amount?: number | null;
+            /** Ask At */
+            ask_at?: string | null;
+            /** May Shorten */
+            may_shorten?: boolean | null;
+            rules?: components["schemas"]["CoachRules"] | null;
+        };
+        /**
+         * CoachWeek
+         * @description One week. Without fixed days, ``days`` only holds the reported ones.
+         */
+        CoachWeek: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Phase */
+            phase?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Days */
+            days: components["schemas"]["CoachDay"][];
+            /** Planned */
+            planned: number;
+            /** Actual */
+            actual: number;
+            /** Units Planned */
+            units_planned: number;
+            /** Units Done */
+            units_done: number;
+        };
+        /**
          * CompactionResult
          * @description Response schema for compaction operation.
          */
@@ -5538,6 +6060,16 @@ export interface components {
              * @default false
              */
             mail_ready: boolean;
+            /**
+             * Files Supported
+             * @default false
+             */
+            files_supported: boolean;
+            /**
+             * Files Ready
+             * @default false
+             */
+            files_ready: boolean;
             /** Redirect Uris */
             redirect_uris: string[];
             /** Config Keys */
@@ -5735,6 +6267,27 @@ export interface components {
         DashboardWidgetPreferenceUpdateRequest: {
             /** Widgets */
             widgets: components["schemas"]["DashboardWidgetPreferenceUpdate"][];
+        };
+        /**
+         * DayReport
+         * @description How a day went. ``result`` may only be missing when just the weekly questions are answered.
+         */
+        DayReport: {
+            /** Result */
+            result?: ("as_planned" | "shorter" | "dropped") | null;
+            /** Actual */
+            actual?: number | null;
+            /** Effort */
+            effort?: ("easy" | "medium" | "hard") | null;
+            /**
+             * Complaints
+             * @default false
+             */
+            complaints: boolean;
+            /** Sleep */
+            sleep?: ("good" | "medium" | "bad") | null;
+            /** Stress */
+            stress?: ("low" | "medium" | "high") | null;
         };
         /**
          * DecisionStats
@@ -6119,6 +6672,19 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HoldAnswer
+         * @description Whether the complaints are gone, and whether to return to the full plan.
+         */
+        HoldAnswer: {
+            /** Gone */
+            gone: boolean;
+            /**
+             * Full Plan
+             * @default false
+             */
+            full_plan: boolean;
+        };
+        /**
          * InboxItem
          * @description One thing waiting for the owner. ``title`` and ``summary`` are untrusted plain text: render them as text.
          */
@@ -6127,7 +6693,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chat_approval" | "conversation" | "planner_suggestion" | "trigger_proposal" | "peer_question" | "vacation_proposal";
+            kind: "chat_approval" | "coach_question" | "conversation" | "planner_suggestion" | "trigger_proposal" | "peer_question" | "vacation_proposal";
             /** Id */
             id: number;
             /** Title */
@@ -8708,6 +9274,64 @@ export interface components {
         SetupStatus: {
             /** Needs Setup */
             needs_setup: boolean;
+        };
+        /**
+         * SheetColumns
+         * @description Which column of the tab holds what, as letters.
+         */
+        SheetColumns: {
+            /** Header Row */
+            header_row: number;
+            /** Week */
+            week: string;
+            /** Days */
+            days: string[];
+            /** Actual */
+            actual?: string | null;
+            /** Feedback */
+            feedback?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Phase */
+            phase?: string | null;
+        };
+        /**
+         * SheetFile
+         * @description A spreadsheet to choose from.
+         */
+        SheetFile: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Modified At */
+            modified_at?: string | null;
+        };
+        /**
+         * SheetPreview
+         * @description What a coach found in a spreadsheet. ``error`` says why ``columns`` is missing.
+         */
+        SheetPreview: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Tabs */
+            tabs: string[];
+            /** Tab */
+            tab?: string | null;
+            columns?: components["schemas"]["SheetColumns"] | null;
+            /** Labels */
+            labels?: {
+                [key: string]: string;
+            };
+            /**
+             * Weeks
+             * @default 0
+             */
+            weeks: number;
+            /** Error */
+            error?: string | null;
         };
         /**
          * SkillCreate
@@ -16132,7 +16756,9 @@ export interface operations {
     };
     auth_url_api_connections__provider__auth_url_get: {
         parameters: {
-            query?: never;
+            query?: {
+                files?: boolean;
+            };
             header?: {
                 "X-CSRF-Token"?: string | null;
                 authorization?: string | null;
@@ -20805,6 +21431,452 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VacationStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_coaches_api_coaches_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_coach_api_coaches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_sheets_api_coaches_sheets_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetFile"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_sheet_api_coaches_sheets_preview_get: {
+        parameters: {
+            query: {
+                file: string;
+                tab?: string | null;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_coach_api_coaches__coach_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_coach_api_coaches__coach_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_coach_api_coaches__coach_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_day_api_coaches__coach_id__days__day__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+                day: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_question_api_coaches__coach_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_hold_api_coaches__coach_id__hold_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_review_api_coaches__coach_id__reviews__review_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+                review_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_change_api_coaches__coach_id__changes__change_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+                change_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
                 };
             };
             /** @description Validation Error */

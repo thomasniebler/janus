@@ -200,7 +200,7 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | AI & Models | Models | **AI Configuration** (provider, model, keys), **Models per surface** | Admin |
 | AI & Models | Search, speech & images | **Semantic search** (embeddings), **Web search**, **Speech**, **Image generation** | Admin |
 | Connections | Mail | IMAP, Google and Microsoft mailboxes; **Mail Ingestion** (how many emails the first sync of a mailbox fetches) | Mailboxes per user, ingestion admin |
-| Connections | Calendar & tasks | Connect Google and Microsoft accounts | Per user |
+| Connections | Calendar & tasks | Connect Google and Microsoft accounts, allow Google Drive | Per user |
 | Connections | Messaging | WhatsApp accounts and pairing; your Telegram bot | Per user |
 | Connections | Developer | GitHub and Linear credentials | Admin |
 | Tools & Safety | | Tool permissions, MCP servers, remote agents, prompt-injection check, self-evolution | Mixed |

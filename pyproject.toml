@@ -35,6 +35,7 @@ dependencies = [
   "google-auth-oauthlib>=1.5.0",
   "google-re2==1.1",
   "greenlet==3.2.5",
+  "httplib2>=0.32.0",
   "httpx>=0.28.1",
   "imapclient>=4.1.0",
   "langchain-anthropic>=1.7.4",
@@ -339,6 +340,12 @@ id = "CVE-2026-137940"
 package = "pillow"
 reason = "No patched Pillow exists: 13.0.0 is the newest release and is affected. ImageMath integer division or modulo by -1 crashes the process on a crafted mode-I image. Neither Janus nor the packages that pull Pillow in (neonize, pdfplumber, pystray, python-pptx) use ImageMath, and only the optional extras install it. Revisit when Pillow ships a fix; the exception expires so it cannot be forgotten."
 expires = 2027-03-26
+
+[[tool.janus.dependency_audit.exceptions]]
+id = "RUSTSEC-2026-0724"
+package = "zbus"
+reason = "No compatible fix: 6.9.0 is patched, but the newest tauri-plugin-single-instance needs zbus ^5.9 and keyring 3 pulls in 4.4.0 through secret-service. A local user on the same D-Bus can cut the Todo Chat sidebar off from the bus; no data is exposed. Revisit when both dependencies accept zbus 6.9; the exception expires so it cannot be forgotten."
+expires = 2027-01-31
 
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04

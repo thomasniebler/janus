@@ -242,6 +242,9 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "shell",
         # Another agent's answer can quote anything it read (JAN-403).
         "coding_agents",
+        # Files in the owner's Drive can come from anyone; a coach's plan is text from such a file.
+        "drive",
+        "coaches",
         # A thread's messages can quote mail and web pages.
         "threads",
         # A delegated child's result summarizes what it read and names its detections.

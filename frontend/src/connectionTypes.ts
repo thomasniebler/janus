@@ -11,6 +11,10 @@ export interface ConnectionStatus {
   mail_supported: boolean;
   /** The sign-in grants mailbox access. */
   mail_ready: boolean;
+  /** The provider can give access to files (Google Drive). */
+  files_supported: boolean;
+  /** The sign-in grants access to the files. */
+  files_ready: boolean;
   redirect_uris: string[];
   config_keys: string[];
 }

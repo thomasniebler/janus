@@ -1,0 +1,223 @@
+"""Schemas for coaches. Names, notes and cell texts come from the owner's documents: untrusted plain text."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+Light = Literal["green", "yellow", "red", "unknown"]
+Result = Literal["as_planned", "shorter", "dropped"]
+Effort = Literal["easy", "medium", "hard"]
+Quality = Literal["good", "medium", "bad"]
+Stress = Literal["low", "medium", "high"]
+
+_COLUMN = r"^[A-Z]{1,2}$"
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
+
+
+class SheetColumns(BaseModel):
+    """Which column of the tab holds what, as letters."""
+
+    header_row: int = Field(ge=1, le=20)
+    week: str = Field(pattern=_COLUMN)
+    days: list[str] = Field(min_length=7, max_length=7)
+    actual: str | None = Field(default=None, pattern=_COLUMN)
+    feedback: str | None = Field(default=None, pattern=_COLUMN)
+    note: str | None = Field(default=None, pattern=_COLUMN)
+    phase: str | None = Field(default=None, pattern=_COLUMN)
+
+
+class SheetFile(BaseModel):
+    """A spreadsheet to choose from."""
+
+    id: str
+    name: str
+    modified_at: datetime | None = None
+
+
+class SheetPreview(BaseModel):
+    """What a coach found in a spreadsheet. ``error`` says why ``columns`` is missing."""
+
+    id: str
+    title: str
+    tabs: list[str]
+    tab: str | None = None
+    columns: SheetColumns | None = None
+    #: The headings by column letter, for changing a column by its name.
+    labels: dict[str, str] = Field(default_factory=dict)
+    weeks: int = 0
+    error: str | None = None
+
+
+class CoachRules(BaseModel):
+    """The limits of the traffic light and of the shortening."""
+
+    min_done_percent: int = Field(default=70, ge=30, le=100)
+    max_hard: int = Field(default=2, ge=1, le=7)
+    yellow_cut: int = Field(default=20, ge=0, le=50)
+    red_cut: int = Field(default=50, ge=10, le=100)
+
+
+class CoachCreate(BaseModel):
+    """Start a coach, from a spreadsheet or with a number of units per week."""
+
+    name: str = Field(min_length=1, max_length=80, pattern=r"\S")
+    goal: str | None = Field(default=None, max_length=300)
+    goal_date: date | None = None
+    source: Literal["sheet", "weekly"]
+    unit: str = Field(default="min", min_length=1, max_length=20)
+    weekly_units: int | None = Field(default=None, ge=1, le=7)
+    unit_amount: float | None = Field(default=None, gt=0, le=10000)
+    sheet_id: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
+    sheet_title: str | None = Field(default=None, max_length=300)
+    sheet_tab: str | None = Field(default=None, max_length=200)
+    sheet_columns: SheetColumns | None = None
+    timezone: str = Field(default="UTC", max_length=64)
+    ask_at: str = Field(default="19:30", max_length=5)
+    may_shorten: bool = True
+
+
+class CoachUpdate(BaseModel):
+    """Changed settings; fields left out stay."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=80, pattern=r"\S")
+    goal: str | None = Field(default=None, max_length=300)
+    goal_date: date | None = None
+    status: Literal["active", "paused"] | None = None
+    weekly_units: int | None = Field(default=None, ge=1, le=7)
+    unit_amount: float | None = Field(default=None, gt=0, le=10000)
+    ask_at: str | None = Field(default=None, max_length=5)
+    may_shorten: bool | None = None
+    rules: CoachRules | None = None
+
+
+class DayReport(BaseModel):
+    """How a day went. ``result`` may only be missing when just the weekly questions are answered."""
+
+    result: Result | None = None
+    actual: float | None = Field(default=None, ge=0, le=10000)
+    effort: Effort | None = None
+    complaints: bool = False
+    sleep: Quality | None = None
+    stress: Stress | None = None
+
+
+class HoldAnswer(BaseModel):
+    """Whether the complaints are gone, and whether to return to the full plan."""
+
+    gone: bool
+    full_plan: bool = False
+
+
+class CoachQuestion(BaseModel):
+    """The question a coach waits on."""
+
+    id: int
+    day: date
+    kind: Literal["unit", "hold", "week"]
+    planned: float | None = None
+
+
+class CoachDay(BaseModel):
+    """One day of a week: the plan, and what was reported."""
+
+    day: date
+    planned: float | None = None
+    #: The planned amount before the coach shortened it.
+    planned_before: float | None = None
+    text: str | None = None
+    result: Result | None = None
+    actual: float | None = None
+    effort: Effort | None = None
+    complaints: bool = False
+
+
+class CoachWeek(BaseModel):
+    """One week. Without fixed days, ``days`` only holds the reported ones."""
+
+    start: date
+    end: date
+    phase: str | None = None
+    note: str | None = None
+    days: list[CoachDay]
+    planned: float
+    actual: float
+    units_planned: int
+    units_done: int
+
+
+class CoachReviewInfo(BaseModel):
+    """The verdict on one week. ``reasons`` are codes: ``complaints``, ``little_done``, ``many_hard``, ``tired``."""
+
+    id: int
+    week_start: date
+    light: Light
+    reasons: list[str]
+    planned: float
+    actual: float
+    units_planned: int
+    units_done: int
+    cut_percent: int
+    cut_status: Literal["none", "suggested", "pending", "done"]
+
+    model_config = {"from_attributes": True}
+
+
+class CoachChangeInfo(BaseModel):
+    """A shortened target. ``can_undo`` is false once its day is over."""
+
+    id: int
+    week_start: date
+    day: date | None = None
+    old: float | None = None
+    new: float | None = None
+    status: Literal["applied", "undone", "overruled"]
+    can_undo: bool
+
+
+class CoachInfo(BaseModel):
+    """A coach as its page shows it."""
+
+    id: int
+    name: str
+    goal: str | None = None
+    goal_date: date | None = None
+    status: Literal["active", "paused"]
+    source: Literal["sheet", "weekly"]
+    unit: str
+    weekly_units: int | None = None
+    unit_amount: float | None = None
+    sheet_title: str | None = None
+    sheet_tab: str | None = None
+    sheet_url: str | None = None
+    #: Whether what is reported is written into the spreadsheet.
+    writes_reports: bool = False
+    timezone: str
+    ask_at: str
+    may_shorten: bool
+    rules: CoachRules
+    on_hold_since: date | None = None
+    synced_at: datetime | None = None
+    sync_error: str | None = None
+    today: date
+    question: CoachQuestion | None = None
+    #: Whether today can still be reported without being asked.
+    can_report_today: bool
+    week: CoachWeek | None = None
+    next_week: CoachWeek | None = None
+    reviews: list[CoachReviewInfo]
+    changes: list[CoachChangeInfo]
+
+    _utc = field_validator("synced_at")(_as_utc)
+
+
+class CoachOverview(BaseModel):
+    """The owner's coaches, and whether Google Drive is allowed for new ones."""
+
+    coaches: list[CoachInfo]
+    drive_allowed: bool

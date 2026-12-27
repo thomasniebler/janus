@@ -21,6 +21,8 @@ const status = (overrides: Partial<ConnectionStatus>): ConnectionStatus => ({
   account_email: null,
   mail_supported: true,
   mail_ready: false,
+  files_supported: false,
+  files_ready: false,
   redirect_uris: ['http://janus.test/api/connections/google/callback'],
   config_keys: ['google_client_id', 'google_client_secret'],
   ...overrides,
@@ -83,5 +85,18 @@ describe('ConnectionsConfig', () => {
 
     await waitFor(() => expect(connectionsApi.disconnect).toHaveBeenCalledWith('microsoft'));
     expect(await screen.findByText('Microsoft disconnected.')).toBeInTheDocument();
+  });
+
+  it('offers Google Drive separately, and no longer once it is allowed', async () => {
+    const connected = { configured: true, connected: true, account_email: 'me@example.com', files_supported: true };
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({ ...connected, files_ready: false })));
+    const { unmount } = renderConfig();
+    expect(await screen.findByRole('button', { name: 'Allow Google Drive' })).toBeEnabled();
+    unmount();
+
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({ ...connected, files_ready: true })));
+    renderConfig();
+    expect(await screen.findByText('Connected as me@example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow Google Drive' })).not.toBeInTheDocument();
   });
 });

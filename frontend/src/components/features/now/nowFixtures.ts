@@ -1,4 +1,5 @@
 import type { CalendarEvent, Email, Task } from '../../../types';
+import { runningCoach } from '../../../test/coachFixtures';
 import type { OpenQuestion } from './openQuestions';
 
 export const NOW = new Date('2026-12-28T08:05:00Z');
@@ -26,4 +27,8 @@ export const conversationQuestion: OpenQuestion = {
 
 export const approvalQuestion: OpenQuestion = {
   id: 'conversation-3', kind: 'link', title: 'May I go on?', detail: 'I need your approval in “Contract”.', to: '/chat?conversation=3', action: 'Take a look',
+};
+
+export const coachQuestion: OpenQuestion = {
+  id: 'coach-11', kind: 'coach', coach: runningCoach, title: 'How did it go today?', detail: 'Running, 45 min planned',
 };
