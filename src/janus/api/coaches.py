@@ -18,9 +18,7 @@ from janus.time_utils import utcnow
 router = APIRouter(prefix="/api/coaches", tags=["coaches"])
 
 
-def _owned(
-    coach_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
-) -> models.Coach:
+def _owned(db: Session, user: models.User, coach_id: int) -> models.Coach:
     coach = coach_service.get_owned(db, user.id, coach_id)
     if coach is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Coach not found.")
@@ -79,9 +77,13 @@ def preview_sheet(
 
 @router.patch("/{coach_id}", response_model=schemas.CoachInfo)
 def update_coach(
-    payload: schemas.CoachUpdate, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)
+    coach_id: int,
+    payload: schemas.CoachUpdate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
 ):
     """Change a coach's settings, or pause and resume it."""
+    coach = _owned(db, user, coach_id)
     values = payload.model_dump(exclude_unset=True)
     # Only the goal may be cleared; an explicit null for anything else means "leave it".
     values = {name: value for name, value in values.items() if value is not None or name in ("goal", "goal_date")}
@@ -90,14 +92,24 @@ def update_coach(
 
 
 @router.delete("/{coach_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_coach(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+def delete_coach(
+    coach_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
     """Delete a coach and its history; a spreadsheet stays as it is."""
+    coach = _owned(db, user, coach_id)
     coach_service.delete(db, coach)
 
 
 @router.post("/{coach_id}/refresh", response_model=schemas.CoachInfo)
-def refresh_coach(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+def refresh_coach(
+    coach_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
     """Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``."""
+    coach = _owned(db, user, coach_id)
     if coach.source == coach_service.SHEET:
         coach_rhythm.catch_up(db, coach, utcnow())
     return coach_status.get_info(db, coach)
@@ -105,19 +117,26 @@ def refresh_coach(coach: models.Coach = Depends(_owned), db: Session = Depends(d
 
 @router.put("/{coach_id}/days/{day}", response_model=schemas.CoachInfo)
 def report_day(
+    coach_id: int,
     day: date,
     payload: schemas.DayReport,
-    coach: models.Coach = Depends(_owned),
     db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
 ):
     """Store how a day went, asked or not. The last day of a week closes the week."""
+    coach = _owned(db, user, coach_id)
     _run(db, lambda: coach_rhythm.answer(db, coach, day, payload.model_dump()))
     return coach_status.get_info(db, coach)
 
 
 @router.post("/{coach_id}/skip", response_model=schemas.CoachInfo)
-def skip_question(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+def skip_question(
+    coach_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
     """Skip the open question; nothing happens when it was answered elsewhere."""
+    coach = _owned(db, user, coach_id)
     row = coach_rhythm.open_question(db, coach)
     if row is not None:
         _run(db, lambda: coach_rhythm.skip(db, coach, row))
@@ -126,16 +145,26 @@ def skip_question(coach: models.Coach = Depends(_owned), db: Session = Depends(d
 
 @router.post("/{coach_id}/hold", response_model=schemas.CoachInfo)
 def answer_hold(
-    payload: schemas.HoldAnswer, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)
+    coach_id: int,
+    payload: schemas.HoldAnswer,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
 ):
     """Say whether the complaints are gone; with ``full_plan`` every shortening still ahead is taken back."""
+    coach = _owned(db, user, coach_id)
     _run(db, lambda: coach_rhythm.settle_hold(db, coach, gone=payload.gone, full_plan=payload.full_plan))
     return coach_status.get_info(db, coach)
 
 
 @router.post("/{coach_id}/reviews/{review_id}/apply", response_model=schemas.CoachInfo)
-def apply_review(review_id: int, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+def apply_review(
+    coach_id: int,
+    review_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
     """Shorten the next week as a verdict suggested, for a coach that does not do so on its own."""
+    coach = _owned(db, user, coach_id)
     review = db.get(models.CoachReview, review_id)
     if review is None or review.coach_id != coach.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found.")
@@ -145,8 +174,14 @@ def apply_review(review_id: int, coach: models.Coach = Depends(_owned), db: Sess
 
 
 @router.post("/{coach_id}/changes/{change_id}/undo", response_model=schemas.CoachInfo)
-def undo_change(change_id: int, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+def undo_change(
+    coach_id: int,
+    change_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
     """Put one shortened target back, unless the owner has changed it since."""
+    coach = _owned(db, user, coach_id)
     change = db.get(models.CoachChange, change_id)
     if change is None or change.coach_id != coach.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Change not found.")

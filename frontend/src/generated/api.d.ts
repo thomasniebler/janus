@@ -21533,8 +21533,8 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                day: string;
                 coach_id: number;
+                day: string;
             };
             cookie?: {
                 access_token?: string | null;
@@ -21650,8 +21650,8 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                review_id: number;
                 coach_id: number;
+                review_id: number;
             };
             cookie?: {
                 access_token?: string | null;
@@ -21687,8 +21687,8 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                change_id: number;
                 coach_id: number;
+                change_id: number;
             };
             cookie?: {
                 access_token?: string | null;

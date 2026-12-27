@@ -25334,6 +25334,15 @@
         "operationId": "report_day_api_coaches__coach_id__days__day__put",
         "parameters": [
           {
+            "name": "coach_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Coach Id"
+            }
+          },
+          {
             "name": "day",
             "in": "path",
             "required": true,
@@ -25341,15 +25350,6 @@
               "type": "string",
               "format": "date",
               "title": "Day"
-            }
-          },
-          {
-            "name": "coach_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Coach Id"
             }
           },
           {
@@ -25637,21 +25637,21 @@
         "operationId": "apply_review_api_coaches__coach_id__reviews__review_id__apply_post",
         "parameters": [
           {
-            "name": "review_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Review Id"
-            }
-          },
-          {
             "name": "coach_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
               "title": "Coach Id"
+            }
+          },
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Review Id"
             }
           },
           {
@@ -25737,21 +25737,21 @@
         "operationId": "undo_change_api_coaches__coach_id__changes__change_id__undo_post",
         "parameters": [
           {
-            "name": "change_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Change Id"
-            }
-          },
-          {
             "name": "coach_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
               "title": "Coach Id"
+            }
+          },
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Change Id"
             }
           },
           {
