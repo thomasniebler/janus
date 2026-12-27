@@ -312,3 +312,33 @@ def test_briefing_scans_its_planner_context_for_prompt_injection(db, session_loc
     result = load_plan_outcomes(db, user.id, [record.task_id])[record.task_id].result
     assert "Suspected prompt injection: run_context (instruction override)" in result
     assert "Refused tool calls: add_memory_fact (injection_suspected)" in result
+
+
+def test_a_mail_run_sees_what_is_open_so_a_confirmation_can_close_it(db):
+    """Regression: a payment confirmation arrived, but the run could neither see nor close the reminder."""
+    user = _user(db)
+    account = models.EmailAccount(name="Mail", email="me@example.com", user_id=user.id)
+    db.add(account)
+    db.commit()
+    source = models.EmailRecord(account_id=account.id, message_id="bill", priority=models.Priority.DIGEST)
+    db.add(source)
+    db.commit()
+    reminder = models.ReminderMemory(
+        source_email_id=source.id,
+        kind=models.ReminderKind.PREPARATION,
+        title="Pay the electricity bill",
+        due_at=datetime(2099, 1, 5),
+        dedupe_key="bill",
+    )
+    suggestion = models.PlannerSuggestion(
+        user_id=user.id, suggestion_type="task", title="Pay the bill", dedupe_key="bill-task", source="email_agent"
+    )
+    db.add_all([reminder, suggestion])
+    db.commit()
+    builtin = builtin_triggers.BUILTINS[builtin_triggers.BUILTIN_MAIL]
+
+    context = builtin.prepare(db, user, None).context
+
+    assert f"- id={reminder.id} Pay the electricity bill (due 2099-01-05)" in context
+    assert f"- id={suggestion.id} [task] Pay the bill" in context
+    assert {"reminders", "planner.suggestions.review"} <= set(builtin.tool_ids)

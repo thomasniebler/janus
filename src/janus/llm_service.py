@@ -936,6 +936,7 @@ class LLMService:
         history: History,  # turns with their tool calls, replayed as tool messages while tools are bound
         user_message: str,
         message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
+        offered=None,  # chat: offered_tools.OfferedTools, ``tools`` plus what request_tools may add while it runs
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
@@ -955,18 +956,17 @@ class LLMService:
             ]
         )
         history_messages = history_to_messages(history, replay_tool_calls=bool(tools))
-
         turn = plan_step_events.TurnEventStream()
         try:
-            agent = create_tool_calling_agent(self.llm, tools, prompt, message_formatter=message_formatter)
+            llm, tools = (offered.model(self.llm), offered.every()) if offered else (self.llm, tools)
+            agent = create_tool_calling_agent(llm, tools, prompt, message_formatter=message_formatter)
             executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
 
             async for event in executor.astream_events(
                 {"input": user_message, "history": history_messages, "system_prompt": system_prompt},
                 version="v2",
             ):
-                event_type = event.get("event")
-                tool_name = event.get("name")
+                event_type, tool_name = event.get("event"), event.get("name")
                 for frame in turn.observe(event):
                     yield frame
                 if event_type == "on_tool_start" and tool_name:

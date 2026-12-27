@@ -61,6 +61,9 @@ class UIBlockResponse(BaseModel):
     block_type: str
     schema_version: int
     payload: dict[str, Any]
+    #: When the user answered or skipped a ``replies`` block, and the option they chose (``None`` = skipped).
+    answered_at: datetime | None = None
+    answer: str | None = None
 
 
 class MessageResponse(BaseModel):

@@ -80,7 +80,7 @@ def _log(context: ToolContext, event_type: models.EventType, message: str, detai
 
 
 def _injection_refusal() -> str:
-    # The runtime adapter's escalation shape (runtime_adapter._traced), so the call ends ``blocked``.
+    # The runtime adapter's escalation shape (guarded_tools._traced), so the call ends ``blocked``.
     return (
         f"BLOCKED: {GENERATE_IMAGE_TOOL_NAME} was not run because content read earlier looked like a prompt "
         "injection (instructions hidden in mail, web, or other outside content). Nothing was sent to the image "

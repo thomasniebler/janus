@@ -249,6 +249,15 @@ def _recent_runs_block(db: Session, definition: models.TriggerDefinition) -> str
     )
 
 
+def _settled(conversation: models.Conversation, question: str) -> str | None:
+    """What the user did with the buttons under ``question`` in the opening message, or ``None`` when nothing yet."""
+    blocks = conversation.messages[0].ui_blocks if conversation.messages else []
+    row = next((one for one in blocks if one.answered_at and one.payload.get("title") == question), None)
+    if row is None:
+        return None
+    return f'answered "{row.answer}"' if row.answer else "skipped (never bring this up again)"
+
+
 def _engagement_block(db: Session, user_id: int, definition: models.TriggerDefinition) -> str | None:
     since = _naive_utc(datetime.now(UTC) - ENGAGEMENT_WINDOW)
     # A subquery, not a list: an hourly definition accumulates thousands of runs.
@@ -274,7 +283,8 @@ def _engagement_block(db: Session, user_id: int, definition: models.TriggerDefin
         digest = db.get(models.Conversation, note.conversation_id) if note.conversation_id else None
         if digest is not None:
             delivered.setdefault(digest.id, digest)
-            lines.append(f'- {note.created_at.strftime("%Y-%m-%d")} "{note.title}": in "{digest.title}" (see there)')
+            outcome = _settled(digest, str(note.title)) or f'in "{digest.title}" (see there)'
+            lines.append(f'- {note.created_at.strftime("%Y-%m-%d")} "{note.title}": {outcome}')
     for conversation in delivered.values():
         replied = (
             db.query(func.count(models.ConversationMessage.id))
@@ -285,6 +295,7 @@ def _engagement_block(db: Session, user_id: int, definition: models.TriggerDefin
             .scalar()
         )
         outcome = "replied" if replied else ("ignored (still unread)" if conversation.unread else "opened, no reply")
+        outcome = _settled(conversation, str(conversation.title)) or outcome
         lines.append(f'- {conversation.created_at.strftime("%Y-%m-%d")} "{conversation.title or ""}": {outcome}')
     if not lines:
         return None

@@ -7,19 +7,26 @@ authorized set, that the choice is persisted and reused on resume, and that
 chat streams it and can widen within the authorized set.
 """
 
+import asyncio
 import json
 import random
 import threading
 import time
+from dataclasses import replace
 
 import pytest
-from langchain_core.messages import AIMessage
+from langchain_core.language_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk
+from langchain_core.outputs import ChatGenerationChunk
+from langchain_core.tools import tool
+from pydantic import Field
 
 from janus import config, llm_service, models, security, tool_policy, toolset_selection
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus.agent_task_runner import AgentTaskRun
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
+from janus.offered_tools import OfferedTools
 from janus.plan_graph import PlanStep, TaskContext
 from janus.runtime_adapter import TASK_MODE_ALLOWED_TOOL_IDS, RuntimeAdapter
 from janus.services.conversation_service import ConversationService
@@ -389,7 +396,7 @@ def test_chat_selection_stays_inside_the_mode_allowlist_and_connections(db):
         confirmed_tool_ids=frozenset(entry.id for entry in ENTRIES if entry.confirmation != "required"),
     )
     # calendar and mail.* are not connected, mail.processing is not on chat's allowlist.
-    assert {entry.id for entry in prepared.selection.entries} == {"core", "topics", "docs"}
+    assert {entry.id for entry in prepared.selection.entries} == {"core", "topics", "docs", "ui_blocks"}
     assert set(prepared.toolset.trimmed_tool_ids) == {"calendar", "mail.send", "mail.processing"}
     assert {denial.tool_id for denial in prepared.denials} >= {"calendar", "mail.send", "mail.processing"}
 
@@ -585,11 +592,12 @@ def chat_models(monkeypatch, testing_session_local):
     async def fake_stream(self, system_prompt, tools, history, user_msg, **_kwargs):
         """Fake stream."""
         state["offered"].append(sorted(tool.name for tool in tools))
+        state["reply_tools"] = _kwargs.get("offered")
         if state["widen"] is not None:
             widen = next(tool for tool in tools if tool.name == toolset_selection.WIDEN_TOOL_NAME)
             state["widen_result"] = widen.invoke(state["widen"])
             state["widen"] = None
-        yield "ok"
+        yield state.get("reply", "ok")
 
     async def fake_title(self, msg):
         """Fake title."""
@@ -622,8 +630,8 @@ def test_chat_streams_the_selection_offers_fewer_tools_and_widens_on_request(cha
         assert toolset["source"] == SOURCE_SELECTED
         assert toolset["reason"] == "Topics question."
         assert toolset["narrowed"] is True
-        assert toolset["tool_ids"] == ["core", "topics", "docs"]
-        assert [tool["id"] for tool in first["tools"]] == ["core", "topics", "docs"]
+        assert toolset["tool_ids"] == ["core", "topics", "docs", "ui_blocks"]
+        assert [tool["id"] for tool in first["tools"]] == ["core", "topics", "docs", "ui_blocks"]
         offered = chat_models["offered"][0]
         assert "list_topics" in offered and "add_memory_fact" not in offered
         assert toolset_selection.WIDEN_TOOL_NAME in offered
@@ -632,6 +640,10 @@ def test_chat_streams_the_selection_offers_fewer_tools_and_widens_on_request(cha
         chat_models["widen"] = {"tool_ids": ["memory", "mail.send", "nope"], "reason": "User asked."}
         _turn(ws, "Also remember that I like tea.")
         assert "Added memory" in chat_models["widen_result"]
+        assert "in this same reply" in chat_models["widen_result"]
+        # The reply that asked has them, not only the next one.
+        assert "add_memory_fact" not in chat_models["offered"][1]
+        assert "add_memory_fact" in [tool.name for tool in chat_models["reply_tools"].current()]
         assert "mail.send, nope" in chat_models["widen_result"]
 
         third = _turn(ws, "What topics again?")
@@ -645,6 +657,100 @@ def test_chat_streams_the_selection_offers_fewer_tools_and_widens_on_request(cha
     user = db.query(models.User).filter_by(username="toolset-chat-user").one()
     assert ConversationService(db).delete_conversation_for_user(conversation_id, user.id)
     assert db.query(models.RuntimeToolSelection).count() == 0
+
+
+class ToolCallingModel(GenericFakeChatModel):
+    """Plays scripted messages and records the names of the tools each model call was offered."""
+
+    seen: list = Field(default_factory=list)
+
+    def bind_tools(self, tools, **_kwargs):
+        """Record the offered tools."""
+        self.seen.append([tool.name for tool in tools])
+        return self
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        message = next(self.messages)
+        chunks = [
+            {"name": call["name"], "args": json.dumps(call["args"]), "id": call["id"], "index": index}
+            for index, call in enumerate(message.tool_calls)
+        ]
+        yield ChatGenerationChunk(message=AIMessageChunk(content=message.content, tool_call_chunks=chunks))
+
+
+def test_a_reply_uses_a_requested_toolbox_without_waiting_for_another_message():
+    """Regression: "yes, do it" used to end in "please write again" when the pick had left the toolbox out."""
+    added: list[str] = []
+
+    @tool
+    def add_memory_fact(summary: str) -> str:
+        """Remember."""
+        added.append(summary)
+        return "stored"
+
+    offered = OfferedTools([], {"memory": [add_memory_fact]})
+    choice = replace(_selected("topics"), authorized_tool_ids=("topics", "memory"))
+    offered.include(
+        [
+            toolset_selection.build_widen_tool(
+                choice, ENTRIES, on_widen=lambda ids: offered.add(ids), injection_suspected=lambda: False
+            )
+        ]
+    )
+
+    def call(name, args, call_id):
+        return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
+
+    model = ToolCallingModel(
+        messages=iter(
+            [
+                call("request_tools", {"tool_ids": ["memory"], "reason": "Needed."}, "1"),
+                call("add_memory_fact", {"summary": "likes tea"}, "2"),
+                AIMessage(content="Remembered."),
+            ]
+        )
+    )
+    service = object.__new__(llm_mod.LLMService)
+    service.llm = model
+
+    async def run():
+        stream = service.stream_agent_chat("Janus", offered.current(), [], "Yes, do it", offered=offered)
+        return "".join([token async for token in stream])
+
+    text = asyncio.run(run())
+
+    assert added == ["likes tea"]
+    assert "Remembered." in text and "[Error during chat]" not in text
+    assert model.seen == [["request_tools"], ["request_tools", "add_memory_fact"], ["request_tools", "add_memory_fact"]]
+
+
+def test_the_pick_for_a_short_answer_sees_the_question_it_answers(chat_client, chat_models):
+    """A bare "Ja mach" says nothing about the tools it needs; what Janus asked before does."""
+    models_seen = []
+    invoke = FakeChatModel.invoke
+
+    def recording(self, messages):
+        models_seen.append(messages[0].content)
+        return invoke(self, messages)
+
+    chat_models["reply"] = "Shall I put the dentist in your calendar?"
+    with (
+        pytest.MonkeyPatch.context() as patch,
+        chat_client.websocket_connect("/ws/chat?tool_events=1") as ws,
+    ):
+        patch.setattr(FakeChatModel, "invoke", recording)
+        _turn(ws, "I have a dentist appointment")
+        _turn(ws, "Ja mach")
+
+    assert "dentist in your calendar" not in models_seen[0]
+    assert "Ja mach" in models_seen[1] and "Shall I put the dentist in your calendar?" in models_seen[1]
+
+
+def test_with_question_keeps_the_answer_and_the_end_of_a_long_question():
+    """The user's words lead, so the cap on the objective never cuts them."""
+    text = toolset_selection.with_question("Yes", "x" * 5000 + " Pay it?")
+    assert text.startswith("Yes") and text.endswith("Pay it?") and len(text) < 1700
+    assert toolset_selection.with_question("Hello", "  ") == "Hello"
 
 
 def test_chat_falls_back_to_every_authorized_tool_on_malformed_output(chat_client, chat_models, monkeypatch):

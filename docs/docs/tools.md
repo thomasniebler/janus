@@ -66,10 +66,10 @@ yourself: in your chat messages (a steer sent while Janus replies counts
 too), or in the objective of an automation you
 wrote or approved. Your own mail addresses always count; writing `@example.com`
 trusts a whole domain. Addresses that only appear in mail, web pages or other
-content Janus read do not count. Otherwise the send answers `BLOCKED: ... the
-user never named this recipient`, under *Always allow* and *Allow all* as
-well. Name the recipient in your next message, or approve that call on its
-approval card.
+content Janus read do not count. In chat, a send to anyone else shows its
+approval card, under *Always allow* and *Allow all* as well. An unattended run
+has nobody to ask, so there it answers `BLOCKED: ... the user never named this
+recipient`.
 
 ### In chat switch
 
@@ -189,11 +189,11 @@ utility model (Settings → AI & Models) picks the toolboxes the request needs.
 - **It fails safe.** Without a usable utility model, or after a timeout
   (`tool_selection_timeout_seconds`, default 10), Janus offers everything it
   is allowed to use.
-- *Core tools* and *Janus documentation* are always offered.
+- *Core tools*, *Janus documentation* and *UI blocks* are always offered.
 - Saved triggers, built-ins included, always get exactly their own tool list.
 - In chat, *Tools picked for this message* shows the choice and why. If a tool
-  is missing, ask for it ("use the calendar"). Janus adds it with
-  `request_tools` from your next message on.
+  is missing, ask for it ("use the calendar"). Janus also adds
+  missing ones itself with `request_tools` and goes on in the same reply.
 - An administrator can turn selection off with `tool_selection_enabled =
   false`.
 
@@ -334,6 +334,13 @@ account.
 `planner.local.write` · required, Unattended Off. Create, update, complete,
 move and reorder local planner tasks.
 
+## Reminders
+
+`reminders` · recommended. `list_reminders` reads the open reminders Janus took
+from your mail (bills, deadlines, appointments); `complete_reminder` closes one
+that is settled, for example once a payment confirmation has arrived. Another
+mail about the same date does not reopen it.
+
 ## Planner suggestions
 
 Three toolboxes:
@@ -425,7 +432,9 @@ approvals as any chat. Chat only (locked).
 you, marked **Started by Janus**. At most one per run and five a day, no
 outside links. The Secretary's messages are collected into one conversation a
 day (at most ten notes) unless they are urgent; urgent ones also go to your
-linked Telegram chat. Unattended runs only; delegated tasks never get it.
+linked Telegram chat. Each one comes with up to five answers as buttons, and
+always **Skip** (see [Answer with a button](chat.md#answer-with-a-button)).
+Unattended runs only; delegated tasks never get it.
 
 ## Propose automations
 
@@ -494,8 +503,9 @@ values, passwords or the chat panel. Chat only (locked), in the web UI.
 ## UI blocks
 
 `ui_blocks` · never. `render_ui` adds a card, table, chart, checklist, facts
-list, buttons or image to a reply. Display only: a button just sends a chat
-message. Chat only (locked), in the web UI.
+list, buttons, a question with its likely answers, or an image to a reply.
+Display only: a button just sends a chat message, and **Skip** under a question
+sends nothing. Chat only (locked), in the web UI.
 
 ## Image generation
 

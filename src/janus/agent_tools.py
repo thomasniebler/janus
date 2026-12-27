@@ -33,6 +33,7 @@ from janus.agent_toolboxes.planner_suggestions import (
     PLANNER_SUGGESTIONS_ENTRY,
     PLANNER_SUGGESTIONS_REVIEW_ENTRY,
 )
+from janus.agent_toolboxes.reminders import REMINDERS_ENTRY
 from janus.agent_toolboxes.remote_agents import remote_agent_entries
 from janus.agent_toolboxes.remote_mcp import discovered_tools, remote_tool_entries
 from janus.agent_toolboxes.rules import build_rule_tools
@@ -232,6 +233,7 @@ def _build_default_registry() -> ToolRegistry:
                     if tool.name not in _LOCAL_TASK_READ_TOOLS
                 ],
             ),
+            REMINDERS_ENTRY,  # list the reminders taken from mail, close settled ones
             PLANNER_SUGGESTIONS_ENTRY,  # list pending suggestions and their duplicates
             PLANNER_SUGGESTIONS_REVIEW_ENTRY,  # dismiss them in bulk, collapse duplicates, restore
             PLANNER_SUGGEST_ENTRY,  # propose one not caused by an email (the Secretary)

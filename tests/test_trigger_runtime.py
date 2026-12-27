@@ -450,6 +450,7 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
             "jira",
             "planner.local",
             # Bulk review of pending planner suggestions; dismissing is reversible and never touches the planner.
+            "reminders",
             "planner.suggestions",
             "planner.suggestions.review",
             "planner.suggest",

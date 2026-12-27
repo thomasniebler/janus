@@ -57,7 +57,7 @@ def fake_llm(monkeypatch, testing_session_local):
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, message_formatter=None):
+    async def fake_stream_agent_chat(self, system_prompt, tools, history, user_msg, message_formatter=None, **_kw):
         llm.seen.append({"user_msg": user_msg, "history": list(history)})
         if llm.mode == "hang":
             yield "Part one. "

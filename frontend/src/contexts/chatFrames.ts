@@ -6,7 +6,7 @@ import {
   TOOL_APPROVAL_PREFIX,
   toToolCallRecords,
 } from '../lib/toolCallEvents';
-import { parseUIBlockFrame, toUIBlockPayloads, UI_BLOCK_PREFIX } from '../lib/uiBlocks';
+import { parseUIBlockFrame, toQuestionAnswers, toUIBlockPayloads, UI_BLOCK_PREFIX } from '../lib/uiBlocks';
 import type { ChatMessage, ToolSelectionEvent } from './chatSession';
 
 /** Keeps long sessions bounded (see the tech spec's "Resilient chat UI"); the API loads as many. */
@@ -132,5 +132,7 @@ export const toChatMessages = (
       if (toolCalls.length > 0) message.toolCalls = toolCalls;
       const uiBlocks = toUIBlockPayloads(m.ui_blocks);
       if (uiBlocks.length > 0) message.uiBlocks = uiBlocks;
+      const questionAnswers = toQuestionAnswers(m.ui_blocks);
+      if (Object.keys(questionAnswers).length > 0) message.questionAnswers = questionAnswers;
       return message;
     });

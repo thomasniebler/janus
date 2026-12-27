@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
 import { plannerApi } from '../../../api';
+import { questionApi } from '../../../lib/questionApi';
 import { requestErrorMessage } from '../../../lib/requestErrors';
 import { Button } from '../../ui/Button';
 import { plannerSuggestionsQueryKey, type OpenQuestion } from './openQuestions';
@@ -33,6 +34,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
       ]),
   });
 
+  const skip = useMutation({
+    mutationFn: (conversationId: number) => questionApi.skip(conversationId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['conversations'] }),
+  });
+  const isPending = answer.isPending || skip.isPending;
+  const error = answer.error ?? skip.error;
+
   if (!question) {
     return (
       <section aria-label="Next question">
@@ -44,6 +52,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
 
   const postpone = () => {
     answer.reset();
+    skip.reset();
     setPostponed((ids) => [...ids.filter((id) => id !== question.id), question.id]);
   };
 
@@ -62,22 +71,29 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
             </Button>
           </>
         ) : (
-          <Link
-            to={question.to}
-            className="inline-flex min-h-12 items-center rounded-full bg-v4-ink px-6 text-base font-semibold text-v4-sheet hover:bg-v4-plum"
-          >
-            {question.action}
-          </Link>
+          <>
+            <Link
+              to={question.to}
+              className="inline-flex min-h-12 items-center rounded-full bg-v4-ink px-6 text-base font-semibold text-v4-sheet hover:bg-v4-plum"
+            >
+              {question.action}
+            </Link>
+            {question.skipConversationId !== undefined && (
+              <Button size="lg" variant="secondary" isLoading={skip.isPending} onClick={() => skip.mutate(question.skipConversationId as number)}>
+                Skip
+              </Button>
+            )}
+          </>
         )}
         {others.length > 0 && (
-          <button type="button" onClick={postpone} disabled={answer.isPending} className="min-h-12 rounded-full px-4 text-base font-semibold text-v4-ink hover:bg-v4-ink/10">
+          <button type="button" onClick={postpone} disabled={isPending} className="min-h-12 rounded-full px-4 text-base font-semibold text-v4-ink hover:bg-v4-ink/10">
             Later
           </button>
         )}
       </div>
-      {answer.isError && (
+      {error && (
         <p role="alert" className="mt-3 text-base font-medium text-accent">
-          {requestErrorMessage(answer.error, 'That did not work. Please try again.')}
+          {requestErrorMessage(error, 'That did not work. Please try again.')}
         </p>
       )}
       {others.length > 0 && <p className="mt-3 text-[15px] text-v4-ink">Then {others.length} more.</p>}

@@ -64,6 +64,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "microsoft.calendar": _P("planning", "Connected calendars", "Read Outlook events"),
     "planner.local": _P("planning", "Janus planner", "Read"),
     "planner.local.write": _P("planning", "Janus planner", "Change"),
+    "reminders": _P("planning", "Reminders", "Read and close"),
     "planner.suggestions": _P("planning", "Janus planner", "Read suggestions"),
     "planner.suggestions.review": _P("planning", "Janus planner", "Dismiss suggestions"),
     "planner.suggest": _P("planning", "Janus planner", "Suggest items"),

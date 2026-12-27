@@ -263,6 +263,20 @@ Whether a tool asks, is off, or always runs in chat is its **In chat** switch
 [How permissions work](tools.md#how-permissions-work) for the full rules,
 including what unattended runs may do.
 
+## Answer with a button
+
+When Janus asks you something, the likely answers stand under the question as
+buttons, and so does **Skip**.
+
+- **An answer** is sent as your message, and Janus goes on at once.
+- **Skip** sends nothing and costs no model call. Janus leaves the topic alone
+  from then on.
+- You can always write your own answer instead.
+
+Conversations Janus starts have the buttons too. The owl's home page can skip
+such a conversation without opening it; when it holds several questions, that
+only marks it as read.
+
 ## Page actions, UI blocks, and images
 
 These tools work only in the web chat, never in a trigger run (images are the
@@ -278,7 +292,7 @@ one exception; see [Tools](tools.md#how-permissions-work)).
 - **UI blocks**: Janus can answer with a card, table, chart, checklist, list
   of facts, row of buttons, or image. Blocks are saved with the conversation.
   A button sends a normal chat message, so any tool it leads to still asks for
-  approval.
+  approval. Questions have [buttons of their own](#answer-with-a-button).
 - **Images**: Janus can draw a picture when you ask, once an administrator has
   set an image provider. The picture appears in the reply with a **Download**
   link and is deleted with its conversation.

@@ -636,6 +636,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations/{conversation_id}/ui-blocks/{block_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description Keeps what the user pressed under a question. Sending the answer as a chat message is up to the client.
+         */
+        post: operations["answer_question_api_conversations__conversation_id__ui_blocks__block_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Conversation
+         * @description Marks a conversation read without opening it, and skips its question when it asks just one.
+         */
+        post: operations["skip_conversation_api_conversations__conversation_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/": {
         parameters: {
             query?: never;
@@ -7720,6 +7760,14 @@ export interface components {
             error?: string | null;
         };
         /**
+         * QuestionAnswer
+         * @description What the user pressed under a question: an option's position, or ``None`` for Skip.
+         */
+        QuestionAnswer: {
+            /** Option */
+            option: number | null;
+        };
+        /**
          * ReleaseChangeGroup
          * @description One heading of a release's notes (Features, Bug Fixes, ...).
          */
@@ -9863,6 +9911,10 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+            /** Answered At */
+            answered_at?: string | null;
+            /** Answer */
+            answer?: string | null;
         };
         /**
          * UIPreferenceUpdate
@@ -12203,6 +12255,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DelegationPage"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_conversations__conversation_id__ui_blocks__block_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                block_id: string;
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UIBlockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_conversation_api_conversations__conversation_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

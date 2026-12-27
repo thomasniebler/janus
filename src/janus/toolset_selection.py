@@ -18,9 +18,10 @@ on the narrowed request.
   or a proposal with no authorized id all fall back to the full authorized
   set (today's behaviour). A step with at most
   :data:`MIN_CANDIDATES_TO_NARROW` non-anchor toolboxes is not narrowed at all.
-* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``, ``threads``) stay
-  offered whenever they are authorized, so Janus can always tell the time, look
-  up a tool it was not given, and start a thread from the main chat.
+* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``, ``threads``,
+  ``ui_blocks``) stay offered whenever they are authorized, so Janus can always
+  tell the time, look up a tool it was not given, start a thread from the main
+  chat, and ask with buttons.
 * **Persisted.** The choice is stored per ``(user, task, step)`` in
   ``runtime_tool_selections`` (``services/toolset_store.py``); a retried or resumed step (same step id, or a
   continuation step of the same task) reuses it instead of selecting again.
@@ -29,8 +30,9 @@ on the narrowed request.
   step result.
 * **Widening (chat only).** A chat conversation keeps what earlier messages
   selected and anything Janus added with ``request_tools``; that tool only
-  accepts ids that are authorized for the step but were not selected, and the
-  additions take effect from the next message.
+  accepts ids that are authorized for the step but were not selected. The
+  additions are offered from the next model call of the same reply on
+  (``janus.offered_tools``), so the user never has to write again to get going.
 """
 
 from __future__ import annotations
@@ -55,13 +57,15 @@ from janus.tool_registry import ToolRegistryEntry, ToolSelection
 logger = logging.getLogger(__name__)
 
 #: Offered whenever authorized, whatever the selection says.
-ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads"})
+#: ``ui_blocks`` is among them because any reply may end in a question, and a question comes with buttons.
+ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads", "ui_blocks"})
 
 #: Steps with this many non-anchor candidates or fewer are not narrowed (no model call).
 MIN_CANDIDATES_TO_NARROW = 3
 
 #: Upper bounds on what the selector sees and may answer (bounded cost, bounded trust).
 MAX_OBJECTIVE_CHARS = 4_000
+MAX_QUESTION_CHARS = 1_500
 MAX_RESPONSE_CHARS = 4_000
 MAX_PROPOSED_TOOL_IDS = 40
 MAX_REASON_CHARS = 200
@@ -253,6 +257,16 @@ def _summary(entry: ToolRegistryEntry) -> str:
     description = " ".join(entry.description.split())
     first = description.split(". ")[0].rstrip(".")
     return first[:MAX_DESCRIPTION_CHARS]
+
+
+def with_question(message: str, question: str) -> str:
+    """Return the selector's view of a chat ``message``: a short answer only means something after its ``question``.
+
+    ``question`` is Janus's previous reply, whose end holds what was asked. The user's words come first, so the
+    cap on the objective never cuts them.
+    """
+    asked = question.strip()[-MAX_QUESTION_CHARS:]
+    return f"{message}\n\n(It answers this message of the assistant:)\n{asked}" if asked else message
 
 
 def build_selector_messages(objective: str, candidates: Sequence[ToolRegistryEntry]) -> tuple[str, str]:
@@ -497,8 +511,8 @@ def build_widen_tool(
             return "Nothing was added: none of " + (", ".join(refused) or "the ids") + " can be added here."
         on_widen(added)
         message = (
-            f"Added {', '.join(added)} for this conversation. They are offered from the user's next message on "
-            "(a reply's tools are fixed once it starts): tell the user, and ask them to send their next message."
+            f"Added {', '.join(added)}. Their tools are available to you now: go on with the user's request in this "
+            "same reply. Do not ask the user to confirm or to write again."
         )
         if refused:
             message += f" Not added (not available here): {', '.join(refused)}."

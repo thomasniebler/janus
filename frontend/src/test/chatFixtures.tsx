@@ -62,6 +62,7 @@ export const chatSession = (overrides: Partial<ChatSessionValue> = {}): ChatSess
   deleteConversation: nothing,
   reconnect: nothing,
   answerToolApproval: () => true,
+  answerQuestion: async () => true,
   ...overrides,
 });
 

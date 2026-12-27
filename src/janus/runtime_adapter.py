@@ -30,21 +30,27 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from langchain_core.tools import BaseTool, StructuredTool
+from langchain_core.tools import BaseTool
 from sqlalchemy.orm import Session
 
-from janus import event_logger, injection_guard, models, outbound_guard
-from janus.agent_toolboxes.shared import ToolContext, TurnToolCall, TurnTrace, is_human_approved_call
+from janus import injection_guard, models, outbound_guard
+from janus.agent_toolboxes.shared import ToolContext, TurnTrace
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.capability_profile import user_connected_capabilities
+from janus.guarded_tools import (
+    STUBBED_DENIAL_REASONS,
+    ApprovalGate,
+    ToolCallLog,
+    ToolCallRecord,
+    ToolWrapper,
+    refusal_stub,
+)
 from janus.plan_graph import PlanStep, TaskContext
 from janus.services import injection_classifier, skill_catalog_service
-from janus.services.injection_classifier import InjectionClassifier
 from janus.tool_policy import UNATTENDED_TASK_MODES, locked_reason
 from janus.tool_registry import (
     ToolBuildContext,
     ToolRegistry,
-    ToolRegistryEntry,
     ToolSelection,
     ToolSelectionDenial,
     ToolSelectionRequest,
@@ -79,6 +85,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "jira",
             "planner.local",
             "planner.local.write",
+            "reminders",
             "planner.suggestions",
             "planner.suggestions.review",
             "dashboard",
@@ -147,142 +154,6 @@ TASK_MODE_WITHHELD_TOOL_NAMES: dict[str, frozenset[str]] = {
 }
 
 
-#: Denial reasons for which a requested tool is still offered to the model as a
-#: refusal stub (JAN-229): the tool exists and was asked for, but policy or a
-#: missing connection keeps it from running. ``unknown_tool``/``not_allowlisted``
-#: are not stubbed -- there is nothing meaningful to call.
-STUBBED_DENIAL_REASONS = frozenset({"confirmation_required", "missing_capability", "disabled_by_context"})
-
-_REFUSAL_EXPLANATIONS = {
-    "confirmation_required": (
-        "the user has switched it off for unattended runs (Settings -> Tools & Safety) and nobody is here to allow it"
-    ),
-    "missing_capability": "the integration it needs is not connected",
-    "disabled_by_context": "it is not available in this context",
-}
-
-
-@dataclass
-class ToolCallRecord:
-    """One refused or failed tool call, for the run's audit trail."""
-
-    tool_name: str
-    tool_id: str
-    outcome: str
-    detail: str
-
-
-@dataclass
-class ToolCallLog:
-    """Mutable per-step record of refused and failed tool calls."""
-
-    records: list[ToolCallRecord] = field(default_factory=list)
-
-    def refused(self) -> list[ToolCallRecord]:
-        """Return calls refused by policy or missing connections."""
-        return [record for record in self.records if record.outcome == "refused"]
-
-    def failed(self) -> list[ToolCallRecord]:
-        """Return calls that raised while running."""
-        return [record for record in self.records if record.outcome == "failed"]
-
-
-def _clone_tool(tool: BaseTool, func) -> BaseTool:
-    """Build a tool with the same name, description, and arguments that runs ``func``."""
-    return StructuredTool.from_function(
-        func=func,
-        name=tool.name,
-        description=tool.description,
-        args_schema=tool.args_schema,
-        infer_schema=False,
-    )
-
-
-def _refusal_stub(
-    tool: BaseTool, tool_id: str, reason: str, log: ToolCallLog, user_id: int, docs_ref: str | None = None
-) -> BaseTool:
-    explanation = _REFUSAL_EXPLANATIONS.get(reason, reason)
-    message = f"BLOCKED: {tool.name} was not run because {explanation}. Nothing was changed."
-    if docs_ref:
-        # Lets Janus (or the user) look up why with read_doc (JAN-297).
-        message += f" See the docs: {docs_ref}."
-
-    def refuse(**_kwargs):
-        log.records.append(ToolCallRecord(tool.name, tool_id, "refused", reason))
-        event_logger.log(
-            models.EventType.WARNING,
-            "RuntimeAdapter",
-            f"Refused tool call {tool.name}",
-            {"user_id": user_id, "tool_id": tool_id, "reason": reason},
-            user_id=user_id,
-        )
-        return message
-
-    return _clone_tool(tool, refuse)
-
-
-def _traced(
-    tool: BaseTool,
-    entry: ToolRegistryEntry,
-    trace: TurnTrace,
-    log: ToolCallLog,
-    audit: dict[str, object],
-    classifier: InjectionClassifier | None = None,
-    recipients: Callable[[str, Mapping[str, object]], list[str]] | None = None,
-) -> BaseTool:
-    """Record calls, check recipients (``outbound_guard``), scan untrusted output (``injection_guard``), escalate."""
-    escalates = injection_guard.escalates_on_injection(entry, tool)
-    checks_recipients = recipients is not None and tool.name in outbound_guard.RECIPIENT_TOOL_NAMES
-
-    def run(**kwargs):
-        if checks_recipients and recipients is not None and not is_human_approved_call():
-            untrusted = recipients(tool.name, kwargs)
-            if untrusted:
-                reason = outbound_guard.UNTRUSTED_RECIPIENT_REASON
-                log.records.append(ToolCallRecord(tool.name, entry.id, "refused", reason))
-                event_logger.log(
-                    models.EventType.WARNING,
-                    "OutboundGuard",
-                    f"Refused tool call {tool.name}: recipient not named by the user",
-                    {**audit, "tool_id": entry.id, "reason": reason, "recipients": len(untrusted)},
-                )
-                return outbound_guard.refusal_message(tool.name, untrusted)
-        if trace.injection_suspected():
-            lowered = injection_guard.lowers_mail_priority(tool.name, kwargs)
-            if escalates or lowered:
-                log.records.append(ToolCallRecord(tool.name, entry.id, "refused", INJECTION_REFUSAL_REASON))
-                injection_guard.log_refusal(audit, entry.id, tool.name)
-                return injection_guard.refusal_message(tool.name, lowered_priority=lowered and not escalates)
-        result = tool.invoke(kwargs)
-        if not injection_guard.reads_untrusted_content(entry, tool.name):
-            trace.record(TurnToolCall(entry.id, tool.name))
-            return result
-        spotlighted, scan = injection_guard.scan_result(entry, tool.name, result, classifier)
-        trace.record(TurnToolCall(entry.id, tool.name, True, scan.rules))
-        if scan.suspected:
-            injection_guard.log_detection(audit, entry.id, tool.name, scan)
-        return spotlighted
-
-    return _clone_tool(tool, run)
-
-
-def _guarded(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
-    def run(**kwargs):
-        try:
-            return tool.invoke(kwargs)
-        except Exception as error:  # noqa: BLE001 - reported to the model instead of aborting the run
-            detail = str(error).strip() or error.__class__.__name__
-            log.records.append(ToolCallRecord(tool.name, tool_id, "failed", detail))
-            return f"ERROR: {tool.name} failed: {detail}"
-
-    return _clone_tool(tool, run)
-
-
-#: Wraps one tool of a confirmation-required entry so each call waits for the
-#: user's approval (``services/tool_approval.ToolApprovalBroker.gate``, JAN-254).
-ApprovalGate = Callable[[BaseTool, ToolRegistryEntry, ToolCallLog, TurnTrace], BaseTool]
-
-
 @dataclass(frozen=True)
 class PreparedStep:
     """The result of adapting an inbound task/message into an authorized, policy-checked plan step.
@@ -307,7 +178,14 @@ class PreparedStep:
     #: Registry entry id of every offered tool (and refusal stub) by tool name,
     #: so streamed tool-call events can name the capability (JAN-249).
     tool_ids_by_name: Mapping[str, str] = field(default_factory=dict)
+    #: The tools of the toolboxes ``toolset`` left out, by registry id; built only with ``build_left_out``.
+    left_out_tools: Mapping[str, tuple[BaseTool, ...]] = field(default_factory=dict)
     toolset: ToolsetChoice | None = None  # the brain-selected toolset and why (JAN-300)
+
+    @property
+    def left_out_ids_by_name(self) -> dict[str, str]:
+        """Registry entry id of every tool in :attr:`left_out_tools` by tool name."""
+        return {tool.name: tool_id for tool_id, tools in self.left_out_tools.items() for tool in tools}
 
     @property
     def denials(self) -> tuple[ToolSelectionDenial, ...]:
@@ -353,6 +231,7 @@ class RuntimeAdapter:
         ui_blocks: object | None = None,
         ui_introspection: object | None = None,
         toolset: ToolsetChoice | None = None,
+        build_left_out: bool = False,
         unattended_allow_all: bool = False,
         trusted_text: str | Callable[[], str] = "",
     ) -> PreparedStep:
@@ -398,12 +277,15 @@ class RuntimeAdapter:
         ``<event_data>``/``<email_content>``/``<prepared_context>`` blocks are scanned up front.
         ``toolset`` (JAN-300), the brain's untrusted pick, can only remove authorized entries
         (``toolset_selection.narrow``, before the confirmation gate); see ``PreparedStep.toolset``.
+        With ``build_left_out`` (chat), the toolboxes that pick left out are built too, wrapped exactly like the
+        offered ones, and returned in ``PreparedStep.left_out_tools`` for ``request_tools``.
         ``unattended_allow_all`` (JAN-359) sets ``ToolBuildContext.unattended_allow_all``.
 
         ``trusted_text`` is what the user wrote for this step (their chat messages and steers, or their
         own definition's objective; a callable is read at every send): a tool that messages a person may
         reach only recipients named there or the user's own addresses, unless the user approves that call
-        on its card (``outbound_guard``).
+        on its card (``outbound_guard``). With ``approval_gate``, a call to another recipient shows that card
+        also when the tool otherwise runs without asking.
         """
         effective_allowed = (
             allowed_tool_ids if allowed_tool_ids is not None else TASK_MODE_ALLOWED_TOOL_IDS.get(task_mode, frozenset())
@@ -467,8 +349,9 @@ class RuntimeAdapter:
             unattended_allow_all=unattended_allow_all and task_mode in UNATTENDED_TASK_MODES,
         )
 
-        raw_selection = self.registry.authorize(build_context, selection_request)
-        raw_selection, effective_toolset = narrow_selection(toolset, raw_selection)  # only narrows (JAN-300)
+        authorized_selection = self.registry.authorize(build_context, selection_request)
+        # Only narrows (JAN-300).
+        raw_selection, effective_toolset = narrow_selection(toolset, authorized_selection)
 
         confirmed_entries = []
         gated_ids: set[str] = set()
@@ -480,8 +363,11 @@ class RuntimeAdapter:
                 return entry.id in blocked_tool_ids
             return entry.confirmation in _CONFIRMATION_GATED_LEVELS
 
+        def asks_first(entry) -> bool:
+            return needs_confirmation(entry) and entry.id not in confirmed_tool_ids
+
         for entry in raw_selection.entries:
-            if needs_confirmation(entry) and entry.id not in confirmed_tool_ids:
+            if asks_first(entry):
                 if approval_gate is not None:
                     gated_ids.add(entry.id)
                     confirmed_entries.append(entry)
@@ -503,20 +389,33 @@ class RuntimeAdapter:
         withheld_names = TASK_MODE_WITHHELD_TOOL_NAMES.get(task_mode, frozenset())
         recipients = outbound_guard.recipient_checker(self.db, self.user, trusted_text)
         call_log = ToolCallLog()
+        wrap = ToolWrapper(
+            build_context=build_context,
+            trace=trace,
+            log=call_log,
+            audit=audit,
+            classifier=classifier,
+            recipients=recipients,
+            withheld_names=withheld_names,
+            guard_errors=guard_tool_errors,
+            turn_guard=turn_guard,
+            approval_gate=approval_gate,
+        )
         tools: list[BaseTool] = []
         tool_ids_by_name: dict[str, str] = {}
         for entry in confirmed_entries:
-            for tool in entry.builder(build_context):
-                if tool.name in withheld_names:
-                    continue
+            for tool in wrap.build(entry, gated=entry.id in gated_ids):
                 tool_ids_by_name[tool.name] = entry.id
-                built = _traced(tool, entry, trace, call_log, audit, classifier, recipients)
-                if guard_tool_errors:
-                    built = _guarded(built, entry.id, call_log)
-                built = turn_guard(built, entry.id, call_log) if turn_guard is not None else built
-                if approval_gate is not None and entry.id in gated_ids:
-                    built = approval_gate(built, entry, call_log, trace)
-                tools.append(built)
+                tools.append(tool)
+        left_out = (
+            wrap.build_left_out(
+                authorized_selection.entries,
+                offered_ids={entry.id for entry in raw_selection.entries},
+                gated_ids={entry.id for entry in authorized_selection.entries if asks_first(entry)},
+            )
+            if build_left_out
+            else {}
+        )
         if refusal_stubs:
             entries_by_id = {entry.id: entry for entry in self.registry.entries()}
             offered = {tool.name for tool in tools}
@@ -533,7 +432,7 @@ class RuntimeAdapter:
                         continue
                     offered.add(tool.name)
                     tool_ids_by_name[tool.name] = entry.id
-                    tools.append(_refusal_stub(tool, entry.id, denial.reason, call_log, self.user.id, entry.docs_ref))
+                    tools.append(refusal_stub(tool, entry.id, denial.reason, call_log, self.user.id, entry.docs_ref))
 
         final_selection = ToolSelection(
             entries=tuple(confirmed_entries),
@@ -549,6 +448,7 @@ class RuntimeAdapter:
             call_log=call_log,
             trace=trace,
             tool_ids_by_name=tool_ids_by_name,
+            left_out_tools=left_out,
             toolset=effective_toolset,
         )
 

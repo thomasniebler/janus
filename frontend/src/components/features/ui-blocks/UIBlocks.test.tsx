@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import { actionMessage, parseUIBlock, toUIBlockPayloads, UI_BLOCK_MAX_BYTES } from '../../../lib/uiBlocks';
+import { actionMessage, parseUIBlock, toQuestionAnswers, toUIBlockPayloads, UI_BLOCK_MAX_BYTES } from '../../../lib/uiBlocks';
 import { UIBlockList, UIBlockView } from './UIBlockView';
 import {
   actionsBlock,
@@ -15,6 +15,7 @@ import {
   keyValueBlock,
   lineChartBlock,
   pieChartBlock,
+  repliesBlock,
   tableBlock,
 } from './uiBlockFixtures';
 
@@ -117,6 +118,41 @@ describe('UI block catalog (JAN-252)', () => {
     unmount();
     renderBlock(actionsBlock);
     expect(screen.getByRole('button', { name: 'Snooze' })).toBeDisabled();
+  });
+
+  it('offers the answers of a question and Skip, and says when one did not go through', async () => {
+    const onAnswer = vi.fn(async () => false);
+    render(<UIBlockView block={repliesBlock} questions={{ onAnswer }} />);
+    const question = within(screen.getByRole('region', { name: 'Question: Is the electricity bill paid?' }));
+    expect(question.getAllByRole('button').map((button) => button.textContent)).toEqual([...repliesBlock.options, 'Skip']);
+    await userEvent.click(question.getByRole('button', { name: 'Pay it now' }));
+    expect(onAnswer).toHaveBeenCalledWith(repliesBlock, 1);
+    expect(await question.findByRole('alert')).toHaveTextContent('That did not work.');
+    onAnswer.mockResolvedValue(true);
+    await userEvent.click(question.getByRole('button', { name: 'Skip' }));
+    expect(onAnswer).toHaveBeenLastCalledWith(repliesBlock, null);
+    expect(question.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([['Paid', 'Paid'], [null, 'Skipped']])('shows a settled question without buttons (%s)', (answer, shown) => {
+    render(<UIBlockView block={repliesBlock} questions={{ onAnswer: vi.fn(), answers: { [repliesBlock.id]: answer } }} />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('disables a question while Janus is working and reads stored answers', () => {
+    render(<UIBlockView block={repliesBlock} questions={{ onAnswer: vi.fn(), disabled: true }} />);
+    screen.getAllByRole('button').forEach((button) => expect(button).toBeDisabled());
+    const at = '2026-12-27T10:00:00';
+    expect(
+      toQuestionAnswers([
+        { block_id: 'a', answered_at: at, answer: 'Paid' },
+        { block_id: 'b', answered_at: at, answer: null },
+        { block_id: 'c', answered_at: null, answer: null },
+        null,
+      ])
+    ).toEqual({ a: 'Paid', b: null });
+    expect(toQuestionAnswers(undefined)).toEqual({});
   });
 
   it('renders a same-origin image, and only alt text otherwise', () => {

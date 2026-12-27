@@ -8,6 +8,7 @@ import { dashboardApi, plannerApi } from '../api';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import { triggerProposalCountQueryKey } from '../components/features/triggers/triggerProposalCount';
 import { createPageContextStore, PageContextStoreContext } from '../contexts/pageContext';
+import { questionApi } from '../lib/questionApi';
 import { vacationApi } from '../lib/vacationApi';
 import { stubMatchMedia } from '../test/matchMedia';
 import { vacationOff } from '../test/vacationFixtures';
@@ -104,6 +105,22 @@ describe('NowPage', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Yes, add it' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('That did not work. Please try again.');
     expect(screen.getByRole('heading', { name: 'Add “First” to your tasks?' })).toBeInTheDocument();
+  });
+
+  it('skips what Janus wrote without opening it', async () => {
+    // A spy, not a module mock: the module registry is shared between test files (`isolate: false`).
+    vi.spyOn(questionApi, 'skip').mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok(undefined));
+    renderNow([
+      { id: 9, title: 'Bill', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z', origin: 'janus', unread: true },
+    ]);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('link', { name: 'Read it' })).toHaveAttribute('href', '/chat?conversation=9');
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That did not work.');
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(questionApi.skip).toHaveBeenCalledTimes(2);
+    expect(questionApi.skip).toHaveBeenCalledWith(9);
   });
 
   it('puts a tool call that waits for approval first', async () => {

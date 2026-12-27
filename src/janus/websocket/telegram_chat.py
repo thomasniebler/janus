@@ -25,7 +25,7 @@ from fastapi import WebSocketDisconnect, status
 from starlette.websockets import WebSocketState
 
 from janus import database, models
-from janus.services import live_chats, telegram_service
+from janus.services import chat_questions, live_chats, telegram_service
 from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX
 from janus.websocket.chat import ws_chat
@@ -405,6 +405,9 @@ class TelegramChats:
         settled = None
         if data.startswith(telegram_service.OPEN_PREFIX):
             note = self._open_conversation(user_id, data[len(telegram_service.OPEN_PREFIX) :])
+        elif data.startswith(telegram_service.ANSWER_PREFIX):
+            settled = message_id
+            note = self._answer_question(user_id, data[len(telegram_service.ANSWER_PREFIX) :])
         elif data.startswith((_ALLOW, _DENY)):
             allowed = data.startswith(_ALLOW)
             settled = message_id
@@ -424,6 +427,29 @@ class TelegramChats:
         self._starting.pop(user_id, None)
         self._move_to(user_id, int(raw_id))
         return f"Your next message goes to: {title}"[:200]
+
+    def _answer_question(self, user_id: int, data: str) -> str:
+        """Skip a question (nothing is sent), or send the chosen answer to its conversation."""
+        row_id, _, option = data.partition(":")
+        with database.SessionLocal() as db:
+            row = chat_questions.owned_question(db, user_id, int(row_id)) if row_id.isdecimal() else None
+            if row is None:
+                return "This question no longer exists."
+            if row.answered_at is not None:
+                return "You already answered this."
+            conversation = row.message.conversation
+            try:
+                chosen = int(option) if option.isdecimal() else None
+                text = None if chosen is None else chat_questions.answer_text(row.payload, chosen)
+                chat_questions.settle(db, conversation, row.block_id, chosen)
+            except chat_questions.QuestionError:
+                return "This question no longer exists."
+            conversation_id = int(conversation.id)
+            if text is None:
+                ConversationService(db).mark_read_for_user(conversation)
+                return "Skipped."
+        self._chat(user_id, text, conversation_id)
+        return "Sent."
 
     def _answer_approval(self, user_id: int, token: str, decision: str) -> str:
         owner, approval = self._approvals.get(token, (None, None))

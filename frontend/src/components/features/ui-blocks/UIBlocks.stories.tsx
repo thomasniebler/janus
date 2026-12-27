@@ -13,6 +13,7 @@ import {
   keyValueBlock,
   lineChartBlock,
   pieChartBlock,
+  repliesBlock,
   tableBlock,
 } from './uiBlockFixtures';
 
@@ -63,6 +64,36 @@ export const Actions: Story = {
     await userEvent.click(button);
     await expect(args.onAction).toHaveBeenCalledWith('Run "Snooze": call snooze_topic with {"topic_id":4}');
     await expect(button).toBeDisabled();
+  },
+};
+
+/** A question with its likely answers; Skip is always there. */
+export const Replies: Story = {
+  args: { block: repliesBlock, questions: { onAnswer: fn(async () => true) } },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Skip' }));
+    await expect(args.questions?.onAnswer).toHaveBeenCalledWith(repliesBlock, null);
+  },
+};
+
+export const RepliesAnswered: Story = {
+  args: { block: repliesBlock, questions: { onAnswer: fn(async () => true), answers: { [repliesBlock.id]: 'Paid' } } },
+};
+
+export const RepliesSkipped: Story = {
+  args: { block: repliesBlock, questions: { onAnswer: fn(async () => true), answers: { [repliesBlock.id]: null } } },
+};
+
+/** Janus had nothing to offer but the question. */
+export const RepliesWithOnlySkip: Story = {
+  args: { block: { ...repliesBlock, options: [] }, questions: { onAnswer: fn(async () => true) } },
+};
+
+export const RepliesFail: Story = {
+  args: { block: repliesBlock, questions: { onAnswer: fn(async () => false) } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Paid' }));
+    await expect(await within(canvasElement).findByRole('alert')).toBeInTheDocument();
   },
 };
 

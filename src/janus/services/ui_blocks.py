@@ -61,10 +61,11 @@ MAX_CHART_SERIES = 5
 MAX_CHECKLIST_ITEMS = 50
 MAX_KEY_VALUE_ITEMS = 30
 MAX_ACTION_BUTTONS = 6
+MAX_REPLY_OPTIONS = 5
 MAX_CARD_FIELDS = 12
 MAX_CARD_LINKS = 4
 
-BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "image")
+BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "replies", "image")
 #: The only image source a block may name: an authenticated, same-origin image (JAN-253).
 IMAGE_URL_PATTERN = re.compile(r"^/api/images/[A-Za-z0-9_-]{1,64}$")
 _TOOL_NAME_PATTERN = r"^[A-Za-z0-9_.-]{1,64}$"
@@ -227,6 +228,16 @@ class ActionsBlock(_Block):
     buttons: list[ActionButton] = Field(min_length=1, max_length=MAX_ACTION_BUTTONS)
 
 
+class RepliesBlock(_Block):
+    """A question's likely answers as buttons (``services/chat_questions.py``); the client adds *Skip*.
+
+    ``title`` is the question. An option is sent as it is shown, so nothing hides behind a button.
+    """
+
+    type: Literal["replies"]
+    options: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(max_length=MAX_REPLY_OPTIONS)
+
+
 class ImageBlock(_Block):
     """An image served by Janus itself (``/api/images/<id>``), or just its alt text."""
 
@@ -244,7 +255,7 @@ class ImageBlock(_Block):
 
 
 UIBlock = Annotated[
-    CardBlock | TableBlock | ChartBlock | ChecklistBlock | KeyValueBlock | ActionsBlock | ImageBlock,
+    CardBlock | TableBlock | ChartBlock | ChecklistBlock | KeyValueBlock | ActionsBlock | RepliesBlock | ImageBlock,
     Field(discriminator="type"),
 ]
 _BLOCK_ADAPTER: TypeAdapter[Any] = TypeAdapter(UIBlock)
@@ -305,12 +316,23 @@ def validate_block(raw: Any, *, offered_tool_names: Iterable[str] | None = None)
 
 def needs_trust(block: Mapping[str, Any]) -> bool:
     """Return whether a block is refused after a suspected prompt injection (buttons, external links)."""
-    return block.get("type") == "actions" or any(is_external_href(href) for href in block_links(block))
+    return block.get("type") in ("actions", "replies") or any(is_external_href(href) for href in block_links(block))
 
 
 def to_marker(block: Mapping[str, Any]) -> str:
     """Return the ``__UI_BLOCK__`` frame of a validated block."""
     return UI_BLOCK_PREFIX + json.dumps(block, ensure_ascii=False)
+
+
+def to_row(block: dict[str, Any], position: int) -> models.ConversationUIBlock:
+    """Return the stored row of a validated block."""
+    return models.ConversationUIBlock(
+        position=position,
+        block_id=block["id"],
+        block_type=block["type"],
+        schema_version=block["version"],
+        payload=block,
+    )
 
 
 @dataclass
@@ -351,15 +373,7 @@ class UIBlockTurn:
     def attach_to(self, message: models.ConversationMessage) -> None:
         """Add one ``ConversationUIBlock`` row per block to ``message``."""
         for position, block in enumerate(self.blocks()):
-            message.ui_blocks.append(
-                models.ConversationUIBlock(
-                    position=position,
-                    block_id=block["id"],
-                    block_type=block["type"],
-                    schema_version=block["version"],
-                    payload=block,
-                )
-            )
+            message.ui_blocks.append(to_row(block, position))
 
 
 __all__ = [
@@ -375,5 +389,6 @@ __all__ = [
     "is_allowed_href",
     "needs_trust",
     "to_marker",
+    "to_row",
     "validate_block",
 ]

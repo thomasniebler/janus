@@ -5,6 +5,7 @@ import json
 
 import pytest
 from fastapi import WebSocketDisconnect
+from langchain_core.tools import StructuredTool
 
 from janus import models
 from janus.runtime_adapter import RuntimeAdapter
@@ -51,8 +52,11 @@ def test_adapter_builds_gated_entries_and_keeps_them_out_of_the_grant(db):
     wrapped: list[tuple[str, str]] = []
 
     def gate(tool, entry, log, trace):
-        wrapped.append((entry.id, tool.name))
-        return tool
+        def ask(**_kwargs):
+            wrapped.append((entry.id, tool.name))
+            return "asked"
+
+        return StructuredTool.from_function(func=ask, name=tool.name, description="x", args_schema=tool.args_schema)
 
     prepared = RuntimeAdapter(db, user).prepare_step(
         task_id="chat-gate",
@@ -67,9 +71,10 @@ def test_adapter_builds_gated_entries_and_keeps_them_out_of_the_grant(db):
     assert [entry.id for entry in prepared.selection.entries] == ["planner.local", "planner.local.write", "delegation"]
     assert prepared.denials == ()
     assert prepared.awaiting_confirmation_tool_ids == ()
-    assert {entry_id for entry_id, _ in wrapped} == {"planner.local.write"}
-    assert "create_local_task" in {name for _, name in wrapped}
-    assert "list_local_tasks" not in {name for _, name in wrapped}
+    offered = {tool.name: tool for tool in prepared.tools}
+    assert offered["create_local_task"].invoke({"title": "x"}) == "asked"
+    assert offered["list_local_tasks"].invoke({}) != "asked"
+    assert wrapped == [("planner.local.write", "create_local_task")]
     assert prepared.tool_ids_by_name["create_local_task"] == "planner.local.write"
 
 

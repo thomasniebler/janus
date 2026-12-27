@@ -43,7 +43,8 @@ from janus.tool_registry import ToolRegistryEntry
 #: highlight can be an injection's goal. So are ``generate_image`` (JAN-253),
 #: ``start_conversation`` (JAN-319), ``start_thread`` and ``delegate_task`` (a thread or child run would carry
 #: the injected task on with a clean trace), and ``web_search`` (the query is
-#: model-chosen text sent to a third party).
+#: model-chosen text sent to a third party). ``complete_reminder`` and
+#: ``dismiss_planner_suggestions`` would let injected mail hide what it is about.
 INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozenset(
     {
         "add_memory_fact",
@@ -60,6 +61,8 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "notify_me_on_telegram",
         "delegate_task",
         "web_search",
+        "complete_reminder",
+        "dismiss_planner_suggestions",
     }
 )
 

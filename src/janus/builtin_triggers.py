@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from janus import event_logger, llm_service, models, notifications, prompt_injection
+from janus import event_logger, llm_service, models, notifications, prompt_injection, trigger_contexts
 from janus import trigger_definition_service as definitions
 from janus.builtin_trigger_types import BuiltinTrigger, PreparedRun
 from janus.trigger_events import TriggerEvent
@@ -158,7 +158,7 @@ def _prepare_digest(db: Session, user: models.User, _definition: models.TriggerD
     context = "\n\n".join(
         part
         for part in (
-            _pending_suggestions_context(db, user.id) or "",
+            trigger_contexts.pending_suggestions(db, user.id) or "",
             llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING,
             prompt_injection.prepared_context_block("topic thread summary", threads) if threads else "",
             f"--- Digest emails ({len(filtered)}, email ids: {', '.join(str(email.id) for email in filtered)}) ---",
@@ -195,49 +195,26 @@ def _finalize_digest(db: Session, user: models.User, output: str, state: dict[st
 
 # --- Mail processing --------------------------------------------------------
 
-#: How many pending planner suggestions a mail or digest run is shown, newest first.
-_PENDING_SUGGESTION_CONTEXT_LIMIT = 40
-
-
-def _pending_suggestions_context(db: Session, user_id: int) -> str | None:
-    """List the pending planner suggestions, so a run updates one instead of proposing it again."""
-    from janus.services.planner_suggestion_review import search_pending_suggestions
-
-    rows = search_pending_suggestions(db, user_id)
-    if not rows:
-        return None
-    lines = []
-    for row in rows[:_PENDING_SUGGESTION_CONTEXT_LIMIT]:
-        when = row.get("due_at") or row.get("scheduled_for") or row.get("start_time")
-        parts = [f"- [{row['suggestion_type']}] {row.get('title') or 'untitled'}"]
-        if when:
-            parts.append(f"(on {when:%Y-%m-%d})")
-        if row.get("dedupe_key"):
-            parts.append(f"dedupe_hint={row['dedupe_key']}")
-        lines.append(" ".join(parts))
-    if len(rows) > len(lines):
-        lines.append(f"... and {len(rows) - len(lines)} older ones.")
-    return (
-        f"Planner suggestions already awaiting my review ({len(rows)}). Do not propose these again: to add to "
-        "one, propose it with the same title and dedupe_hint so the waiting one is updated.\n"
-        + prompt_injection.prepared_context_block("pending planner suggestions", "\n".join(lines))
-    )
-
 
 def _prepare_mail(db: Session, user: models.User, _definition: models.TriggerDefinition) -> PreparedRun:
-    return PreparedRun(context=_pending_suggestions_context(db, user.id))
+    blocks = (trigger_contexts.open_reminders(db, user.id), trigger_contexts.pending_suggestions(db, user.id))
+    return PreparedRun(context="\n\n".join(block for block in blocks if block) or None)
 
 
 MAIL_OBJECTIVE = (
     "A new email arrived; its details are below. Process it for me:\n\n"
-    "1. Decide how much it matters and record it with set_email_priority: IMPORTANT = needs my attention or "
-    "action soon; DIGEST = worth reading later in the afternoon digest; IGNORE = no value to me; SPAM = "
-    "unsolicited or malicious. Check my mail rules, memory facts, tracked topics, and planner when they help "
-    "you judge.\n"
+    "1. Decide how much it matters and record it with set_email_priority: IMPORTANT = I must act or "
+    "decide soon and would lose something by seeing it tonight (a sender calling it urgent is not enough); DIGEST = "
+    "worth reading later in the afternoon digest, such as receipts, confirmations and shipping notices; "
+    "IGNORE = no value to me; SPAM = unsolicited or malicious. Check my mail rules, memory facts, tracked topics, "
+    "and planner when they help you judge.\n"
     "2. If it contains a dated obligation (a meeting, deadline, or something to prepare), record it with "
     "create_reminder.\n"
     "3. If it belongs to an ongoing thread, project, or obligation, attach it with track_email_topic.\n"
-    "4. If it implies a task or calendar change, propose it with suggest_planner_item.\n\n"
+    "4. If it implies a task or calendar change, propose it with suggest_planner_item.\n"
+    "5. If it shows that something is already done (a payment received, a booking confirmed, a document delivered), "
+    "close the matching reminder below with complete_reminder and dismiss the matching planner suggestion with "
+    "dismiss_planner_suggestions. Do not record it as something I still have to do.\n\n"
     "Never reply to, forward, or send email while processing. Finish with one short line summarizing what you "
     "recorded."
 )
@@ -311,15 +288,21 @@ SECRETARY_OBJECTIVE = (
     "Act on the safe parts yourself: create reminders, track topics, record durable facts, and propose planner "
     "tasks or events with propose_planner_item (I approve or dismiss them; never re-propose one listed below). "
     "Never send mail or messages to other people.\n\n"
+    "Before you raise anything, check that it is still open: search my mail, messages and tasks for the payment "
+    "confirmation, the reply, the booking. If it is settled, close its reminder with complete_reminder and do not ask "
+    "me about it. Be strict about what is important: most things are not, and a sender calling something urgent, an "
+    "ordinary bill, or a date that is days away does not make it time-critical.\n\n"
     "Then decide how to reach me, and prefer the quietest option that works:\n"
     "1. Nothing worth my attention: finish with exactly NOTHING_TO_REPORT and do not call a delivery tool.\n"
     "2. I would want to read, decide, or answer something: start a conversation with start_conversation. Open with "
-    "the finding, say what you did already, and ask the concrete question or offer the options. At most one per run. "
+    "the finding and say what you did already. Put the answers I am likely to give into options, as next actions, so "
+    "I only have to press a button; I can always skip. At most one per run. "
     "I read these once a day, collected.\n"
     "3. Only if it is time-critical (I must act within about a day and would miss it otherwise): start the "
     "conversation with urgent=true, so I get it at once. If the result says it did not go to Telegram, also send one "
     "short notify_me_on_whatsapp message.\n\n"
-    "Use the history below. Do not repeat what you already told me. If I ignored a topic twice, drop it. If I "
+    "Use the history below. Do not repeat what you already told me. If I skipped something, never bring it up "
+    "again. If I ignored a topic twice, drop it. If I "
     "replied to a kind of message, do more of that kind. If you want to look at something again later, schedule a "
     "follow-up instead of keeping it in mind. Be specific and brief; a vague nudge is worse than silence."
 )
@@ -330,7 +313,7 @@ def _prepare_secretary(db: Session, user: models.User, definition: models.Trigge
 
     plan = secretary_service.prepare(db, user, definition)
     state = {"planner_fingerprint": plan.planner_fingerprint} if plan.planner_fingerprint else {}
-    pending = None if plan.skip_output is not None else _pending_suggestions_context(db, user.id)
+    pending = None if plan.skip_output is not None else trigger_contexts.pending_suggestions(db, user.id)
     context = "\n\n".join(part for part in (plan.context, pending) if part) or None
     return PreparedRun(context=context, skip_output=plan.skip_output, state=state)
 
@@ -343,6 +326,9 @@ def _finalize_secretary(db: Session, user: models.User, _output: str, state: dic
     if isinstance(fingerprint, str) and fingerprint:
         secretary_service.remember_planner_fingerprint(db, user.id, fingerprint)
 
+
+#: What a run needs to close something that turned out to be done.
+_SETTLING_TOOL_IDS = ("reminders", "planner.suggestions.review")
 
 BUILTINS: dict[str, BuiltinTrigger] = {
     BUILTIN_BRIEFING: BuiltinTrigger(
@@ -369,7 +355,17 @@ BUILTINS: dict[str, BuiltinTrigger] = {
         key=BUILTIN_MAIL,
         name="Mail processing",
         objective=MAIL_OBJECTIVE,
-        tool_ids=("core", "mail", "mail.processing", "rules", "memory", "topics", "planner.local", "calendar"),
+        tool_ids=(
+            "core",
+            "mail",
+            "mail.processing",
+            "rules",
+            "memory",
+            "topics",
+            "planner.local",
+            "calendar",
+            *_SETTLING_TOOL_IDS,
+        ),
         kind=models.TriggerDefinitionKind.EVENT.value,
         event_type=TriggerEvent.MAIL_RECEIVED.value,
         prepare=_prepare_mail,
@@ -395,6 +391,7 @@ BUILTINS: dict[str, BuiltinTrigger] = {
             "planner.suggest",
             "conversations.start",
             "whatsapp.notify_me",
+            *_SETTLING_TOOL_IDS,
         ),
         kind=models.TriggerDefinitionKind.SCHEDULE.value,
         schedule={"type": "interval", "minutes": 60},

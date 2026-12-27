@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { PlanStepRecord } from '../lib/planSteps';
+import type { QuestionAnswers, RepliesUIBlock } from '../lib/uiBlocks';
 import type { ToolCallRecord } from '../types';
 
 /** A chat approval answer; `always` also switches the tool to Always allow in chat (JAN-359). */
@@ -17,6 +18,8 @@ export interface ChatMessage {
   toolCalls?: ToolCallRecord[];
   /** Raw UI blocks of an assistant message, in render order (JAN-252); validated when they render. */
   uiBlocks?: unknown[];
+  /** What the user pressed under the questions among them. */
+  questionAnswers?: QuestionAnswers;
   /** Live only: the steps of the turn that produced this reply (JAN-316); never stored or reloaded. */
   planSteps?: PlanStepRecord[];
 }
@@ -130,6 +133,11 @@ export interface ChatSessionValue {
    * covers only that `callId`; returns false when there is no open socket.
    */
   answerToolApproval: (callId: string, decision: ToolApprovalAnswer) => boolean;
+  /**
+   * Sends an answer to a question of Janus as a chat message; `null` skips the question,
+   * which sends nothing. False when it did not work.
+   */
+  answerQuestion: (block: RepliesUIBlock, option: number | null) => Promise<boolean>;
 }
 
 export const ChatSessionContext = createContext<ChatSessionValue | null>(null);

@@ -2995,3 +2995,59 @@ def test_main_chat_migration_keeps_existing_conversations_outside_it(tmp_path):
             ]
     finally:
         engine.dispose()
+
+
+def test_question_buttons_migration_teaches_existing_built_ins_and_keeps_the_users_wording(tmp_path):
+    """Unedited instructions end up as new ones are seeded; edits, own triggers and old blocks stay."""
+    from janus.builtin_triggers import MAIL_OBJECTIVE, SECRETARY_OBJECTIVE
+
+    database_url = f"sqlite:///{tmp_path / 'questions.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    def rows():
+        with engine.connect() as conn:
+            found = conn.execute(text("SELECT objective, tool_ids FROM trigger_definitions ORDER BY id")).all()
+        return [(objective, json.loads(tool_ids)) for objective, tool_ids in found]
+
+    definitions = [
+        ("builtin.mail", MAIL_OBJECTIVE, ["core"]),
+        ("builtin.secretary", SECRETARY_OBJECTIVE, ["core", "reminders"]),
+        ("builtin.digest", "If I ignored a topic twice, drop it.", ["core"]),
+    ]
+    try:
+        command.upgrade(alembic_config, "head")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
+            for key, objective, tool_ids in definitions:
+                conn.execute(
+                    text(
+                        "INSERT INTO trigger_definitions (user_id, builtin_key, name, objective, tool_ids, kind, "
+                        "timezone, enabled, origin, created_at, updated_at) VALUES (1, :key, :key, :objective, "
+                        ":tool_ids, 'manual', 'UTC', 1, 'system', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                    ),
+                    {"key": key, "objective": objective, "tool_ids": json.dumps(tool_ids)},
+                )
+
+        command.downgrade(alembic_config, "e6a1c9d3f7b2")
+        old = rows()
+        assert "IMPORTANT = needs my attention or action soon;" in old[0][0] and "complete_reminder" not in old[0][0]
+        assert "ask the concrete question or offer the options" in old[1][0] and "skipped" not in old[1][0]
+        assert [tool_ids for _objective, tool_ids in old] == [["core"]] * 3
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE trigger_definitions SET objective = 'Mine. ' || objective WHERE builtin_key LIKE '%mail'")
+            )
+
+        command.upgrade(alembic_config, "b7d3f9a1c5e8")
+        added = ["reminders", "planner.suggestions.review"]
+        assert rows() == [
+            ("Mine. " + MAIL_OBJECTIVE, ["core", *added]),
+            (SECRETARY_OBJECTIVE, ["core", *added]),
+            (definitions[2][1], ["core"]),
+        ]
+        columns = {column["name"] for column in inspect(engine).get_columns("conversation_ui_blocks")}
+        assert {"answered_at", "answer"} <= columns
+    finally:
+        engine.dispose()

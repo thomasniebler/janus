@@ -58,7 +58,9 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
     user_id = context.user.id
 
     @tool(START_CONVERSATION_TOOL_NAME)
-    def start_conversation(title: str, message: str, urgent: bool = False) -> dict[str, Any] | str:
+    def start_conversation(
+        title: str, message: str, options: list[str] | None = None, urgent: bool = False
+    ) -> dict[str, Any] | str:
         """Start a new chat conversation with the user, opening with your message.
 
         Use it only for something the user should read and may want to answer
@@ -67,6 +69,11 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
         short line for the conversation list; ``message`` is your opening
         message (Markdown, at most 4000 characters, no URLs, links to other
         sites, or images). One conversation per run, a few per day.
+
+        ``options`` are the answers the user is likely to give, as next
+        actions ("Draft the reply", "Remind me Friday"): at most 5, at most
+        60 characters each, in the user's language. They become buttons. A
+        Skip button is always there; do not add one.
 
         Set ``urgent`` only when the user must know within about a day and
         would miss it otherwise: the conversation opens at once and also goes
@@ -98,10 +105,12 @@ def build_conversation_tools(context: ToolContext, *, run_trigger_id: str | None
                 raise PermissionError("this step's trigger run could not be found")
             try:
                 if not urgent and janus_notes.collects(db, run):
-                    note = janus_notes.add(db, user_id, title=title, message=message, trigger_id=run_trigger_id)
+                    note = janus_notes.add(
+                        db, user_id, title=title, message=message, options=options or (), trigger_id=run_trigger_id
+                    )
                     return {"title": note.title, "collected": "The user reads it with the day's other notes."}
                 conversation = ConversationService(db).start_janus_conversation(
-                    user_id, title=title, message=message, trigger_id=run_trigger_id
+                    user_id, title=title, message=message, options=options or (), trigger_id=run_trigger_id
                 )
             except JanusConversationError as error:
                 raise ValueError(str(error)) from error

@@ -12,7 +12,7 @@ from langchain_core.tools import StructuredTool
 import janus.database as db_module
 import janus.llm_service as llm_mod
 from janus import models, security
-from janus.services import live_chats, speech, telegram_service
+from janus.services import chat_questions, live_chats, speech, telegram_service
 from janus.websocket import telegram_chat
 
 # The polling thread, the event loop and the test each need a connection of their own.
@@ -293,6 +293,39 @@ def test_the_answer_here_button_and_a_reply_switch_the_conversation(bot, db, own
     assert chats["Mine"][0] == "to mine" and chats["Foreign"] == []
     assert chats["Reply"][::2] == ["to reply", "not foreign"]
     assert db.get(models.Conversation, ids[1]).unread is False
+
+
+def _asked(db, user, title="Bill"):
+    message = models.ConversationMessage(role=models.MessageRole.ASSISTANT, content="It is due on Friday.")
+    chat_questions.add_question(message, title, ["Paid", "Remind me"])
+    conversation = models.Conversation(user_id=user.id, title=title, origin="janus", unread=True, messages=[message])
+    db.add(conversation)
+    db.commit()
+    return conversation.id, message.ui_blocks[0].id
+
+
+def test_the_answer_buttons_answer_and_skip_the_question(bot, model, db, owner):
+    """An answer runs in its conversation; Skip only settles it, with no model call; a second press does nothing."""
+    other = models.User(username="other", hashed_password="x")
+    db.add(other)
+    db.commit()
+    (paid, paid_row), (skipped, skipped_row) = _asked(db, owner), _asked(db, owner, "Dentist")
+    (_foreign, foreign_row) = _asked(db, other, "Foreign")
+
+    bot.press(f"answer:{foreign_row}:0")
+    bot.press(f"answer:{skipped_row}:")
+    _wait_until(lambda: set(bot.notes()) == {"This question no longer exists.", "Skipped."})
+    assert model.seen == []
+
+    bot.press(f"answer:{paid_row}:0")
+    _wait_until(lambda: any("done:" in text and "Bill: Paid" in text for text in bot.texts()))
+    bot.press(f"answer:{paid_row}:1")
+    _wait_until(lambda: "You already answered this." in bot.notes())
+    assert len(model.seen) == 1
+    db.expire_all()
+    rows = {row.id: (row.answered_at is not None, row.answer) for row in db.query(models.ConversationUIBlock)}
+    assert rows == {paid_row: (True, "Paid"), skipped_row: (True, None), foreign_row: (False, None)}
+    assert not db.get(models.Conversation, paid).unread and not db.get(models.Conversation, skipped).unread
 
 
 @pytest.fixture
