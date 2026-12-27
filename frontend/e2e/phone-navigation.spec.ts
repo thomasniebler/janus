@@ -25,6 +25,9 @@ test.describe('Phone navigation', () => {
     test(`shell ${shell} keeps its compact navigation`, async ({ page }) => {
       await page.goto(`/now?ui=${shell}`);
       const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
+      // The owl looks over the edge of every page, once.
+      await expect(page.getByTestId('owl-band')).toHaveCount(1);
+      await expect(page.getByTestId('owl-band')).toBeInViewport();
       await nav.getByRole('link', { name: 'Day' }).tap();
       await expect(page).toHaveURL(/\/day/);
     });

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { OwlBand } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppTopNav } from './AppTopNav';
@@ -21,9 +22,9 @@ const WIDE_RAILS_MEDIA_QUERY = '(min-width: 1280px)';
 /** Content stops growing here (1800px of content plus the 2rem gutters), so line lengths stay readable. */
 const CONTENT_MAX = 'max-w-[1864px]';
 
-/** Height of the sticky top bar, which the sidebars sit beneath. */
-const RAIL_TOP = 'top-[5.25rem]';
-const RAIL_HEIGHT = 'h-[calc(100dvh-5.25rem)]';
+/** Height of the sticky top bar with the owl's band, which the sidebars sit beneath. */
+const RAIL_TOP = 'top-[9.125rem]';
+const RAIL_HEIGHT = 'h-[calc(100dvh-9.125rem)]';
 
 /**
  * UIv2 app shell: a "terminal" HUD — near-black CRT ground with a faint lime grid
@@ -79,7 +80,10 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
           isChatOpen={isChatOpen}
           onToggleChat={onChatPage ? undefined : () => setIsChatOpen((open) => !open)}
           onLogout={handleLogout}
-        />
+        >
+          <OwlBand place="bar" shell="v2" rowClassName="max-w-[2500px]" />
+        </AppTopNav>
+        <OwlBand place="page" shell="v2" rowClassName="max-w-[2500px]" />
 
         <ShellRailsContext.Provider value={railSlots}>
           {/* The sidebars sit next to the content and the whole group is centred, so on an
@@ -110,7 +114,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
             {showRightRail && (
               <aside
                 ref={setRightSlot}
-                aria-label="Plan steps"
+                aria-label="Beside the chat"
                 className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} w-[20rem] shrink-0 overflow-y-auto border-l border-v2-border bg-[rgba(5,9,12,0.92)] p-3`}
               />
             )}

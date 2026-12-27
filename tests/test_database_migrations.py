@@ -3127,6 +3127,26 @@ def test_memory_category_migration_keeps_existing_facts(tmp_path):
         engine.dispose()
 
 
+def test_needs_reply_migration_keeps_stored_mail(tmp_path):
+    """Mail stored before the column existed does not wait for an answer, and survives a downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'needs-reply.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "c1a7e5d30b48")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO emails (id, subject) VALUES (1, 'Lunch?')"))
+        command.upgrade(alembic_config, "a4d9c2e6f713")
+        with engine.connect() as connection:
+            assert tuple(connection.execute(text("SELECT subject, needs_reply FROM emails")).one()) == ("Lunch?", 0)
+        command.downgrade(alembic_config, "c1a7e5d30b48")
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT subject FROM emails")).scalar_one() == "Lunch?"
+    finally:
+        engine.dispose()
+
+
 def test_janus_chats_migration_moves_what_janus_started_under_the_main_chat(tmp_path):
     """Read ones are done, unread ones wait there; the user's own chats stay, and Telegram returns to the main chat."""
     database_url = f"sqlite:///{tmp_path / 'janus-chats.db'}"

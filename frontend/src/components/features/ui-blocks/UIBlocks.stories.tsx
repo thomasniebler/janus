@@ -8,10 +8,12 @@ import {
   barChartBlock,
   cardBlock,
   checklistBlock,
+  doneMailBlock,
   imageBlock,
   invalidBlocks,
   keyValueBlock,
   lineChartBlock,
+  mailBlock,
   pieChartBlock,
   repliesBlock,
   tableBlock,
@@ -96,6 +98,38 @@ export const RepliesFail: Story = {
     await expect(await within(canvasElement).findByRole('alert')).toBeInTheDocument();
   },
 };
+
+export const MailWithDraft: Story = {
+  args: { block: mailBlock, questions: { onAnswer: fn(async () => true), onMail: fn(async () => null) } },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Your reply' }), ' Bye');
+    await userEvent.click(canvas.getByRole('button', { name: 'Send reply' }));
+    await expect(args.questions?.onMail).toHaveBeenCalledWith(mailBlock, `${mailBlock.draft} Bye`);
+  },
+};
+
+export const MailSent: Story = {
+  args: { block: mailBlock, questions: { onAnswer: fn(async () => true), answers: { [mailBlock.id]: mailBlock.draft } } },
+};
+
+export const MailSkipped: Story = {
+  args: { block: mailBlock, questions: { onAnswer: fn(async () => true), answers: { [mailBlock.id]: null } } },
+};
+
+export const MailNotSent: Story = {
+  args: {
+    block: mailBlock,
+    questions: { onAnswer: fn(async () => true), onMail: fn(async () => 'The outgoing mail server refused the login.') },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Send reply' }));
+    await expect(await within(canvasElement).findByRole('alert')).toHaveTextContent('refused the login');
+  },
+};
+
+export const MailWithoutDraft: Story = { args: { block: doneMailBlock } };
 
 /** `/api/images/<id>` does not exist in Storybook, so this also shows the load-failure placeholder. */
 export const Image: Story = { args: { block: imageBlock } };

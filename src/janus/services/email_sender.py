@@ -233,7 +233,7 @@ class EmailSender(BaseService):
             raise ValueError("at least one recipient is required")
         cc, bcc = cc or [], bcc or []
 
-        in_reply_to = None
+        in_reply_to = original = None
         if reply_to_email_id is not None:
             original = self._emails.get_email_for_user(reply_to_email_id, user_id)
             if original is None:
@@ -257,6 +257,9 @@ class EmailSender(BaseService):
         except oauth_connection_service.ConnectionUnusableError as exc:
             self._log_send_failure(account, exc, {})
             raise ValueError(str(exc)) from exc
+        if original is not None and original.needs_reply:
+            original.needs_reply = False
+            self.db.commit()
 
         return {
             "status": "sent",

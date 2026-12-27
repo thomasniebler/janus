@@ -75,6 +75,7 @@ from janus.services import (
     chat_threads,
     image_store,
     live_chats,
+    mail_cards,
     memory_curation,
     page_context,
     plan_step_events,
@@ -677,6 +678,7 @@ async def ws_chat(  # noqa: C901
             llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
             llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
             llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
+            llm_user_msg = mail_cards.with_outcomes(db, conversation_id, llm_user_msg)
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))

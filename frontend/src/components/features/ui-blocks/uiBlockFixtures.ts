@@ -105,6 +105,32 @@ export const repliesBlock = {
   options: ['Paid', 'Pay it now', 'Remind me on Friday'],
 };
 
+export const mailBlock = {
+  id: 'blk_mail00000001',
+  version: 1 as const,
+  type: 'mail' as const,
+  email_id: 7,
+  note: 'They have to move your appointment from 10:00 to 11:30. Does that suit you?',
+  draft: 'Hello, 11:30 suits me. See you on Monday!',
+  mail: {
+    subject: 'Your appointment on Monday',
+    sender: 'Dr. White <desk@white.example>',
+    reply_to: 'desk@white.example',
+    received_at: '2026-12-21T09:30:00',
+  },
+};
+
+/** A mail that needs no answer, and what Janus did about it. */
+export const doneMailBlock = {
+  id: 'blk_mail00000002',
+  version: 1 as const,
+  type: 'mail' as const,
+  email_id: 8,
+  note: '84.20 EUR, due on Friday.',
+  done: 'Task: Pay the electricity bill, Thursday',
+  mail: { subject: 'Your bill for December', sender: 'City Power', reply_to: null, received_at: '2026-12-21T07:10:00' },
+};
+
 export const imageBlock = {
   id: 'blk_image0000001',
   version: 1,

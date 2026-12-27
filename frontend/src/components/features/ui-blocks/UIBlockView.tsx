@@ -8,6 +8,7 @@ import { ChartBlock } from './ChartBlock';
 import { ChecklistBlock } from './ChecklistBlock';
 import { ImageBlock } from './ImageBlock';
 import { KeyValueBlock } from './KeyValueBlock';
+import { MailBlock } from './MailBlock';
 import { RepliesBlock, type QuestionHandling } from './RepliesBlock';
 import { TableBlock } from './TableBlock';
 
@@ -16,7 +17,7 @@ interface UIBlockViewProps {
   block: unknown;
   /** Sends an action button's chat message (`ChatSession.sendText`). */
   onAction?: (text: string) => boolean;
-  /** Answers and skips the questions of a `replies` block (`ChatSession.answerQuestion`). */
+  /** Answers and skips questions (`ChatSession.answerQuestion`) and mail cards (`ChatSession.answerMail`). */
   questions?: QuestionHandling;
 }
 
@@ -58,6 +59,8 @@ const renderBlock = (block: UIBlock, { onAction, questions }: Omit<UIBlockViewPr
       return <ActionsBlock block={block} onAction={onAction} />;
     case 'replies':
       return <RepliesBlock block={block} questions={questions} />;
+    case 'mail':
+      return <MailBlock block={block} handling={questions} />;
     case 'image':
       return <ImageBlock block={block} />;
   }

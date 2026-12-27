@@ -1,4 +1,4 @@
-"""Answers and skips for the questions Janus asks with buttons (``services/chat_questions.py``)."""
+"""Answers and skips under questions (``services/chat_questions.py``) and mail cards (``services/mail_cards.py``)."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas.conversations import UIBlockResponse
-from janus.services import chat_questions, ui_blocks
+from janus.services import chat_questions, mail_cards, ui_blocks
 from janus.services.chat_threads import ChatThreadError
 from janus.services.conversation_service import ConversationService
 
@@ -38,6 +38,31 @@ def answer_question(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+
+class MailCardAnswer(BaseModel):
+    """What the user pressed on a mail card: the reply to send, as the card shows it, or ``None`` for Skip."""
+
+    reply: str | None = Field(max_length=mail_cards.MAX_REPLY_CHARS)
+
+
+@router.post("/{conversation_id}/ui-blocks/{block_id}/mail", response_model=UIBlockResponse)
+def answer_mail_card(
+    block_id: str,
+    payload: MailCardAnswer,
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
+    db: Session = Depends(database.get_db),
+    _user: models.User = Depends(security.get_current_user),
+):
+    """Sends the reply on a mail card to the mail's sender, or skips the mail. A card is settled once."""
+    try:
+        return mail_cards.settle(db, conversation, block_id, payload.reply)
+    except mail_cards.MailNotSentError as error:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+    except mail_cards.MailCardAnsweredError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    except mail_cards.MailCardError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
 
 
 @router.post("/{conversation_id}/skip", status_code=status.HTTP_204_NO_CONTENT)

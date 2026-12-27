@@ -3509,6 +3509,116 @@
         }
       }
     },
+    "/api/conversations/{conversation_id}/ui-blocks/{block_id}/mail": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Answer Mail Card",
+        "description": "Sends the reply on a mail card to the mail's sender, or skips the mail. A card is settled once.",
+        "operationId": "answer_mail_card_api_conversations__conversation_id__ui_blocks__block_id__mail_post",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailCardAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UIBlockResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/{conversation_id}/skip": {
       "post": {
         "tags": [
@@ -4985,6 +5095,172 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/emails/relevant": {
+      "get": {
+        "tags": [
+          "emails"
+        ],
+        "summary": "Get Relevant Mail",
+        "description": "Returns the mail that waits for an answer, the important recent mail, and how much else came in.",
+        "operationId": "get_relevant_mail_api_emails_relevant_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelevantMail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/emails/{email_id}/needs-reply": {
+      "delete": {
+        "tags": [
+          "emails"
+        ],
+        "summary": "Drop Needs Reply",
+        "description": "Takes a mail off the list of those that wait for an answer.",
+        "operationId": "drop_needs_reply_api_emails__email_id__needs_reply_delete",
+        "parameters": [
+          {
+            "name": "email_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Email Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -31235,6 +31511,11 @@
             "type": "integer",
             "title": "Account Id"
           },
+          "needs_reply": {
+            "type": "boolean",
+            "title": "Needs Reply",
+            "default": false
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/EmailTopicBadge"
@@ -33932,6 +34213,28 @@
         "title": "MCPToolUpdate",
         "description": "Request to change only one discovered tool's enabled state."
       },
+      "MailCardAnswer": {
+        "properties": {
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply"
+        ],
+        "title": "MailCardAnswer",
+        "description": "What the user pressed on a mail card: the reply to send, as the card shows it, or ``None`` for Skip."
+      },
       "MailDay": {
         "properties": {
           "date": {
@@ -36305,6 +36608,36 @@
         ],
         "title": "ReleaseNotes",
         "description": "What one release changed."
+      },
+      "RelevantMail": {
+        "properties": {
+          "needs_answer": {
+            "items": {
+              "$ref": "#/components/schemas/EmailRecord"
+            },
+            "type": "array",
+            "title": "Needs Answer"
+          },
+          "good_to_know": {
+            "items": {
+              "$ref": "#/components/schemas/EmailRecord"
+            },
+            "type": "array",
+            "title": "Good To Know"
+          },
+          "other_count": {
+            "type": "integer",
+            "title": "Other Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "needs_answer",
+          "good_to_know",
+          "other_count"
+        ],
+        "title": "RelevantMail",
+        "description": "The mail beside the chat (``services/mail_cards.py``)."
       },
       "RemoteSkillSummary": {
         "properties": {

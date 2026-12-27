@@ -23,7 +23,7 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import ui_blocks
+from janus.services import mail_cards, ui_blocks
 from janus.services.ui_blocks import RENDER_UI_TOOL_NAME, UIBlockTurn
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
@@ -50,6 +50,12 @@ _DESCRIPTION = (
     "- replies: title (the question, short), options [str] (1-5, each at most 60 characters); the likely answers "
     "as buttons. Clicking one sends '<title>: <option>' as the user's message. A Skip button is always added; do "
     "not add one. Use it whenever you ask the user something.\n"
+    "- mail: email_id (the id of a stored email from your mail tools), note? (one or two sentences: what it says and "
+    "what it wants from the user), draft? (a complete plain-text reply, in the language of the mail), done? (what you "
+    "already did about it, short). Subject, sender and date are added from the mailbox. Use one block per mail "
+    "whenever you tell the user about particular mails; add a draft when the mail needs an answer or the user asks "
+    "for one. The user sends, edits or skips the draft with the card's buttons, so do not also call send_email or ask "
+    "whether to send it.\n"
     "- image: title?, alt, url? (only /api/images/<id>), caption?\n"
     "Links (href) must be a Janus path (/...) or an https:// URL. A block is at most 8 KB of JSON; at most "
     f"{ui_blocks.MAX_UI_BLOCKS_PER_MESSAGE} blocks per reply. An invalid block answers an error with the "
@@ -62,8 +68,8 @@ def _injection_refusal() -> str:
     # The runtime adapter's escalation shape (guarded_tools._traced), so the call ends ``blocked``.
     return (
         f"BLOCKED: {RENDER_UI_TOOL_NAME} was not run because content read earlier looked like a prompt "
-        "injection (instructions hidden in mail, web, or other outside content). Blocks with buttons or "
-        "external links are not shown in this reply; show the information without them or as text. "
+        "injection (instructions hidden in mail, web, or other outside content). Blocks with buttons, mail "
+        "drafts or external links are not shown in this reply; show the information without them or as text. "
         "See the docs: tools.md#how-permissions-work."
     )
 
@@ -78,6 +84,7 @@ def build_ui_block_tools(context: ToolContext) -> list[BaseTool]:
             raise UIBlockFailed("this client cannot render UI blocks; answer in Markdown instead")
         try:
             validated = ui_blocks.validate_block(block, offered_tool_names=turn.offered_tool_names)
+            validated = mail_cards.fill(context.db, context.user.id, validated)
         except ui_blocks.UIBlockError as error:
             raise UIBlockFailed(f"invalid UI block: {error}") from error
         trace = context.turn_trace
@@ -104,10 +111,10 @@ UI_BLOCKS_ENTRY = ToolRegistryEntry(
     display_name="UI blocks",
     description=(
         "Show structured UI in chat replies (cards, tables, charts, checklists, key/value lists, action "
-        "buttons, images); display only, nothing is changed."
+        "buttons, mails, images); display only: a reply on a mail card is sent only when you press Send reply."
     ),
     required_capabilities=(),
-    # Nothing on the server is read or written; the block is only shown.
+    # Nothing is written; the block is only shown (a mail card reads the user's own stored mail).
     operation="read",
     risk_level="low",
     confirmation="never",

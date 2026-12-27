@@ -640,6 +640,20 @@
   }
 }
 
+.facet-owl-look {
+  animation: facet-owl-look 3.2s ease-in-out infinite;
+}
+
+@keyframes facet-owl-look {
+  0%,
+  100% {
+    transform: translate(-8px, -8px);
+  }
+  50% {
+    transform: translate(8px, -8px);
+  }
+}
+
 @keyframes uiv4-look {
   0%,
   100% {
@@ -662,7 +676,8 @@
   .uiv3-ember,
   .uiv3-roll,
   .uiv4-blink,
-  .uiv4-look {
+  .uiv4-look,
+  .facet-owl-look {
     animation: none;
   }
 }

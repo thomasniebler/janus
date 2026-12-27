@@ -2,19 +2,9 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { formatServerDate, formatServerTime, parseServerDate } from '../../../lib/serverTime';
+import { mailTime, senderName } from '../../../lib/mailText';
 import type { Email } from '../../../types';
 import { Card } from '../../ui/Card';
-
-/** `Name <address>` without the address. */
-const senderName = (sender: string): string => sender.replace(/\s*<[^>]*>\s*$/, '') || sender;
-
-const received = (email: Email): string | null => {
-  const isToday = parseServerDate(email.received_at)?.toDateString() === new Date().toDateString();
-  return isToday
-    ? formatServerTime(email.received_at, { hour: '2-digit', minute: '2-digit' })
-    : formatServerDate(email.received_at, { day: 'numeric', month: 'short' });
-};
 
 /** The newest important mails, and the way to all of them. */
 export const DayMailCard: React.FC<{ emails: Email[] | undefined; isError: boolean }> = ({ emails, isError }) => (
@@ -30,7 +20,7 @@ export const DayMailCard: React.FC<{ emails: Email[] | undefined; isError: boole
               <span className="block truncate text-[15px] font-semibold">{email.subject || '(no subject)'}</span>
               <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{senderName(email.sender)}</span>
             </span>
-            <span className="shrink-0 text-[13px] text-gray-500 dark:text-gray-400">{received(email)}</span>
+            <span className="shrink-0 text-[13px] text-gray-500 dark:text-gray-400">{mailTime(email.received_at)}</span>
           </Link>
         </li>
       ))}

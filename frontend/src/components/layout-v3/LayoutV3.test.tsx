@@ -20,6 +20,13 @@ vi.mock('../../api', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
+// The owl's mood reads vacation mode. Under `isolate: false`, loading `useVacation` here with the
+// real client would leave it bound to that client and break Vacation.test.tsx.
+vi.mock('../../lib/vacationApi', async (importOriginal) => {
+  const { mockApiModule } = await import('../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
+
 const currentUser: User = {
   id: 1,
   username: 'janus-admin',

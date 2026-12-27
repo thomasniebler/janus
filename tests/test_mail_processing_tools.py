@@ -295,3 +295,16 @@ def test_track_email_topic_creates_a_candidate(db):
     assert result["recorded"] is True
     topic = db.query(models.TrackedTopic).filter_by(user_id=user.id).one()
     assert topic.title == "Contract renewal"
+
+
+def test_a_mail_someone_waits_on_is_marked_until_it_is_spam(db, monkeypatch):
+    """Janus marks mail that needs an answer; unwanted mail never waits for one."""
+    monkeypatch.setattr("janus.notifications.NotificationService.notify", lambda *_: None)
+    user, account = _owner_with_mailbox(db, "waiting")
+    record = _email(db, account, "<waits>")
+    classify = _tools(db, user)["set_email_priority"]
+    args = {"email_id": record.id, "reasoning": "Asks for a date.", "needs_reply": True}
+    classify.invoke({**args, "priority": "IMPORTANT"})
+    assert record.needs_reply is True
+    classify.invoke({**args, "priority": "SPAM"})
+    assert record.needs_reply is False

@@ -4,9 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { conversationApi } from '../../api';
 import { useChatNavigation } from '../../contexts/chatNavigation';
 import type { ChatMessage } from '../../contexts/chatSession';
+import { errorDetail } from '../../lib/errorDetail';
 import { questionApi } from '../../lib/questionApi';
 import { parseServerDate } from '../../lib/serverTime';
-import type { RepliesUIBlock } from '../../lib/uiBlocks';
+import type { MailUIBlock, RepliesUIBlock, UIBlockRow } from '../../lib/uiBlocks';
 import type { ConversationSummary, ToolCallRecord } from '../../types';
 import { conversationsQueryKey, isJanusStarted } from './janusConversations';
 
@@ -128,26 +129,36 @@ export const useContinueConversation = () => {
   });
 };
 
+/** Shows a settled block of a thread's report, wherever the report is. */
+const useSettledReport = (threadId: number) => {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (settled: UIBlockRow) =>
+      queryClient.setQueryData<ConversationSummary[]>(conversationsQueryKey, (list) =>
+        list?.map((thread) =>
+          thread.id === threadId && thread.report
+            ? {
+                ...thread,
+                report: {
+                  ...thread.report,
+                  ui_blocks: thread.report.ui_blocks.map((row) => (row.block_id === settled.block_id ? settled : row)),
+                },
+              }
+            : thread
+        )
+      ),
+    [queryClient, threadId]
+  );
+};
+
 /** Answers or skips a thread's question from the main chat; Janus goes on in the thread at once. */
 export const useAnswerReport = (threadId: number) => {
   const queryClient = useQueryClient();
+  const showSettled = useSettledReport(threadId);
   return useCallback(
     async (block: RepliesUIBlock, option: number | null): Promise<boolean> => {
       try {
-        const { data: answered } = await questionApi.answer(threadId, block.id, option, { send: true });
-        queryClient.setQueryData<ConversationSummary[]>(conversationsQueryKey, (list) =>
-          list?.map((thread) =>
-            thread.id === threadId && thread.report
-              ? {
-                  ...thread,
-                  report: {
-                    ...thread.report,
-                    ui_blocks: thread.report.ui_blocks.map((row) => (row.block_id === answered.block_id ? answered : row)),
-                  },
-                }
-              : thread
-          )
-        );
+        showSettled((await questionApi.answer(threadId, block.id, option, { send: true })).data);
         return true;
       } catch {
         return false;
@@ -155,7 +166,23 @@ export const useAnswerReport = (threadId: number) => {
         void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
       }
     },
-    [queryClient, threadId]
+    [queryClient, showSettled, threadId]
+  );
+};
+
+/** Sends or skips the reply on a mail card of a thread's report; resolves to what went wrong, or null. */
+export const useAnswerReportMail = (threadId: number) => {
+  const showSettled = useSettledReport(threadId);
+  return useCallback(
+    async (block: MailUIBlock, reply: string | null): Promise<string | null> => {
+      try {
+        showSettled((await questionApi.mail(threadId, block.id, reply)).data);
+        return null;
+      } catch (error) {
+        return errorDetail(error, 'That did not work. Please try again.');
+      }
+    },
+    [showSettled, threadId]
   );
 };
 

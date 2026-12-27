@@ -286,6 +286,43 @@ Pressed in the main chat, the answer goes to the thread, and what Janus says to
 it appears in the main chat again. The owl's **Now** page can skip such a thread without opening it; when it holds several questions, that
 only marks it as read.
 
+## Mail in the chat
+
+When Janus tells you about a mail, it can show the mail itself as a card: subject,
+sender, time, and in a sentence what it is about. The card often carries a draft
+of a reply.
+
+- **Send reply** sends exactly the text on the card, to the address on the
+  card, as a reply in the original mail thread.
+- **Edit** lets you change the draft first.
+- **Skip** sends nothing, and Janus stops counting the mail as waiting for
+  your answer.
+- **Open mail** shows the mail in the full list.
+
+Nothing leaves without your press. When the mail server refuses the reply, the
+card says so and keeps your text. Sent and skipped cards stay in the
+conversation with their outcome, on every device.
+
+## Tasks and mail beside the chat
+
+The Chat page has a panel with your open tasks and the mail that matters. It
+opens by itself when Janus reads or changes your tasks, and with **Tasks and
+mail** in the chat header; the cross closes it. On narrow screens and phones it
+is one line above the message field, such as "5 tasks, 1 just changed". Tap it to
+unfold the panel over the chat.
+
+- **Tasks** lists them by due date. What changed since your last message is
+  marked ("New", "Moved from tomorrow", "Done") and has an **Undo** button, except
+  for a new task. You can tick tasks off and add one. Tasks from Google or Jira
+  are read-only.
+- **Mail** shows **Needs your answer** first, for 14 days, and **Good to know**, the
+  important mail of the last two days. **Reply** asks Janus for a draft; **Skip**
+  takes the mail off the list. Everything else is one link to the full list.
+
+Janus notes that a mail needs an answer while the [Mail processing
+trigger](inbox.md#how-new-mail-is-sorted) handles it. Mail that came in earlier, or
+that Janus sorted without the trigger, is not marked.
+
 ## Page actions, UI blocks, and images
 
 These tools work only in the web chat, never in a trigger run (images are the
@@ -299,7 +336,7 @@ one exception; see [Tools](tools.md#how-permissions-work)).
   greyed out?"), Janus can read an outline of the page and an element's
   styles. It never reads what you typed into form fields.
 - **UI blocks**: Janus can answer with a card, table, chart, checklist, list
-  of facts, row of buttons, or image. Blocks are saved with the conversation.
+  of facts, row of buttons, image, or [mail](#mail-in-the-chat). Blocks are saved with the conversation.
   A button sends a normal chat message, so any tool it leads to still asks for
   approval. Questions have [buttons of their own](#answer-with-a-button).
 - **Images**: Janus can draw a picture when you ask, once an administrator has
@@ -328,7 +365,9 @@ enter.
 ## UI shells
 
 Janus has four app shells. They show the same pages and data; only the chrome
-around them differs, and Owl has its own home page.
+around them differs, and Owl has its own home page. In every look the owl peeks
+over the top of the page, drawn to match: its left eye is a clock, its right eye
+counts what waits for you, and a line beside it says what that is.
 
 | Shell | Look | Chat on wide screens |
 | --- | --- | --- |
@@ -345,8 +384,8 @@ at the screen edges.
 
 - **Top bar:** only icons. The page you are on also shows its name; hover or
   focus any other icon to see its name.
-- **Chat page:** the conversation list is a sidebar on the left and the plan
-  steps are a sidebar on the right.
+- **Chat page:** the conversation list is a sidebar on the left. The plan steps
+  and [tasks and mail](#tasks-and-mail-beside-the-chat) are a sidebar on the right.
 - **Settings:** the list of sections is a sidebar on the left.
 
 Below 1280 px these lists appear inside the page, as in the other shells.

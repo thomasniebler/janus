@@ -14,6 +14,8 @@ interface AppTopNavV3Props {
   /** Omitted on the /chat page, where there is no drawer to toggle (JAN-248). */
   onToggleChat?: () => void;
   onLogout: () => void;
+  /** Stays under the bar with it, such as the owl's band. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -29,9 +31,8 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
   isChatOpen,
   onToggleChat,
   onLogout,
+  children,
 }) => {
-  const activeItem = items.find((item) => isNavItemActive(item, pathname));
-
   return (
     <header className="uiv3-plate sticky top-0 z-50 w-full border-b-2 border-v3-border">
       <div
@@ -118,20 +119,6 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
         </div>
       </div>
 
-      <div className="hidden items-center gap-3 border-t border-v3-border bg-black/45 px-4 py-1.5 font-typewriter text-[10px] uppercase tracking-[0.16em] text-v3-text-muted sm:flex sm:px-6 lg:px-8">
-        <span aria-hidden="true" className="text-v3-accent-bright">
-          &gt;
-        </span>
-        <span className="truncate text-v3-text/80">janus{pathname}</span>
-        <span aria-hidden="true" className="text-v3-border-bright">
-          ::
-        </span>
-        <span className="truncate">{activeItem?.name ?? 'Overview'}</span>
-        <span className="ml-auto hidden shrink-0 text-v3-text-muted/70 lg:inline">
-          Local · Private · Passive
-        </span>
-      </div>
-
       <nav
         aria-label="Primary (compact)"
         className="flex items-center gap-1.5 overflow-x-auto border-t border-v3-border px-4 py-2 md:hidden"
@@ -156,6 +143,7 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
           );
         })}
       </nav>
+      {children}
     </header>
   );
 };

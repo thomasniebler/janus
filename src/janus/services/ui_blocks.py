@@ -64,8 +64,9 @@ MAX_ACTION_BUTTONS = 6
 MAX_REPLY_OPTIONS = 5
 MAX_CARD_FIELDS = 12
 MAX_CARD_LINKS = 4
+MAX_MAIL_DRAFT_CHARS = 3000
 
-BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "replies", "image")
+BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "replies", "mail", "image")
 #: The only image source a block may name: an authenticated, same-origin image (JAN-253).
 IMAGE_URL_PATTERN = re.compile(r"^/api/images/[A-Za-z0-9_-]{1,64}$")
 _TOOL_NAME_PATTERN = r"^[A-Za-z0-9_.-]{1,64}$"
@@ -238,6 +239,16 @@ class RepliesBlock(_Block):
     options: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(max_length=MAX_REPLY_OPTIONS)
 
 
+class MailBlock(_Strict):
+    """One stored mail with the buttons to answer it (``services/mail_cards.py`` adds what the mailbox knows)."""
+
+    type: Literal["mail"]
+    email_id: int = Field(ge=1)
+    note: str | None = Field(default=None, max_length=500)
+    draft: str | None = Field(default=None, max_length=MAX_MAIL_DRAFT_CHARS)
+    done: str | None = Field(default=None, max_length=200)
+
+
 class ImageBlock(_Block):
     """An image served by Janus itself (``/api/images/<id>``), or just its alt text."""
 
@@ -255,7 +266,15 @@ class ImageBlock(_Block):
 
 
 UIBlock = Annotated[
-    CardBlock | TableBlock | ChartBlock | ChecklistBlock | KeyValueBlock | ActionsBlock | RepliesBlock | ImageBlock,
+    CardBlock
+    | TableBlock
+    | ChartBlock
+    | ChecklistBlock
+    | KeyValueBlock
+    | ActionsBlock
+    | RepliesBlock
+    | MailBlock
+    | ImageBlock,
     Field(discriminator="type"),
 ]
 _BLOCK_ADAPTER: TypeAdapter[Any] = TypeAdapter(UIBlock)
@@ -273,6 +292,13 @@ def _format_errors(error: ValidationError) -> str:
 def block_links(block: Mapping[str, Any]) -> list[str]:
     """Return every link ``href`` a validated block carries."""
     return [str(link.get("href", "")) for link in block.get("links") or () if isinstance(link, Mapping)]
+
+
+def check_size(block: Mapping[str, Any]) -> None:
+    """Raise :class:`UIBlockError` when a block is over its budget."""
+    size = len(json.dumps(block, ensure_ascii=False).encode("utf-8"))
+    if size > UI_BLOCK_MAX_BYTES:
+        raise UIBlockError(f"block is {size} bytes of JSON; the limit is {UI_BLOCK_MAX_BYTES}")
 
 
 def validate_block(raw: Any, *, offered_tool_names: Iterable[str] | None = None) -> dict[str, Any]:
@@ -308,15 +334,15 @@ def validate_block(raw: Any, *, offered_tool_names: Iterable[str] | None = None)
         unknown = sorted({button.tool for button in model.buttons} - offered)
         if unknown:
             raise UIBlockError(f"buttons name tools that are not available in this chat: {', '.join(unknown)}")
-    size = len(json.dumps(block, ensure_ascii=False).encode("utf-8"))
-    if size > UI_BLOCK_MAX_BYTES:
-        raise UIBlockError(f"block is {size} bytes of JSON; the limit is {UI_BLOCK_MAX_BYTES}")
+    check_size(block)
     return block
 
 
 def needs_trust(block: Mapping[str, Any]) -> bool:
-    """Return whether a block is refused after a suspected prompt injection (buttons, external links)."""
-    return block.get("type") in ("actions", "replies") or any(is_external_href(href) for href in block_links(block))
+    """Return whether a block is refused after a suspected injection (buttons, a mail draft, external links)."""
+    if block.get("type") in ("actions", "replies") or block.get("draft"):
+        return True
+    return any(is_external_href(href) for href in block_links(block))
 
 
 def to_marker(block: Mapping[str, Any]) -> str:
@@ -386,6 +412,7 @@ __all__ = [
     "UI_BLOCK_SCHEMA_VERSION",
     "UIBlockError",
     "UIBlockTurn",
+    "check_size",
     "is_allowed_href",
     "needs_trust",
     "to_marker",

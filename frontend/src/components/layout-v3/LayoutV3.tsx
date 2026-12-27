@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { OwlBand } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppTopNavV3 } from './AppTopNavV3';
@@ -61,12 +62,15 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
           isChatOpen={isChatOpen}
           onToggleChat={onChatPage ? undefined : () => setIsChatOpen((open) => !open)}
           onLogout={handleLogout}
-        />
+        >
+          <OwlBand place="bar" shell="v3" rowClassName="max-w-[1600px]" />
+        </AppTopNavV3>
+        <OwlBand place="page" shell="v3" rowClassName="max-w-[1600px]" />
 
         {showDrawerChat && (
           <aside
             aria-label="Chat with Janus" data-janus-chat=""
-            className="fixed right-0 top-[5.9rem] bottom-0 z-40 flex w-[23rem] flex-col border-l-2 border-v3-border bg-[rgba(11,5,4,0.94)] xl:w-[26rem]"
+            className="fixed right-0 top-[9.75rem] bottom-0 z-40 flex w-[23rem] flex-col border-l-2 border-v3-border bg-[rgba(11,5,4,0.94)] xl:w-[26rem]"
           >
             <div className="flex items-center gap-2 border-b border-v3-border bg-black/40 px-4 py-2 uiv3-stamp text-[9px] text-v3-text-muted">
               <span aria-hidden="true" className="uiv3-ember h-1.5 w-1.5 rounded-full bg-v3-accent" />

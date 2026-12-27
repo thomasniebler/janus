@@ -1,6 +1,6 @@
 """Email API router for Janus."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -8,7 +8,7 @@ from janus import builtin_triggers, database, event_logger, models, processor, s
 from janus.graph_mail_service import GraphMailMonitor
 from janus.imap_service import IMAPMonitor
 from janus.schemas import email as email_schemas
-from janus.services import email_service, mailbox_service, oauth_connection_service
+from janus.services import email_service, mail_cards, mailbox_service, oauth_connection_service
 from janus.services.whatsapp_service import phone_to_jid
 
 router = APIRouter(prefix="/api/emails", tags=["emails"])
@@ -99,6 +99,21 @@ async def test_account_connection(
         return {"status": "success" if success else "error", "message": message}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+
+@router.get("/relevant", response_model=email_schemas.RelevantMail)
+def get_relevant_mail(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+    """Returns the mail that waits for an answer, the important recent mail, and how much else came in."""
+    return mail_cards.relevant(db, user.id)
+
+
+@router.delete("/{email_id}/needs-reply", status_code=status.HTTP_204_NO_CONTENT)
+def drop_needs_reply(
+    email_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+):
+    """Takes a mail off the list of those that wait for an answer."""
+    if not mail_cards.drop_reply(db, user.id, email_id):
+        raise HTTPException(status_code=404, detail="Email not found")
 
 
 @router.get("/rules", response_model=list[email_schemas.Rule])

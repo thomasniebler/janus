@@ -155,6 +155,7 @@ Details:
 - **Page actions.** `ui_actions` tools (`navigate`, `set_filter`, `open_item`, `highlight`, `scroll_to`, `prefill_form`) send `__UI_ACTION__` and wait up to `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` (10) for the client's `ui_action_result`. The answer is the client's result. Server allowlists live in `services/ui_actions.py`.
 - **Introspection.** `ui_introspection` tools send `__UI_INTROSPECT__` and wait for the page outline or one element's styles; `services/ui_introspection.py` re-sanitizes the answer (200 nodes, 24 KB).
 - **UI blocks.** `render_ui` validates a block against the catalog in `services/ui_blocks.py` and streams `__UI_BLOCK__`; blocks are stored in `conversation_ui_blocks`.
+- **Mail cards.** A `mail` block shows a stored mail of the user. The model gives `email_id`, a note and an optional draft; `services/mail_cards.py` fills in subject, sender, address and date from the mailbox and refuses a mail that is not the user's. The reply is sent by the user's press, never by a tool: the row is claimed first (`answered_at`), so a second press sends nothing, and released when sending fails. `answer` holds the sent text, nothing for Skip. The next turn is told which cards were settled (`with_outcomes`).
 - **Questions.** A `replies` block is a question (`title`) with up to five answers; the clients add Skip. `services/chat_questions.py` keeps the outcome on the row (`answered_at`, `answer`; no `answer` = skipped). An answer is an ordinary chat message made of the visible text only, because user messages are trusted by the [recipient check](llm-agent-safety.md#recipient-check). Skip runs no turn: the next one is told of the latest ten skipped questions in a note that is never stored.
 - **Images.** `generate_image` calls the admin-configured provider (`services/image_generation.py`), stores the file under the per-user image directory (`services/image_store.py`, quota `JANUS_IMAGE_STORAGE_LIMIT_MB`) and adds an `image` block.
 - **No memory from a turn.** A chat writes memory only when the user asks Janus to remember something (`add_memory_fact`). Everything else is learned by the nightly [Memory review](#memory-review), which also releases the chat to the knowledge index.
@@ -321,7 +322,7 @@ Each mail worker (`workers/email.py`) does a bounded initial sync (default 100 m
 
 1. store the email for its account's owner;
 2. apply the owner's regex rules (`re2`); a SPAM or IGNORE rule is final;
-3. if the trigger worker is enabled and the owner has an enabled `mail.received` definition whose filter admits this mail, emit `mail.received`: the Mail processing run decides through `mail.processing` (`set_email_priority`, `create_reminder`, `track_email_topic`, `suggest_planner_item`), which write only Janus-local state;
+3. if the trigger worker is enabled and the owner has an enabled `mail.received` definition whose filter admits this mail, emit `mail.received`: the Mail processing run decides through `mail.processing` (`set_email_priority`, which also sets `emails.needs_reply`, `create_reminder`, `track_email_topic`, `suggest_planner_item`), which write only Janus-local state;
 4. otherwise run the synchronous path: a constrained JSON classifier guided by the character profile, plus the reminder, topic and planner-suggestion extractors;
 5. stage attachments as knowledge sources (not for SPAM/IGNORE).
 

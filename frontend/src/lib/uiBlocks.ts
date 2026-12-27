@@ -141,6 +141,23 @@ const repliesBlock = z.strictObject({
   options: z.array(required(60)).max(UI_BLOCK_LIMITS.replyOptions),
 });
 
+/** One stored mail; `mail` is what the mailbox says about it, added by the backend. */
+const mailBlock = z.strictObject({
+  id: base.id,
+  version: base.version,
+  type: z.literal('mail'),
+  email_id: z.number().int().min(1),
+  note: text(500).optional(),
+  draft: text(3000).optional(),
+  done: text(200).optional(),
+  mail: z.strictObject({
+    subject: text(300),
+    sender: text(300),
+    reply_to: z.string().nullable(),
+    received_at: z.string().nullable(),
+  }),
+});
+
 const imageBlock = z.strictObject({
   ...base,
   type: z.literal('image'),
@@ -157,6 +174,7 @@ const uiBlockSchema = z.discriminatedUnion('type', [
   keyValueBlock,
   actionsBlock,
   repliesBlock,
+  mailBlock,
   imageBlock,
 ]);
 
@@ -168,6 +186,7 @@ export type ChecklistUIBlock = z.infer<typeof checklistBlock>;
 export type KeyValueUIBlock = z.infer<typeof keyValueBlock>;
 export type ActionsUIBlock = z.infer<typeof actionsBlock>;
 export type RepliesUIBlock = z.infer<typeof repliesBlock>;
+export type MailUIBlock = z.infer<typeof mailBlock>;
 export type ImageUIBlock = z.infer<typeof imageBlock>;
 export type UIBlockAction = ActionsUIBlock['buttons'][number];
 
@@ -203,7 +222,10 @@ export const toUIBlockPayloads = (rows: unknown): unknown[] =>
         .filter((payload) => payload !== undefined)
     : [];
 
-/** What the user pressed under the questions of a message, by block id: the option's text, or `null` for Skip. */
+/**
+ * What the user pressed under the questions and mail cards of a message, by block id: the option's
+ * text or the reply that was sent, or `null` for Skip.
+ */
 export type QuestionAnswers = Record<string, string | null>;
 
 /** A stored block as the API sends it with its message. */
