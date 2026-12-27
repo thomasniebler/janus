@@ -18,6 +18,7 @@ from janus.api import (
     a2a,
     a2a_peers,
     auth,
+    capture,
     character,
     chat_questions,
     coaches,
@@ -175,6 +176,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(errors.router, dependencies=csrf_dependencies)
     api.include_router(events.router, dependencies=csrf_dependencies)
     api.include_router(inbox.router, dependencies=csrf_dependencies)
+    api.include_router(capture.router, dependencies=csrf_dependencies)
     api.include_router(push.router, dependencies=csrf_dependencies)
     api.include_router(github.router, dependencies=csrf_dependencies)
     api.include_router(images.router, dependencies=csrf_dependencies)

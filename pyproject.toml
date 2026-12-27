@@ -527,6 +527,13 @@ path = "src/janus/api/inbox.py"
 reason = "Action inbox actions: authenticated by get_inbox_user; a device token may only mark read or dismiss an open, owned item."
 rule = "janus-route-without-auth-dependency"
 
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "@router.post(\"/tasks\""
+path = "src/janus/api/capture.py"
+reason = "Task capture: authenticated in the route by a device token of the tasks scope only; it adds owned tasks and returns nothing the caller did not send."
+rule = "janus-route-without-auth-dependency"
+
 [tool.mypy]
 files = [
   "src/janus/capability_profile.py",

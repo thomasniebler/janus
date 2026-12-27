@@ -1,10 +1,11 @@
-"""Device tokens for the action inbox: create, list, revoke, authenticate.
+"""Device tokens: create, list, revoke, authenticate.
 
-A device token lets a script or device (an ``eww`` popup, a phone) read the owner's inbox and take
-the low-risk inbox actions, and nothing else: ``security.get_token`` parses every bearer as a JWT, so
-an opaque ``jdt_...`` token is refused on every other endpoint, and only the inbox router resolves it
-(:func:`authenticate`). The plaintext is returned once by :func:`create_token`; only its SHA-256 and a
-short prefix are stored, so a database leak does not leak a usable token.
+A device token opens one thing for a script or device, its scope: ``inbox`` (read the owner's inbox and take
+the low-risk inbox actions) or ``tasks`` (add tasks, and read nothing). ``security.get_token`` parses every
+bearer as a JWT, so an opaque ``jdt_...`` token is refused on every other endpoint; only the inbox and capture
+routers resolve it, each for its own scope (:func:`authenticate`). The plaintext is returned once by
+:func:`create_token`; only its SHA-256 and a short prefix are stored, so a database leak does not leak a
+usable token.
 """
 
 from __future__ import annotations
@@ -13,11 +14,13 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from janus import models
 from janus.services.base import BaseService
 
 TOKEN_PREFIX = "jdt_"
+Scope = Literal["inbox", "tasks"]
 #: Tokens one owner may hold at the same time (revoked ones do not count).
 MAX_ACTIVE_TOKENS = 10
 MAX_NAME_CHARS = 80
@@ -50,7 +53,7 @@ class DeviceTokenService(BaseService):
             .all()
         )
 
-    def create_token(self, user_id: int, name: str) -> tuple[models.DeviceToken, str]:
+    def create_token(self, user_id: int, name: str, scope: Scope = "inbox") -> tuple[models.DeviceToken, str]:
         """Create a token for ``user_id`` and return it with its plaintext, which is never stored."""
         clean = " ".join((name or "").split())
         if not clean:
@@ -61,7 +64,11 @@ class DeviceTokenService(BaseService):
             raise DeviceTokenError(f"at most {MAX_ACTIVE_TOKENS} active tokens; revoke one first")
         raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
         record = models.DeviceToken(
-            user_id=user_id, name=clean, token_hash=hash_token(raw), token_prefix=raw[: len(TOKEN_PREFIX) + 4]
+            user_id=user_id,
+            name=clean,
+            token_hash=hash_token(raw),
+            token_prefix=raw[: len(TOKEN_PREFIX) + 4],
+            scope=scope,
         )
         self.db.add(record)
         self.db.commit()
@@ -105,14 +112,18 @@ class DeviceTokenService(BaseService):
             synchronize_session=False
         )
 
-    def authenticate(self, raw: str | None) -> models.User | None:
-        """Return the owner of an active token, or ``None``; records the use (at most once a minute)."""
+    def authenticate(self, raw: str | None, scope: Scope = "inbox") -> models.User | None:
+        """Return the owner of an active token of ``scope``, or ``None``; records the use (at most once a minute)."""
         if not raw or not raw.startswith(TOKEN_PREFIX):
             return None
         digest = hash_token(raw)
         record = (
             self.db.query(models.DeviceToken)
-            .filter(models.DeviceToken.token_hash == digest, models.DeviceToken.revoked_at.is_(None))
+            .filter(
+                models.DeviceToken.token_hash == digest,
+                models.DeviceToken.scope == scope,
+                models.DeviceToken.revoked_at.is_(None),
+            )
             .first()
         )
         # The lookup is by hash, but compare again in constant time before trusting the row.
@@ -132,5 +143,6 @@ __all__ = [
     "TOKEN_PREFIX",
     "DeviceTokenError",
     "DeviceTokenService",
+    "Scope",
     "hash_token",
 ]
