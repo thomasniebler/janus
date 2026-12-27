@@ -6,7 +6,7 @@ import { formatServerDate, formatServerTime } from '../../../lib/serverTime';
 import type { CalendarEvent, PlannerSuggestion, Task } from '../../../types';
 import type { PlannerDeleteTarget } from '../../../hooks/usePlannerItemDelete';
 import { Card } from '../../ui/Card';
-import { taskDate, type DayGroup } from './dayPlan';
+import { endOnDay, isContinued, taskDate, type DayGroup } from './dayPlan';
 import { SuggestionRow, type SuggestionAnswer } from './SuggestionRow';
 
 const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
@@ -23,10 +23,19 @@ const DeleteButton: React.FC<{ title: string; onClick: () => void }> = ({ title,
   </button>
 );
 
-const EventRow: React.FC<{ event: CalendarEvent; onDelete: () => void; children?: React.ReactNode }> = ({ event, onDelete, children }) => (
+/** What stands before an event: its start, or on a later day of a longer event when it ends. */
+const eventWhen = (event: CalendarEvent, day: Date | undefined): string | null => {
+  if (event.all_day) return 'All day';
+  if (!day || !isContinued(event, day)) return formatServerTime(event.start_time, CLOCK);
+  const end = endOnDay(event, day);
+  const time = end && formatServerTime(end, CLOCK);
+  return time ? `until ${time.replace(/\s/g, '\u00a0')}` : 'All day';
+};
+
+const EventRow: React.FC<{ event: CalendarEvent; day?: Date; onDelete: () => void; children?: React.ReactNode }> = ({ event, day, onDelete, children }) => (
   <li data-ui-item={`calendar_event:${calendarEventItemId(event)}`} className="flex gap-3 py-2">
-    <span className="w-[4.6rem] shrink-0 whitespace-nowrap text-[15px] font-semibold tabular-nums">
-      {event.all_day ? 'All day' : formatServerTime(event.start_time, CLOCK)}
+    <span className="w-[4.6rem] shrink-0 text-[15px] font-semibold tabular-nums">
+      {eventWhen(event, day)}
     </span>
     <div className="min-w-0 flex-1">
       <p className="break-words text-[15px] font-semibold">{event.title}</p>
@@ -96,9 +105,12 @@ export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, su
           <EventRow
             key={calendarEventItemId(event)}
             event={event}
+            day={group.day}
             onDelete={() => onDelete({ kind: 'event', id: event.id, title: event.title })}
           >
             {onAnswer &&
+              // Once per event: on its first day, or today when it is already going on.
+              (group.key === 'day-0' || !isContinued(event, group.day)) &&
               suggestions
                 .filter((suggestion) => !event.read_only && suggestion.target_event_id === event.id)
                 .map((suggestion) => (

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable
+from typing import Any, cast
 
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 
 from janus import models
@@ -69,8 +70,9 @@ def sort_facts(
     for row in rows if isinstance(chosen, dict) else []:
         category = chosen.get(str(row.id))
         if category in CATEGORIES:
-            # Sorting is not an edit: ``updated_at`` stays.
-            db.execute(update(fact).where(fact.id == row.id).values(category=category, updated_at=fact.updated_at))
-            sorted_facts += 1
+            # The user may have picked one during the model call. Sorting is not an edit: ``updated_at`` stays.
+            unsorted = update(fact).where(fact.id == row.id, fact.category.is_(None))
+            result = db.execute(unsorted.values(category=category, updated_at=fact.updated_at))
+            sorted_facts += cast("CursorResult[Any]", result).rowcount
     db.commit()
     return sorted_facts

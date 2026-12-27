@@ -59,7 +59,8 @@ The **Day** page (`/day`) shows the next two weeks on one page.
 
 - **Days.** Each day lists its events by time, then its open tasks. Overdue
   tasks come first, today is always shown, other days only when something is
-  planned, and tasks due after two weeks are under **Later**. Tasks without a
+  planned, and tasks due after two weeks are under **Later**. An event over
+  several days stands on each of them. Tasks without a
   date have their own card. Tick a task to complete it; **Undo** brings it back.
   The trash icon deletes a local item. Imported items are read-only and name
   their source.

@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from langchain_core.messages import AIMessage
+from sqlalchemy.orm import sessionmaker
 
 from janus import agent_runtime, builtin_triggers, models, prompt_injection, security
 from janus import trigger_definition_service as definitions
@@ -12,7 +13,7 @@ from janus.agent_toolboxes.common import build_common_tools
 from janus.agent_toolboxes.memory import build_memory_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.character import CharacterConstitution
-from janus.services import knowledge_extraction, memory_curation, memory_review
+from janus.services import knowledge_extraction, memory_curation, memory_review, memory_sorting
 from janus.services.memory_curation import INDEX_MAX_FACTS, REVIEW_STABLE, REVIEW_VOLATILE
 from janus.services.memory_service import MemoryService
 from janus.time_utils import utcnow
@@ -324,6 +325,21 @@ def test_promotion_picks_confirmed_facts_and_respects_pins(db, world, fake_llm):
     promote_prompt = fake_llm.prompts[-2]
     assert f"[{confirmed.id}]" in promote_prompt and f"[{hidden.id}]" not in promote_prompt
     assert [row.id for row in memory_curation.index_facts(db, user.id)] == [pinned.id, confirmed.id]
+
+
+def test_sorting_keeps_a_category_picked_during_the_model_call(db, world):
+    """The user's choice wins over an answer that was asked for before it."""
+    fact_id = world["fact"].id
+
+    def ask(_prompt):
+        with sessionmaker(bind=db.get_bind())() as other:
+            other.get(models.AgentMemoryFact, fact_id).category = "likes"
+            other.commit()
+        return {"categories": {str(fact_id): "people"}}
+
+    assert memory_sorting.sort_facts(db, world["user"].id, lambda _prompt: True, ask) == 0
+    db.expire_all()
+    assert world["fact"].category == "likes"
 
 
 def test_sorting_gives_facts_a_category_without_touching_anything_else(db, world, fake_llm):

@@ -69,10 +69,12 @@ const DayPage: React.FC = () => {
   const { requestDelete, feedback } = usePlannerItemDelete(refresh);
 
   const plan = planDays(events.data ?? [], tasks.data ?? [], now);
-  const { forEvents, others } = splitSuggestions(suggestions.data ?? [], plan.groups.flatMap((group) => group.events));
+  // An event over several days stands in several groups.
+  const shownEvents = [...new Set(plan.groups.flatMap((group) => group.events))];
+  const { forEvents, others } = splitSuggestions(suggestions.data ?? [], shownEvents);
   const shownMail = mail.data?.slice(0, MAILS_SHOWN);
   useDayPageContext(
-    plan.groups.flatMap((group) => group.events),
+    shownEvents,
     [...plan.groups.flatMap((group) => group.tasks), ...plan.undated],
     shownMail ?? []
   );

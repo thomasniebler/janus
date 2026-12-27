@@ -94,6 +94,20 @@ describe('DayPage', () => {
     await waitFor(() => expect(plannerApi.dismissSuggestion).toHaveBeenCalledWith(8));
   });
 
+  it('shows a longer event on each of its days, with one place to answer a change', async () => {
+    vi.mocked(plannerApi.getEvents).mockResolvedValue(response([event(7, 'Trip', at(1, 9), at(3, 18))]));
+    vi.mocked(plannerApi.getSuggestions).mockResolvedValue(
+      response([suggestion(8, 'Trip', { suggestion_type: 'event_update', target_event_id: 7, start_time: at(1, 11) })])
+    );
+    renderPage();
+    const rows = (await screen.findAllByText('Trip')).map((title) => title.closest('li')!);
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent('All day');
+    expect(rows[2]).toHaveTextContent('until');
+    expect(screen.getAllByRole('button', { name: 'Accept: Trip' })).toHaveLength(1);
+    expect(within(rows[0]).getByRole('button', { name: 'Accept: Trip' })).toBeInTheDocument();
+  });
+
   it('adds a task without a time, and an event with one', async () => {
     vi.mocked(plannerApi.createLocalTask).mockResolvedValue(response(task(10, 'Call', null)));
     vi.mocked(plannerApi.createLocalEvent).mockResolvedValue(response(event(11, 'Lunch', at(2, 12), at(2, 13))));

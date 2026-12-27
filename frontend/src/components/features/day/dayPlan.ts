@@ -11,6 +11,8 @@ export const startOfDay = (value: Date): Date => new Date(value.getFullYear(), v
 export interface DayGroup {
   key: string;
   label: string;
+  /** The day's midnight; groups that are not one day have none. */
+  day?: Date;
   events: CalendarEvent[];
   tasks: Task[];
 }
@@ -25,6 +27,18 @@ export interface DayPlan {
 const eventDate = (event: CalendarEvent, value: string): Date | null => {
   const midnight = /^(\d{4}-\d{2}-\d{2})[T ]00:00/.exec(value);
   return parseServerDate(event.all_day && midnight ? midnight[1] : value);
+};
+
+/** Whether the event began before this day and is only going on. */
+export const isContinued = (event: CalendarEvent, day: Date | undefined): boolean => {
+  const start = eventDate(event, event.start_time);
+  return day !== undefined && start !== null && start < day;
+};
+
+/** The time an event ends on this day, or null when it goes on past it. */
+export const endOnDay = (event: CalendarEvent, day: Date): Date | null => {
+  const end = eventDate(event, event.end_time);
+  return end !== null && end < new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1) ? end : null;
 };
 
 /** When a task is up: its due date, or the time it is scheduled for. */
@@ -54,8 +68,11 @@ export const planDays = (events: readonly CalendarEvent[], tasks: readonly Task[
     return {
       key: `day-${offset}`,
       label: dayLabel(day, offset),
-      // An event that began before today and is still going on belongs to today.
-      events: placed.filter(({ start }) => isOnDay(start) || (offset === 0 && start! < day)).map(({ event }) => event),
+      day,
+      // An event stands on every day it covers; one that ends at midnight does not reach the next day.
+      events: placed
+        .filter(({ start, end }) => isOnDay(start) || (start! < day && end !== null && end > day))
+        .map(({ event }) => event),
       tasks: open.filter((task) => isOnDay(taskDate(task))),
     };
   });

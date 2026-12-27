@@ -37,9 +37,11 @@ describe('planDays', () => {
     expect(plan.groups[2].label).toMatch(/^Tomorrow, /);
   });
 
-  it('always shows today, and keeps an event that is still going on there', () => {
+  it('always shows today, and puts an event on every day it covers', () => {
     const plan = planDays([event(1, 'Trip', at(25, 8), at(29, 18)), event(2, 'Over', at(26, 8), at(26, 9))], [], NOW);
-    expect(summary(plan)).toEqual({ 'day-0': ['Trip'] });
+    expect(summary(plan)).toEqual({ 'day-0': ['Trip'], 'day-1': ['Trip'], 'day-2': ['Trip'] });
+    const party = planDays([event(3, 'Party', at(28, 20), at(29, 0))], [], NOW);
+    expect(summary(party)).toEqual({ 'day-0': [], 'day-1': ['Party'] });
     expect(summary(planDays([], [], NOW))).toEqual({ 'day-0': [] });
   });
 
@@ -48,12 +50,13 @@ describe('planDays', () => {
       [
         event(1, 'Early', at(28, 0, 30), at(28, 1)),
         event(2, 'Holiday', '2026-12-28T00:00:00', '2026-12-29T00:00:00', { all_day: true }),
+        event(4, 'Fair', '2026-12-29T00:00:00', '2026-12-31T00:00:00', { all_day: true }),
         event(3, 'Yesterday', '2026-12-26T00:00:00', '2026-12-27T00:00:00', { all_day: true }),
       ],
       [],
       NOW
     );
-    expect(summary(plan)).toEqual({ 'day-0': [], 'day-1': ['Holiday', 'Early'] });
+    expect(summary(plan)).toEqual({ 'day-0': [], 'day-1': ['Holiday', 'Early'], 'day-2': ['Fair'], 'day-3': ['Fair'] });
   });
 });
 

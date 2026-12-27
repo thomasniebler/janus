@@ -4,7 +4,7 @@ import { dashboardApi, plannerApi } from '../../../api';
 import { DAYS_SHOWN, startOfDay } from './dayPlan';
 
 /** An event that began up to this many days ago can still be going on. */
-const DAYS_BACK = 7;
+const DAYS_BACK = 31;
 
 const shiftDays = (day: Date, days: number): Date => {
   const shifted = startOfDay(day);
