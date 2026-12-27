@@ -1,10 +1,15 @@
 """The main chat and its threads.
 
 Every user has one main chat (``conversations.is_main``). A thread is an ordinary conversation whose ``parent_id``
-is that chat: it has its own session, history, tools and approvals. Threads start in two ways: the user opens one
-(or moves a message into one), or Janus starts one from the main chat with the ``start_thread`` tool. The task
-Janus writes then is kept in ``conversations.brief`` and never stored as a message, because everything that treats
-user messages as the user's own words (the recipient check, the memory review) must not trust it.
+is that chat: it has its own session, history, tools and approvals. Threads start in three ways: the user opens one
+(or moves a message into one), Janus starts one from the main chat with the ``start_thread`` tool, or Janus has
+something to say by itself (:meth:`ChatThreadService.open_by_janus`: a run's question, the day's notes, a remote
+agent's late answer). The task Janus writes for ``start_thread`` is kept in
+``conversations.brief`` and never stored as a message, because everything that treats user messages as the user's own
+words (the recipient check, the memory review) must not trust it.
+
+The main chat shows what its threads *report* (``conversations.reported_message_id``): what Janus opened one with,
+or the newest reply nobody watched. The user answers a report's question right there (:meth:`ChatThreadService.say`).
 
 This module holds the data side. Running a thread nobody has open is the job of :data:`runner`
 (``websocket/thread_runner.py``), set at startup.
@@ -20,7 +25,7 @@ from typing import Literal, Protocol
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import models, prompt_injection
@@ -36,6 +41,10 @@ MAX_THREAD_BRIEF_CHARS = 4000
 MAX_THREAD_MESSAGE_CHARS = 20_000
 #: What a thread's card and the main chat's overview show of its newest reply.
 PREVIEW_CHARS = 280
+#: Reports the main chat shows, newest first; an older one is found through the thread list.
+MAX_REPORTS = 40
+#: How much of a report the main chat shows; the thread has the rest.
+MAX_REPORT_CHARS = 1200
 #: Threads the main chat's model is told about with every message.
 OVERVIEW_OPEN = 15
 OVERVIEW_DONE = 5
@@ -152,6 +161,62 @@ class ChatThreadService(BaseService):
         if message is not None and runner is not None:
             runner.start(user_id, thread.id)
         return thread
+
+    def open_by_janus(
+        self, user_id: int, title: str, opening: models.ConversationMessage, *, trigger_id: str | None = None
+    ) -> models.Conversation:
+        """A new, unread thread that opens with Janus's own message and reports it (no commit of its own)."""
+        thread = models.Conversation(
+            user_id=user_id,
+            parent_id=self.main_chat(user_id).id,
+            title=title,
+            origin=models.ConversationOrigin.JANUS.value,
+            origin_trigger_id=trigger_id,
+            unread=True,
+        )
+        thread.messages.append(opening)
+        self.db.add(thread)
+        self.db.flush()
+        thread.reported_message_id = opening.id
+        self.db.flush()
+        return thread
+
+    def check_can_say(self, thread: models.Conversation) -> None:
+        """Refuse a message to a thread that works on another one: its reply would be taken for the answer."""
+        if thread.parent_id is None:
+            raise ChatThreadError("only a thread can be answered from the main chat")
+        if runner is None:
+            raise ChatThreadError("threads cannot run here")
+        if thread.id in live_chats.activities(thread.user_id) or thread.id in runner.waiting(thread.user_id):
+            raise ChatThreadError("Janus is still working in this thread")
+
+    def say(self, thread: models.Conversation, text: str) -> None:
+        """Send a message of the user to a thread without opening it; Janus answers it at once."""
+        self.check_can_say(thread)
+        message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text")
+        self.db.add(
+            models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+        )
+        thread.done_at = None
+        thread.unread = False
+        self.db.commit()
+        if runner is not None:
+            runner.start(thread.user_id, thread.id)
+
+    def reports(self, threads: list[models.Conversation]) -> dict[int, models.ConversationMessage]:
+        """The message each given thread shows in the main chat, by thread id; only the newest ones."""
+        ids = [thread.reported_message_id for thread in threads if thread.parent_id and thread.reported_message_id]
+        if not ids:
+            return {}
+        message = models.ConversationMessage
+        rows = (
+            self.db.query(message)
+            .options(selectinload(message.ui_blocks))
+            .filter(message.id.in_(ids))
+            .order_by(message.id.desc())
+            .limit(MAX_REPORTS)
+        )
+        return {row.conversation_id: row for row in rows}
 
     def start_by_janus(self, user_id: int, main_id: int, *, title: str, brief: str) -> models.Conversation:
         """A thread for a task Janus wrote in the main chat ``main_id``; it starts working at once."""
@@ -298,8 +363,9 @@ start_thread for work that takes several steps, needs research, or is a subject 
 for several such things, start one thread for each. Do not start a thread for something you can answer now, or
 when an open thread already covers it: then point the user to that thread. A thread knows nothing of this chat, so
 write its task complete: goal, dates, names, wishes. After starting threads, say in one short sentence what you
-started; the user sees a card for each. Threads report to their card, not here. You get their current state with
-every message; read_thread shows what was said in one."""
+started; the user sees a card for each. What a thread found, and what you ask or tell the user by yourself, appears
+here as a message of that thread. You get the state of all threads with every message; read_thread shows what was
+said in one. When the user answers a thread's question here instead of there, take it as the answer and act on it."""
 
 _THREAD_NOTE = """
 

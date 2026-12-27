@@ -5,7 +5,7 @@ import type { User } from '../../types';
 import { AppSidebar, type AppSidebarItem } from './AppSidebar';
 
 const items: AppSidebarItem[] = [
-  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
   { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Email Preview', path: '/emails', icon: Mail },
@@ -44,7 +44,7 @@ export const Default: Story = {};
 
 export const DashboardActive: Story = {
   args: {
-    pathname: '/',
+    pathname: '/now',
   },
 };
 
@@ -68,7 +68,7 @@ export const WithNewJanusConversationsBadge: Story = {
         path: '/chat',
         icon: MessageSquare,
         badge: 2,
-        badgeLabel: '2 new conversations from Janus',
+        badgeLabel: '2 new messages from Janus',
       },
       ...items.slice(1),
     ],

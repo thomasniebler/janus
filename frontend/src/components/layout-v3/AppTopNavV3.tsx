@@ -31,7 +31,6 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
   onLogout,
 }) => {
   const activeItem = items.find((item) => isNavItemActive(item, pathname));
-  const routeLabel = pathname === '/' ? '/dashboard' : pathname;
 
   return (
     <header className="uiv3-plate sticky top-0 z-50 w-full border-b-2 border-v3-border">
@@ -123,7 +122,7 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
         <span aria-hidden="true" className="text-v3-accent-bright">
           &gt;
         </span>
-        <span className="truncate text-v3-text/80">janus{routeLabel}</span>
+        <span className="truncate text-v3-text/80">janus{pathname}</span>
         <span aria-hidden="true" className="text-v3-border-bright">
           ::
         </span>

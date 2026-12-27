@@ -340,7 +340,7 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     expect(syncResult['Google Calendar']).toBeNull();
     expect(syncResult['Google Tasks']).toBeNull();
 
-    await page.goto('/');
+    await page.goto('/now');
     const schedule = page.getByTestId('dashboard-widget-schedule');
     for (const title of ['E2E Google standup', 'E2E Team review']) {
       const item = schedule.locator('[data-ui-item]').filter({ hasText: title });
@@ -363,7 +363,7 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     await page.getByRole('button', { name: 'Disconnect Google' }).click();
     await expect(page.getByText('Google disconnected.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Connect Google' })).toBeVisible();
-    await page.goto('/');
+    await page.goto('/now');
     await expect(page.getByTestId('dashboard-widget-tasks')).toBeVisible();
     await expect(page.getByText('E2E Google standup')).toHaveCount(0);
     await expect(page.getByText('E2E Google task')).toHaveCount(0);
@@ -456,7 +456,7 @@ test.describe('Planner: Jira', () => {
     ).json();
     expect(events.filter((event) => event.source_label === JIRA_ACCOUNT)).toEqual([]);
 
-    await page.goto('/');
+    await page.goto('/now');
     const widget = page.getByTestId('dashboard-widget-tasks');
     for (const title of ['E2E Jira: write release notes', 'E2E Jira: review the parser change']) {
       await expect(widget.getByRole('listitem').filter({ hasText: title })).toContainText(JIRA_ACCOUNT);
@@ -485,7 +485,7 @@ test.describe('Planner: suggestion review', () => {
       await runBackendPython(SEED_SUGGESTIONS_SCRIPT, [stamp], { as: account.username }),
     );
 
-    await page.goto('/');
+    await page.goto('/now');
     await expect(page.getByText('2 Pending')).toBeVisible();
     const taskCard = page.getByTestId(`planner-suggestion-${taskSuggestionId}`);
     const eventCard = page.getByTestId(`planner-suggestion-${eventSuggestionId}`);
@@ -549,7 +549,7 @@ test.describe('Planner: local items on the Dashboard', () => {
     const taskTitle = `E2E local task ${stamp}`;
     const day = todayUtc();
 
-    await page.goto('/');
+    await page.goto('/now');
     const schedule = page.getByTestId('dashboard-widget-schedule');
     await schedule.getByPlaceholder('Add a local event').fill(eventTitle);
     await schedule.getByLabel('Event start').fill(`${day}T15:00`);
@@ -649,7 +649,7 @@ test.describe('Planner: bulk suggestion review', () => {
       await runBackendPython(SEED_DUPLICATE_SUGGESTIONS_SCRIPT, [stamp], { as: account.username }),
     );
 
-    await page.goto('/');
+    await page.goto('/now');
     await expect(page.getByText('4 Pending')).toBeVisible();
     const bulk = page.getByTestId('planner-suggestion-bulk-actions');
 

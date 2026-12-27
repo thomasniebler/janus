@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection
 from janus.services import ui_blocks
+from janus.services.chat_threads import ChatThreadService
 from janus.time_utils import utcnow
 
 REPLIES = "replies"
@@ -78,6 +79,32 @@ def owned_question(db: Session, user_id: int, row_id: int) -> models.Conversatio
     )
 
 
+def _close_skipped(db: Session, conversation: models.Conversation) -> None:
+    """A thread Janus opened is done once all it asked was skipped and the user wrote nothing in it (no commit)."""
+    if conversation.parent_id is None or conversation.origin != models.ConversationOrigin.JANUS.value:
+        return
+    db.flush()
+    rows = _questions(db, int(conversation.id)).all()
+    wrote = any(message.role == models.MessageRole.USER for message in conversation.messages)
+    if not wrote and all(row.answered_at is not None and row.answer is None for row in rows):
+        conversation.done_at = utcnow()
+        conversation.unread = False
+
+
+def answer_from_outside(db: Session, conversation: models.Conversation, block_id: str, option: int) -> None:
+    """Answer a thread's question without opening the thread: Janus goes on there at once."""
+    row = _questions(db, int(conversation.id)).filter(models.ConversationUIBlock.block_id == block_id).first()
+    if row is None:
+        raise QuestionError("no such question")
+    if row.answered_at is not None:
+        return  # pressed twice, or on another device
+    threads = ChatThreadService(db)
+    threads.check_can_say(conversation)
+    text = answer_text(row.payload, option)
+    settle(db, conversation, block_id, option)
+    threads.say(conversation, text)
+
+
 def settle(
     db: Session, conversation: models.Conversation, block_id: str, option: int | None
 ) -> models.ConversationUIBlock:
@@ -90,6 +117,9 @@ def settle(
     if row.answered_at is None:
         row.answered_at = utcnow()
         row.answer = None if option is None else row.payload["options"][option]
+        if option is None:
+            _close_skipped(db, conversation)
+        conversation.updated_at = utcnow()  # a change of the conversation, so every open page shows the answer
         db.commit()
     return row
 
@@ -102,6 +132,7 @@ def skip_unread(db: Session, conversation: models.Conversation) -> None:
     rows = _questions(db, int(conversation.id)).filter(models.ConversationUIBlock.answered_at.is_(None)).all()
     if len(rows) == 1:
         rows[0].answered_at = utcnow()
+        _close_skipped(db, conversation)
         db.commit()
 
 
@@ -125,6 +156,7 @@ __all__ = [
     "REPLIES",
     "QuestionError",
     "add_question",
+    "answer_from_outside",
     "answer_text",
     "clean_options",
     "owned_question",

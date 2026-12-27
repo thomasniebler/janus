@@ -27,7 +27,7 @@ const CHAT_PAGE_HEIGHT_CLASS = [
   'uiv4:h-[calc(100dvh-13.5rem)] lg:uiv4:h-[calc(100dvh-13.5rem)] uiv4:min-h-[24rem]',
 ].join(' ');
 
-/** Tailwind's `xl` breakpoint: wide enough for a thread, or the turn timeline, beside the transcript. */
+/** Tailwind's `xl` breakpoint: wide enough for a thread beside the transcript. */
 const SECOND_COLUMN_MEDIA_QUERY = '(min-width: 1280px)';
 
 /**
@@ -43,10 +43,8 @@ const SECOND_COLUMN_MEDIA_QUERY = '(min-width: 1280px)';
  * by the page instead of growing to fit its content.
  *
  * A thread opens beside the main chat at `xl` and above (`useThreadPane`).
- * Without one, the turn timeline (JAN-316) docks as a second column at `xl` and above;
- * narrower, `BriefingChat` shows its collapsed copy above the conversation, as each chat does beside a thread.
- * Exactly one copy is mounted (picked with `useMediaQuery`, like the shells'
- * chat placement).
+ * The turn timeline (JAN-316) of a reply with steps is a collapsed line above the conversation;
+ * UIv2 shows it in its right sidebar instead while no thread is open. Exactly one copy is mounted.
  */
 const ChatPage: React.FC = () => {
   const hasSecondColumn = useMediaQuery(SECOND_COLUMN_MEDIA_QUERY);
@@ -56,16 +54,13 @@ const ChatPage: React.FC = () => {
   const { navigation, close } = useThreadPane(hasSecondColumn);
   const { paneThreadId } = navigation;
   useConversationDeepLink(navigation.openConversation);
-  const showsTimeline = hasSecondColumn && paneThreadId == null;
-  const columns = () => {
-    if (paneThreadId != null) return 'grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]';
-    return showsTimeline && !timelineInShell ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1';
-  };
+  const showsTimeline = timelineInShell && hasSecondColumn && paneThreadId == null;
+  const columns = paneThreadId != null ? 'grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'grid-cols-1';
   return (
     <ChatNavigationContext.Provider value={navigation}>
       <div className={CHAT_PAGE_HEIGHT_CLASS} data-testid="chat-page">
         <h1 className="sr-only">Chat</h1>
-        <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 ${columns()}`}>
+        <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 ${columns}`}>
           <section
             aria-label="Conversation"
             className={`flex min-h-0 flex-col ${timelineInShell && paneThreadId == null ? 'mx-auto w-full max-w-[61.25rem]' : ''}`}
@@ -84,17 +79,8 @@ const ChatPage: React.FC = () => {
             </section>
           )}
           {showsTimeline && (
-            <ShellRail
-              side="right"
-              fallback={
-                <aside aria-label="Plan steps" className="min-h-0 overflow-y-auto">
-                  {/* Tool details and approvals stay inline under each reply (`ToolCallInspector`, JAN-249/JAN-254). */}
-                  <ErrorBoundary title="The turn timeline crashed">
-                    <TurnTimeline />
-                  </ErrorBoundary>
-                </aside>
-              }
-            >
+            <ShellRail side="right">
+              {/* Tool details and approvals stay inline under each reply (`ToolCallInspector`, JAN-249/JAN-254). */}
               <ErrorBoundary title="The turn timeline crashed">
                 <TurnTimeline />
               </ErrorBoundary>

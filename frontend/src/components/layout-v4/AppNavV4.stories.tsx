@@ -10,8 +10,8 @@ const meta = {
   component: AppNavV4,
   args: {
     items: [
-      { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-      { name: 'Chat', path: '/chat', icon: MessageSquare, badge: 1, badgeLabel: '1 new conversation from Janus' },
+      { name: 'Chat', path: '/chat', icon: MessageSquare, badge: 1, badgeLabel: '1 new message from Janus' },
+      { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
       { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
       { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
       { name: 'Planner', path: '/planner', icon: CalendarDays },

@@ -92,7 +92,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(topicCard(page, title)).toContainText('active');
     await expect(topicCard(page, title)).not.toContainText('Watching for now');
 
-    await page.goto('/');
+    await page.goto('/now');
     const entry = focusEntry(page, title);
     await expect(entry).toBeVisible();
     await expect(entry).toContainText('active');
@@ -108,7 +108,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await openTopics(page);
     await topicCard(page, title).getByRole('button', { name: 'Pin', exact: true }).click();
     await expect(topicCard(page, title)).toContainText('Pinned');
-    await page.goto('/');
+    await page.goto('/now');
     await expect(focusEntry(page, title)).toContainText('Pinned');
     await expect(topicFocus(page).locator('[data-ui-item^="topic:"]').first()).toContainText(title);
 
@@ -116,7 +116,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await openTopics(page);
     await topicCard(page, title).getByRole('button', { name: 'Resolve' }).click();
     await expect(topicCard(page, title)).toHaveCount(0);
-    await page.goto('/');
+    await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
 
@@ -124,14 +124,14 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(topicCard(page, title)).toContainText('resolved');
     await topicCard(page, title).getByRole('button', { name: 'Reactivate' }).click();
     await expect(topicCard(page, title)).toHaveCount(0);
-    await page.goto('/');
+    await page.goto('/now');
     await expect(focusEntry(page, title)).toBeVisible();
 
     await openTopics(page);
     await page.getByRole('button', { name: `Delete topic "${title}"` }).click();
     await answerConfirm(page, 'Delete topic?', 'Delete');
     await expect(topicCard(page, title)).toHaveCount(0);
-    await page.goto('/');
+    await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
   });
@@ -152,7 +152,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(card.getByRole('button', { name: 'Confirm' })).toBeVisible();
     await page.getByLabel('Status').selectOption({ label: 'Active' });
     await expect(topicCard(page, title)).toHaveCount(0);
-    await page.goto('/');
+    await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
 
@@ -170,7 +170,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(topicCard(page, title)).toContainText('2 evidence items');
     await expect(topicCard(page, title)).not.toContainText('Watching for now');
 
-    await page.goto('/');
+    await page.goto('/now');
     const entry = focusEntry(page, title);
     await expect(entry).toContainText('active');
     await expect(entry).toContainText('2 evidence items');
@@ -188,7 +188,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(topicCard(page, title)).toContainText('active');
     await expect(topicCard(page, title)).toContainText('1 evidence item');
 
-    await page.goto('/');
+    await page.goto('/now');
     await expect(focusEntry(page, title)).toContainText('active');
 
     // A confirmed topic keeps its user-chosen status when more mail mentions it.

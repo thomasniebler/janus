@@ -101,13 +101,13 @@ test('the Dashboard sends its widgets and their items, and other pages at least 
   await page.route(/\/api\/dashboard\/important-emails/, (route) => route.fulfill({ json: [emails[0]] }));
   const sent = await captureChatFrames(page);
 
-  await page.goto('/');
+  await page.goto('/now');
   await expect(page.getByText('Invoice overdue').first()).toBeVisible();
   await ask(page, 'what am I looking at?');
 
   const dashboard = sent[0].page_context as { page: string; route: string; filters: { widgets: string }; visible_items: unknown[] };
   expect(dashboard.page).toBe('Dashboard');
-  expect(dashboard.route).toBe('/');
+  expect(dashboard.route).toBe('/now');
   expect(dashboard.filters.widgets).toContain('important_emails');
   expect(dashboard.visible_items).toContainEqual({
     type: 'email',

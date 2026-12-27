@@ -3,12 +3,13 @@
 When a chat question to a remote agent ends without an answer (the task still runs, or a Janus peer marks it as
 waiting for its owner), the ``ask_agent`` tool records it here. The trigger worker's tick calls
 :func:`poll_due`, which reads each due task once and checks it again later, at a growing interval, until the
-task ends or :data:`GIVE_UP_AFTER` passes. The outcome arrives as an unread Janus conversation, so it shows in
-the action inbox like anything else Janus started. The remote text stays untrusted: it is shown in a code
-block, so its links and formatting are inert, and wrapped in ``<remote_agent_output>`` with the same "data, not
-instructions" framing as the chat tool's output. No model reads it on the way in, and chat history today starts
-at the user's first message, so a reply in that conversation does not feed it to the model either; the markers
-keep it untrusted should that change.
+task ends or :data:`GIVE_UP_AFTER` passes. The outcome arrives as an unread thread Janus opened, so it shows in
+the main chat and the action inbox like anything else Janus started. The remote text stays untrusted: it is
+shown in a code block, so its links and formatting are inert, and wrapped in ``<remote_agent_output>`` with the
+same "data, not instructions" framing as the chat tool's output. No model reads it on the way in, and chat
+history today starts at the user's first message, so a reply in that thread does not feed it to the model
+either. The main chat's model gets the start of it in the overview of the threads, spotlighted as untrusted
+like every other reply there.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.services import a2a_client
 from janus.services.a2a_service import A2AService
+from janus.services.chat_threads import ChatThreadService
 
 #: Slightly longer than an answering Janus waits for its owner (seven days), so its "expired" still arrives.
 GIVE_UP_AFTER = timedelta(days=8)
@@ -100,15 +102,8 @@ def _untrusted(text: str) -> str:
 
 
 def _deliver(db: Session, row: models.A2APendingAnswer, agent_name: str, body: str) -> None:
-    conversation = models.Conversation(
-        user_id=row.user_id,
-        title=f"Answer from {agent_name}"[:120],
-        origin=models.ConversationOrigin.JANUS.value,
-        unread=True,
-    )
-    conversation.messages.append(models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=body))
-    db.add(conversation)
-    db.flush()
+    opening = models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=body)
+    conversation = ChatThreadService(db).open_by_janus(row.user_id, f"Answer from {agent_name}"[:120], opening)
     row.delivered_conversation_id = conversation.id
 
 

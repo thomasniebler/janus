@@ -50,21 +50,16 @@ from janus import delegation_service as ds
 ds.complete_delegation(db, record.id, record.claim_token, "Revenue is up 4% on last quarter.")
 `;
 
-const chatSidebar = (page: Page) => page.getByRole('complementary', { name: 'Chat with Janus' });
-
-/** A conversation in the sidebar's list (its accessible name also carries the nested delete button's). */
-const conversationEntry = (page: Page, title: string) =>
-  chatSidebar(page).locator('[role="button"]').filter({ hasText: title });
-
-const openConversation = async (page: Page, title: string) => {
-  await page.goto('/');
-  await conversationEntry(page, title).click();
-  await expect(conversationEntry(page, title)).toHaveAttribute('aria-current', 'true');
-  return chatSidebar(page);
+/** Opens the chat page with one conversation. */
+const openConversation = async (page: Page, id: number, title: string) => {
+  await page.goto(`/chat?conversation=${id}`);
+  const chat = page.getByTestId('chat-page');
+  await expect(chat.getByRole('heading', { name: title })).toBeVisible();
+  return chat;
 };
 
 // Every test runs as its own throwaway user (JAN-336): the seed's lease sweep covers all of a
-// user's delegations and the sidebar lists all of a user's conversations, so neither may
+// user's delegations and the chat page lists all of a user's conversations, so neither may
 // include what other specs left on the shared e2e admin.
 test.describe('Delegated task status from the backend (JAN-224)', () => {
   test.use({ asThrowawayUser: true });
@@ -84,8 +79,8 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
   test('lists completed, failed, expired, requeued and running delegations, and picks up a finish', async ({
     page,
   }) => {
-    const sidebar = await openConversation(page, title());
-    const panel = sidebar.getByTestId('delegated-tasks');
+    const chat = await openConversation(page, conversationId, title());
+    const panel = chat.getByTestId('delegated-tasks');
     await expect(panel.locator('summary')).toContainText('Delegated tasks (5)');
     await expect(panel.locator('summary')).toContainText('2 active');
     await panel.locator('summary').click();
@@ -150,11 +145,12 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
   test("another user cannot see this conversation's delegated tasks", async ({ browser, adminRequest }) => {
     const { context, page: other } = await signInAsNewUser(browser, adminRequest, 'e2e-deleg');
     try {
-      await other.goto('/');
+      await other.goto('/chat');
       const response = await other.request.get(`/api/conversations/${conversationId}/delegations`);
       expect(response.status()).toBe(404);
-      await expect(chatSidebar(other).getByText('No conversations yet.')).toBeVisible();
-      await expect(conversationEntry(other, title())).toHaveCount(0);
+      const chat = other.getByTestId('chat-page');
+      await expect(chat.locator('[aria-current="true"]')).toHaveText('Main chat');
+      await expect(chat.getByRole('button', { name: /^Earlier chats/ })).toHaveCount(0);
     } finally {
       await context.close();
     }
@@ -163,15 +159,14 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
   test('a conversation without delegated tasks shows no panel', async ({ page }) => {
     const emptyTitle = `E2E no delegations ${stamp}`;
     const empty = (await (await api(page, 'post', '/api/conversations/', { title: emptyTitle })).json()).id;
-    await page.goto('/');
     const listed = page.waitForResponse((response) => response.url().includes(`/api/conversations/${empty}/delegations`));
-    await conversationEntry(page, emptyTitle).click();
+    const chat = await openConversation(page, empty, emptyTitle);
     expect((await (await listed).json()).total).toBe(0);
-    const sidebar = chatSidebar(page);
-    await expect(sidebar.getByTestId('delegated-tasks')).toHaveCount(0);
+    await expect(chat.getByTestId('delegated-tasks')).toHaveCount(0);
 
     // Switching to the seeded conversation brings the panel back.
-    await conversationEntry(page, title()).click();
-    await expect(sidebar.getByTestId('delegated-tasks')).toContainText('Delegated tasks (5)');
+    await chat.getByRole('button', { name: /^Earlier chats/ }).click();
+    await chat.getByText(title(), { exact: true }).click();
+    await expect(chat.getByTestId('delegated-tasks')).toContainText('Delegated tasks (5)');
   });
 });

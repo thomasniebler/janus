@@ -365,7 +365,7 @@ def test_an_unanswered_question_is_tracked_and_delivered_to_the_inbox_later(db, 
     assert a2a_pending_service.poll_due(factory, now=later) == 1
 
     db.expire_all()
-    conversation = db.query(models.Conversation).one()
+    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     assert (conversation.origin, conversation.unread, conversation.title) == ("janus", True, "Answer from Work Janus")
     body = conversation.messages[0].content
     assert "Ask ```Anna```" in body and body.count("````text") == 1  # the fence outgrows the answer's backticks
@@ -438,7 +438,7 @@ def test_round_trip_between_two_instances_with_an_approval_in_between(db, monkey
     row = db.query(models.A2APendingAnswer).one()
     assert a2a_pending_service.poll_due(_factory(db), now=row.next_check_at) == 1
     db.expire_all()
-    delivered = db.query(models.Conversation).filter(models.Conversation.user_id == asker.id).one()
+    delivered = db.query(models.Conversation).filter_by(user_id=asker.id, is_main=False).one()
     assert "Ask Anna." in delivered.messages[0].content
 
 

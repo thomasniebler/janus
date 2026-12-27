@@ -63,10 +63,14 @@ test('two threads answer side by side, and the one left behind finishes on its o
 
   gate.release();
   await expect(working).toHaveCount(0);
-  const left = chat.locator('[role="button"]').filter({ has: page.getByText('New', { exact: true }) }).first();
-  await left.click();
+  // What it says arrives in the main chat, which leads to it.
+  const report = chat
+    .getByRole('region', { name: 'Conversation history' })
+    .getByRole('group')
+    .filter({ hasText: 'Slow start. Slow finish.' })
+    .last();
+  await report.getByRole('button', { name: /^Open thread/ }).click();
   await expect(transcript.getByText('Slow start. Slow finish.')).toBeVisible();
-  await expect(left).toHaveCount(0);
 });
 
 test('an approval waits while the user is in another thread, and works after coming back', async ({ page }) => {

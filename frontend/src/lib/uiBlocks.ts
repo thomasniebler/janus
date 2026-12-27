@@ -206,6 +206,18 @@ export const toUIBlockPayloads = (rows: unknown): unknown[] =>
 /** What the user pressed under the questions of a message, by block id: the option's text, or `null` for Skip. */
 export type QuestionAnswers = Record<string, string | null>;
 
+/** A stored block as the API sends it with its message. */
+export interface UIBlockRow {
+  block_id: string;
+  payload: unknown;
+  answer?: string | null;
+  answered_at?: string | null;
+}
+
+/** Whether a question among a stored message's blocks still waits for an answer. */
+export const hasOpenQuestion = (rows: UIBlockRow[]): boolean =>
+  rows.some((row) => (row.payload as { type?: unknown } | null)?.type === 'replies' && !row.answered_at);
+
 /** The answers kept with a stored message's `ui_blocks` rows. */
 export const toQuestionAnswers = (rows: unknown): QuestionAnswers =>
   Object.fromEntries(

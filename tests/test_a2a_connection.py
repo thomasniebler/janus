@@ -233,7 +233,7 @@ def test_a_question_waits_while_the_other_instance_is_away_and_arrives_as_a_conv
     a2a_connection.poll_once(link)
     assert a2a_pending_service.poll_due(database.SessionLocal) == 1
     pair.db.expire_all()
-    conversation = pair.db.query(models.Conversation).filter_by(user_id=pair.hosted.id).one()
+    conversation = pair.db.query(models.Conversation).filter_by(user_id=pair.hosted.id, is_main=False).one()
     assert conversation.unread and "Anna leads it." in conversation.messages[0].content
 
 

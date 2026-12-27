@@ -574,6 +574,26 @@ export interface paths {
         patch: operations["update_thread_api_conversations__conversation_id__patch"];
         trace?: never;
     };
+    "/api/conversations/{conversation_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Conversation Read
+         * @description Clears the *new* marker: the user saw the thread's report in the main chat.
+         */
+        post: operations["mark_conversation_read_api_conversations__conversation_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations/{conversation_id}/continue": {
         parameters: {
             query?: never;
@@ -647,7 +667,7 @@ export interface paths {
         put?: never;
         /**
          * Answer Question
-         * @description Keeps what the user pressed under a question. Sending the answer as a chat message is up to the client.
+         * @description Keeps what the user pressed under a question; the client sends the answer itself, unless ``send`` is set.
          */
         post: operations["answer_question_api_conversations__conversation_id__ui_blocks__block_id__answer_post"];
         delete?: never;
@@ -5570,6 +5590,7 @@ export interface components {
             state?: ("empty" | "waiting" | "running" | "approval" | "interrupted" | "open" | "done") | null;
             /** Preview */
             preview?: string | null;
+            report?: components["schemas"]["ThreadReport"] | null;
         };
         /**
          * ConversationSummary
@@ -5617,6 +5638,7 @@ export interface components {
             state?: ("empty" | "waiting" | "running" | "approval" | "interrupted" | "open" | "done") | null;
             /** Preview */
             preview?: string | null;
+            report?: components["schemas"]["ThreadReport"] | null;
         };
         /**
          * DashboardData
@@ -7840,6 +7862,11 @@ export interface components {
         QuestionAnswer: {
             /** Option */
             option: number | null;
+            /**
+             * Send
+             * @default false
+             */
+            send: boolean;
         };
         /**
          * ReleaseChangeGroup
@@ -9113,6 +9140,25 @@ export interface components {
         ThreadCreate: {
             /** Text */
             text?: string | null;
+        };
+        /**
+         * ThreadReport
+         * @description A message of a thread as the main chat shows it.
+         */
+        ThreadReport: {
+            /** Message Id */
+            message_id: number;
+            /** Content */
+            content: string;
+            /** Is Cut */
+            is_cut: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ui Blocks */
+            ui_blocks: components["schemas"]["UIBlockResponse"][];
         };
         /**
          * ThreadUpdate
@@ -12213,6 +12259,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConversationSummary"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_conversation_read_api_conversations__conversation_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
