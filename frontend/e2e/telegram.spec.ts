@@ -124,7 +124,7 @@ test.describe('chatting over Telegram', () => {
   test.beforeEach(({ adminRequest }) => stub.useAsBackendModel(adminRequest));
   test.afterEach(({ adminRequest }) => LLMStub.resetBackendModel(adminRequest));
 
-  test('answers in an ordinary chat, asks before it changes something, and shows it all in the app', async ({ page }) => {
+  test('answers in the main chat, asks before it changes something, and shows it all in the app', async ({ page }) => {
     stub.reply((request) => {
       const last = request.messages.at(-1);
       if (last?.role === 'tool') return { chunks: [last.content.includes('BLOCKED') ? 'I did not save it.' : 'Saved.'] };
@@ -151,8 +151,6 @@ test.describe('chatting over Telegram', () => {
 
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
-    // The model stub names every chat the same; this one is the newest.
-    await chatPage.getByRole('button').filter({ hasText: 'E2E stub conversation' }).first().click();
     const transcript = chatPage.getByRole('region', { name: 'Conversation history' });
     await expect(transcript).toContainText(/Good morning[\s\S]*Nice to hear from you\.[\s\S]*Remember the milk[\s\S]*I did not save it\./);
     await expect(transcript).not.toContainText('writes from Telegram');

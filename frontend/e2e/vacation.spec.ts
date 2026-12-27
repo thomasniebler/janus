@@ -35,7 +35,7 @@ test.describe('Vacation mode', () => {
     await page.reload();
     await expect(page.getByLabel('Last day away')).toHaveValue(day(5));
 
-    await page.goto('/');
+    await page.goto('/now');
     const banner = page.getByRole('region', { name: 'Vacation mode' });
     await expect(banner).toContainText('Vacation mode is on until');
     await expect(banner).toContainText('Nothing is held for your digest yet.');
@@ -52,7 +52,7 @@ test.describe('Vacation mode', () => {
     await expect(page.getByText(/^Planned:/)).toBeVisible();
 
     // A planned vacation does not interrupt the Dashboard.
-    await page.goto('/');
+    await page.goto('/now');
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Vacation mode' })).toHaveCount(0);
 

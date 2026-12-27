@@ -26,6 +26,7 @@ from starlette.websockets import WebSocketState
 
 from janus import database, models
 from janus.services import chat_questions, live_chats, telegram_service
+from janus.services.chat_threads import ChatThreadService
 from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX
 from janus.websocket.chat import ws_chat
@@ -44,10 +45,10 @@ TYPING_SECONDS = 5.0
 SEND_RETRY_SECONDS = 2.0
 
 _ALLOW, _DENY = "allow:", "deny:"
-_CONVERSATION_PREFIX = "__CONVERSATION_ID__:"
 _ERROR_PREFIX = "__ERROR__:"
 _CONTROL_PREFIXES = (
     "__START__",
+    "__CONVERSATION_ID__:",
     "__STOPPED__",
     "__TOOL_",
     "__PLAN_EVENT__:",
@@ -58,7 +59,8 @@ _CONTROL_PREFIXES = (
 
 _HELP = (
     "Write or send a voice message to chat with Janus.\n\n"
-    "/new starts a new chat\n"
+    "/new starts a new thread\n"
+    "/main goes back to the main chat\n"
     "/stop stops the current reply\n\n"
     "Reply to a message with an “Answer here” button to answer in that chat."
 )
@@ -90,8 +92,8 @@ class _Approval:
 class TelegramSocket:
     """The linked chat as a chat client: what ``ws_chat`` and ``ChatInbox`` use of a WebSocket."""
 
-    def __init__(self, chats: TelegramChats, user_id: int, conversation_id: int | None) -> None:
-        """Open for ``conversation_id``, or for a new conversation."""
+    def __init__(self, chats: TelegramChats, user_id: int, conversation_id: int) -> None:
+        """Open for ``conversation_id``."""
         self._chats = chats
         self.user_id = user_id
         self.conversation_id = conversation_id
@@ -145,10 +147,7 @@ class TelegramSocket:
         """Take one frame of the session; never waits for Telegram."""
         if not self.is_open:
             raise WebSocketDisconnect(status.WS_1000_NORMAL_CLOSURE)
-        if frame.startswith(_CONVERSATION_PREFIX):
-            self.conversation_id = int(frame[len(_CONVERSATION_PREFIX) :])
-            self._chats.started(self)
-        elif frame.startswith(RESUME_PREFIX):
+        if frame.startswith(RESUME_PREFIX):
             state = json.loads(frame[len(RESUME_PREFIX) :])
             self._foreign = bool(state["running"])
             if state["error"]:
@@ -187,7 +186,7 @@ class TelegramSocket:
     def _ask(self, request: dict) -> None:
         arguments = json.dumps(request["args"], ensure_ascii=False, indent=2)
         text = f"May I do this? {request['display_name']}\n\n{arguments}"
-        if request["args_truncated"] or len(text) > MAX_PART_CHARS or self.conversation_id is None:
+        if request["args_truncated"] or len(text) > MAX_PART_CHARS:
             self.say(f"“{request['display_name']}” needs your approval, but is too long to show here. Open Janus.")
             return
         token = self._chats.remember_approval(self.user_id, _Approval(self.conversation_id, str(request["call_id"])))
@@ -243,8 +242,6 @@ class TelegramChats:
         """Run every chat on ``loop``, the app's event loop."""
         self._loop = loop
         self._sockets: set[TelegramSocket] = set()
-        #: The socket whose conversation has no id yet, by user: the next message belongs to it as well.
-        self._starting: dict[int, TelegramSocket] = {}
         self._approvals: OrderedDict[str, tuple[int, _Approval]] = OrderedDict()
         self._tasks: set[asyncio.Task[object]] = set()
 
@@ -273,21 +270,18 @@ class TelegramChats:
         if command in ("/start", "/help"):
             self._tell(user_id, _HELP)
         elif command == "/new":
-            self._starting.pop(user_id, None)
+            self._start_thread(user_id)
+            self._tell(user_id, "New thread. What is it about? /main goes back to the main chat.")
+        elif command == "/main":
             self._move_to(user_id, None)
-            self._tell(user_id, "New chat. What is it about?")
+            self._tell(user_id, "Back in the main chat.")
         elif command == "/stop":
             self._stop(user_id)
         else:
             self._chat(user_id, text, conversation_id)
 
     def _stop(self, user_id: int) -> None:
-        starting = self._starting.get(user_id)
-        if starting is not None:
-            starting.push_stop()
-            return
-        current = self._current(user_id)
-        session = live_chats.get(user_id, current) if current is not None else None
+        session = live_chats.get(user_id, self._current(user_id))
         if session is None or session.activity is None:
             self._tell(user_id, "Nothing is running.")
         else:
@@ -295,32 +289,23 @@ class TelegramChats:
 
     def _chat(self, user_id: int, text: str, answered: int | None) -> None:
         if answered is not None and self._title_of(user_id, answered) is not None:
-            self._starting.pop(user_id, None)
             self._move_to(user_id, answered)
-        socket = self._starting.get(user_id)
-        if socket is None or not socket.is_open:
-            target = self._current(user_id)
-            socket = next(
-                (
-                    one
-                    for one in self._sockets
-                    # One that left still sends its last reply, but reads nothing any more.
-                    if one.is_open and target is not None and (one.user_id, one.conversation_id) == (user_id, target)
-                ),
-                None,
-            )
-            if socket is None:
-                socket = self._open(user_id, target)
+        target = self._current(user_id)
+        socket = next(
+            # One that left still sends its last reply, but reads nothing any more.
+            (one for one in self._sockets if one.is_open and (one.user_id, one.conversation_id) == (user_id, target)),
+            None,
+        )
+        if socket is None:
+            socket = self._open(user_id, target)
         if socket.waiting >= MAX_WAITING:
             self._tell(user_id, "I am still working on your earlier messages. Please send this again in a moment.")
             return
         socket.push(text)
 
-    def _open(self, user_id: int, conversation_id: int | None) -> TelegramSocket:
+    def _open(self, user_id: int, conversation_id: int) -> TelegramSocket:
         socket = TelegramSocket(self, user_id, conversation_id)
         self._sockets.add(socket)
-        if conversation_id is None:
-            self._starting[user_id] = socket
         self._spawn(self._serve(socket))
         return socket
 
@@ -350,14 +335,6 @@ class TelegramChats:
 
     def _forget(self, socket: TelegramSocket) -> None:
         self._sockets.discard(socket)
-        if self._starting.get(socket.user_id) is socket:
-            del self._starting[socket.user_id]
-
-    def started(self, socket: TelegramSocket) -> None:
-        """A socket's new conversation got its id: the linked chat stays in it."""
-        if self._starting.get(socket.user_id) is socket:
-            del self._starting[socket.user_id]
-            self._move_to(socket.user_id, socket.conversation_id)
 
     # -- where the linked chat is ---------------------------------------------------
 
@@ -368,12 +345,18 @@ class TelegramChats:
             conversation = ConversationService(db).get_conversation_for_user(conversation_id, user_id)
             return None if conversation is None else conversation.title or "this chat"
 
-    def _current(self, user_id: int) -> int | None:
+    @staticmethod
+    def _current(user_id: int) -> int:
+        """Where the next message goes: the thread the linked chat is in, else the main chat."""
         with database.SessionLocal() as db:
-            current = (
-                db.query(models.TelegramBot.conversation_id).filter(models.TelegramBot.user_id == user_id).scalar()
-            )
-        return current if current is not None and self._title_of(user_id, current) is not None else None
+            bot = db.query(models.TelegramBot).filter(models.TelegramBot.user_id == user_id).first()
+            thread_id = telegram_service.current_thread(db, bot) if bot is not None else None
+            return thread_id if thread_id is not None else int(ChatThreadService(db).main_chat(user_id).id)
+
+    def _start_thread(self, user_id: int) -> None:
+        with database.SessionLocal() as db:
+            thread_id = int(ChatThreadService(db).start_by_user(user_id).id)
+        self._move_to(user_id, thread_id)
 
     @staticmethod
     def _move_to(user_id: int, conversation_id: int | None) -> None:
@@ -424,7 +407,6 @@ class TelegramChats:
         title = self._title_of(user_id, int(raw_id)) if raw_id.isdecimal() else None
         if title is None:
             return "This chat no longer exists."
-        self._starting.pop(user_id, None)
         self._move_to(user_id, int(raw_id))
         return f"Your next message goes to: {title}"[:200]
 

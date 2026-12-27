@@ -125,7 +125,7 @@ test.describe.serial('First-run setup (fresh install, public setup enabled)', ()
     expect(await status.json()).toEqual({ needs_setup: true });
   });
 
-  test('creates the first admin with the printed token, then signs in to the dashboard', async ({ page, request }) => {
+  test('creates the first admin with the printed token, then signs in to the main chat', async ({ page, request }) => {
     await page.goto(`${backend.baseURL}/setup`);
     await fillSetupForm(page, backend.setupToken, ownerPassword);
 
@@ -134,8 +134,8 @@ test.describe.serial('First-run setup (fresh install, public setup enabled)', ()
     await page.getByLabel('Password').fill(ownerPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await expect(page).toHaveURL(`${backend.baseURL}/`);
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`${backend.baseURL}/chat`);
+    await expect(page.getByRole('heading', { name: 'Main chat' })).toBeVisible();
     const me = await page.request.get(`${backend.baseURL}/api/auth/me`);
     expect(me.ok()).toBeTruthy();
     expect(await me.json()).toMatchObject({ username: ownerUsername, is_admin: true });

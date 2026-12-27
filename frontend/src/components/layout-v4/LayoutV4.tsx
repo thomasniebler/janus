@@ -91,7 +91,7 @@ const LayoutV4: React.FC<LayoutV4Props> = ({ children, currentUser }) => {
   const owl = useOwlStatus();
   const isWide = useMediaQuery(DESKTOP_CHAT_MEDIA_QUERY);
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const isHome = pathname === '/';
+  const isHome = pathname === '/now';
   const onChatPage = isChatRoute(pathname);
   // Exactly one chat view (JAN-248): the panel while open, none on /chat itself.
   const showChat = isChatOpen && !onChatPage;

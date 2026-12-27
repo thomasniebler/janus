@@ -60,7 +60,7 @@ describe('LayoutV4', () => {
   });
 
   it('leaves the owl to the home page', () => {
-    const { container } = renderLayout('/');
+    const { container } = renderLayout('/now');
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(container.querySelector('[data-owl-mood]')).toBeNull();
   });

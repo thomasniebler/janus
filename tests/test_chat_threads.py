@@ -18,6 +18,7 @@ from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.runtime_adapter import RuntimeAdapter
 from janus.services import chat_condense, chat_threads, live_chats
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
+from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, ToolEventTracker
 from janus.time_utils import utcnow
@@ -548,3 +549,71 @@ def test_a_restart_keeps_the_first_message_of_a_waiting_thread(db, user, monkeyp
     thread = service.start_by_user(user.id, "Compare the tariffs")
     assert [message.content for message in thread.messages] == ["Compare the tariffs"]
     assert service.statuses(user.id, [thread])[thread.id].state == "interrupted"
+
+
+def _asked(db, user, *options: str) -> models.Conversation:
+    """A thread Janus opened with a question, as an unattended run does."""
+    thread = ConversationService(db).start_janus_conversation(
+        user.id, title="Is the bill paid?", message="It is due on Friday.", trigger_id="run", options=options
+    )
+    return thread
+
+
+def test_what_janus_starts_by_itself_is_a_thread_the_main_chat_shows(client, db, user, model):
+    """With its message and its buttons; the user need not open it, and seeing it there reads it."""
+    thread = _asked(db, user, "Paid", "Remind me")
+    row = _threads(client)[0]
+    assert (row["id"], row["parent_id"], row["origin"], row["unread"]) == (thread.id, _main(client), "janus", True)
+    assert (row["report"]["content"], row["report"]["is_cut"]) == ("It is due on Friday.", False)
+    assert row["report"]["ui_blocks"][0]["payload"]["options"] == ["Paid", "Remind me"]
+
+    assert client.post(f"/api/conversations/{thread.id}/read").status_code == 204
+    assert _threads(client)[0]["unread"] is False
+
+
+def test_an_answer_from_the_main_chat_runs_in_the_thread_and_its_reply_comes_back(client, db, user, model):
+    """Once: a second press sends nothing."""
+    thread = _asked(db, user, "Paid", "Remind me")
+    block_id = _threads(client)[0]["report"]["ui_blocks"][0]["block_id"]
+    url = f"/api/conversations/{thread.id}/ui-blocks/{block_id}/answer"
+    with client:
+        assert client.post(url, json={"option": 0, "send": True}).json()["answer"] == "Paid"
+        _wait_until(lambda: _threads(client)[0]["report"]["content"].endswith("Done** with Is the bill paid? Paid"))
+        assert client.post(url, json={"option": 1, "send": True}).json()["answer"] == "Paid"
+    row = _threads(client)[0]
+    assert row["unread"] is True and row["done_at"] is None
+    assert len(model.turns) == 1
+
+
+def test_a_busy_thread_takes_no_answer_from_the_main_chat(client, db, user, model, monkeypatch):
+    """Its running reply would be taken for the answer; the question stays open."""
+    thread = _asked(db, user, "Paid")
+    block_id = _threads(client)[0]["report"]["ui_blocks"][0]["block_id"]
+    url = f"/api/conversations/{thread.id}/ui-blocks/{block_id}/answer"
+    with client:
+        monkeypatch.setattr(live_chats, "activities", lambda _user_id: {thread.id: "running"})
+        assert client.post(url, json={"option": 0, "send": True}).status_code == 409
+    assert _threads(client)[0]["report"]["ui_blocks"][0]["answered_at"] is None
+    assert model.turns == []
+
+
+def test_skipping_all_a_thread_of_janus_asked_finishes_it(client, db, user, model):
+    """There is nothing left to do in it."""
+    thread = _asked(db, user, "Paid")
+    block_id = _threads(client)[0]["report"]["ui_blocks"][0]["block_id"]
+    client.post(f"/api/conversations/{thread.id}/ui-blocks/{block_id}/answer", json={"option": None})
+    row = _threads(client)[0]
+    assert (row["state"], row["unread"]) == ("done", False)
+
+
+def test_a_long_report_is_cut_and_only_unwatched_replies_are_reported(client, db, user, model, monkeypatch):
+    """The main chat shows the start; a reply the user watched in the thread is not repeated there."""
+    monkeypatch.setattr(chat_threads, "MAX_REPORT_CHARS", 5)
+    thread = _asked(db, user)
+    assert (_threads(client)[0]["report"]["content"], _threads(client)[0]["report"]["is_cut"]) == ("It is", True)
+    reported = thread.reported_message_id
+    with client, _open(client, thread.id) as ws:
+        ws.send_text("hello")
+        _until(ws, "__END__")
+    db.expire_all()
+    assert db.get(models.Conversation, thread.id).reported_message_id == reported

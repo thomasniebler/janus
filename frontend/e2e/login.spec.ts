@@ -16,7 +16,7 @@ const signIn = async (page: Page) => {
   await page.getByLabel('Username').fill(E2E_ADMIN_USERNAME);
   await page.getByLabel('Password').fill(E2E_ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/chat$/);
 };
 
 test.describe('Protected routes without a session', () => {
@@ -96,12 +96,12 @@ test.describe('Login page', () => {
     await page.getByLabel('Password').fill(E2E_ADMIN_PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/chat$/);
   });
 
   test('keeps the session in an HTTP-only cookie across a reload, then logs out', async ({ page, context, browser, baseURL }) => {
     await signIn(page);
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Main chat' })).toBeVisible();
 
     const cookie = await sessionCookie(context);
     expect(cookie).toBeDefined();
@@ -111,8 +111,8 @@ test.describe('Login page', () => {
     expect(await page.evaluate(() => document.cookie)).not.toContain('access_token');
 
     await page.reload();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/chat$/);
+    await expect(page.getByRole('heading', { name: 'Main chat' })).toBeVisible();
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
 

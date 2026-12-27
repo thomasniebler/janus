@@ -35,7 +35,7 @@ test.describe('Version and what is new', () => {
   }) => {
     await page.route('**/api/status/version*', (route) => route.fulfill({ json: RELEASE_NOTES }));
 
-    await page.goto('/');
+    await page.goto('/now');
 
     const flash = page.getByRole('status', { name: "What's new" });
     await expect(flash).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('Version and what is new', () => {
   test('the flash links to the changelog page', async ({ page }) => {
     await page.route('**/api/status/version*', (route) => route.fulfill({ json: RELEASE_NOTES }));
 
-    await page.goto('/');
+    await page.goto('/now');
     await page.getByRole('link', { name: 'Read the full changelog' }).click();
 
     await expect(page).toHaveURL(/\/docs\/changelog$/);

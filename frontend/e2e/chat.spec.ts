@@ -28,7 +28,7 @@ test.describe('Chat session', () => {
 
   test('keeps one socket and the draft while moving between the sidebar and /chat', async ({ page }) => {
     const chatSockets = trackChatSockets(page);
-    await page.goto('/');
+    await page.goto('/now');
 
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     const sidebarInput = sidebar.getByPlaceholder(PLACEHOLDER);
@@ -60,6 +60,7 @@ test.describe('Chat session', () => {
     const chatPage = page.getByTestId('chat-page');
     await expect(chatPage.getByPlaceholder(PLACEHOLDER)).toBeVisible();
 
+    await chatPage.getByRole('button', { name: /^Earlier chats/ }).click();
     await chatPage.getByText(title, { exact: true }).click();
     const activeOnPage = chatPage.locator('[aria-current="true"]');
     await expect(activeOnPage).toHaveCount(1);
@@ -67,13 +68,15 @@ test.describe('Chat session', () => {
 
     await page.getByRole('link', { name: 'Dashboard' }).click();
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
-    const activeInSidebar = sidebar.locator('[aria-current="true"]');
-    await expect(activeInSidebar).toHaveCount(1);
-    await expect(activeInSidebar).toHaveText(title);
+    await expect(sidebar.getByRole('heading', { name: title })).toBeVisible();
 
     // The active conversation id is persisted for the tab and restored on reload.
     await page.reload();
-    await expect(sidebar.locator('[aria-current="true"]')).toHaveText(title);
+    await expect(sidebar.getByRole('heading', { name: title })).toBeVisible();
+
+    // The sidebar has no list; one button leads back to the main chat.
+    await sidebar.getByRole('button', { name: 'Back to the main chat' }).click();
+    await expect(sidebar.getByRole('heading', { name: 'Main chat' })).toBeVisible();
   });
 
   test('deletes a chat from the history only after the in-app confirmation (JAN-292)', async ({ page }) => {
@@ -83,6 +86,7 @@ test.describe('Chat session', () => {
 
     await page.goto('/chat');
     const history = page.getByTestId('chat-page');
+    await history.getByRole('button', { name: /^Earlier chats/ }).click();
     const entry = history.getByText(title, { exact: true });
     await expect(entry).toBeVisible();
     const deleteButton = history.getByRole('button', { name: `Delete chat ${title}`, exact: true });
@@ -123,7 +127,7 @@ const replies =
 /** Opens the dashboard in the chosen shell and waits until its chat can send. */
 const openChat = async (page: Page, shell: UIVersion) => {
   await openNewChat(page);
-  await page.goto('/');
+  await page.goto('/now');
   const html = page.locator('html');
   for (const [version, className] of Object.entries(UI_VERSION_HTML_CLASSES)) {
     if (!className) continue;

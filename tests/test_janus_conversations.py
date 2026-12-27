@@ -48,6 +48,11 @@ def notifications(monkeypatch, testing_session_local):
     return sent
 
 
+def _threads(db):
+    """What Janus started: every conversation but the main chat it belongs to."""
+    return db.query(models.Conversation).filter(models.Conversation.parent_id.is_not(None))
+
+
 def _user(db, username: str) -> models.User:
     user = models.User(
         username=username, hashed_password=security.security_service.get_password_hash(PASSWORD), is_admin=False
@@ -154,7 +159,7 @@ def test_one_run_starts_at_most_one_conversation(db):
 
     with pytest.raises(ValueError, match="already started 1 conversation"):
         _start(db, user, run.trigger_id, title="Another one")
-    assert db.query(models.Conversation).count() == 1
+    assert _threads(db).count() == 1
 
 
 def test_the_owner_gets_at_most_a_few_janus_conversations_per_day(db, monkeypatch):
@@ -440,6 +445,7 @@ def test_an_ad_hoc_trigger_run_starts_a_conversation_the_owner_sees_via_the_api(
     assert isinstance(executor.answer, dict), executor.answer
     _login(client, "api-owner")
     listed = client.get("/api/conversations/").json()
+    listed = [item for item in listed if item["parent_id"]]
     assert [(item["title"], item["origin"], item["unread"]) for item in listed] == [
         ("Your flight moved", "janus", True)
     ]
@@ -511,7 +517,7 @@ def test_a_user_authored_trigger_that_picked_the_tool_may_use_it_even_when_off(d
     _dispatch_definition(testing_session_local, executor, _definition(db, owner, origin="user"))
 
     assert isinstance(executor.answer, dict), executor.answer
-    conversation = db.query(models.Conversation).one()
+    conversation = _threads(db).one()
     assert (conversation.user_id, conversation.origin) == (owner.id, "janus")
 
 
@@ -539,7 +545,7 @@ def test_a_janus_follow_up_run_can_start_a_conversation(db, testing_session_loca
     worker.run_once()
 
     assert isinstance(executor.answer, dict), executor.answer
-    assert db.query(models.Conversation).one().origin_trigger_id == record.trigger_id
+    assert _threads(db).one().origin_trigger_id == record.trigger_id
 
 
 # -- safety review gaps (JAN-319 recovery) -------------------------------------------
@@ -627,7 +633,7 @@ def test_a_follow_up_chain_shares_the_owners_daily_budget_and_stays_bounded(db, 
     _start(db, owner, runs[1].trigger_id, title="From the follow-up")
     with pytest.raises(ValueError, match="already started 2 conversations in the last day"):
         _start(db, owner, runs[2].trigger_id, title="From the last follow-up")
-    assert db.query(models.Conversation).filter_by(user_id=owner.id).count() == 2
+    assert _threads(db).filter_by(user_id=owner.id).count() == 2
 
 
 def test_a_concurrent_start_over_the_limit_rolls_back(db, monkeypatch):
@@ -652,7 +658,7 @@ def test_a_concurrent_start_over_the_limit_rolls_back(db, monkeypatch):
         service.start_janus_conversation(owner.id, title="Second", message="Two.", trigger_id=second_run.trigger_id)
 
     db.expire_all()
-    assert [c.title for c in db.query(models.Conversation).filter_by(user_id=owner.id).all()] == ["First"]
+    assert [c.title for c in _threads(db).filter_by(user_id=owner.id)] == ["First"]
     assert db.query(models.ConversationMessage).count() == 1
 
 
@@ -724,7 +730,7 @@ def test_concurrent_starts_in_separate_transactions_cannot_exceed_the_daily_cap(
         assert outcomes["a"] == "started"
         assert "in the last day" in outcomes["b"]
         with sessions() as check_session:
-            titles = [c.title for c in check_session.query(models.Conversation).all()]
+            titles = [c.title for c in _threads(check_session)]
             assert titles == ["From a"]
             assert check_session.query(models.ConversationMessage).count() == 1
     finally:

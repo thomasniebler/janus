@@ -15,16 +15,16 @@ export const useConversations = () =>
     queryFn: async () => (await conversationApi.list()).data,
   });
 
-/** A conversation an unattended run started (`start_conversation`). */
+/** A thread Janus opened by itself: a run's question, the day's notes, a remote agent's late answer. */
 export const isJanusStarted = (conversation: ConversationSummary): boolean => conversation.origin === 'janus';
 
-/** Janus-started conversations the user has not opened yet. */
+/** Threads with something new from Janus: one it opened by itself, or a reply nobody has seen. */
 export const countNewJanusConversations = (conversations: readonly ConversationSummary[]): number =>
-  conversations.filter((conversation) => isJanusStarted(conversation) && conversation.unread).length;
+  conversations.filter((conversation) => (isJanusStarted(conversation) || conversation.parent_id != null) && conversation.unread).length;
 
-/** How many conversations Janus started that are still unread; 0 while loading or on error. */
+/** How many threads have something new from Janus; 0 while loading or on error. */
 export const useNewJanusConversationCount = (): number => countNewJanusConversations(useConversations().data ?? []);
 
 /** Spoken label for the Chat navigation badge. */
 export const newConversationsBadgeLabel = (count: number): string =>
-  `${count} new conversation${count === 1 ? '' : 's'} from Janus`;
+  `${count} new message${count === 1 ? '' : 's'} from Janus`;

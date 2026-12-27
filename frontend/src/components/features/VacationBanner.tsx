@@ -94,7 +94,7 @@ export const VacationBanner: React.FC = () => {
       <Line
         vacation={vacation}
         title="Welcome back"
-        text="Janus is writing your vacation digest. It opens as a new conversation in Chat."
+        text="Janus is writing your vacation digest. It arrives in the main chat."
       />
     );
   }

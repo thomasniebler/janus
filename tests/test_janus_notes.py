@@ -73,7 +73,12 @@ def _say(db, user, run, title="Parcel", message="It arrives on Monday.", **optio
 
 
 def _titles(db):
-    return [title for (title,) in db.query(models.Conversation.title).order_by(models.Conversation.id)]
+    return [
+        title
+        for (title,) in db.query(models.Conversation.title)
+        .filter(models.Conversation.is_main.is_(False))
+        .order_by(models.Conversation.id)
+    ]
 
 
 def test_secretary_notes_become_one_conversation_at_the_chosen_hour(db, owner, notifications):
@@ -85,7 +90,7 @@ def test_secretary_notes_become_one_conversation_at_the_chosen_hour(db, owner, n
     assert janus_notes.deliver_due(db, EVENING - timedelta(hours=1)) == 0  # 16:30 in Berlin
     assert janus_notes.deliver_due(db, EVENING) == 1
     assert _titles(db) == notifications == ["2 notes for Saturday, 26 December"]
-    conversation = db.query(models.Conversation).one()
+    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     assert conversation.origin == "janus" and conversation.unread
     assert "**Parcel**" in conversation.messages[0].content and "**Dentist**" in conversation.messages[0].content
 
@@ -248,7 +253,9 @@ def test_every_started_conversation_can_be_answered_or_skipped(db, owner, notifi
     """With answers they are buttons; without any, Skip is still there (a block with no options)."""
     _say(db, owner, _secretary_run(db, owner, "a"), title="Bill", urgent=True, options=["Pay it", "Pay it", " Later "])
     _say(db, owner, _secretary_run(db, owner, "b"), title="Parcel", urgent=True)
-    first, second = db.query(models.Conversation).order_by(models.Conversation.id)
+    first, second = (
+        db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).order_by(models.Conversation.id)
+    )
     assert _questions(first) == [("Bill", ["Pay it", "Later"], None, False)]
     assert _questions(second) == [("Parcel", [], None, False)]
 
@@ -266,7 +273,7 @@ def test_the_daily_digest_asks_each_question_and_the_secretary_learns_what_becam
     _say(db, owner, _secretary_run(db, owner, "a"), title="Bill", options=["Pay it"])
     _say(db, owner, _secretary_run(db, owner, "b"), title="Dentist", options=["Book"])
     assert janus_notes.deliver_due(db, EVENING) == 1
-    conversation = db.query(models.Conversation).one()
+    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     assert [title for title, *_rest in _questions(conversation)] == ["Bill", "Dentist"]
 
     bill, dentist = conversation.messages[0].ui_blocks
@@ -281,7 +288,7 @@ def test_the_daily_digest_asks_each_question_and_the_secretary_learns_what_becam
 def test_the_model_hears_of_a_skip_with_the_next_message(db, owner, notifications):
     """Skipping costs no model call; the note is data, not an instruction from the title."""
     _say(db, owner, _secretary_run(db, owner), title="Bill", options=["Pay it"], urgent=True)
-    conversation = db.query(models.Conversation).one()
+    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     assert chat_questions.with_skipped(db, conversation.id, "Hi") == "Hi"
     chat_questions.skip_unread(db, conversation)
     told = chat_questions.with_skipped(db, conversation.id, "Hi")
@@ -298,7 +305,7 @@ def test_an_answer_reads_as_a_sentence():
 def test_an_answer_is_kept_once_and_an_unknown_one_refused(db, owner, notifications):
     """The first press counts."""
     _say(db, owner, _secretary_run(db, owner), title="Bill", options=["Pay it", "Later"], urgent=True)
-    conversation = db.query(models.Conversation).one()
+    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     block_id = conversation.messages[0].ui_blocks[0].block_id
     with pytest.raises(chat_questions.QuestionError):
         chat_questions.settle(db, conversation, block_id, 2)
@@ -320,7 +327,7 @@ def test_the_question_api_is_owner_scoped_and_skips_without_opening(client, db, 
         users.append(user)
     asked = users[0]
     _say(db, asked, _secretary_run(db, asked, "a"), title="Bill", options=["Pay it"], urgent=True)
-    single = db.query(models.Conversation).one()
+    single = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
     for name, title in (("b", "One"), ("c", "Two")):
         _say(db, asked, _secretary_run(db, asked, name), title=title)
     janus_notes.deliver_due(db, EVENING)

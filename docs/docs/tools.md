@@ -440,9 +440,10 @@ approvals as any chat. Chat only (locked).
 
 ## Start conversations
 
-`conversations.start` · recommended. Lets a trigger run open a new chat with
-you, marked **Started by Janus**. At most one per run and five a day, no
-outside links. The Secretary's messages are collected into one conversation a
+`conversations.start` · recommended. Lets a trigger run open a
+[thread](chat.md#conversations-janus-starts) with you, which shows in the main
+chat. At most one per run and five a day, no
+outside links. The Secretary's messages are collected into one thread a
 day (at most ten notes) unless they are urgent; urgent ones also go to your
 linked Telegram chat. Each one comes with up to five answers as buttons, and
 always **Skip** (see [Answer with a button](chat.md#answer-with-a-button)).
@@ -564,6 +565,6 @@ set to **Allow everything**. See [Integrations](integrations.md).
 answer is untrusted content. Chat only (locked) unless Unattended is set to
 **Allow everything**. Another Janus instance can be added with a pairing secret
 instead of a token; when its owner has to approve an answer, Janus checks back
-in the background and posts the answer as a new conversation. A paired Janus that
+in the background and posts the answer in the main chat. A paired Janus that
 cannot be reached connects by itself and then appears here too; while it is away,
 questions wait. See [Integrations](integrations.md#letting-another-janus-ask-this-one).

@@ -6,7 +6,7 @@ import type React from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { characterApi, conversationApi } from '../../api';
+import { conversationApi } from '../../api';
 import { delegatedTasksApi } from '../../lib/delegatedTasks';
 import { ChatSessionProvider } from '../../contexts/ChatSessionContext';
 import { activeConversationStorageKey } from '../../contexts/chatSession';
@@ -192,7 +192,7 @@ describe('ChatSessionProvider', () => {
     await user.type(screen.getByPlaceholderText('Ask a question...'), 'Summarise my inbox{Enter}');
 
     expect(latestSocket().sent.map((frame) => JSON.parse(frame))).toEqual([
-      { type: 'message', text: 'Summarise my inbox', page_context: { page: 'Dashboard', route: '/' } },
+      { type: 'message', text: 'Summarise my inbox', page_context: { page: 'Janus', route: '/' } },
     ]);
     expect(screen.getByText('Summarise my inbox')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Ask a question...')).toHaveValue('');
@@ -283,7 +283,7 @@ describe('ChatSessionProvider', () => {
   it('shows a conversation selected in one view as the active one in the other', async () => {
     const user = userEvent.setup();
     vi.mocked(conversationApi.list).mockResolvedValue({
-      data: [{ id: 5, title: 'Hiring pipeline', created_at: '2026-09-27T10:00:00Z', updated_at: '2026-09-27T10:00:00Z' }],
+      data: [{ id: 5, title: 'Hiring pipeline', parent_id: 1, created_at: '2026-09-27T10:00:00Z', updated_at: '2026-09-27T10:00:00Z' }],
     } as never);
     vi.mocked(conversationApi.get).mockResolvedValue({
       data: {
@@ -302,7 +302,6 @@ describe('ChatSessionProvider', () => {
     showView('sidebar');
 
     expect(screen.getByText('Three candidates are waiting.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hiring pipeline' })).toHaveAttribute('aria-current', 'true');
     await waitFor(() => expect(latestSocket().url).toContain('conversation_id=5'));
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe('5');
   });
@@ -376,7 +375,7 @@ describe('BriefingChat', () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, 'confirm');
     vi.mocked(conversationApi.list).mockResolvedValue({
-      data: [{ id: 5, title: 'Hiring pipeline', created_at: '2026-09-27T10:00:00Z', updated_at: '2026-09-27T10:00:00Z' }],
+      data: [{ id: 5, title: 'Hiring pipeline', parent_id: 1, created_at: '2026-09-27T10:00:00Z', updated_at: '2026-09-27T10:00:00Z' }],
     } as never);
     vi.mocked(conversationApi.delete).mockResolvedValue({ data: undefined } as never);
     renderChat();
@@ -397,7 +396,7 @@ describe('BriefingChat', () => {
     confirmSpy.mockRestore();
   });
 
-  it('marks conversations Janus started, and clears New once one is opened (JAN-319)', async () => {
+  it('marks what Janus has to say as new until its thread is opened (JAN-319)', async () => {
     const user = userEvent.setup();
     const janus = {
       id: 9,
@@ -405,11 +404,11 @@ describe('BriefingChat', () => {
       created_at: '2026-10-11T06:00:00Z',
       updated_at: '2026-10-11T06:00:00Z',
       origin: 'janus',
+      parent_id: 1,
     };
-    const mine = { id: 8, title: 'My own chat', created_at: '2026-10-10T06:00:00Z', updated_at: '2026-10-10T06:00:00Z', origin: 'user', unread: false };
     vi.mocked(conversationApi.list)
-      .mockResolvedValueOnce({ data: [{ ...janus, unread: true }, mine] } as never)
-      .mockResolvedValue({ data: [{ ...janus, unread: false }, mine] } as never);
+      .mockResolvedValueOnce({ data: [{ ...janus, unread: true }] } as never)
+      .mockResolvedValue({ data: [{ ...janus, unread: false }] } as never);
     vi.mocked(conversationApi.get).mockResolvedValue({
       data: {
         ...janus,
@@ -419,21 +418,32 @@ describe('BriefingChat', () => {
     } as never);
     renderChat();
 
-    await user.click(await screen.findByRole('button', { name: /From Janus/ }));
-    const entry = (await screen.findByText('Your flight moved')).closest('[role="button"]') as HTMLElement;
-    expect(within(entry).getByText('Started by Janus')).toBeInTheDocument();
+    const entry = await screen.findByRole('button', { name: /^Your flight moved/ });
     expect(within(entry).getByText('New')).toBeInTheDocument();
-    const own = screen.getByText('My own chat').closest('[role="button"]') as HTMLElement;
-    expect(within(own).queryByText('Started by Janus')).not.toBeInTheDocument();
     expect(screen.queryByTestId('janus-started-note')).not.toBeInTheDocument();
-
     await user.click(entry);
 
     expect(await screen.findByText('Should I update the calendar?')).toBeInTheDocument();
-    expect(await screen.findByTestId('janus-started-note')).toHaveTextContent('Janus started this conversation');
+    expect(await screen.findByTestId('janus-started-note')).toHaveTextContent('Janus started this thread');
     await waitFor(() => expect(within(entry).queryByText('New')).not.toBeInTheDocument());
-    expect(within(entry).getByText('Started by Janus')).toBeInTheDocument();
-    window.localStorage.clear();
+  });
+
+  it('leads back to the main chat from an earlier chat in the sidebar', async () => {
+    const user = userEvent.setup();
+    const at = '2026-09-27T10:00:00Z';
+    const chats = [
+      { id: 1, title: 'Main chat', is_main: true, created_at: at, updated_at: at },
+      { id: 4, title: 'Old chat', created_at: at, updated_at: at },
+    ];
+    window.sessionStorage.setItem(STORAGE_KEY, '4');
+    vi.mocked(conversationApi.list).mockResolvedValue({ data: chats } as never);
+    vi.mocked(conversationApi.get).mockImplementation(((id: number) =>
+      Promise.resolve({ data: { ...chats.find((chat) => chat.id === id), messages: [] } })) as never);
+    renderSession('sidebar');
+
+    expect(await screen.findByRole('heading', { name: 'Old chat' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to the main chat' }));
+    expect(await screen.findByRole('heading', { name: 'Main chat' })).toBeInTheDocument();
   });
 
   it("shows the open conversation's delegated tasks above the transcript (JAN-208)", async () => {
@@ -473,14 +483,11 @@ describe('BriefingChat', () => {
     expect(within(panel).getByText('Collect this week’s invoices')).toBeInTheDocument();
   });
 
-  it('shows the Janus character instead of an agent picker', async () => {
-    vi.mocked(characterApi.get).mockResolvedValue({ data: { name: 'Ada' } } as never);
+  it('is the main chat and offers no agent picker', async () => {
     renderChat();
-
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
-
+    expect(screen.getByRole('heading', { name: 'Main chat' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(await screen.findByText('Ada')).toBeInTheDocument();
   });
 
   it('consumes __TOOL_SELECTION__ events as lifecycle state, never as chat text', async () => {
@@ -585,9 +592,7 @@ describe('BriefingChat', () => {
         step_id: stepId,
       });
 
-    const toggle = screen.getByRole('button', { name: /This turn/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
+    expect(screen.queryByRole('button', { name: /This turn/ })).not.toBeInTheDocument();
 
     act(() => {
       socket.emit('__START__');
@@ -615,6 +620,9 @@ describe('BriefingChat', () => {
       );
     });
 
+    const toggle = screen.getByRole('button', { name: /This turn/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
     const timeline = screen.getByTestId('turn-timeline');
     let steps = within(timeline).getAllByTestId('turn-timeline-step');
     expect(steps).toHaveLength(2);
@@ -638,12 +646,12 @@ describe('BriefingChat', () => {
     renderChat();
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const socket = FakeWebSocket.instances[0];
-    await user.click(screen.getByRole('button', { name: /This turn/ }));
 
     act(() => {
       socket.emit('__START__');
       socket.emit('__PLAN_EVENT__:' + JSON.stringify({ step_id: 'step-1', index: 1, status: 'running', tool_names: ['a'] }));
     });
+    await user.click(screen.getByRole('button', { name: /This turn/ }));
     expect(screen.getByTestId('turn-timeline-step')).toHaveTextContent('running');
 
     act(() => socket.close());
@@ -1016,6 +1024,7 @@ describe('BriefingChat conversation list in a shell sidebar', () => {
         {
           id: 7,
           title: 'Private tax topic',
+          parent_id: 1,
           created_at: '2026-10-05T08:00:00Z',
           updated_at: '2026-10-05T08:05:00Z',
           origin: 'user',
