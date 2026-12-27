@@ -6,6 +6,7 @@ import { authApi, connectionsApi } from '../../api';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { ProviderCalendars } from './planner/ProviderCalendars';
 import { AllowDriveButton } from './coaches/AllowDriveButton';
 import type { ConnectionProvider, ConnectionStatus } from '../../types';
 
@@ -17,12 +18,12 @@ const PROVIDER_COPY: Record<ConnectionProvider, { title: string; blurb: string; 
   google: {
     title: 'Google',
     blurb: 'Google Calendar, Google Tasks and Gmail.',
-    uses: 'Calendars and tasks appear on the Planner page, Gmail on the Mail page.',
+    uses: 'Calendars and tasks appear on the Day page. Mailboxes are added under Connections → Mail.',
   },
   microsoft: {
     title: 'Microsoft',
     blurb: 'Outlook calendars and Outlook / Microsoft 365 mail.',
-    uses: 'Calendars appear on the Planner page, Outlook mail on the Mail page.',
+    uses: 'Calendars appear on the Day page. Mailboxes are added under Connections → Mail.',
   },
 };
 
@@ -165,7 +166,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
   );
 };
 
-/** Settings -> Connections -> Calendar & tasks: one "Connect" button per provider; calendars and mailboxes are chosen on their pages. */
+/** Settings -> Connections -> Calendar & tasks: one "Connect" button per provider and, once connected, its calendars. */
 export const ConnectionsConfig: React.FC = () => {
   const [feedback, setFeedback] = useState<{ status: 'success' | 'error'; message: string } | null>(null);
 
@@ -191,11 +192,13 @@ export const ConnectionsConfig: React.FC = () => {
   return (
     <div className="space-y-6">
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        Connect your Google or Microsoft account once. Then pick the calendars to sync on the Planner page and add mailboxes under
+        Connect your Google or Microsoft account once. Then pick the calendars to sync here and add mailboxes under
         Settings → Connections → Mail.
       </p>
       <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
+      {overview.google.connected && <ProviderCalendars provider="google" />}
       <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />
+      {overview.microsoft.connected && <ProviderCalendars provider="microsoft" />}
       {feedback && (
         <div
           role="status"

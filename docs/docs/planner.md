@@ -54,20 +54,34 @@ The first sync of a new source or a newly ticked calendar only records a
 baseline and emits nothing. See
 [Runtime triggers](runtime-triggers.md).
 
-## The Planner page
+## The Day page
 
-The **Planner** page (`/planner`) has three parts.
+The **Day** page (`/day`) shows the next two weeks on one page.
 
-- **Calendar selection.** The **Google Calendar** and **Outlook Calendar**
-  cards list every calendar of the connected account (owned, shared, and
-  subscribed). Tick the ones Janus should sync and press **Save selection**.
-  Each card shows the last sync time and the latest sync error. Unticking a
-  calendar removes its imported events.
-- **Sync now.** Syncs your sources right away instead of waiting for the next
-  cycle, and reports how many sources it synced or which failed.
-- **Events and Tasks.** Upcoming events and tasks from every source. The forms
-  here add local events and tasks; the trash icon deletes a local item.
-  Imported items are read-only.
+- **Days.** Each day lists its events by time, then its open tasks. Overdue
+  tasks come first, today is always shown, other days only when something is
+  planned, and tasks due after two weeks are under **Later**. An event over
+  several days stands on each of them. Tasks without a
+  date have their own card. Tick a task to complete it; **Undo** brings it back.
+  The trash icon deletes a local item. Imported items are read-only and name
+  their source.
+- **Add.** Type a title, then choose **Add task** (with or without a time) or
+  **Add event** (needs a time; without an end it lasts one hour).
+- **Suggestions.** What Janus found in your mail waits under **Shall I add
+  this?**. A suggested change of an event is shown under that event. **Skip**
+  dismisses it. To edit a suggestion before you accept it, use the Dashboard.
+- **Mail that matters.** The newest important mails. **All mail** opens the full
+  list.
+- **Sources.** One line names your connected calendars and the last sync.
+  **Sync now** syncs right away instead of waiting for the next cycle.
+
+## Choose calendars
+
+Under **Settings → Connections → Calendar & tasks**, each connected provider
+lists every calendar of the account (owned, shared, and subscribed). Tick the
+ones Janus should sync and press **Save selection**. The card shows the last
+sync time and the latest sync error. Unticking a calendar removes its imported
+events.
 
 ## Dashboard
 

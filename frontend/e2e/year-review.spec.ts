@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { LLMStub, lastUserMessage } from './llm-stub';
 
 /*
- * Memory & Knowledge -> Year in Review: mail recorded for a topic and a finished task linked
+ * Memory -> Year in Review: mail recorded for a topic and a finished task linked
  * to it share one timeline, and the year switch reaches the previous year. Mail only arrives
  * over IMAP, so it is seeded, and the mentions go through the real `TopicService`. The wrapped
  * year runs on a scripted model.

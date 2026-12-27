@@ -46,6 +46,8 @@ class AgentMemoryFact(database.Base):
     promoted = Column(Boolean, default=False, server_default="0", nullable=False)
     #: ``AgentMemoryPin`` value: the user's own pinned/hidden override of ``promoted``; ``NULL`` lets the review decide.
     pin = Column(String(10), nullable=True)
+    #: ``AgentMemoryCategory`` value; ``NULL`` until the memory review sorts the fact.
+    category = Column(String(20), nullable=True)
 
     user = relationship("User")
     compacted_into = relationship("AgentMemoryFact", remote_side=[id])

@@ -10,8 +10,6 @@ import type { User } from '../../types';
 const MAIN_LABELS: Record<string, string> = {
   '/chat': 'Chat',
   '/now': 'Now',
-  '/emails': 'Mail',
-  '/planner': 'Plan',
   '/memory': 'Nest',
 };
 const MAIN_ORDER = Object.keys(MAIN_LABELS);

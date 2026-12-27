@@ -54,6 +54,7 @@ from janus.models.email import (
 )
 from janus.models.enums import (
     CONNECTED_PLANNER_PROVIDERS,
+    AgentMemoryCategory,
     AgentMemoryCompactionStatus,
     AgentMemoryPin,
     AgentMemorySource,
@@ -200,6 +201,7 @@ __all__ = [
     "AgentMemoryCompactionStatus",
     "AgentMemoryFact",
     "AgentMemorySource",
+    "AgentMemoryCategory",
     "AgentMemoryPin",
     "AgentMemoryStatus",
     "AgentMemoryVerification",

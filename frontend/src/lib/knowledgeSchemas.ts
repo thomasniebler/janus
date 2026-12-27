@@ -46,6 +46,7 @@ export const memoryFactSchema = z.looseObject({
   promoted: z.boolean().optional(),
   pin: z.enum(['pinned', 'hidden']).nullable().optional(),
   in_memory_index: z.boolean().optional(),
+  category: z.enum(['people', 'habits', 'likes', 'ongoing', 'other']).nullable().optional(),
 });
 
 export const memoryFactListSchema = z.array(memoryFactSchema);

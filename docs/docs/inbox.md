@@ -92,7 +92,7 @@ On the **Emails** page, filter by **all**, **important**, **digest**, or
 
 ## Mail prioritization rules
 
-Rules live in **Memory → Mail Prioritization Rules** (`/memory?tab=rules`).
+Rules live in **Memory → Mail rules** (`/memory?tab=rules`).
 
 Each rule has:
 

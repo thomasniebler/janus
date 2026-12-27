@@ -3,14 +3,14 @@ import { MemoryRouter } from 'react-router-dom';
 
 import type { User } from '../../types';
 import type { NavItem } from '../layout/useNavItems';
-import { Book, Brain, LayoutDashboard, ListChecks, Mail, Settings } from 'lucide-react';
+import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Settings } from 'lucide-react';
 import { AppTopNav } from './AppTopNav';
 
 const items: NavItem[] = [
   { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
-  { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
+  { name: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
-  { name: 'Email Preview', path: '/emails', icon: Mail },
+  { name: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', path: '/docs', icon: Book },
 ];

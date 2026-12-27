@@ -32,6 +32,7 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
             "verification": row.verification,
             "evidence_quote": row.evidence_quote,
             "in_memory_index": row.in_memory_index,
+            "category": row.category,
         }
 
     def returned(rows: list[models.AgentMemoryFact]) -> list[dict[str, Any]]:
@@ -66,14 +67,16 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
         return returned(rows)
 
     @tool("add_memory_fact")
-    def add_memory_fact(summary: str, detail: str | None = None) -> dict[str, Any]:
+    def add_memory_fact(summary: str, detail: str | None = None, category: str | None = None) -> dict[str, Any]:
         """Remember a durable fact so a future session can rely on it without the user repeating it.
 
         In a chat, use it only when the user asks you to remember something: the nightly memory review
         learns the rest. In a run without the user, use it when something is clearly worth remembering.
         Not for what you can look up again, and not for tracked topics. Put the user's
         exact words for anything precise (names, numbers, terms) in ``detail``. The fact starts
-        unverified until the memory review checks it against this conversation.
+        unverified until the memory review checks it against this conversation. ``category`` is what
+        the fact is about: ``people``, ``habits``, ``likes``, ``ongoing`` (a current plan or project)
+        or ``other``.
         """
         return run_isolated_tool_mutation(
             context,
@@ -85,6 +88,7 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
                     detail=detail,
                     source=models.AgentMemorySource.AGENT,
                     conversation_id=context.conversation_id,
+                    category=models.AgentMemoryCategory(category) if category else None,
                 )
             ),
         )

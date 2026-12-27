@@ -81,7 +81,7 @@ const NowPage: React.FC = () => {
     </div>
   );
   const more = ahead.length > items.length && (
-    <Link to="/planner" className="inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4">
+    <Link to="/day" className="inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4">
       {ahead.length - items.length} more in your plan
     </Link>
   );

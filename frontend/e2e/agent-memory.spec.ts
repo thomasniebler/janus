@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { answerConfirm, api } from './helpers';
 
 /*
- * Memory & Knowledge -> Agent Memory (JAN-224): search, create, edit, delete and compact
+ * Memory -> All facts (JAN-224): search, create, edit, delete and compact
  * durable memory facts, and the active/archived filter. Every test runs as its own throwaway
  * user (JAN-336): compaction considers all of a user's active facts and the status card shows
  * the user's latest run, so facts or runs another test left behind must never be in play.
@@ -84,15 +84,15 @@ const compactionStatus = (page: Page) =>
 const search = (page: Page) => page.getByRole('textbox', { name: 'Search memory facts' });
 const showArchived = (page: Page) => page.getByRole('checkbox', { name: 'Show archived' });
 
-test.describe('Agent Memory (JAN-224)', () => {
+test.describe('All facts (JAN-224)', () => {
   test.use({ asThrowawayUser: true });
   let stamp: string;
 
   test.beforeEach(async ({ page }) => {
     // One alphanumeric token, so it never splits into search words.
     stamp = `e2emem${Date.now()}`;
-    await page.goto('/memory');
-    await expect(page.getByRole('heading', { name: 'Agent Memory' })).toBeVisible();
+    await page.goto('/memory?tab=facts');
+    await expect(page.getByRole('heading', { name: 'All facts' })).toBeVisible();
   });
 
   test('creates a fact with detail, edits it, clears its detail, and deletes it', async ({ page }) => {

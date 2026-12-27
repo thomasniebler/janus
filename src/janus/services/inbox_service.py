@@ -238,7 +238,7 @@ class InboxService(BaseService):
                 entry.get("title") or str(entry.get("suggestion_type") or "Planner suggestion"),
                 entry.get("reason") or entry.get("description") or "",
                 entry.get("created_at"),
-                "/planner",
+                "/day",
             )
             for entry in suggestions
         ]

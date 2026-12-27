@@ -1,4 +1,4 @@
-import { Brain, LayoutDashboard, ListChecks, Mail, MessageSquare, Settings } from 'lucide-react';
+import { Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings } from 'lucide-react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { User } from '../../types';
@@ -6,9 +6,9 @@ import { AppSidebar, type AppSidebarItem } from './AppSidebar';
 
 const items: AppSidebarItem[] = [
   { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
-  { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
+  { name: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
-  { name: 'Email Preview', path: '/emails', icon: Mail },
+  { name: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Settings', path: '/settings', icon: Settings },
 ];
 

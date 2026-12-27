@@ -257,6 +257,17 @@ class AgentMemoryVerification(str, enum.Enum):
     CONTRADICTED = "contradicted"
 
 
+class AgentMemoryCategory(str, enum.Enum):
+    """What a fact is about; the Memory page groups facts by it."""
+
+    PEOPLE = "people"
+    HABITS = "habits"
+    LIKES = "likes"
+    #: Current plans, projects and situations.
+    ONGOING = "ongoing"
+    OTHER = "other"
+
+
 class AgentMemoryPin(str, enum.Enum):
     """The user's override of whether a fact appears in the memory index."""
 

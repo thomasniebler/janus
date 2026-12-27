@@ -13,7 +13,7 @@ describe('AppSidebar', () => {
     expect(screen.getByText('Signed in as')).toBeInTheDocument();
     expect(screen.getByText('janus-admin')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/now');
-    expect(screen.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('href', '/memory');
+    expect(screen.getByRole('link', { name: 'Memory' })).toHaveAttribute('href', '/memory');
   });
 
   it('marks the story-selected route as active', () => {

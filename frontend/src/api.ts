@@ -3,6 +3,7 @@ import type { components } from './generated/api';
 import type {
   AgentMemoryCompactionRun,
   AgentMemoryFact,
+  AgentMemoryCategory,
   AgentMemoryPin,
   KnowledgeEntity,
   KnowledgeEntityDetail,
@@ -240,7 +241,7 @@ export const errorApi = {
 export const plannerApi = {
   getAccounts: (): Parsed<PlannerAccount[]> => parseResponse(schemas.plannerAccountListSchema)(api.get('/api/planner/accounts')),
   addAccount: (data: PlannerAccountCreate) => api.post<PlannerAccount>('/api/planner/accounts', data),
-  getEvents: () => parseResponse(schemas.calendarEventListSchema)(api.get('/api/planner/events')) as Promise<{ data: CalendarEvent[] }>,
+  getEvents: (params: { start: string; end: string }) => parseResponse(schemas.calendarEventListSchema)(api.get('/api/planner/events', { params })) as Promise<{ data: CalendarEvent[] }>,
   getTasks: () => parseResponse(schemas.taskListSchema)(api.get('/api/planner/tasks')) as Promise<{ data: Task[] }>,
   getLocalEvents: (params?: { start?: string; end?: string }) =>
     parseResponse(schemas.calendarEventListSchema)(api.get('/api/planner/local/events', { params })) as Promise<{ data: CalendarEvent[] }>,
@@ -504,10 +505,9 @@ export const memoryApi = {
         params: { query: params?.query || undefined, include_archived: params?.includeArchived ?? false, limit: params?.limit ?? 100 },
       })
     ),
-  create: (data: { summary: string; detail?: string | null }): Parsed<AgentMemoryFact> =>
-    parseResponse(ks.memoryFactSchema)(api.post('/api/memory/', data)),
-  /** Edits a fact's summary and/or detail; an empty `detail` clears it (JAN-224). */
-  update: (id: number, data: { summary?: string; detail?: string | null }): Parsed<AgentMemoryFact> =>
+  create: (data: { summary: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> => parseResponse(ks.memoryFactSchema)(api.post('/api/memory/', data)),
+  /** Edits a fact; an empty `detail` clears it (JAN-224). Sending the summary, even unchanged, confirms the fact. */
+  update: (id: number, data: { summary?: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> =>
     parseResponse(ks.memoryFactSchema)(api.patch(`/api/memory/${id}`, data)),
   compact: (): Parsed<AgentMemoryCompactionRun> => parseResponse(ks.memoryCompactionRunSchema)(api.post('/api/memory/compact')),
   getLatestCompactionRun: (): Parsed<AgentMemoryCompactionRun | null> =>

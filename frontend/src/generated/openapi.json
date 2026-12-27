@@ -8805,7 +8805,7 @@
           "memory"
         ],
         "summary": "Update Memory Fact",
-        "description": "Edit the summary and/or detail of a memory fact owned by the authenticated user.",
+        "description": "Edit the summary, detail and/or category of a memory fact owned by the authenticated user.",
         "operationId": "update_memory_fact_api_memory__fact_id__patch",
         "parameters": [
           {
@@ -27894,6 +27894,18 @@
         "title": "A2ATokenResponse",
         "description": "A short-lived bearer token."
       },
+      "AgentMemoryCategory": {
+        "type": "string",
+        "enum": [
+          "people",
+          "habits",
+          "likes",
+          "ongoing",
+          "other"
+        ],
+        "title": "AgentMemoryCategory",
+        "description": "What a fact is about; the Memory page groups facts by it."
+      },
       "AgentMemoryCompactionRunResponse": {
         "properties": {
           "id": {
@@ -28000,6 +28012,16 @@
               }
             ],
             "title": "Detail"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMemoryCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -28164,6 +28186,17 @@
             "type": "boolean",
             "title": "In Memory Index",
             "default": false
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
           }
         },
         "type": "object",
@@ -28205,11 +28238,21 @@
               }
             ],
             "title": "Detail"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMemoryCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "title": "AgentMemoryFactUpdate",
-        "description": "Request schema for editing a fact's summary and/or detail (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it."
+        "description": "Request schema for editing a fact's summary, detail and/or category (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it. Sending the\nsummary, even unchanged, confirms the fact; a category alone does not."
       },
       "AgentMemoryPin": {
         "type": "string",

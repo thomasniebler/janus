@@ -35,8 +35,8 @@ test.describe('Chat session', () => {
     await expect(sidebarInput).toBeVisible();
     await sidebarInput.fill('Draft that must survive navigation');
 
-    await page.getByRole('link', { name: 'Email Preview' }).click();
-    await expect(page).toHaveURL(/\/emails$/);
+    await page.getByRole('link', { name: 'Day' }).click();
+    await expect(page).toHaveURL(/\/day$/);
     await expect(sidebarInput).toHaveValue('Draft that must survive navigation');
 
     await page.getByRole('link', { name: 'Chat', exact: true }).click();

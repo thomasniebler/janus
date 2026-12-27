@@ -118,6 +118,7 @@ const PAGE_NAMES: Array<[string, string]> = [
   ['/briefing', 'Morning briefing'],
   ['/memory', 'Memory'],
   ['/tasks', 'Agent tasks'],
+  ['/day', 'Day'],
   ['/emails', 'Emails'],
   ['/settings', 'Settings'],
   ['/docs', 'Documentation'],

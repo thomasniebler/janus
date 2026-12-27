@@ -18,8 +18,8 @@ test.describe('Live domain-change sync', () => {
       });
     });
 
-    await page.goto('/memory');
-    await expect(page.getByRole('heading', { name: 'Agent Memory' })).toBeVisible();
+    await page.goto('/memory?tab=facts');
+    await expect(page.getByRole('heading', { name: 'All facts' })).toBeVisible();
     await subscribed;
 
     const { csrf_token: csrfToken } = await (await page.request.get('/api/auth/csrf')).json();

@@ -140,7 +140,7 @@ Click **Test Selected Backend**, then **Save Backend Settings**. Only an admin c
 
 ## 6. Add a mail account
 
-Open **Settings → Connections → Mail** (or the **Email Preview** page). In **Connected Accounts**:
+Open **Settings → Connections → Mail**. In **Connected Accounts**:
 
 - **Custom IMAP**: enter the server, port, username and password. For Gmail, use an [app password](https://support.google.com/accounts/answer/185833).
 - **Add Google mailbox** or **Add Microsoft mailbox**: available once the operator configured Google or Microsoft. See [Integrations](integrations.md).

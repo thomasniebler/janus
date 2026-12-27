@@ -7,69 +7,10 @@ import type { AgentMemoryCompactionRun, AgentMemoryFact, AgentMemoryPin, AgentMe
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { MemoryFactEditor } from './memory/MemoryFactEditor';
+import { FACT_TEXTAREA_CLASS } from './memory/factGroups';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { useMemoryFactsPageContext } from '../../hooks/pageContextSections';
-
-const TEXTAREA_CLASS =
-  'w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y';
-
-const errorMessage = (error: unknown): string => {
-  const detail = (error as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
-  return typeof detail === 'string' && detail ? detail : 'Could not save the memory fact.';
-};
-
-/** Inline editor for one fact's summary and detail (JAN-224). */
-const MemoryFactEditor: React.FC<{ fact: AgentMemoryFact; onDone: () => void }> = ({ fact, onDone }) => {
-  const queryClient = useQueryClient();
-  const detailId = useId();
-  const [summary, setSummary] = useState(fact.summary);
-  const [detail, setDetail] = useState(fact.detail ?? '');
-  const updateMutation = useMutation({
-    mutationFn: () => memoryApi.update(fact.id, { summary, detail }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['memory-facts'] });
-      onDone();
-    },
-  });
-
-  return (
-    <form
-      className="space-y-3"
-      aria-label={`Edit memory fact "${fact.summary}"`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        updateMutation.mutate();
-      }}
-    >
-      <Input label="Summary" value={summary} onChange={(event) => setSummary(event.target.value)} />
-      <div className="space-y-1">
-        <label htmlFor={detailId} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          Detail
-        </label>
-        <textarea
-          id={detailId}
-          value={detail}
-          onChange={(event) => setDetail(event.target.value)}
-          rows={3}
-          className={TEXTAREA_CLASS}
-        />
-      </div>
-      {updateMutation.isError && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {errorMessage(updateMutation.error)}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button type="submit" size="sm" isLoading={updateMutation.isPending} disabled={!summary.trim()}>
-          Save changes
-        </Button>
-      </div>
-    </form>
-  );
-};
 
 const VERIFICATION_LABELS: Record<AgentMemoryVerification, { title: string; className: string }> = {
   unverified: {
@@ -250,7 +191,7 @@ export const MemoryManager: React.FC = () => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
             <Brain className="text-primary" />
-            Agent Memory
+            All facts
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
             Durable facts Janus can search and reuse. The nightly Memory review checks the facts Janus wrote against the
@@ -292,7 +233,7 @@ export const MemoryManager: React.FC = () => {
             onChange={(event) => setDetail(event.target.value)}
             rows={3}
             placeholder="Optional supporting context"
-            className={TEXTAREA_CLASS}
+            className={FACT_TEXTAREA_CLASS}
           />
         </div>
         <div className="flex justify-end">

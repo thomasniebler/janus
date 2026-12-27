@@ -44,11 +44,11 @@ test.describe('UIv2 wide layout', () => {
   });
 
   test('shows only icons in the top bar, with the name of the current page', async ({ page }) => {
-    await useTerminalShell(page, '/emails');
+    await useTerminalShell(page, '/day');
 
     const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link', { name: 'Email Preview' })).toHaveAttribute('aria-current', 'page');
-    await expect(nav.getByText('Email Preview', { exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByText('Day', { exact: true })).toBeVisible();
     // Inactive entries keep their name for screen readers only (Playwright counts 1px clipped text as visible).
     const dashboard = nav.getByRole('link', { name: 'Dashboard' });
     await expect(dashboard.locator('.sr-only')).toHaveText('Dashboard');

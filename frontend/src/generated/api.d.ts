@@ -1643,7 +1643,7 @@ export interface paths {
         head?: never;
         /**
          * Update Memory Fact
-         * @description Edit the summary and/or detail of a memory fact owned by the authenticated user.
+         * @description Edit the summary, detail and/or category of a memory fact owned by the authenticated user.
          */
         patch: operations["update_memory_fact_api_memory__fact_id__patch"];
         trace?: never;
@@ -5267,6 +5267,12 @@ export interface components {
             expires_in: number;
         };
         /**
+         * AgentMemoryCategory
+         * @description What a fact is about; the Memory page groups facts by it.
+         * @enum {string}
+         */
+        AgentMemoryCategory: "people" | "habits" | "likes" | "ongoing" | "other";
+        /**
          * AgentMemoryCompactionRunResponse
          * @description Serialized response for a compaction run.
          */
@@ -5304,6 +5310,7 @@ export interface components {
             summary: string;
             /** Detail */
             detail?: string | null;
+            category?: components["schemas"]["AgentMemoryCategory"] | null;
         };
         /**
          * AgentMemoryFactPin
@@ -5371,18 +5378,22 @@ export interface components {
              * @default false
              */
             in_memory_index: boolean;
+            /** Category */
+            category?: string | null;
         };
         /**
          * AgentMemoryFactUpdate
-         * @description Request schema for editing a fact's summary and/or detail (JAN-224).
+         * @description Request schema for editing a fact's summary, detail and/or category (JAN-224).
          *
-         *     An omitted field is left unchanged; an empty ``detail`` clears it.
+         *     An omitted field is left unchanged; an empty ``detail`` clears it. Sending the
+         *     summary, even unchanged, confirms the fact; a category alone does not.
          */
         AgentMemoryFactUpdate: {
             /** Summary */
             summary?: string | null;
             /** Detail */
             detail?: string | null;
+            category?: components["schemas"]["AgentMemoryCategory"] | null;
         };
         /**
          * AgentMemoryPin

@@ -18,7 +18,7 @@ describe('AppTopNavV3', () => {
 
     const nav = within(primaryNav());
     expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/now');
-    expect(nav.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('href', '/memory');
+    expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('href', '/memory');
     expect(nav.getByRole('link', { name: /documentation/i })).toHaveAttribute('href', '/docs');
   });
 

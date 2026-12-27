@@ -226,7 +226,7 @@ KNOWLEDGE_OBJECTIVE = (
     "Extract people, organizations, projects, places, products, and concepts, and how they relate, from newly "
     "ingested mail, chats, calendar events, tasks, and documents into the knowledge graph.\n\n"
     "This built-in runs direct extraction calls on the utility model (or the model chosen here) within the "
-    "monthly token budget set on Memory & Knowledge -> Knowledge; it uses no tools. With a cloud model, the text "
+    "monthly token budget set on Memory -> Knowledge; it uses no tools. With a cloud model, the text "
     "of every ingested source is sent to that provider."
 )
 
