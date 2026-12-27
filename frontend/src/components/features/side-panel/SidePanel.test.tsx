@@ -188,6 +188,16 @@ describe('tasks and mail beside the chat', () => {
     expect(within(screen.getByRole('region', { name: 'Tasks and mail' })).getByText('Tyres')).toBeInTheDocument();
   });
 
+  it('can be unfolded with nothing to count, to read mail or add the first task', async () => {
+    tasks = [];
+    vi.mocked(relevantMailApi.get).mockResolvedValue({ data: { ...relevantMail, needs_answer: [] } } as never);
+    await renderPanel(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Tasks and mail' }));
+    expect(screen.getByRole('textbox', { name: 'Add a task' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Mail' }));
+    expect(screen.getByRole('region', { name: 'Good to know' })).toBeInTheDocument();
+  });
+
   it('says when tasks or mail cannot be loaded', async () => {
     vi.mocked(plannerApi.getTasks).mockRejectedValue(new Error('down'));
     vi.mocked(relevantMailApi.get).mockRejectedValue(new Error('down'));

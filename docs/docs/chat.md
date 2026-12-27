@@ -308,7 +308,8 @@ conversation with their outcome, on every device.
 The Chat page has a panel with your open tasks and the mail that matters. It
 opens by itself when Janus reads or changes your tasks, and with **Tasks and
 mail** in the chat header; the cross closes it. On narrow screens and phones it
-is one line above the message field, such as "5 tasks, 1 just changed". Tap it to
+is one line above the message field, such as "5 tasks, 1 just changed" (or
+"Tasks and mail" when there is nothing to count). Tap it to
 unfold the panel over the chat.
 
 - **Tasks** lists them by due date. What changed since your last message is

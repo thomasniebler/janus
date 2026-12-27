@@ -244,6 +244,18 @@ async def list_emails(
     return service.serialize_emails(emails, user=user)
 
 
+@router.get("/{email_id}", response_model=email_schemas.EmailRecord)
+def get_email(
+    email_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+):
+    """Returns one stored email of the current user, however old and in whatever folder."""
+    service = email_service.EmailService(db)
+    email = service.get_email_for_user(email_id, user.id)
+    if email is None:
+        raise HTTPException(status_code=404, detail="Email not found")
+    return service.serialize_emails([email], user=user)[0]
+
+
 @router.patch("/{email_id}/priority", response_model=email_schemas.EmailRecord)
 async def update_priority(
     email_id: int,

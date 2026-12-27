@@ -109,13 +109,12 @@ const Fold: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
     counts.changed > 0 && `${counts.changed} just changed`,
     counts.changed === 0 && counts.mails > 0 && `${plural(counts.mails, 'mail', 'mails')} to answer`,
   ].filter(Boolean);
-  if (parts.length === 0) return null;
   const hasNews = counts.changed > 0;
   return (
     <button
       type="button"
       aria-expanded={false}
-      onClick={() => panel.open(hasNews || counts.mails === 0 ? 'tasks' : counts.tasks === 0 ? 'mail' : panel.tab)}
+      onClick={() => panel.open(hasNews ? 'tasks' : counts.tasks === 0 && counts.mails > 0 ? 'mail' : panel.tab)}
       className={`mx-3 mb-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-4 text-left text-sm font-semibold uiv2:rounded-none uiv4:rounded-full ${
         hasNews
           ? 'bg-primary/15 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv3:bg-v3-accent-soft uiv4:bg-[#ffe7b5] uiv4:text-v4-ink'
@@ -123,7 +122,7 @@ const Fold: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
       }`}
     >
       <ListChecks size={16} aria-hidden="true" className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{parts.join(', ')}</span>
+      <span className="min-w-0 flex-1 truncate">{parts.join(', ') || 'Tasks and mail'}</span>
       <ChevronUp size={16} aria-hidden="true" className="shrink-0" />
     </button>
   );

@@ -221,6 +221,16 @@ def test_relevant_mail_is_what_waits_and_what_matters(client, db, user):
     assert client.delete(f"/api/emails/{foreign.id}/needs-reply").status_code == 404
 
 
+def test_a_linked_mail_opens_wherever_it_is_stored(client, db, user):
+    """A card can name a mail the list does not hold, such as an old one or spam; never another user's."""
+    mail = _mail(db, user, priority=models.Priority.SPAM, received_at=utcnow() - timedelta(days=400))
+    other = models.User(username="other", hashed_password="x")
+    db.add(other)
+    db.commit()
+    assert client.get(f"/api/emails/{mail.id}").json()["subject"] == "Your appointment"
+    assert client.get(f"/api/emails/{_mail(db, other).id}").status_code == 404
+
+
 @pytest.mark.parametrize(
     ("subject", "expected"),
     [("Lunch", "Re: Lunch"), ("RE: Lunch", "RE: Lunch"), ("AW: x\r\ny", "AW: x y"), (None, "Re:")],
