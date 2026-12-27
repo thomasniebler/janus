@@ -1714,6 +1714,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tools/a2a-agents/{agent_id}/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Inbound
+         * @description Decide whether a paired Janus may ask this one too, over a connection this instance opens and holds.
+         */
+        put: operations["set_inbound_api_tools_a2a_agents__agent_id__inbound_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/a2a/peers/shareable-tools": {
         parameters: {
             query?: never;
@@ -1916,6 +1936,29 @@ export interface paths {
          * @description The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``.
          */
         post: operations["rpc_api_a2a_rpc_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/a2a/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect
+         * @description Where a paired Janus that nobody can call collects its questions and reports answers (long poll).
+         *
+         *     The request is held for up to ``wait_seconds`` until a question waits. No database transaction or worker
+         *     thread is held meanwhile.
+         */
+        post: operations["connect_api_a2a_connect_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4696,6 +4739,21 @@ export interface components {
             /** Last Checked At */
             last_checked_at?: string | null;
             /**
+             * Connects Itself
+             * @default false
+             */
+            connects_itself: boolean;
+            inbound?: components["schemas"]["A2AInbound"] | null;
+            /**
+             * Connected
+             * @default false
+             */
+            connected: boolean;
+            /** Connection Seen At */
+            connection_seen_at?: string | null;
+            /** Connection Error */
+            connection_error?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -4741,6 +4799,22 @@ export interface components {
              * @default false
              */
             clear_pairing_secret: boolean;
+        };
+        /**
+         * A2AInbound
+         * @description Whether a paired remote agent may ask this instance too, over the connection this instance holds to it.
+         */
+        A2AInbound: {
+            /** Enabled */
+            enabled: boolean;
+            /** Allowed Tool Ids */
+            allowed_tool_ids?: string[];
+            /**
+             * Auto Tier
+             * @default pointer
+             * @enum {string}
+             */
+            auto_tier: "none" | "existence" | "pointer" | "full";
         };
         /**
          * A2APeerCreate
@@ -14683,6 +14757,46 @@ export interface operations {
             };
         };
     };
+    set_inbound_api_tools_a2a_agents__agent_id__inbound_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                agent_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["A2AInbound"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["A2AAgentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     shareable_tools_api_a2a_peers_shareable_tools_get: {
         parameters: {
             query?: never;
@@ -15082,6 +15196,39 @@ export interface operations {
         };
     };
     rpc_api_a2a_rpc_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_api_a2a_connect_post: {
         parameters: {
             query?: never;
             header?: {

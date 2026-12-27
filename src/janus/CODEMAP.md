@@ -14,7 +14,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | Agent runtime | `runtime_adapter.py` (task -> authorized toolset), `agent_runtime.py` (system prompt), `plan_graph.py`, `plan_state.py`, `agent_tools.py` (tool entries), `tool_registry.py`, `toolset_selection.py`, `offered_tools.py` (tools added to a running reply), `guarded_tools.py` (what wraps every tool), `tool_policy.py` (unattended/in-chat switches), `tool_catalog.py` (Tools page category/service/line of each entry), `tool_category_policy.py` (category switches), `capability_profile.py`, `prompt_injection.py` (+ `prompt_injection_rules.py`, `prompt_injection_text.py` scan views), `injection_guard.py` (escalation around tool calls), `outbound_guard.py` (send-tool recipient check), `character.py`, `agent_toolboxes/`, `agent_task_runner.py`, `unattended_execution.py` |
 | Triggers | `triggers.py`, `trigger_*.py`, `runtime_trigger_handler.py`, `builtin_triggers.py` (+ `builtin_trigger_types.py`, `trigger_contexts.py`, `vacation_triggers.py`), `planner_trigger_events.py`, `whatsapp_trigger_events.py` |
 | Delegation | `delegation_*.py` |
-| A2A server | `a2a_server.py` (card, JSON-RPC), `a2a_peer_runtime.py` (shareable tools, starts a peer's task) |
+| A2A server | `a2a_server.py` (card, JSON-RPC), `a2a_peer_runtime.py` (shareable tools, starts a peer's task), `workers/a2a_connection.py` (holds the connection to a paired Janus) |
 | Mail | `processor.py` (rules, classification), `imap_service.py`, `graph_mail_service.py` (Outlook) |
 | Planner | `planner_service.py`, `reminder_service.py` |
 | WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py` |

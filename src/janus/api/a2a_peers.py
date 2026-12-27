@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from janus import a2a_peer_runtime, a2a_server, database, models, security
 from janus.schemas import a2a as schemas
+from janus.services import a2a_connection_service as connections
 from janus.services import a2a_peer_questions as peer_questions
 from janus.services import a2a_peer_service as peers
 
@@ -18,6 +23,9 @@ router = APIRouter(prefix="/api/a2a/peers", tags=["a2a-server"])
 public_router = APIRouter(tags=["a2a-server"])
 
 MAX_RPC_BODY_BYTES = 64 * 1024
+#: Five answers of 20,000 characters, up to four bytes each, with room for JSON escapes.
+MAX_CONNECT_BODY_BYTES = 512 * 1024
+_HOLD_STEP_SECONDS = 0.25
 _NO_STORE = {"Cache-Control": "no-store"}
 
 
@@ -77,7 +85,8 @@ def _question_response(question: models.A2APeerQuestion, names: dict[int, str]) 
 
 
 def _peer_names(db: Session, user: models.User) -> dict[int, str]:
-    return {peer.id: peer.name for peer in peers.list_peers(db, user)}
+    # Not peers.list_peers: that leaves out the ones asking over a connection.
+    return {peer.id: peer.name for peer in db.query(models.A2APeer).filter(models.A2APeer.user_id == user.id)}
 
 
 @router.get("/questions", response_model=list[schemas.A2APeerQuestionResponse])
@@ -238,9 +247,7 @@ def issue_token(
     return schemas.A2ATokenResponse(access_token=issued.token, expires_in=issued.expires_in)
 
 
-@public_router.post("/api/a2a/rpc")
-async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONResponse:
-    """The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``."""
+def _bearer_peer(request: Request, db: Session) -> models.A2APeer:
     header = request.headers.get("authorization", "")
     peer = peers.authenticate(db, header[7:].strip()) if header.lower().startswith("bearer ") else None
     if peer is None:
@@ -249,6 +256,13 @@ async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONR
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return peer
+
+
+@public_router.post("/api/a2a/rpc")
+async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONResponse:
+    """The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``."""
+    peer = _bearer_peer(request, db)
     body = await request.body()
     if len(body) > MAX_RPC_BODY_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Request too large")
@@ -259,3 +273,49 @@ async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONR
             {"jsonrpc": "2.0", "id": None, "error": {"code": a2a_server.PARSE_ERROR, "message": "invalid JSON"}}
         )
     return JSONResponse(a2a_server.handle(db, peer, payload), headers=_NO_STORE)
+
+
+@public_router.post("/api/a2a/connect")
+async def connect(request: Request, db: Session = Depends(database.get_db)) -> JSONResponse:
+    """Where a paired Janus that nobody can call collects its questions and reports answers (long poll).
+
+    The request is held for up to ``wait_seconds`` until a question waits. No database transaction or worker
+    thread is held meanwhile.
+    """
+    peer_id = (await run_in_threadpool(_bearer_peer, request, db)).id
+    body = await request.body()
+    if len(body) > MAX_CONNECT_BODY_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Request too large")
+    try:
+        poll = schemas.A2AConnectionPoll.model_validate_json(body)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Invalid poll") from exc
+    updates = [connections.Update(update.id, update.state, update.text) for update in poll.updates]
+
+    def receive() -> None:
+        connections.receive(db, _bearer_peer(request, db), updates)
+        db.commit()
+
+    def collect() -> list[dict[str, str]]:
+        peer = _bearer_peer(request, db)  # again: the owner may have cut the peer off while the poll was held
+        try:
+            return connections.waiting_questions(db, peer.id)
+        finally:
+            db.rollback()
+
+    await run_in_threadpool(receive)
+    number = connections.holds.begin(peer_id)
+    deadline = time.monotonic() + poll.wait_seconds
+    while True:
+        seen = connections.holds.seen(peer_id)
+        questions = await run_in_threadpool(collect)
+        while not questions and connections.holds.seen(peer_id) == seen:
+            if time.monotonic() >= deadline or connections.holds.ended(peer_id, number):
+                break
+            if await request.is_disconnected():
+                break
+            await asyncio.sleep(_HOLD_STEP_SECONDS)
+        else:
+            if not questions:
+                continue  # one arrived: look again
+        return JSONResponse({"questions": questions}, headers=_NO_STORE)

@@ -24,7 +24,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from janus import event_logger, models
 from janus.delegation_service import PEER_TASK_PREFIX, DelegationError, create_delegation, get_owned_delegation
@@ -113,14 +113,19 @@ def _new_secret() -> str:
     return SECRET_PREFIX + secrets.token_urlsafe(32)
 
 
+def _paired(db: Session) -> Query[models.A2APeer]:
+    """Peers with a pairing secret; one that asks over a connection belongs to its remote agent instead."""
+    return db.query(models.A2APeer).filter(models.A2APeer.agent_id.is_(None))
+
+
 def list_peers(db: Session, user: models.User) -> list[models.A2APeer]:
-    """Return the user's peers, oldest first."""
-    return db.query(models.A2APeer).filter(models.A2APeer.user_id == user.id).order_by(models.A2APeer.id).all()
+    """Return the user's paired peers, oldest first."""
+    return _paired(db).filter(models.A2APeer.user_id == user.id).order_by(models.A2APeer.id).all()
 
 
 def get_peer(db: Session, user: models.User, peer_id: int) -> models.A2APeer | None:
-    """Return one of the user's peers, or ``None``."""
-    return db.query(models.A2APeer).filter(models.A2APeer.user_id == user.id, models.A2APeer.id == peer_id).first()
+    """Return one of the user's paired peers, or ``None``."""
+    return _paired(db).filter(models.A2APeer.user_id == user.id, models.A2APeer.id == peer_id).first()
 
 
 def create_peer(
@@ -131,12 +136,14 @@ def create_peer(
     allowed_tool_ids: list[str],
     shareable: Collection[str],
     auto_tier: str = "pointer",
+    agent_id: int | None = None,
 ) -> CreatedPeer:
     """Pair a new peer; the secret in the result is never retrievable again.
 
     ``shareable`` is the set of tool ids a peer may be given (read-only, never locked); anything else is refused.
+    ``agent_id`` names the remote agent whose connection the peer asks over; its secret is never handed out.
     """
-    if len(list_peers(db, user)) >= MAX_PEERS_PER_USER:
+    if agent_id is None and len(list_peers(db, user)) >= MAX_PEERS_PER_USER:
         raise PeerError(f"at most {MAX_PEERS_PER_USER} peers per user", 422)
     secret = _new_secret()
     peer = models.A2APeer(
@@ -147,6 +154,7 @@ def create_peer(
         enabled=True,
         allowed_tool_ids=_clean_tools(allowed_tool_ids, shareable),
         auto_tier=_clean_tier(auto_tier),
+        agent_id=agent_id,
     )
     db.add(peer)
     db.flush()
@@ -227,7 +235,10 @@ def _delete_tasks(db: Session, user_id: int, peer_ids: list[int]) -> None:
 
 
 def delete_peer(db: Session, peer: models.A2APeer) -> None:
-    """Delete the peer, its tokens and the tasks it asked."""
+    """Delete the peer, its tokens, the tasks it asked, and the agent reached over its connection."""
+    from janus.services import a2a_connection_service  # lazy: that module imports this one
+
+    a2a_connection_service.forget_peer(db, peer)
     _revoke_tokens(db, peer.id)
     _delete_tasks(db, peer.user_id, [peer.id])
     db.delete(peer)
@@ -242,12 +253,15 @@ def delete_all_for_user(db: Session, user_id: int) -> None:
             synchronize_session=False
         )
         _delete_tasks(db, user_id, peer_ids)
+    db.query(models.A2AConnectionQuestion).filter(models.A2AConnectionQuestion.user_id == user_id).delete(
+        synchronize_session=False
+    )
     db.query(models.A2APeer).filter(models.A2APeer.user_id == user_id).delete(synchronize_session=False)
 
 
 def has_enabled_peer(db: Session) -> bool:
     """Whether any peer is switched on; the agent card is only published then."""
-    return db.query(models.A2APeer.id).filter(models.A2APeer.enabled.is_(True)).first() is not None
+    return _paired(db).filter(models.A2APeer.enabled.is_(True)).first() is not None
 
 
 def _too_many_failures(client_key: str) -> bool:
@@ -273,7 +287,7 @@ def exchange_secret(db: Session, secret: str, *, client_key: str) -> IssuedToken
     """Trade a pairing secret for a short-lived bearer token (``401`` for an unknown or switched-off peer)."""
     if _too_many_failures(client_key):
         raise PeerError("too many failed attempts; try again in a minute", 429)
-    peer = db.query(models.A2APeer).filter(models.A2APeer.secret_hash == _hash(secret.strip())).first()
+    peer = _paired(db).filter(models.A2APeer.secret_hash == _hash(secret.strip())).first()
     if peer is None or not peer.enabled:
         _record_failure(client_key)
         raise PeerError("invalid pairing secret", 401)
@@ -309,9 +323,18 @@ def authenticate(db: Session, token: str) -> models.A2APeer | None:
 
 
 def queue_question(
-    db: Session, peer: models.A2APeer, question: str, *, llm_provider: str | None, llm_model: str | None
+    db: Session,
+    peer: models.A2APeer,
+    question: str,
+    *,
+    llm_provider: str | None,
+    llm_model: str | None,
+    remote_id: str | None = None,
 ) -> models.RuntimeDelegation:
-    """Persist a peer's question as a queued, read-only delegated task of the peer's owner (not yet running)."""
+    """Persist a peer's question as a queued, read-only delegated task of the peer's owner (not yet running).
+
+    ``remote_id`` is the asking instance's id of a question collected over a connection.
+    """
     if not peer.allowed_tool_ids:
         raise PeerError(
             "this peer is not allowed to read anything; the owner has to share tools with it",
@@ -343,7 +366,7 @@ def queue_question(
         )
     except DelegationError as exc:
         raise PeerError(str(exc), 429, reason="busy") from exc
-    peer_questions.create(db, peer, record.delegation_id, question)
+    peer_questions.create(db, peer, record.delegation_id, question, remote_id=remote_id)
     peer.last_request_at = _now()
     peer.request_count = (peer.request_count or 0) + 1
     db.commit()

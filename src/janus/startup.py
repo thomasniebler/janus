@@ -91,6 +91,12 @@ def _run_trigger_scheduler_tick(now=None) -> None:
     # Answers from remote agents that arrive later (after the other instance's owner approved them). The checks
     # call other hosts, so they run on their own daemon thread: an unreachable peer must not delay triggers.
     _start_pending_answer_checks(now)
+    try:
+        from janus.workers.a2a_connection import start_all_connection_workers
+
+        start_all_connection_workers()  # only missing ones: a worker that ended while it was wanted again
+    except Exception:  # noqa: BLE001 - retried on the next poll
+        logger.exception("Starting the connections to paired Janus instances failed")
 
 
 _pending_answer_checks = threading.Lock()
@@ -214,4 +220,7 @@ def ensure_runtime_initialized() -> None:
         from janus.workers.telegram import start_all_bot_workers  # lazy, like the trigger handler above
 
         start_all_bot_workers()  # one polling worker per linked Telegram bot (JAN-405)
+        from janus.workers.a2a_connection import start_all_connection_workers
+
+        start_all_connection_workers()  # one per paired Janus that may ask this one
         _startup_initialized = True

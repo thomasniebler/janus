@@ -28,6 +28,9 @@ def _stub_unrelated_startup_steps(monkeypatch):
     import janus.workers.telegram as telegram_workers
 
     monkeypatch.setattr(telegram_workers, "start_all_bot_workers", MagicMock())
+    import janus.workers.a2a_connection as a2a_connection_workers
+
+    monkeypatch.setattr(a2a_connection_workers, "start_all_connection_workers", MagicMock())
 
 
 def test_runtime_trigger_worker_is_enabled_by_default(monkeypatch, tmp_path):
