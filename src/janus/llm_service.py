@@ -5,6 +5,7 @@ import json
 import logging
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse, urlunparse
 
 from langchain_anthropic import ChatAnthropic
@@ -24,6 +25,9 @@ from janus.services.llm_provider_clients import is_native_openai, responses_only
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
 from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
 from janus.triggers import TerminalTriggerError
+
+if TYPE_CHECKING:
+    from janus.toolset_selection import OfferedTools
 
 logger = logging.getLogger(__name__)
 _OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -936,6 +940,7 @@ class LLMService:
         history: History,  # turns with their tool calls, replayed as tool messages while tools are bound
         user_message: str,
         message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
+        offered: "OfferedTools | None" = None,  # chat: ``tools`` plus what request_tools may add while it runs
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
@@ -958,8 +963,9 @@ class LLMService:
 
         turn = plan_step_events.TurnEventStream()
         try:
-            agent = create_tool_calling_agent(self.llm, tools, prompt, message_formatter=message_formatter)
-            executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
+            llm = self.llm if offered is None else offered.model(self.llm)
+            agent = create_tool_calling_agent(llm, tools, prompt, message_formatter=message_formatter)
+            executor = AgentExecutor(agent=agent, tools=tools if offered is None else offered.every(), verbose=False)
 
             async for event in executor.astream_events(
                 {"input": user_message, "history": history_messages, "system_prompt": system_prompt},

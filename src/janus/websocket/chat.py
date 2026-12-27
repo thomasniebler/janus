@@ -23,8 +23,8 @@ UI blocks (JAN-252, ``services/ui_blocks.py``) are streamed after their
 
 Before each message the utility model narrows the authorized toolset to what
 the message needs (JAN-300, ``janus.toolset_selection``); the conversation
-keeps earlier selections, and ``request_tools`` adds a left-out toolbox from
-the next message on. The choice and its reason travel in ``__TOOL_SELECTION__``.
+keeps earlier selections, and ``request_tools`` adds a left-out toolbox to
+the running reply and the ones after it. The choice and its reason travel in ``__TOOL_SELECTION__``.
 
 The user can stop a running reply (``{"type": "stop"}``) or add a message to
 it (``{"type": "steer"}``); ``websocket/chat_turn_control.py`` owns both. A
@@ -41,6 +41,7 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import update
@@ -276,7 +277,9 @@ async def _select_chat_toolset(
     )
 
 
-def _record_chat_toolset(db: Session, user: models.User, prepared: PreparedStep, entries) -> list:
+def _record_chat_toolset(
+    db: Session, user: models.User, prepared: PreparedStep, entries, on_widen: Callable[[tuple[str, ...]], None]
+) -> list:
     """Store the message's effective toolset and return chat's ``request_tools`` tool, if anything was left out."""
     if prepared.toolset is None:
         return []
@@ -284,13 +287,25 @@ def _record_chat_toolset(db: Session, user: models.User, prepared: PreparedStep,
     # session-bound user (expired by the per-message commit, JAN-336) would query.
     task_id, step_id, user_id = prepared.task.task_id, prepared.step.step_id, user.id
     toolset_store.save(db, user_id, task_id, step_id, "chat", prepared.toolset)
+
+    def widen(tool_ids: tuple[str, ...]) -> None:
+        on_widen(tool_ids)
+        toolset_store.add_widened(db, user_id, task_id, step_id, tool_ids)
+
     widen_tool = toolset_selection.build_widen_tool(
         prepared.toolset,
         entries,
-        on_widen=lambda ids: toolset_store.add_widened(db, user_id, task_id, step_id, ids),
+        on_widen=widen,
         injection_suspected=prepared.trace.injection_suspected,
     )
     return [widen_tool] if widen_tool is not None else []
+
+
+def _widen_reply(
+    offered: toolset_selection.OfferedTools, block_turn: ui_blocks.UIBlockTurn, tool_ids: tuple[str, ...]
+) -> None:
+    """Offer the running reply the toolboxes ``request_tools`` asked for (called on the tool's worker thread)."""
+    block_turn.offered_tool_names |= frozenset(offered.add(tool_ids))
 
 
 #: Added to the model's copy of a spoken message; never stored.
@@ -598,7 +613,12 @@ async def ws_chat(  # noqa: C901
                 task_id=task_id,
                 step_id=step_id,
                 objective="\n".join(
-                    part for part in (ask.objective, _PAGE_OPEN_NOTE if inbound.page_context else "") if part
+                    part
+                    for part in (
+                        toolset_selection.with_question(ask.objective, history[-1].assistant if history else ""),
+                        _PAGE_OPEN_NOTE if inbound.page_context else "",
+                    )
+                    if part
                 ),
                 requested_tool_ids=requested_tool_ids,
                 allowed_tool_ids=chat_allowed,
@@ -626,18 +646,21 @@ async def ws_chat(  # noqa: C901
                 # Delegated children run on the chat model.
                 model_choice=chat_model_choice,
                 toolset=toolset,
+                build_left_out=True,
                 # The user's own messages name whom Janus may message without a card (outbound_guard).
                 trusted_text=_trusted_text(
                     history, ask.said, turn_control, chat_threads.words_of_parent_message(db, conversation)
                 ),
             )
-            cached_tools = list(prepared.tools)
-            cached_tools.extend(
-                turn_control.guard(tool, toolset_selection.WIDEN_TOOL_NAME, prepared.call_log)
-                for tool in _record_chat_toolset(db, user, prepared, registry_entries)
-            )
+            offered = toolset_selection.OfferedTools(prepared.tools, prepared.left_out_tools)
             # An ``actions`` block may only name tools this turn offers (JAN-252).
             block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
+            offered.include(
+                turn_control.guard(tool, toolset_selection.WIDEN_TOOL_NAME, prepared.call_log)
+                for tool in _record_chat_toolset(
+                    db, user, prepared, registry_entries, partial(_widen_reply, offered, block_turn)
+                )
+            )
             # The snapshot is untrusted data for this turn only: never stored,
             # never in the history or objective (JAN-250).
             llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
@@ -669,17 +692,20 @@ async def ws_chat(  # noqa: C901
 
             full_response = ""
             await send("__START__")
-            recorder = tool_call_events.ToolCallRecorder(prepared.tool_ids_by_name, broker.decisions)
+            recorder = tool_call_events.ToolCallRecorder(
+                {**prepared.tool_ids_by_name, **prepared.left_out_ids_by_name}, broker.decisions
+            )
             # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
             agent_system_prompt = _build_janus_system_prompt(
                 db, user, conversation, can_start_threads="start_thread" in prepared.tool_ids_by_name
             )
             reply_stream = llm.stream_agent_chat(
                 agent_system_prompt,
-                cached_tools,
+                offered.current(),
                 history,
                 llm_user_msg,
                 message_formatter=turn_control.format_scratchpad,
+                offered=offered,
             )
             async for token in chat_turn_control.stoppable(reply_stream, turn_control):
                 await _store_steers(db, send, turn_control, conversation_id)

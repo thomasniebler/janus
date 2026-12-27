@@ -29,8 +29,9 @@ on the narrowed request.
   step result.
 * **Widening (chat only).** A chat conversation keeps what earlier messages
   selected and anything Janus added with ``request_tools``; that tool only
-  accepts ids that are authorized for the step but were not selected, and the
-  additions take effect from the next message.
+  accepts ids that are authorized for the step but were not selected. The
+  additions are offered from the next model call of the same reply on
+  (:class:`OfferedTools`), so the user never has to write again to get going.
 """
 
 from __future__ import annotations
@@ -40,12 +41,13 @@ import json
 import logging
 import re
 import threading
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from langchain_core.runnables import RunnableLambda
 from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import BaseModel, Field
 
@@ -62,6 +64,7 @@ MIN_CANDIDATES_TO_NARROW = 3
 
 #: Upper bounds on what the selector sees and may answer (bounded cost, bounded trust).
 MAX_OBJECTIVE_CHARS = 4_000
+MAX_QUESTION_CHARS = 1_500
 MAX_RESPONSE_CHARS = 4_000
 MAX_PROPOSED_TOOL_IDS = 40
 MAX_REASON_CHARS = 200
@@ -253,6 +256,16 @@ def _summary(entry: ToolRegistryEntry) -> str:
     description = " ".join(entry.description.split())
     first = description.split(". ")[0].rstrip(".")
     return first[:MAX_DESCRIPTION_CHARS]
+
+
+def with_question(message: str, question: str) -> str:
+    """Return the selector's view of a chat ``message``: a short answer only means something after its ``question``.
+
+    ``question`` is Janus's previous reply, whose end holds what was asked. The user's words come first, so the
+    cap on the objective never cuts them.
+    """
+    asked = question.strip()[-MAX_QUESTION_CHARS:]
+    return f"{message}\n\n(It answers this message of the assistant:)\n{asked}" if asked else message
 
 
 def build_selector_messages(objective: str, candidates: Sequence[ToolRegistryEntry]) -> tuple[str, str]:
@@ -458,6 +471,57 @@ def narrow_selection(
 # -- chat widening ---------------------------------------------------------------
 
 
+class OfferedTools:
+    """The tools a running chat reply offers its model; ``request_tools`` can add left-out ones to it.
+
+    ``left_out`` are the built, gated and traced tools of the step's authorized but unselected toolboxes
+    (``PreparedStep.left_out_tools``). The model sees them only once :meth:`add` ran. The agent loop
+    knows them from the start, because it fixes its tools when it starts.
+    """
+
+    def __init__(self, tools: Sequence[BaseTool], left_out: Mapping[str, Sequence[BaseTool]]) -> None:
+        """Start with ``tools`` offered and ``left_out`` (by toolbox id) held back."""
+        self._offered = list(tools)
+        self._left_out = {tool_id: list(tools) for tool_id, tools in left_out.items()}
+        self._lock = threading.Lock()
+
+    def current(self) -> list[BaseTool]:
+        """Return the tools the next model call is offered."""
+        with self._lock:
+            return list(self._offered)
+
+    def every(self) -> list[BaseTool]:
+        """Return the offered tools and the ones held back."""
+        with self._lock:
+            return [*self._offered, *(tool for tools in self._left_out.values() for tool in tools)]
+
+    def include(self, tools: Iterable[BaseTool]) -> None:
+        """Offer further tools that belong to no toolbox (``request_tools`` itself)."""
+        with self._lock:
+            self._offered.extend(tools)
+
+    def add(self, tool_ids: Iterable[str]) -> list[str]:
+        """Offer the held-back toolboxes ``tool_ids``; returns the names of the tools that came with them."""
+        with self._lock:
+            added = [tool for tool_id in tool_ids for tool in self._left_out.pop(tool_id, [])]
+            self._offered.extend(added)
+        return [tool.name for tool in added]
+
+    def model(self, llm: Any) -> _GrowingToolModel:
+        """Return ``llm`` for ``create_tool_calling_agent``, bound to :meth:`current` at every model call."""
+        return _GrowingToolModel(llm, self)
+
+
+@dataclass(frozen=True)
+class _GrowingToolModel:
+    llm: Any
+    offered: OfferedTools
+
+    def bind_tools(self, _tools: Sequence[BaseTool]) -> RunnableLambda:
+        """Bind late: the lambda returns the bound model, which LangChain then runs (and streams)."""
+        return RunnableLambda(lambda _messages: self.llm.bind_tools(self.offered.current()))
+
+
 class _WidenArgs(BaseModel):
     tool_ids: list[str] = Field(description="Toolbox ids to add, from the list in this tool's description.")
     reason: str = Field(description="Why these toolboxes are needed, in one short sentence.")
@@ -497,8 +561,8 @@ def build_widen_tool(
             return "Nothing was added: none of " + (", ".join(refused) or "the ids") + " can be added here."
         on_widen(added)
         message = (
-            f"Added {', '.join(added)} for this conversation. They are offered from the user's next message on "
-            "(a reply's tools are fixed once it starts): tell the user, and ask them to send their next message."
+            f"Added {', '.join(added)}. Their tools are available to you now: go on with the user's request in this "
+            "same reply. Do not ask the user to confirm or to write again."
         )
         if refused:
             message += f" Not added (not available here): {', '.join(refused)}."
@@ -528,6 +592,7 @@ __all__ = [
     "ToolsetChoice",
     "ToolsetSelectionError",
     "MAX_CONCURRENT_SELECTIONS",
+    "OfferedTools",
     "SelectorBusyError",
     "ToolsetSelector",
     "authorized_candidates",

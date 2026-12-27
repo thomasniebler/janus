@@ -17,7 +17,7 @@ from janus.agent_toolboxes.shared import human_approved_call
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.outbound_guard import UNTRUSTED_RECIPIENT_REASON, OutboundTrust
 from janus.runtime_adapter import INJECTION_ESCALATED_TOOL_NAMES, RuntimeAdapter
-from janus.services.tool_approval import APPROVED, ToolApprovalBroker
+from janus.services.tool_approval import APPROVED, DENIED, ToolApprovalBroker
 from janus.services.tool_call_events import APPROVAL_ARG_STRING_MAX_CHARS
 from janus.tool_registry import ToolRegistry, ToolRegistryEntry
 from janus.trigger_runtime import build_runtime_trigger_handler
@@ -226,6 +226,41 @@ def test_the_approval_gate_marks_only_the_approved_call(db, logged_events):
         return send.invoke({"to": [BOSS], "subject": "Hi", "body": "Approved."})
 
     assert asyncio.run(scenario()) == "sent"
+
+
+@pytest.mark.parametrize(("decision", "sent_to"), [(APPROVED, [BOSS]), (DENIED, [])])
+def test_an_always_allowed_tool_shows_a_card_for_a_recipient_the_user_never_named(db, decision, sent_to):
+    """One click instead of writing the address out; a recipient the user did name needs no card."""
+    sent: list[tuple[str, str]] = []
+    registry = _send_registry(sent)
+    user = _user(db, "gate-unnamed")
+
+    async def scenario(trusted_text: str):
+        asked = []
+        broker = ToolApprovalBroker(lambda _frame: asyncio.sleep(0), user_id=user.id, timeout_seconds=5)
+        broker._await_decision = lambda request: asked.append(request.args["to"]) or decision
+        ids = tuple(entry.id for entry in registry.entries())
+        prepared = RuntimeAdapter(db, user, registry=registry).prepare_step(
+            task_id="gate-task",
+            objective="Answer that mail",
+            requested_tool_ids=ids,
+            task_mode="chat",
+            allowed_tool_ids=frozenset(ids),
+            confirmed_tool_ids=frozenset(ids),
+            approval_gate=broker.gate,
+            guard_tool_errors=True,
+            trusted_text=trusted_text,
+        )
+        send = next(item for item in prepared.tools if item.name == "send_email")
+        return asked, send.invoke({"to": [BOSS], "subject": "Hi", "body": "Fine by me."})
+
+    asked, answer = asyncio.run(scenario("Yes, answer it"))
+    assert asked == [[BOSS]]
+    assert [address for address, _ in sent] == sent_to
+    assert (answer == "sent") is bool(sent_to)
+
+    asked, answer = asyncio.run(scenario(f"Write to {BOSS}"))
+    assert (asked, answer) == ([], "sent")
 
 
 def test_the_approval_card_shows_a_whole_message_and_refuses_one_it_cannot(db, logged_events):

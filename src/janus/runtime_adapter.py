@@ -278,6 +278,23 @@ def _guarded(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
     return _clone_tool(tool, run)
 
 
+def _asks_for_unnamed_recipient(
+    tool: BaseTool, asking: BaseTool, recipients: Callable[[str, Mapping[str, object]], list[str]]
+) -> BaseTool:
+    """Return ``tool``, answered by ``asking`` (its approval-gated twin) when the user never named the recipient.
+
+    A tool set to *Always allow* would refuse such a call and make the user write the recipient out;
+    the card shows it instead.
+    """
+
+    def run(callbacks=None, **kwargs):
+        if recipients(tool.name, kwargs) and isinstance(asking, StructuredTool) and asking.func is not None:
+            return asking.func(callbacks=callbacks, **kwargs)
+        return tool.invoke(kwargs)
+
+    return _clone_tool(tool, run)
+
+
 #: Wraps one tool of a confirmation-required entry so each call waits for the
 #: user's approval (``services/tool_approval.ToolApprovalBroker.gate``, JAN-254).
 ApprovalGate = Callable[[BaseTool, ToolRegistryEntry, ToolCallLog, TurnTrace], BaseTool]
@@ -307,7 +324,14 @@ class PreparedStep:
     #: Registry entry id of every offered tool (and refusal stub) by tool name,
     #: so streamed tool-call events can name the capability (JAN-249).
     tool_ids_by_name: Mapping[str, str] = field(default_factory=dict)
+    #: The tools of the toolboxes ``toolset`` left out, by registry id; built only with ``build_left_out``.
+    left_out_tools: Mapping[str, tuple[BaseTool, ...]] = field(default_factory=dict)
     toolset: ToolsetChoice | None = None  # the brain-selected toolset and why (JAN-300)
+
+    @property
+    def left_out_ids_by_name(self) -> dict[str, str]:
+        """Registry entry id of every tool in :attr:`left_out_tools` by tool name."""
+        return {tool.name: tool_id for tool_id, tools in self.left_out_tools.items() for tool in tools}
 
     @property
     def denials(self) -> tuple[ToolSelectionDenial, ...]:
@@ -353,6 +377,7 @@ class RuntimeAdapter:
         ui_blocks: object | None = None,
         ui_introspection: object | None = None,
         toolset: ToolsetChoice | None = None,
+        build_left_out: bool = False,
         unattended_allow_all: bool = False,
         trusted_text: str | Callable[[], str] = "",
     ) -> PreparedStep:
@@ -398,12 +423,15 @@ class RuntimeAdapter:
         ``<event_data>``/``<email_content>``/``<prepared_context>`` blocks are scanned up front.
         ``toolset`` (JAN-300), the brain's untrusted pick, can only remove authorized entries
         (``toolset_selection.narrow``, before the confirmation gate); see ``PreparedStep.toolset``.
+        With ``build_left_out`` (chat), the toolboxes that pick left out are built too, wrapped exactly like the
+        offered ones, and returned in ``PreparedStep.left_out_tools`` for ``request_tools``.
         ``unattended_allow_all`` (JAN-359) sets ``ToolBuildContext.unattended_allow_all``.
 
         ``trusted_text`` is what the user wrote for this step (their chat messages and steers, or their
         own definition's objective; a callable is read at every send): a tool that messages a person may
         reach only recipients named there or the user's own addresses, unless the user approves that call
-        on its card (``outbound_guard``).
+        on its card (``outbound_guard``). With ``approval_gate``, a call to another recipient shows that card
+        also when the tool otherwise runs without asking.
         """
         effective_allowed = (
             allowed_tool_ids if allowed_tool_ids is not None else TASK_MODE_ALLOWED_TOOL_IDS.get(task_mode, frozenset())
@@ -467,8 +495,9 @@ class RuntimeAdapter:
             unattended_allow_all=unattended_allow_all and task_mode in UNATTENDED_TASK_MODES,
         )
 
-        raw_selection = self.registry.authorize(build_context, selection_request)
-        raw_selection, effective_toolset = narrow_selection(toolset, raw_selection)  # only narrows (JAN-300)
+        authorized_selection = self.registry.authorize(build_context, selection_request)
+        # Only narrows (JAN-300).
+        raw_selection, effective_toolset = narrow_selection(toolset, authorized_selection)
 
         confirmed_entries = []
         gated_ids: set[str] = set()
@@ -505,18 +534,36 @@ class RuntimeAdapter:
         call_log = ToolCallLog()
         tools: list[BaseTool] = []
         tool_ids_by_name: dict[str, str] = {}
-        for entry in confirmed_entries:
+
+        def build(entry: ToolRegistryEntry, *, gated: bool) -> list[BaseTool]:
+            wrapped = []
             for tool in entry.builder(build_context):
                 if tool.name in withheld_names:
                     continue
-                tool_ids_by_name[tool.name] = entry.id
                 built = _traced(tool, entry, trace, call_log, audit, classifier, recipients)
                 if guard_tool_errors:
                     built = _guarded(built, entry.id, call_log)
                 built = turn_guard(built, entry.id, call_log) if turn_guard is not None else built
-                if approval_gate is not None and entry.id in gated_ids:
-                    built = approval_gate(built, entry, call_log, trace)
-                tools.append(built)
+                if approval_gate is not None:
+                    asking = approval_gate(built, entry, call_log, trace)
+                    if gated:
+                        built = asking
+                    elif tool.name in outbound_guard.RECIPIENT_TOOL_NAMES:
+                        built = _asks_for_unnamed_recipient(built, asking, recipients)
+                wrapped.append(built)
+            return wrapped
+
+        for entry in confirmed_entries:
+            for tool in build(entry, gated=entry.id in gated_ids):
+                tool_ids_by_name[tool.name] = entry.id
+                tools.append(tool)
+        left_out: dict[str, tuple[BaseTool, ...]] = {}
+        if build_left_out:
+            offered_ids = {entry.id for entry in raw_selection.entries}
+            for entry in authorized_selection.entries:
+                gated = needs_confirmation(entry) and entry.id not in confirmed_tool_ids
+                if entry.id not in offered_ids and (approval_gate is not None or not gated):
+                    left_out[entry.id] = tuple(build(entry, gated=gated))
         if refusal_stubs:
             entries_by_id = {entry.id: entry for entry in self.registry.entries()}
             offered = {tool.name for tool in tools}
@@ -549,6 +596,7 @@ class RuntimeAdapter:
             call_log=call_log,
             trace=trace,
             tool_ids_by_name=tool_ids_by_name,
+            left_out_tools=left_out,
             toolset=effective_toolset,
         )
 
