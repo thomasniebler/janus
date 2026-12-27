@@ -1,10 +1,12 @@
 import React from 'react';
-import { MessagesSquare, RefreshCw, Sparkles, User } from 'lucide-react';
+import { MessagesSquare, RefreshCw, User } from 'lucide-react';
 
 import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
-import { DEFAULT_AGENT_COLOR, withAlpha } from '../../lib/agentColors';
+import { DEFAULT_AGENT_COLOR } from '../../lib/agentColors';
+import { JanusBubble } from './JanusBubble';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ToolCallInspector } from './ToolCallInspector';
+import { startedThreadId } from './chatThreads';
 import { TypingDots } from './TypingDots';
 import { UIBlockList } from './ui-blocks/UIBlockView';
 
@@ -38,35 +40,24 @@ const RunningTools: React.FC<{ toolNames: string[] }> = ({ toolNames }) => (
 
 const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ message, isActive }) => {
   const { activeToolCalls, sendText, answerToolApproval, answerQuestion, isBusy } = useChatSession();
-  const color = DEFAULT_AGENT_COLOR;
+  // A started thread has its card under the message.
+  const toolCalls = message.toolCalls?.filter((call) => startedThreadId(call) === null);
   return (
-    <div className="flex gap-2.5">
-      <div className={AVATAR_CLASS} style={{ backgroundColor: withAlpha(color, '1A'), color }}>
-        <Sparkles size={16} />
-      </div>
-      <div
-        className="max-w-[85%] rounded-2xl rounded-tl-none border px-3.5 py-2 text-sm text-gray-800 dark:text-gray-200"
-        style={{
-          backgroundColor: withAlpha(color, '0F'),
-          borderColor: withAlpha(color, isActive ? 'AA' : '4D'),
-          ...(isActive && { boxShadow: `0 0 0 2px ${withAlpha(color, '33')}` }),
-        }}
-      >
-        <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-pre:my-2 prose-ul:my-2 prose-ol:my-2">
+    <JanusBubble isActive={isActive}>
+        <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-0 prose-p:leading-snug prose-pre:my-2 prose-ul:my-2 prose-ol:my-2">
           <JanusMarkdown>{message.content}</JanusMarkdown>
         </article>
-        {message.content === '' && !message.uiBlocks && <TypingDots color={color} />}
+        {message.content === '' && !message.uiBlocks && <TypingDots color={DEFAULT_AGENT_COLOR} />}
         <UIBlockList
           blocks={message.uiBlocks}
           onAction={sendText}
-          questions={{ answers: message.questionAnswers, onAnswer: answerQuestion, disabled: isBusy }}
+          questions={{ answers: message.questionAnswers, onAnswer: answerQuestion, disabled: isBusy, said: message.content }}
         />
-        {message.toolCalls && message.toolCalls.length > 0 && (
-          <ToolCallInspector calls={message.toolCalls} onAnswerApproval={answerToolApproval} />
+        {toolCalls && toolCalls.length > 0 && (
+          <ToolCallInspector calls={toolCalls} onAnswerApproval={answerToolApproval} />
         )}
         {isActive && activeToolCalls.length > 0 && <RunningTools toolNames={activeToolCalls} />}
-      </div>
-    </div>
+    </JanusBubble>
   );
 };
 
@@ -81,7 +72,7 @@ const UserMessage: React.FC<{ message: ChatMessage; onContinueInThread?: (text: 
       <User size={16} />
     </div>
     <div className="flex max-w-[85%] flex-col items-end">
-      <div className="max-w-full rounded-2xl rounded-tr-none bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
+      <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
         <span className="whitespace-pre-wrap">{message.content}</span>
       </div>
       {onContinueInThread && (

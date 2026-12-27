@@ -64,7 +64,7 @@ test.describe('Account and session', () => {
     };
 
     await signIn(oldPassword);
-    await expect(userPage).toHaveURL(/\/$/);
+    await expect(userPage).toHaveURL(/\/chat$/);
 
     await userPage.goto('/settings?tab=security');
     await userPage.getByLabel('Current Password').fill(oldPassword);
@@ -76,7 +76,7 @@ test.describe('Account and session', () => {
     await expect(userPage.getByText('Password updated. Sign in again with your new password.')).toBeVisible();
 
     await signIn(newPassword);
-    await expect(userPage).toHaveURL(/\/$/);
+    await expect(userPage).toHaveURL(/\/chat$/);
     expect(validationFailures).toEqual([]);
     await context.close();
   });

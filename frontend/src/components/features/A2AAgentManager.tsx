@@ -241,7 +241,7 @@ const PendingAnswers: React.FC<{ names: Record<number, string> }> = ({ names }) 
               {pending.data.map((row) => (
                 <li key={row.id} className="rounded-lg bg-black/10 px-3 py-2">
                   <span className="text-gray-400">{names[row.agent_id] ?? 'Remote agent'}: </span>{row.prompt}
-                  <span className="block text-xs text-gray-500">Janus checks again {formatServerDateTime(row.next_check_at)} and posts the answer as a new conversation.{row.last_error ? ` Last check failed: ${row.last_error}` : ''}</span>
+                  <span className="block text-xs text-gray-500">Janus checks again {formatServerDateTime(row.next_check_at)} and posts the answer in the main chat.{row.last_error ? ` Last check failed: ${row.last_error}` : ''}</span>
                 </li>
               ))}
             </ul>

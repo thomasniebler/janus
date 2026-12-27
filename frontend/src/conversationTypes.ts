@@ -1,3 +1,4 @@
+import type { UIBlockRow } from './lib/uiBlocks';
 import type { ToolCallRecord } from './types';
 
 export interface ConversationMessage {
@@ -13,7 +14,7 @@ export interface ConversationSummary {
   title: string | null;
   created_at: string;
   updated_at: string;
-  /** `janus` when a trigger run started it with `start_conversation` (JAN-319); absent on older payloads. */
+  /** `janus` when Janus opened it by itself (JAN-319); absent on older payloads. */
   origin?: 'user' | 'janus';
   /** It has something the user has not opened yet: Janus started it (JAN-319), or a reply ended unwatched. */
   unread?: boolean;
@@ -30,6 +31,18 @@ export interface ConversationSummary {
   state?: ThreadState | null;
   /** The start of a thread's newest reply, as plain text. */
   preview?: string | null;
+  /** What a thread has to say in the main chat: what Janus opened it with, or its newest reply nobody watched. */
+  report?: ThreadReport | null;
+}
+
+/** A thread's message as the main chat shows it. */
+export interface ThreadReport {
+  message_id: number;
+  content: string;
+  /** Whether `content` is only the start of it. */
+  is_cut: boolean;
+  created_at: string;
+  ui_blocks: UIBlockRow[];
 }
 
 export type ThreadState = 'empty' | 'waiting' | 'running' | 'approval' | 'interrupted' | 'open' | 'done';

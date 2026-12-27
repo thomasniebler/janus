@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage } from '../../contexts/chatSession';
-import { chatThread } from '../../test/chatFixtures';
-import { placeThreadCards, threadStateLabel } from './chatThreads';
+import { chatThread, threadReport } from '../../test/chatFixtures';
+import { placeThreads, threadStateLabel } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
 
 const message = (minute: number, overrides: Partial<ChatMessage> = {}): ChatMessage => ({
@@ -26,10 +26,12 @@ const starting = (minute: number, ...results: string[]) =>
       duration_ms: 1,
     })) as ChatMessage['toolCalls'],
   });
+const show = (places: ReturnType<typeof placeThreads>) =>
+  [...places].map(([index, list]) => [index, list.map(({ kind, thread }) => (kind === 'card' ? thread.id : `says ${thread.id}`))]);
 const placed = (messages: ChatMessage[], ...threads: Parameters<typeof chatThread>[0][]) =>
-  [...placeThreadCards(messages, threads.map(chatThread))].map(([index, list]) => [index, list.map((thread) => thread.id)]);
+  show(placeThreads(messages, threads.map(chatThread)));
 
-describe('placeThreadCards', () => {
+describe('placeThreads', () => {
   it('puts what Janus started under the reply that did, whatever the times say', () => {
     const messages = [message(1), starting(2, '{"thread_id": 5}', '{"thread_id": 6}'), message(3)];
     const late = { brief: 'Do it', created_at: '2026-12-26T09:08:00Z' };
@@ -42,10 +44,24 @@ describe('placeThreadCards', () => {
     expect(placed(messages, { id: 5, created_at: '2026-12-26T09:09:00Z' })).toEqual([[2, [5]]]);
   });
 
-  it('shows no card for a thread older than the loaded messages, and all of them in an empty chat', () => {
-    expect(placed([message(3)], { id: 5, created_at: '2026-12-26T09:01:00Z' })).toEqual([]);
+  it('leaves out what belongs before the loaded messages while there are earlier ones', () => {
+    const old = chatThread({ id: 5, created_at: '2026-12-26T09:01:00Z' });
+    expect(show(placeThreads([message(3)], [old], true))).toEqual([]);
+    expect(show(placeThreads([message(3)], [old]))).toEqual([[-1, [5]]]);
     expect(placed([message(3)], { id: 5, brief: 'Do it' })).toEqual([]);
     expect(placed([], { id: 5 }, { id: 6 })).toEqual([[-1, [5, 6]]]);
+  });
+
+  it('puts what a thread reports where it was said, and gives one Janus opened no card', () => {
+    const messages = [message(1), starting(2, '{"thread_id": 5}'), message(3), message(6)];
+    const at = (minute: number) => ({ report: threadReport({ created_at: `2026-12-26T09:0${minute}:00Z` }) });
+    expect(
+      placed(messages, { id: 5, brief: 'Do it', ...at(8) }, { id: 6, origin: 'janus', ...at(4) }, { id: 7, origin: 'janus' })
+    ).toEqual([
+      [1, [5]],
+      [2, ['says 6']],
+      [3, ['says 5']],
+    ]);
   });
 
   it('ignores a refused or unreadable start', () => {

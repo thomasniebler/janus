@@ -17,7 +17,7 @@ describe('AppTopNavV3', () => {
     expect(screen.getByText('janus-admin')).toBeInTheDocument();
 
     const nav = within(primaryNav());
-    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/');
+    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/now');
     expect(nav.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('href', '/memory');
     expect(nav.getByRole('link', { name: /documentation/i })).toHaveAttribute('href', '/docs');
   });

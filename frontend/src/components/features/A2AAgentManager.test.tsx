@@ -97,7 +97,7 @@ describe('A2AAgentManager', () => {
 
     const pending = await screen.findByTestId('a2a-pending');
     expect(pending).toHaveTextContent('Work Janus: Who leads the migration?');
-    expect(pending).toHaveTextContent(/posts the answer as a new conversation/);
+    expect(pending).toHaveTextContent(/posts the answer in the main chat/);
   });
 
   it('switches an agent with a card on, and cannot switch one without a card on', async () => {

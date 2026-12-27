@@ -23,7 +23,7 @@ test.describe('Documentation page', () => {
   // JAN-225: the Markdown constructs the docs use render as structure, not as raw text.
   test('renders Markdown tables, code blocks, admonitions and tabs', async ({ page }) => {
     await page.goto('/docs/quickstart');
-    const article = page.locator('article');
+    const article = page.getByRole('main').locator('article');
 
     await expect(article.getByRole('heading', { name: 'Quickstart', level: 1 })).toBeVisible();
     await expect(article.getByRole('heading', { name: 'Prerequisites', level: 2 })).toBeVisible();
@@ -48,7 +48,7 @@ test.describe('Documentation page', () => {
     // `docs/docs/tech-spec/index.md` links the repository-root TECH_SPEC.md (`../../../TECH_SPEC.md`),
     // which lives outside `docs/docs` and is served through the `tech-spec` alias.
     await page.goto('/docs/tech-spec/index');
-    const article = page.locator('article');
+    const article = page.getByRole('main').locator('article');
     await expect(article.getByRole('heading', { level: 1 })).toBeVisible();
     // Link names carry the prose style's backticks around inline code, so match by target.
     const rootSpecLink = article.locator('a[href="/docs/tech-spec"]').first();

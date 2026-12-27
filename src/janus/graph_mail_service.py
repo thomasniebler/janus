@@ -33,6 +33,23 @@ _MAX_ATTEMPTS = 3
 _PAGE_SIZE = 50
 
 
+def read_client(account: models.EmailAccount) -> MicrosoftGraphClient:
+    """Builds a Graph client that may read ``account``'s mailbox, on a session of its own (background threads)."""
+
+    def token() -> str:
+        with database.SessionLocal() as db:
+            connection = (
+                db.query(models.OAuthConnection).filter(models.OAuthConnection.id == account.connection_id).first()
+                if account.connection_id
+                else None
+            )
+            if connection is None:
+                raise ConnectionUnusableError("Microsoft is disconnected. Reconnect it in Settings.")
+            return microsoft_connect_service.access_token(db, connection, [microsoft_connect_service.MAIL_SCOPE])
+
+    return MicrosoftGraphClient(token)
+
+
 class GraphMailMonitor:
     """Polls one Outlook mailbox for new inbox mail."""
 
@@ -48,27 +65,9 @@ class GraphMailMonitor:
         """
         self.account = account
         self._stop = stop_event or threading.Event()
-        self._client_factory = client_factory or self._graph_client
+        self._client_factory = client_factory or (lambda: read_client(self.account))
         self._failures: dict[str, int] = {}
         self._last_beat = 0.0
-
-    def _graph_client(self) -> MicrosoftGraphClient:
-        """Builds a Graph client for the account's connection, on a session of its own (monitor thread)."""
-
-        def token() -> str:
-            with database.SessionLocal() as db:
-                connection = (
-                    db.query(models.OAuthConnection)
-                    .filter(models.OAuthConnection.id == self.account.connection_id)
-                    .first()
-                    if self.account.connection_id
-                    else None
-                )
-                if connection is None:
-                    raise ConnectionUnusableError("Microsoft is disconnected. Reconnect it in Settings.")
-                return microsoft_connect_service.access_token(db, connection, [microsoft_connect_service.MAIL_SCOPE])
-
-        return MicrosoftGraphClient(token)
 
     def test_connection(self) -> tuple[bool, str]:
         """Checks that the inbox can be read; returns a success flag and a message."""

@@ -411,6 +411,17 @@ def _trusted_text(
     return lambda: "\n".join([typed, *(steer.text for steer in control.placed_steers())])
 
 
+def _note_reply(
+    db: Session, conversation: models.Conversation, reply: models.ConversationMessage, *, watched: bool
+) -> None:
+    """A reply nobody watched marks its conversation as new; the main chat shows that of a thread."""
+    conversation.updated_at = datetime.now(UTC)
+    conversation.unread = not watched
+    if conversation.unread and conversation.parent_id is not None:
+        db.flush()  # gives the reply its id
+        conversation.reported_message_id = reply.id
+
+
 async def _store_steers(db: Session, send, control: TurnControl, conversation_id: int) -> None:
     """Store each steer the running turn just read as a user message, and tell the client it was read."""
     for steer in control.drain_announcements():
@@ -763,8 +774,7 @@ async def ws_chat(  # noqa: C901
             db.add(assistant_record)
             # Images generate_image stored this turn now belong to this reply (JAN-253).
             image_store.attach_turn_images(db, block_turn.blocks(), assistant_record, user.id)
-            conversation.updated_at = datetime.now(UTC)
-            conversation.unread = not inbox.watched  # nobody saw this reply yet
+            _note_reply(db, conversation, assistant_record, watched=inbox.watched)
             # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
             # that reloads the conversation right after the turn sees them; the
             # title below is best-effort and commits later.

@@ -10,6 +10,7 @@ from sqlalchemy import or_
 
 from janus import models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
+from janus.services import mail_search
 from janus.services.email_sender import EmailSender
 from janus.services.email_service import EmailService
 
@@ -146,8 +147,109 @@ def _body_contains_query(row: models.EmailRecord, query: str) -> bool:
     return query.casefold() in body.casefold()
 
 
-def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
-    """Build tools for reading, relabeling, batching, and sending mail."""
+def _search_stored(
+    context: ToolContext, query: str, start: datetime | None, end: datetime | None, limit: int
+) -> list[models.EmailRecord]:
+    """Search the stored mail, newest first.
+
+    Subject, sender, and snippet matches run in SQL. Body-only matches are checked against a bounded
+    set of the most recent candidate emails, which avoids an unbounded full-body scan.
+    """
+    stmt = EmailService(context.db).query_emails_for_user(context.user.id)
+    if start is not None:
+        stmt = stmt.filter(models.EmailRecord.received_at >= start)
+    if end is not None:
+        stmt = stmt.filter(models.EmailRecord.received_at < end)
+    ordered_stmt = stmt.order_by(models.EmailRecord.received_at.desc())
+
+    if query:
+        like = f"%{query}%"
+        metadata_rows = (
+            ordered_stmt.filter(
+                or_(
+                    models.EmailRecord.subject.ilike(like),
+                    models.EmailRecord.sender.ilike(like),
+                    models.EmailRecord.snippet.ilike(like),
+                )
+            )
+            .limit(limit)
+            .all()
+        )
+        if len(metadata_rows) >= limit:
+            rows = metadata_rows
+        else:
+            seen_ids = {row.id for row in metadata_rows}
+            body_candidates = ordered_stmt.limit(max(limit, _BODY_SEARCH_RECENT_CANDIDATE_LIMIT)).all()
+            body_rows = [row for row in body_candidates if row.id not in seen_ids and _body_contains_query(row, query)]
+            rows = sorted(
+                [*metadata_rows, *body_rows],
+                key=lambda row: row.received_at or datetime.min.replace(tzinfo=UTC),
+                reverse=True,
+            )[:limit]
+    else:
+        rows = ordered_stmt.limit(limit).all()
+    return rows
+
+
+def _add_mailbox_hits(
+    context: ToolContext, stored: list[models.EmailRecord], query: mail_search.MailQuery, limit: int
+) -> dict[str, Any]:
+    """Search the mailboxes themselves and merge their hits with the ``stored`` ones, newest first.
+
+    A hit Janus has stored is answered with the stored email, so that it keeps its id and priority.
+    """
+    outcome = mail_search.search_mailboxes(context.db, context.user.id, query)
+    service = EmailService(context.db)
+    known = {
+        (row.account_id, row.message_id): row
+        for row in service.query_emails_for_user(context.user.id).filter(
+            models.EmailRecord.message_id.in_([hit.message_id for hit in outcome.hits if hit.message_id])
+        )
+    }
+    rows = {row.id: row for row in stored}
+    entries: list[tuple[datetime, dict[str, Any]]] = []
+    for hit in outcome.hits:
+        row = known.get((hit.account_id, hit.message_id))
+        if row is not None:
+            rows[row.id] = row
+            continue
+        entries.append(
+            (
+                hit.received_at,
+                {
+                    "ref": hit.ref,
+                    "mailbox": hit.mailbox,
+                    "folder": hit.folder,
+                    "sender": hit.sender,
+                    "subject": hit.subject,
+                    "snippet": hit.snippet,
+                    "received_at": iso(hit.received_at),
+                },
+            )
+        )
+    oldest = datetime.min.replace(tzinfo=UTC)
+    for row in rows.values():
+        entries.append((time_utils.normalize_timestamp(row.received_at) or oldest, _serialize_email_summary(row)))
+    entries.sort(key=lambda entry: entry[0], reverse=True)
+    return {"emails": [payload for _, payload in entries[:limit]], "not_searched": outcome.problems}
+
+
+def _build_read_mailbox_tool(context: ToolContext) -> BaseTool:
+    """Build the tool that opens a search hit Janus has not stored."""
+
+    @tool("read_mailbox_email")
+    def read_mailbox_email(ref: str) -> dict[str, Any]:
+        """Reads an email that search_emails returned with a ref instead of an id, from the mailbox itself."""
+        return mail_search.read_message(context.db, context.user.id, ref)
+
+    return read_mailbox_email
+
+
+def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> list[BaseTool]:  # noqa: C901
+    """Build tools for reading, relabeling, batching, and sending mail.
+
+    Without ``search_mailboxes`` the read tools see only the mail Janus has stored.
+    """
     db = context.db
     service = EmailService(db)
 
@@ -159,15 +261,17 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         start_at: str | None = None,
         end_at: str | None = None,
         date_preset: str | None = None,
-    ) -> list[dict[str, Any]]:
-        """Search stored emails by text and/or a bounded UTC time window.
+    ) -> dict[str, Any]:
+        """Search all the user's mail by text and/or a UTC time window, newest first.
 
-        Subject, sender, and snippet matches run in SQL. Body-only matches are
-        checked against a bounded set of the most recent candidate emails so the
-        tool avoids an unbounded full-body scan.
+        Looks at the mail Janus stored and in every connected mailbox itself (Gmail, Outlook, IMAP), old mail
+        and all folders included, except spam, trash and drafts. Use a few plain words that must all occur;
+        search operators such as from: do not work. An email with an "id" opens with get_email_detail, one
+        with a "ref" with read_mailbox_email. "not_searched" names mailboxes that could not be searched:
+        tell the user, because mail may be missing.
         """
         if limit <= 0:
-            return []
+            return {"emails": [], "not_searched": []}
         cleaned_query = query.strip()
         start_bound, end_bound = _resolve_email_time_bounds(
             since_hours=since_hours,
@@ -177,44 +281,12 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         )
         if not cleaned_query and start_bound is None:
             raise ValueError("provide query or a bounded lower time filter")
-        stmt = service.query_emails_for_user(context.user.id)
-        if start_bound is not None:
-            stmt = stmt.filter(models.EmailRecord.received_at >= start_bound)
-        if end_bound is not None:
-            stmt = stmt.filter(models.EmailRecord.received_at < end_bound)
-        ordered_stmt = stmt.order_by(models.EmailRecord.received_at.desc())
-
-        if cleaned_query:
-            like = f"%{cleaned_query}%"
-            metadata_rows = (
-                ordered_stmt.filter(
-                    or_(
-                        models.EmailRecord.subject.ilike(like),
-                        models.EmailRecord.sender.ilike(like),
-                        models.EmailRecord.snippet.ilike(like),
-                    )
-                )
-                .limit(limit)
-                .all()
-            )
-            if len(metadata_rows) >= limit:
-                rows = metadata_rows
-            else:
-                seen_ids = {row.id for row in metadata_rows}
-                body_candidates = ordered_stmt.limit(max(limit, _BODY_SEARCH_RECENT_CANDIDATE_LIMIT)).all()
-                body_rows = [
-                    row
-                    for row in body_candidates
-                    if row.id not in seen_ids and _body_contains_query(row, cleaned_query)
-                ]
-                rows = sorted(
-                    [*metadata_rows, *body_rows],
-                    key=lambda row: row.received_at or datetime.min.replace(tzinfo=UTC),
-                    reverse=True,
-                )[:limit]
-        else:
-            rows = ordered_stmt.limit(limit).all()
-        return [_serialize_email_summary(row) for row in rows]
+        rows = _search_stored(context, cleaned_query, start_bound, end_bound, limit)
+        if not search_mailboxes:
+            return {"emails": [_serialize_email_summary(row) for row in rows], "not_searched": []}
+        return _add_mailbox_hits(
+            context, rows, mail_search.build_query(cleaned_query, start_bound, end_bound, limit), limit
+        )
 
     @tool("get_email_detail")
     def get_email_detail(email_id: int) -> dict[str, Any]:
@@ -305,6 +377,7 @@ def build_mail_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
 
     return [
         search_emails,
+        *([_build_read_mailbox_tool(context)] if search_mailboxes else []),
         get_email_detail,
         get_email_details_batch,
         _build_list_accounts_tool(context),

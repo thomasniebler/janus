@@ -46,7 +46,7 @@ that were not there before:
 | Item | Notification title |
 | --- | --- |
 | A chat waits for you to approve a tool call | Janus needs your approval |
-| A conversation Janus started | New conversation |
+| A thread Janus started | New conversation |
 | A planner suggestion | Planner suggestion |
 | An automation Janus proposed | Proposed automation |
 | A vacation found in your calendar | Turn on vacation mode? |

@@ -101,7 +101,7 @@ In desktop mode on Linux, Janus calls `notify-send` for:
 | --- | --- |
 | **Janus: Important Mail from …** | A new mail is sorted as Important. |
 | **Janus: Daily Digest** | The afternoon digest finishes. |
-| **Janus started a conversation** | A trigger run opened a new chat with you (see [Chat](chat.md#conversations-janus-starts)). |
+| **Janus started a conversation** | A trigger run opened a new thread with you (see [Chat](chat.md#conversations-janus-starts)). |
 | A critical alert | A self-evolution self-check failed. |
 
 `notify-send` comes from libnotify (`libnotify-bin` on Debian and Ubuntu). On

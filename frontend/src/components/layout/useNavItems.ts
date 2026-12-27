@@ -18,8 +18,8 @@ export interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { name: 'Dashboard', shortName: 'Home', path: '/', icon: LayoutDashboard },
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
+  { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
   { name: 'Memory & Knowledge', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Planner', shortName: 'Planner', path: '/planner', icon: CalendarDays },
@@ -36,8 +36,8 @@ export const proposalBadgeLabel = (count: number): string =>
  * Shared primary navigation used by all shells. Settings carries the
  * count of automations Janus suggested that await review (they live on
  * Settings -> Triggers) plus peer questions awaiting approval (Settings ->
- * Tools & Safety); Chat carries the count of conversations Janus started
- * that are still unread (JAN-319).
+ * Tools & Safety); Chat carries the count of threads with something new
+ * from Janus (JAN-319).
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
@@ -64,7 +64,7 @@ export const useNavItems = (): NavItem[] => {
 
 /** True when `pathname` is inside the route owned by `item`. */
 export const isNavItemActive = (item: NavItem, pathname: string): boolean =>
-  pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path));
+  pathname === item.path || pathname.startsWith(`${item.path}/`);
 
 /**
  * True on the full-width chat page, where shells render no sidebar/inline chat

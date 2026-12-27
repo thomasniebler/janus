@@ -6,16 +6,17 @@ import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
 import type { ConversationSummary } from '../../types';
 import { Button } from '../ui/Button';
 import { ChatMessageRow } from './ChatMessageRow';
+import { JanusPost } from './JanusPost';
 import { JanusStartedNote } from './JanusConversationMarkers';
 import { ThreadCard } from './ThreadCard';
-import { isThread, placeThreadCards } from './chatThreads';
+import { isThread, placeThreads, type PlacedThread } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
 
 interface ChatTranscriptProps {
   /** Its name for assistive technology. */
   label: string;
   conversation?: ConversationSummary;
-  /** All of the user's conversations; the main chat shows its threads as cards. */
+  /** All of the user's conversations; the main chat shows its threads. */
   conversations: ConversationSummary[];
   onContinueInThread: (text: string) => void;
 }
@@ -77,12 +78,12 @@ const EmptyChat: React.FC<{ isThread: boolean }> = ({ isThread: thread }) => (
     <p className="text-sm max-w-xs font-medium">
       {thread
         ? 'A thread for one subject. Write what it is about; the main chat keeps an eye on it.'
-        : 'Ask Janus anything about your schedule, tasks, or for advice on how to start your day.'}
+        : 'Everything between you and Janus happens here. Ask anything, or give it something to do; bigger things get a thread of their own.'}
     </p>
   </div>
 );
 
-/** The scrolling part of a chat: its messages, and in the main chat the cards of its threads. */
+/** The scrolling part of a chat: its messages, and in the main chat its threads and what they report. */
 export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
   label,
   conversation,
@@ -93,28 +94,31 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
   const { openConversation, paneThreadId } = useChatNavigation();
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
   const isMain = conversation?.is_main === true;
-  const cards = useMemo(
-    () => (isMain ? placeThreadCards(messages, conversations.filter(isThread)) : new Map<number, ConversationSummary[]>()),
-    [conversations, isMain, messages]
+  const threads = useMemo(
+    () => (isMain ? placeThreads(messages, conversations.filter(isThread), hasEarlier) : new Map<number, PlacedThread[]>()),
+    [conversations, hasEarlier, isMain, messages]
   );
-  const scroll = useTranscriptScroll(messages, cards);
+  const scroll = useTranscriptScroll(messages, threads);
 
-  const cardsAt = (index: number) => {
-    const threads = cards.get(index);
-    return threads ? (
-      <div className="ml-10 max-w-xl space-y-2">
-        {threads.map((thread) => (
-          <ThreadCard
-            key={thread.id}
-            thread={thread}
-            title={conversationTitle(thread)}
-            isOpen={thread.id === paneThreadId}
-            onOpen={() => openConversation(thread)}
-          />
-        ))}
-      </div>
-    ) : null;
-  };
+  const threadsAt = (index: number) =>
+    threads.get(index)?.map(({ kind, thread }) => {
+      const title = conversationTitle(thread);
+      const onOpen = () => openConversation(thread);
+      return kind === 'report' && thread.report ? (
+        <JanusPost
+          key={`report-${thread.id}`}
+          thread={thread}
+          report={thread.report}
+          title={title}
+          isOpen={thread.id === paneThreadId}
+          onOpen={onOpen}
+        />
+      ) : (
+        <div key={`card-${thread.id}`} className="ml-[2.625rem] max-w-xl">
+          <ThreadCard thread={thread} title={title} isOpen={thread.id === paneThreadId} onOpen={onOpen} />
+        </div>
+      );
+    });
   const showEarlier = async () => {
     setIsLoadingEarlier(true);
     await loadEarlier();
@@ -144,10 +148,10 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
           </Button>
         </div>
       )}
-      {messages.length === 0 && !isRestoring && cards.size === 0 && (
+      {messages.length === 0 && !isRestoring && threads.size === 0 && (
         <EmptyChat isThread={conversation != null && isThread(conversation)} />
       )}
-      {cardsAt(-1)}
+      {threadsAt(-1)}
       {messages.map((message, index) => (
         <Fragment key={index}>
           <ChatMessageRow
@@ -155,7 +159,7 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
             isActive={message.role === 'assistant' && isChatting && index === messages.length - 1}
             onContinueInThread={isMain ? onContinueInThread : undefined}
           />
-          {cardsAt(index)}
+          {threadsAt(index)}
         </Fragment>
       ))}
     </div>

@@ -582,11 +582,11 @@ def test_mail_read_tools_never_return_another_users_mail(db, task_mode):
     tools = _mail_step_tools(db, bob, task_mode, ("mail",))
 
     by_query = _unwrap(tools["search_emails"].invoke({"query": "Quarterly"}))
-    assert [row["id"] for row in by_query] == [mail_b.id]
+    assert [row["id"] for row in by_query["emails"]] == [mail_b.id]
     by_body = _unwrap(tools["search_emails"].invoke({"query": "report alice body"}))
-    assert by_body == []
+    assert by_body["emails"] == []
     by_window = _unwrap(tools["search_emails"].invoke({"since_hours": 24}))
-    assert [row["id"] for row in by_window] == [mail_b.id]
+    assert [row["id"] for row in by_window["emails"]] == [mail_b.id]
 
     foreign_detail = tools["get_email_detail"].invoke({"email_id": mail_a.id})
     assert foreign_detail == f"ERROR: get_email_detail failed: email {mail_a.id} not found"

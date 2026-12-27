@@ -6,7 +6,10 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect, text
 
+from alembic import command
 from janus import models, security
 from janus.services import task_capture
 from janus.services.device_token_service import DeviceTokenService
@@ -198,3 +201,31 @@ def test_a_long_line_keeps_its_full_text(db, owner):
     task_capture.capture(db, owner.id, line)
     task = db.query(models.PlannerTask).one()
     assert len(task.title) == task_capture.MAX_TITLE_CHARS and task.description == line.strip()
+
+
+def test_device_token_scope_migration_keeps_old_tokens_on_the_inbox(tmp_path):
+    """A token from before scopes still opens the inbox; a downgrade never turns a tasks token into an inbox token."""
+    database_url = f"sqlite:///{tmp_path / 'token-scope.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    insert = (
+        "INSERT INTO device_tokens (user_id, name, token_hash, token_prefix{}) VALUES (1, :name, :name, 'jdt_abcd'{})"
+    )
+    try:
+        command.upgrade(alembic_config, "f2c7a9e4b1d6")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
+            conn.execute(text(insert.format("", "")), {"name": "popup"})
+
+        command.upgrade(alembic_config, "c4e8a2d6f1b9")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT scope FROM device_tokens")).scalar_one() == "inbox"
+            conn.execute(text(insert.format(", scope", ", 'tasks'")), {"name": "iphone"})
+
+        command.downgrade(alembic_config, "f2c7a9e4b1d6")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name FROM device_tokens")).scalars().all() == ["popup"]
+        assert "scope" not in {column["name"] for column in inspect(engine).get_columns("device_tokens")}
+    finally:
+        engine.dispose()

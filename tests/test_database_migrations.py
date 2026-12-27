@@ -3099,29 +3099,64 @@ def test_a2a_connections_migration_keeps_existing_pairings_and_drops_connected_r
         engine.dispose()
 
 
-def test_device_token_scope_migration_keeps_old_tokens_on_the_inbox(tmp_path, restore_database_module_state):
-    """A token from before scopes still opens the inbox; a downgrade never turns a tasks token into an inbox token."""
-    database_url = f"sqlite:///{tmp_path / 'token-scope.db'}"
-    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+def test_janus_chats_migration_moves_what_janus_started_under_the_main_chat(tmp_path):
+    """Read ones are done, unread ones wait there; the user's own chats stay, and Telegram returns to the main chat."""
+    database_url = f"sqlite:///{tmp_path / 'janus-chats.db'}"
+    engine = create_engine(database_url)
     alembic_config = Config("alembic.ini")
     alembic_config.set_main_option("sqlalchemy.url", database_url)
-    insert = (
-        "INSERT INTO device_tokens (user_id, name, token_hash, token_prefix{}) VALUES (1, :name, :name, 'jdt_abcd'{})"
+    now = "2026-12-20 10:00:00"
+    chat = (
+        "INSERT INTO conversations (id, user_id, title, origin, unread, is_main, created_at, updated_at) "
+        f"VALUES (:id, :user, :title, :origin, :unread, :main, '{now}', '{now}')"
     )
+
+    def rows():
+        with engine.connect() as conn:
+            found = conn.execute(
+                text("SELECT title, user_id, parent_id, reported_message_id, done_at FROM conversations ORDER BY id")
+            )
+            return [(row[0], row[1], row[2], row[3], row[4] is not None) for row in found]
+
     try:
         command.upgrade(alembic_config, "d4f8b1e6a2c9")
         with engine.begin() as conn:
-            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
-            conn.execute(text(insert.format("", "")), {"name": "popup"})
+            for user_id in (1, 2):
+                conn.execute(
+                    text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (:id, :name, 'x', 0)"),
+                    {"id": user_id, "name": f"user-{user_id}"},
+                )
+            for row in (
+                (1, 1, "Main chat", "user", 0, 1),
+                (2, 1, "Read", "janus", 0, 0),
+                (3, 1, "Unread", "janus", 1, 0),
+                (4, 1, "Own", "user", 0, 0),
+                (5, 2, "No main chat yet", "janus", 1, 0),
+            ):
+                conn.execute(
+                    text(chat), dict(zip(("id", "user", "title", "origin", "unread", "main"), row, strict=True))
+                )
+            for message_id, conversation_id in ((11, 2), (12, 2), (13, 3), (14, 5)):
+                conn.execute(
+                    text(
+                        "INSERT INTO conversation_messages (id, conversation_id, role, content, created_at) "
+                        f"VALUES (:id, :chat, 'ASSISTANT', 'Hi', '{now}')"
+                    ),
+                    {"id": message_id, "chat": conversation_id},
+                )
 
-        command.upgrade(alembic_config, "c4e8a2d6f1b9")
-        with engine.begin() as conn:
-            assert conn.execute(text("SELECT scope FROM device_tokens")).scalar_one() == "inbox"
-            conn.execute(text(insert.format(", scope", ", 'tasks'")), {"name": "iphone"})
+        command.upgrade(alembic_config, "f2c7a9e4b1d6")
+        assert rows() == [
+            ("Main chat", 1, None, None, False),
+            ("Read", 1, 1, None, True),
+            ("Unread", 1, 1, 13, False),
+            ("Own", 1, None, None, False),
+            ("No main chat yet", 2, 6, 14, False),
+            ("Main chat", 2, None, None, False),
+        ]
 
         command.downgrade(alembic_config, "d4f8b1e6a2c9")
         with engine.connect() as conn:
-            assert conn.execute(text("SELECT name FROM device_tokens")).scalars().all() == ["popup"]
-        assert "scope" not in {column["name"] for column in inspect(engine).get_columns("device_tokens")}
+            assert conn.execute(text("SELECT count(*) FROM conversations WHERE parent_id IS NOT NULL")).scalar() == 0
     finally:
         engine.dispose()

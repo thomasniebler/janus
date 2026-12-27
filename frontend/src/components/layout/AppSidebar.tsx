@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { NavBadge } from './NavBadge';
+import { isNavItemActive } from './useNavItems';
 import type { LucideIcon } from 'lucide-react';
 import type { User } from '../../types';
 
@@ -33,7 +34,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ items, pathname, current
     >
       <nav className="space-y-0.5">
         {items.map((item) => {
-          const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path));
+          const isActive = isNavItemActive(item, pathname);
           return (
             <Link
               key={item.path}

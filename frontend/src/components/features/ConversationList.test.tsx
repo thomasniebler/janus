@@ -5,20 +5,19 @@ import type { ConversationSummary } from '../../types';
 import { chatThread, mainChat } from '../../test/chatFixtures';
 import { ConversationList } from './ConversationList';
 
-const conversation = (id: number, title: string, origin: 'user' | 'janus', unread = false): ConversationSummary => ({
+const conversation = (id: number, title: string): ConversationSummary => ({
   id,
   title,
   created_at: '2026-12-26T09:00:00Z',
   updated_at: '2026-12-26T09:00:00Z',
-  origin,
-  unread,
+  origin: 'user',
+  unread: false,
   activity: null,
 });
 
 const renderIt = (conversations: ConversationSummary[]) =>
   render(
     <ConversationList
-      variant="fullPage"
       conversations={conversations}
       activeConversationId={null}
       deletingConversationId={null}
@@ -31,30 +30,22 @@ const renderIt = (conversations: ConversationSummary[]) =>
 describe('ConversationList', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('folds what Janus started into one row, and remembers when it was opened', async () => {
-    const list = [conversation(3, 'Parcel', 'janus', true), conversation(2, 'Mine', 'user'), conversation(1, 'Dentist', 'janus')];
+  it('lists what Janus opened with the other threads, and remembers an opened row', async () => {
+    const list = [mainChat, chatThread({ id: 3, title: 'Parcel', origin: 'janus', unread: true }), conversation(2, 'Mine')];
     const { unmount } = renderIt(list);
-    const row = screen.getByRole('button', { name: /From Janus/ });
-    expect(row).toHaveTextContent('1 new');
-    expect(screen.getByText('Mine')).toBeInTheDocument();
-    expect(screen.queryByText('Parcel')).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Threads' })).toHaveTextContent('ParcelNew');
+    expect(screen.queryByText('Mine')).not.toBeInTheDocument();
 
-    await userEvent.setup().click(row);
-    expect(screen.getByText('Parcel')).toBeInTheDocument();
-    expect(screen.getByText('Dentist')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /Earlier chats/ }));
+    expect(screen.getByText('Mine')).toBeInTheDocument();
     unmount();
     renderIt(list);
-    expect(screen.getByText('Parcel')).toBeInTheDocument();
-  });
-
-  it('has no such row while Janus started nothing', () => {
-    renderIt([conversation(2, 'Mine', 'user')]);
-    expect(screen.queryByTestId('section-fromJanus')).not.toBeInTheDocument();
+    expect(screen.getByText('Mine')).toBeInTheDocument();
   });
 
   it('lists the main chat first, then its open threads, and folds the rest away', async () => {
     renderIt([
-      conversation(9, 'Old chat', 'user'),
+      conversation(9, 'Old chat'),
       chatThread({ id: 3, title: 'Gift', state: 'done', done_at: '2026-12-26T10:00:00Z' }),
       chatThread({ id: 2, title: 'Trip', state: 'running', activity: 'running' }),
       mainChat,

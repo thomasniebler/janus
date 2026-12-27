@@ -152,7 +152,7 @@ export const toolRegistrySample: MCPRegistry = {
   ],
   builtins: [
     builtinTool('core', 'Core tools', 'Always-available Janus utility tools.', 'never', 'low', 'read'),
-    builtinTool('mail', 'Read mail', 'Search and read stored email.', 'never', 'medium', 'read'),
+    builtinTool('mail', 'Read mail', 'Search and read email in every connected mailbox.', 'never', 'medium', 'read'),
     builtinTool('mail.processing', 'Mail processing', 'Classify an incoming email and record its reminders, tracked topics, and planner suggestions.', 'recommended', 'medium', 'write'),
     builtinTool('mail.send', 'Send mail', "Send email from one of the user's accounts.", 'required', 'high', 'write'),
     builtinTool('calendar', 'Calendar tools', 'Inspect connected calendar events.', 'never', 'low', 'read'),
