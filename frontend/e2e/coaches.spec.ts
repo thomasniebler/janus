@@ -129,8 +129,9 @@ test('a coach on a Google sheet asks in the evening, writes the report down and 
   await question.getByRole('radio', { name: 'Easy' }).click();
   await question.getByRole('button', { name: 'Save' }).click();
   await expect(question).toHaveCount(0);
-  expect(rows[1][9]).toBe(10);
-  expect(String(rows[1][10])).toContain('10/40');
+  // The page hears of the stored answer before the sheet has it.
+  await expect.poll(() => rows[1][9]).toBe(10);
+  await expect.poll(() => String(rows[1][10])).toContain('10/40');
 
   // The week is over: far less was done than planned, so the next one gets shorter in the sheet.
   await tick(account.username, `${iso(thisMonday() + 7 * DAY_MS)}T13:00:00`);
