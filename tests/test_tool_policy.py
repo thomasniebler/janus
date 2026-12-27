@@ -57,12 +57,15 @@ def test_confirmation_required_capabilities_are_off_by_default(db):
     }
 
 
-def test_only_local_planner_writes_skip_the_card_by_default(db):
-    """The local planner starts on Always allow in chat, yields to the user's own setting, and stays off unattended."""
+def test_only_local_planner_writes_and_drive_skip_the_card_by_default(db):
+    """Both start on Always allow in chat, yield to the user's own setting, and stay off unattended."""
     user = _user(db)
     entries = DEFAULT_TOOL_REGISTRY.entries()
     required = {entry.id: entry for entry in entries if entry.confirmation == "required"}
-    assert required.keys() & tool_policy.chat_preconfirmed_tool_ids(db, user.id, entries) == {"planner.local.write"}
+    assert required.keys() & tool_policy.chat_preconfirmed_tool_ids(db, user.id, entries) == {
+        "drive",
+        "planner.local.write",
+    }
     row = next(
         row for row in tool_policy.describe_policies(db, user.id, entries) if row["tool_id"] == "planner.local.write"
     )
@@ -348,13 +351,13 @@ def _entry(tool_id: str):
 
 
 def test_in_chat_switch_defaults_to_ask_every_time_for_required_tools_only(db):
-    """Required tools ask by default, except the local planner; other tools have no switch and report "allowed"."""
+    """Required tools ask by default, except the local planner and Google Drive; others report "allowed"."""
     user = _user(db)
     entries = DEFAULT_TOOL_REGISTRY.entries()
     rows = {row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, entries)}
     for entry in entries:
         expected = "ask" if entry.confirmation == "required" else "allowed"
-        if entry.id == "planner.local.write":
+        if entry.id in ("drive", "planner.local.write"):
             expected = "always"
         assert rows[entry.id]["chat_mode"] == rows[entry.id]["default_chat_mode"] == expected
         assert rows[entry.id]["overridden"] is False

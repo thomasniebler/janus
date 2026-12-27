@@ -194,6 +194,10 @@ The event log carries mail-derived text, so who may read a row is what keeps it 
 - **GitHub and Linear.** Instance-wide tokens, `required`. The Linear toolbox validates titles, descriptions, comments, priorities, teams and states before any request and answers `REFUSED: ...` with the valid choices.
 - **Azure resources.** Read-only ARM GETs with the host's identity, admin-only and only with `JANUS_AZURE_ENABLED`.
 
+## Google Drive
+
+`drive` reads the owner's whole Google Drive, which holds more private text than any other toolbox. It is `required` with *Always allow* as its chat default: no card for a question the owner just asked, but Off for unattended runs, and never part of a delegated child's tools. File text is untrusted, capped at 40,000 characters and wrapped like other outside text. The client has no method that creates, deletes, moves or shares a file. Cells are written only by [coaches](coaches.md#writing-into-the-owners-spreadsheet), from code and without a model.
+
 ## Shell and coding agents
 
 Both are operator opt-in (`JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABLED`, default off), admin-only, need a plan step, and are `operation="admin"`, `confirmation="required"`, flagged untrusted. So: per-call approval of the exact command or prompt in chat, *Off* unattended by default (switchable, not locked), refused after a suspected injection, never delegable, never proposable.

@@ -118,8 +118,12 @@ def missing_scopes(token: object, required_scopes: Iterable[str]) -> list[str]:
     return sorted(set(required_scopes) - granted)
 
 
-def serialize_credentials(credentials: Credentials, refresh_token: str) -> str:
-    """Returns the JSON credential blob ``connectors/google.py`` reads back."""
+def serialize_credentials(credentials: Credentials, refresh_token: str, scopes: Iterable[str]) -> str:
+    """Returns the JSON credential blob ``connectors/google.py`` reads back.
+
+    ``scopes`` are the granted ones: every refresh asks for exactly these, so a scope left out here would be
+    missing from the new access token, and one that was never granted could make Google refuse the refresh.
+    """
     return json.dumps(
         {
             "token": credentials.token,
@@ -127,7 +131,7 @@ def serialize_credentials(credentials: Credentials, refresh_token: str) -> str:
             "token_uri": credentials.token_uri,
             "client_id": credentials.client_id,
             "client_secret": credentials.client_secret,
-            "scopes": list(credentials.scopes) if credentials.scopes else [],
+            "scopes": list(scopes),
         }
     )
 

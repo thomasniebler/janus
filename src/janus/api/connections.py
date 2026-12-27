@@ -42,6 +42,8 @@ def _status(db: Session, user: models.User, request: Request, provider: ConnectP
         account_email=connection.account_email if connection else None,
         mail_supported=provider.mail_scope is not None,
         mail_ready=bool(connection and provider.mail_scope in (connection.scopes or [])),
+        files_supported=provider.files_scope is not None,
+        files_ready=bool(connection and provider.files_scope in (connection.scopes or [])),
         redirect_uris=[_callback_url(request, provider)],
         config_keys=list(provider.config_keys),
     )
@@ -63,11 +65,15 @@ def get_connections(
 def auth_url(
     provider: str,
     request: Request,
+    files: bool = False,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Starts "Connect <provider>" and returns the provider's sign-in URL."""
+    """Starts "Connect <provider>" and returns the provider's sign-in URL; ``files`` also asks for Google Drive."""
     chosen = _provider(provider)
+    begin = chosen.begin_with_files if files else chosen.begin
+    if begin is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{provider.title()} files are not supported.")
     if not chosen.is_configured():
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -77,7 +83,7 @@ def auth_url(
     cutoff = datetime.now(UTC) - timedelta(minutes=_STATE_TTL_MINUTES)
     db.query(models.OAuthState).filter(models.OAuthState.created_at < cutoff).delete()
     try:
-        return {"url": chosen.begin(db, user.id, _callback_url(request, chosen))}
+        return {"url": begin(db, user.id, _callback_url(request, chosen))}
     except ConnectionFlowError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{provider.title()} could not start the sign-in.") from exc
 

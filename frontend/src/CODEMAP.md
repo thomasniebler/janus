@@ -12,7 +12,7 @@ React app source. Behavior: `docs/docs/tech-spec/frontend.md`.
 | `contexts/`, `hooks/` | Providers (UI shell, chat session, page context/actions) and shared hooks |
 | `lib/` | HTTP client, zod response schemas (`lib/*Schemas.ts`, `lib/apiValidation.ts`), chat frame parsing, `lib/speech/` (speech engine adapter), helpers |
 | `generated/` | OpenAPI types; never edit (`task openapi:generate`) |
-| `test/` | Test setup and mocks |
+| `test/` | Test setup, mocks and shared fixtures (`coachFixtures.ts`) |
 
 Tests and stories sit next to their sources.
 

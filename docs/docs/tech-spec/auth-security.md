@@ -107,6 +107,10 @@ A paired Janus without a public address holds a long-poll connection to the reac
 - Settings responses return only "configured" booleans for secrets, never the values.
 - A stored LLM key goes only to its own base URL: a model listing or connection test with a draft base URL and no draft key never sends the stored key there.
 
+## Google Drive permission
+
+The full `drive` scope is asked for only by **Allow Google Drive** (`GET /api/connections/google/auth-url?files=true`), never by signing in or connecting. A connection that has it asks for it again on every reconnect. The stored credential lists the scopes Google really granted, because every token refresh asks for exactly those; `files_ready` is read from the same list. What may be done with it is limited in code, see [Coaches](coaches.md#writing-into-the-owners-spreadsheet).
+
 ## Microsoft 365 sign-in
 
 Outlook and Teams use delegated Microsoft Graph permissions through Janus's own Entra ID app (`JANUS_MICROSOFT_CLIENT_ID`, `JANUS_MICROSOFT_TENANT_ID`) and MSAL's `PublicClientApplication` (`services/microsoft_auth_service.py`). `janus microsoft login` runs the one-time interactive browser flow; every other call is silent, so background code never opens a browser and an expired sign-in is an error naming the login command. MSAL's token cache is Fernet-encrypted at `<data dir>/microsoft_token_cache.enc` (mode `0600`). The sign-in is one identity per instance, so the Microsoft tools are admin-only. Mailboxes connected through Settings → Connections use per-user OAuth instead (`services/mailbox_oauth_service.py`).

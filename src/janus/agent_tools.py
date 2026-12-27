@@ -13,12 +13,14 @@ from janus.agent_toolboxes import microsoft as microsoft_toolbox
 from janus.agent_toolboxes.automation_proposals import build_automation_proposal_tools
 from janus.agent_toolboxes.calendar import build_calendar_tools
 from janus.agent_toolboxes.character import CHARACTER_ENTRIES
+from janus.agent_toolboxes.coaches import COACHES_ENTRY
 from janus.agent_toolboxes.coding_agents import CODING_AGENTS_ENTRY
 from janus.agent_toolboxes.common import build_common_tools
 from janus.agent_toolboxes.conversations import CONVERSATIONS_START_ENTRY
 from janus.agent_toolboxes.dashboard import build_dashboard_tools
 from janus.agent_toolboxes.delegation import build_delegation_tools
 from janus.agent_toolboxes.docs import build_docs_tools
+from janus.agent_toolboxes.drive import DRIVE_ENTRY
 from janus.agent_toolboxes.events import build_event_tools, build_trigger_history_tools
 from janus.agent_toolboxes.github import build_github_tools
 from janus.agent_toolboxes.images import IMAGES_ENTRY
@@ -238,6 +240,8 @@ def _build_default_registry() -> ToolRegistry:
             PLANNER_SUGGESTIONS_ENTRY,  # list pending suggestions and their duplicates
             PLANNER_SUGGESTIONS_REVIEW_ENTRY,  # dismiss them in bulk, collapse duplicates, restore
             PLANNER_SUGGEST_ENTRY,  # propose one not caused by an email (the Secretary)
+            COACHES_ENTRY,  # read the owner's coaches
+            DRIVE_ENTRY,  # search and read Google Drive
             ToolRegistryEntry(
                 id="dashboard",
                 reads_untrusted_content=True,

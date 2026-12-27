@@ -10,6 +10,7 @@ Janus is a local-first personal AI agent: one always-on agent per user, a plan-d
 | [`background-workers-runtime.md`](docs/docs/tech-spec/background-workers-runtime.md) | Plan-driven runtime, tool registry and toolsets, task modes, tool policy mechanics, triggers, the durable worker, definitions, events, built-ins, proposals, delegation, connector workers. |
 | [`llm-agent-safety.md`](docs/docs/tech-spec/llm-agent-safety.md) | LLM providers, prompt assembly, prompt-injection defenses, unattended fences, locked tools, chain guard, delegation limits, approval fingerprint, shell and coding-agent guards, self-evolution gates. |
 | [`data-model-migrations.md`](docs/docs/tech-spec/data-model-migrations.md) | Table groups, ownership columns, Alembic, startup migration, SQLite settings, PostgreSQL. |
+| [`coaches.md`](docs/docs/tech-spec/coaches.md) | Coaches: plan sources, questions, weekly verdict, limits, writing into the owner's Google Sheet, API. |
 | [`frontend.md`](docs/docs/tech-spec/frontend.md) | React app: shells, routing, chat session, state, API client, generated types, tests, in-app docs reader. |
 | [`mobile-ios.md`](docs/docs/tech-spec/mobile-ios.md) | SwiftUI app: authentication, inbox polling and local notifications, chat with approvals, what is missing. |
 | [`deployment-operations.md`](docs/docs/tech-spec/deployment-operations.md) | Packaging, install modes, Uberspace deploy, release workflow, self-update, release validation, ops metrics, capability checks. |

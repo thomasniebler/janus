@@ -50,6 +50,7 @@ that were not there before:
 | A planner suggestion | Planner suggestion |
 | An automation Janus proposed | Proposed automation |
 | A vacation found in your calendar | Turn on vacation mode? |
+| A question from a [coach](coaches.md) | Your coach |
 | A question from a paired peer | Peer question |
 
 The text is the item's title. Tapping a notification opens that item in

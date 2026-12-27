@@ -1,0 +1,154 @@
+"""Coaches of the signed-in user: their files, questions, verdicts and changes."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from janus import database, models, security
+from janus.connectors.google_drive import GoogleDriveError
+from janus.schemas import coaches as schemas
+from janus.services import coach_changes, coach_rhythm, coach_service, coach_sheet, coach_status, drive_service
+from janus.services.coach_plan import PlanError
+from janus.time_utils import utcnow
+
+router = APIRouter(prefix="/api/coaches", tags=["coaches"])
+
+
+def _owned(
+    coach_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+) -> models.Coach:
+    coach = coach_service.get_owned(db, user.id, coach_id)
+    if coach is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Coach not found.")
+    return coach
+
+
+def _run[T](db: Session, action: Callable[[], T]) -> T:
+    """Run ``action`` and turn a refusal into a response the page can show."""
+    try:
+        return action()
+    except GoogleDriveError as error:
+        db.rollback()
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
+    except (coach_service.CoachError, PlanError) as error:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+
+
+@router.get("", response_model=schemas.CoachOverview)
+def list_coaches(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+    """All coaches with their current week; answered from storage, without calling Google."""
+    return coach_status.get_overview(db, user.id)
+
+
+@router.post("", response_model=schemas.CoachInfo, status_code=status.HTTP_201_CREATED)
+def create_coach(
+    payload: schemas.CoachCreate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Start a coach. A spreadsheet is read once first, so that a coach never starts without a plan."""
+    coach = _run(db, lambda: coach_service.create(db, user.id, payload.model_dump()))
+    return coach_status.get_info(db, coach)
+
+
+@router.get("/sheets", response_model=list[schemas.SheetFile])
+def search_sheets(
+    q: str = Query(default="", max_length=200),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """The owner's spreadsheets matching ``q``, last changed first."""
+    return _run(db, lambda: drive_service.search(db, user.id, q, 20, sheets_only=True))
+
+
+@router.get("/sheets/preview", response_model=schemas.SheetPreview)
+def preview_sheet(
+    file: str = Query(max_length=500),
+    tab: str | None = Query(default=None, max_length=200),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """What a coach would read from a spreadsheet, given its link or id."""
+    return _run(db, lambda: coach_sheet.preview(db, user.id, file, tab))
+
+
+@router.patch("/{coach_id}", response_model=schemas.CoachInfo)
+def update_coach(
+    payload: schemas.CoachUpdate, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)
+):
+    """Change a coach's settings, or pause and resume it."""
+    values = payload.model_dump(exclude_unset=True)
+    # Only the goal may be cleared; an explicit null for anything else means "leave it".
+    values = {name: value for name, value in values.items() if value is not None or name in ("goal", "goal_date")}
+    _run(db, lambda: coach_service.update(db, coach, values))
+    return coach_status.get_info(db, coach)
+
+
+@router.delete("/{coach_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_coach(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+    """Delete a coach and its history; a spreadsheet stays as it is."""
+    coach_service.delete(db, coach)
+
+
+@router.post("/{coach_id}/refresh", response_model=schemas.CoachInfo)
+def refresh_coach(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+    """Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``."""
+    if coach.source == coach_service.SHEET:
+        coach_rhythm.catch_up(db, coach, utcnow())
+    return coach_status.get_info(db, coach)
+
+
+@router.put("/{coach_id}/days/{day}", response_model=schemas.CoachInfo)
+def report_day(
+    day: date,
+    payload: schemas.DayReport,
+    coach: models.Coach = Depends(_owned),
+    db: Session = Depends(database.get_db),
+):
+    """Store how a day went, asked or not. The last day of a week closes the week."""
+    _run(db, lambda: coach_rhythm.answer(db, coach, day, payload.model_dump()))
+    return coach_status.get_info(db, coach)
+
+
+@router.post("/{coach_id}/skip", response_model=schemas.CoachInfo)
+def skip_question(coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+    """Skip the open question; nothing happens when it was answered elsewhere."""
+    row = coach_rhythm.open_question(db, coach)
+    if row is not None:
+        _run(db, lambda: coach_rhythm.skip(db, coach, row))
+    return coach_status.get_info(db, coach)
+
+
+@router.post("/{coach_id}/hold", response_model=schemas.CoachInfo)
+def answer_hold(
+    payload: schemas.HoldAnswer, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)
+):
+    """Say whether the complaints are gone; with ``full_plan`` every shortening still ahead is taken back."""
+    _run(db, lambda: coach_rhythm.settle_hold(db, coach, gone=payload.gone, full_plan=payload.full_plan))
+    return coach_status.get_info(db, coach)
+
+
+@router.post("/{coach_id}/reviews/{review_id}/apply", response_model=schemas.CoachInfo)
+def apply_review(review_id: int, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+    """Shorten the next week as a verdict suggested, for a coach that does not do so on its own."""
+    review = db.get(models.CoachReview, review_id)
+    if review is None or review.coach_id != coach.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found.")
+    if review.cut_status in ("suggested", "pending"):
+        coach_changes.shorten_next_week(db, coach, review, utcnow())
+    return coach_status.get_info(db, coach)
+
+
+@router.post("/{coach_id}/changes/{change_id}/undo", response_model=schemas.CoachInfo)
+def undo_change(change_id: int, coach: models.Coach = Depends(_owned), db: Session = Depends(database.get_db)):
+    """Put one shortened target back, unless the owner has changed it since."""
+    change = db.get(models.CoachChange, change_id)
+    if change is None or change.coach_id != coach.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Change not found.")
+    _run(db, lambda: coach_changes.undo(db, coach, [change]))
+    return coach_status.get_info(db, coach)

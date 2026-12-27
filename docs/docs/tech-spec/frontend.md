@@ -31,6 +31,7 @@ Pages compose feature components; there are no monolithic pages. `src/components
 | `/tasks` | Agent Tasks: trigger, automation and delegated runs with step traces |
 | `/memory` | Memory & Knowledge tabs: Agent Memory, Topics, Documents, Knowledge, Wiki, Year in Review, Mail Prioritization Rules |
 | `/planner` | planner accounts, calendars, local tasks and suggestions |
+| `/coaches` | [coaches](coaches.md): question, weeks, verdicts, settings, new coach |
 | `/emails` | mail list and detail |
 | `/settings?tab=…` | settings tabs (below) |
 | `/docs/*` | in-app documentation |
@@ -43,7 +44,7 @@ Settings pages, grouped in the navigation (`pages/Settings.tsx`; ids and sub-tab
 | Group | Page (`?tab=`) | Sub-tabs (`&sub=`) |
 |---|---|---|
 | Setup | AI & Models (`system`) | `models` (LLM, models per surface), `capabilities` (semantic search, web search, image generation) |
-| Setup | Connections (`connections`) | `mail` (mailboxes, mail ingestion), `calendar` (Google, Microsoft), `messaging` (WhatsApp, Telegram), `developer` (GitHub, Linear) |
+| Setup | Connections (`connections`) | `mail` (mailboxes, mail ingestion), `calendar` (Google with Google Drive, Microsoft), `messaging` (WhatsApp, Telegram), `developer` (GitHub, Linear) |
 | Setup | Tools & Safety (`tools`) | tool permissions, remote MCP, remote agents, injection classifier, self-evolution |
 | Assistant | Character (`character`), Skills (`skills`) | |
 | Automation | Triggers (`runtime`), Daily Briefing (`briefing`, with the secretary and vacation mode) | |
@@ -72,7 +73,7 @@ Four shells share every page and component; only the chrome differs, and UIv4 br
 - **UIv2 layout.** The sidebars and the content form one group that is centred, so spare width on an ultrawide screen ends up at the screen edges. Content stops growing at 1800 px (plus gutters). The chat drawer (23 rem, 26 rem from `xl`) sits right of the content, sticky below the top bar. From `xl` (1280 px) the shell adds page sidebars on `/chat` (conversations on the left, plan steps on the right, 20 rem) and `/settings` (section list on the left, 220 px). Pages fill them through `ShellRail` (`layout-v2/ShellRail.tsx`), which portals into the sidebar when the shell offers one and renders its `fallback` otherwise, so UIv1, UIv3 and narrow screens keep the inline layout and there is always one copy. The top bar is icon-only: the active page also shows its name, the others show it in a tooltip.
 - **UIv4 layout.** On `/` the owl fills the top and the page below it asks. On every other page the owl looks over the edge of the page's sheet, next to a line that says what it wants. The navigation sits at the bottom: Now, Chat, Mail, Plan and Nest (memory) with names, the rest as icons from `lg` and in a **More** menu below. The chat is closed until the user presses the talk bar; it opens as a panel over the page (full screen below `lg`), so there is never a second chat view.
 - **The owl.** `components/ui/Owl.tsx` draws it: the left eye is a clock, the right eye counts what waits. `useOwlStatus()` (`components/features/now/useOwlStatus.ts`) picks the mood from what the app already knows, strongest first: a tool call waits for approval (alert), Janus is replying (thinking), the planner cannot be read (sick), vacation mode (asleep), six or more booked hours (ruffled), nothing waits, no event is ahead and no task is overdue or due today (happy), otherwise awake. It adds no endpoint.
-- **NowPage.** `useOpenQuestions()` puts what waits for the user in one list: chats waiting for an approval, pending planner suggestions, new chats Janus started, suggested automations. The page shows the first one. Suggestions are answered in place, the others link to where they are answered; **Later** only reorders the list in the tab. Next to it stand the day ahead (`dayAhead.ts`: the rest of today's events, tasks overdue or due within a week) and important mail.
+- **NowPage.** `useOpenQuestions()` puts what waits for the user in one list: chats waiting for an approval, questions of [coaches](coaches.md), pending planner suggestions, new chats Janus started, suggested automations. The page shows the first one. Suggestions and coaches are answered in place, the others link to where they are answered; **Later** only reorders the list in the tab. Next to it stand the day ahead (`dayAhead.ts`: the rest of today's events, tasks overdue or due within a week) and important mail.
 - **Code splitting.** Each shell and each page is a lazy chunk. `src/lib/staleChunkReload.ts` reloads once (at most every 30 s) when a chunk from an older deploy is gone.
 
 ## Installable web app and Web Push

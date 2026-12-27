@@ -8,8 +8,10 @@ import { dashboardApi, plannerApi } from '../api';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import { triggerProposalCountQueryKey } from '../components/features/triggers/triggerProposalCount';
 import { createPageContextStore, PageContextStoreContext } from '../contexts/pageContext';
+import { coachesApi, type Coach } from '../lib/coachesApi';
 import { questionApi } from '../lib/questionApi';
 import { vacationApi } from '../lib/vacationApi';
+import { runningCoach } from '../test/coachFixtures';
 import { stubMatchMedia } from '../test/matchMedia';
 import { vacationOff } from '../test/vacationFixtures';
 import type { ConversationSummary, PlannerSuggestion } from '../types';
@@ -34,10 +36,12 @@ const suggestion = (id: number, title: string, type: PlannerSuggestion['suggesti
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
-const renderNow = (conversations: ConversationSummary[] = [], store = createPageContextStore()) => {
+const renderNow = (conversations: ConversationSummary[] = [], store = createPageContextStore(), coaches: Coach[] = []) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Queries of modules that other test files share are seeded (see `triggerProposalCount.ts`).
   queryClient.setQueryDefaults(['conversations'], { staleTime: Infinity });
+  queryClient.setQueryDefaults(['coaches'], { staleTime: Infinity });
+  queryClient.setQueryData(['coaches'], { coaches, drive_allowed: false });
   queryClient.setQueryDefaults(triggerProposalCountQueryKey, { staleTime: Infinity });
   queryClient.setQueryData(['conversations'], conversations);
   queryClient.setQueryData(triggerProposalCountQueryKey, { open: 0 });
@@ -66,6 +70,21 @@ describe('NowPage', () => {
     vi.mocked(dashboardApi.getImportantEmails).mockReset().mockResolvedValue(ok([]));
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('answers a coach right on the card and then has nothing left to ask', async () => {
+    const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(ok({ ...runningCoach, question: null }));
+    renderNow([], createPageContextStore(), [runningCoach]);
+
+    const card = await screen.findByRole('region', { name: 'Next question' });
+    expect(within(card).getByRole('heading', { level: 1, name: 'How did it go today?' })).toBeInTheDocument();
+    expect(within(card).getByText('Running, 45 min planned')).toBeInTheDocument();
+    await userEvent.setup().click(within(card).getByRole('radio', { name: 'As planned' }));
+    await userEvent.setup().click(within(card).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByText('How did it go today?')).not.toBeInTheDocument());
+    expect(report).toHaveBeenCalledWith(1, '2027-03-04', expect.objectContaining({ result: 'as_planned' }));
+    report.mockRestore();
+  });
 
   it('asks one question at a time and brings the next after an answer', async () => {
     vi.mocked(plannerApi.getSuggestions)

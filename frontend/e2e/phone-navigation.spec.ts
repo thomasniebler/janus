@@ -8,7 +8,7 @@ test.describe('Phone navigation', () => {
     await page.goto('/chat?ui=v1');
 
     const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
-    await expect(nav.getByRole('link')).toHaveCount(8);
+    await expect(nav.getByRole('link')).toHaveCount(9);
     for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
     await expect(nav.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
 

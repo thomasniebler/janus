@@ -25,7 +25,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import azure_auth_service, microsoft_auth_service
+from janus.services import azure_auth_service, drive_service, microsoft_auth_service
 from janus.services.image_generation import is_image_generation_configured
 from janus.services.self_evolution_service import is_enabled as self_evolution_enabled
 from janus.services.web_search_service import is_web_search_configured
@@ -40,14 +40,18 @@ TASK_PROVIDERS = frozenset({models.Provider.JIRA})
 
 #: Capabilities every user has regardless of connection state: either
 #: Janus-owned local data/tools with no third-party integration to be
-#: "connected" to (core, memory, topics, planner.local, triggers), or capabilities whose
+#: "connected" to (core, memory, topics, planner.local, coaches, triggers), or capabilities whose
 #: real gate is deliberately left on ``enabled_when`` instead of moved here
 #: (skills is admin-only; remote MCP tools are gated per-server by
 #: ownership/enabled flags), so the capability-intersection tier must not
 #: shadow those gates with a spurious ``missing_capability`` denial.
 ALWAYS_GRANTED_CAPABILITIES = frozenset(
-    {"core", "memory", "topics", "knowledge", "wiki", "planner.local", "triggers", "skills", "mcp"}
+    {"core", "memory", "topics", "knowledge", "wiki", "planner.local", "coaches", "triggers", "skills", "mcp"}
 )
+
+
+def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
+    return frozenset({"drive"}) if drive_service.is_allowed(db, int(user.id)) else frozenset()
 
 
 def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str]:
@@ -90,6 +94,8 @@ def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str
     )
     if has_tasks:
         capabilities.add("jira")
+
+    capabilities |= _drive_capability(db, user)
 
     has_whatsapp = (
         db.query(models.WhatsAppAccount.id)

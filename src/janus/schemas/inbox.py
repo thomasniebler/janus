@@ -8,7 +8,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 InboxKind = Literal[
-    "chat_approval", "conversation", "planner_suggestion", "trigger_proposal", "peer_question", "vacation_proposal"
+    "chat_approval",
+    "coach_question",
+    "conversation",
+    "planner_suggestion",
+    "trigger_proposal",
+    "peer_question",
+    "vacation_proposal",
 ]
 InboxAction = Literal["mark_read", "dismiss"]
 

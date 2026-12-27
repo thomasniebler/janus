@@ -279,6 +279,7 @@ A vacation is a `vacation_periods` row: `proposed` (found in a calendar), `confi
 **While away nothing interrupts.** Each delivery path asks `vacation_service`:
 
 - the scheduler advances the briefing, afternoon digest and secretary without running them (`PAUSED_BUILTINS`; **Run now** still works). Mail processing and the owner's own definitions keep running;
+- [coaches](coaches.md) ask nothing;
 - desktop notifications for mail and conversations are not shown, Web Push records new inbox items as seen without sending them, and device tokens never get items that arrived during a vacation, also not afterwards, because devices announce every item they have not seen (the web app lists them);
 - `notify_me_on_whatsapp` and `notify_me_on_telegram` store the text as a held item instead of sending it. Exceptions: the urgent check itself, and an answer to a Telegram message the owner just wrote.
 

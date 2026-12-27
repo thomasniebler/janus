@@ -30,11 +30,16 @@ def _rfc3339_utc(value: datetime) -> str:
 
 
 #: Each API's discovery ``servicePath``: Calendar's method paths are relative to
-#: ``calendar/v3/``, while Tasks' already start with ``tasks/v1/``.
-_SERVICE_PATHS = {("calendar", "v3"): "calendar/v3", ("tasks", "v1"): ""}
+#: ``calendar/v3/``, while Tasks' already start with ``tasks/v1/`` and Sheets' with ``v4/``.
+_SERVICE_PATHS = {
+    ("calendar", "v3"): "calendar/v3",
+    ("tasks", "v1"): "",
+    ("drive", "v3"): "drive/v3",
+    ("sheets", "v4"): "",
+}
 
 
-def _build_service(api: str, version: str, creds: Credentials):
+def build_service(api: str, version: str, creds: Credentials):
     """Builds a Google API client, pointed at the e2e fake Google when one is configured."""
     client_options = google_endpoints.api_client_options(_SERVICE_PATHS[(api, version)])
     return build(api, version, credentials=creds, client_options=client_options)
@@ -68,7 +73,7 @@ class GoogleCalendarConnector(base.Connector):
             List[dict]: Each entry has ``id``, ``summary``, ``primary``, and ``access_role``.
         """
         creds = self._get_credentials()
-        service = _build_service("calendar", "v3", creds)
+        service = build_service("calendar", "v3", creds)
         calendars: list[dict] = []
         page_token = None
         while True:
@@ -100,7 +105,7 @@ class GoogleCalendarConnector(base.Connector):
                 different calendars can't collide.
         """
         creds = self._get_credentials()
-        service = _build_service("calendar", "v3", creds)
+        service = build_service("calendar", "v3", creds)
         results = []
 
         for calendar_id in self.selected_calendar_ids():
@@ -145,7 +150,7 @@ class GoogleCalendarConnector(base.Connector):
         """Tests the connection to Google Calendar."""
         try:
             creds = self._get_credentials()
-            service = _build_service("calendar", "v3", creds)
+            service = build_service("calendar", "v3", creds)
             # Try to get calendar details to verify credentials and connection
             service.calendars().get(calendarId="primary").execute()
             return True, "Successfully connected to Google Calendar."
@@ -176,7 +181,7 @@ class GoogleTasksConnector(GoogleCalendarConnector):
     def fetch_tasks(self) -> list[dict]:
         """Fetch active tasks across all Google Task lists."""
         creds = self._get_credentials()
-        service = _build_service("tasks", "v1", creds)
+        service = build_service("tasks", "v1", creds)
 
         results = []
         for tasklist in _all_items(service.tasklists().list, maxResults=_TASKS_PAGE_SIZE):
@@ -209,7 +214,7 @@ class GoogleTasksConnector(GoogleCalendarConnector):
         """Tests the connection to Google Tasks."""
         try:
             creds = self._get_credentials()
-            service = _build_service("tasks", "v1", creds)
+            service = build_service("tasks", "v1", creds)
             service.tasklists().list(maxResults=1).execute()
             return True, "Successfully connected to Google Tasks."
         except Exception as e:

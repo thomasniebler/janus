@@ -2,16 +2,20 @@ import { useQuery } from '@tanstack/react-query';
 
 import { plannerApi } from '../../../api';
 import { formatServerDateTime } from '../../../lib/serverTime';
+import type { Coach } from '../../../lib/coachesApi';
 import type { ConversationSummary, PlannerSuggestion } from '../../../types';
+import { useCoaches, withQuestion } from '../coaches/coachQuestions';
+import { QUESTION_TITLES, amount } from '../coaches/coachText';
 import { isJanusStarted, useConversations } from '../janusConversations';
 import { useWaitingPeerQuestionCount } from '../peerQuestionCount';
 import { useOpenProposalCount } from '../triggers/triggerProposalCount';
 
 export const plannerSuggestionsQueryKey = ['planner', 'suggestions'] as const;
 
-/** Something that waits for the user's answer: a planner suggestion answered in place, or a link to where it is answered. */
+/** Something that waits for the user's answer: a planner suggestion or a coach's question answered in place, or a link to where it is answered. */
 export type OpenQuestion = { id: string; title: string; detail: string | null } & (
   | { kind: 'suggestion'; suggestionId: number; yes: string }
+  | { kind: 'coach'; coach: Coach }
   | { kind: 'link'; to: string; action: string; /** Set when it can be skipped without opening it. */ skipConversationId?: number }
 );
 
@@ -59,12 +63,24 @@ const conversationQuestion = (conversation: ConversationSummary): OpenQuestion =
   };
 };
 
+const coachQuestion = (coach: Coach): OpenQuestion[] => {
+  if (!coach.question) return [];
+  const planned = coach.question.planned;
+  return [{
+    id: `coach-${coach.question.id}`,
+    kind: 'coach',
+    coach,
+    title: QUESTION_TITLES[coach.question.kind],
+    detail: planned === null ? coach.name : `${coach.name}, ${amount(planned)} ${coach.unit} planned`,
+  }];
+};
+
 const settingsQuestion = (id: string, title: string, to: string): OpenQuestion => ({
   id, kind: 'link', title, detail: null, to, action: 'Take a look',
 });
 
 export interface OpenQuestions {
-  /** The most pressing first: approvals, then suggestions, then the rest. */
+  /** The most pressing first: approvals, then coaches, then suggestions, then the rest. */
   questions: OpenQuestion[];
   /** Janus stands still until the user approves a tool call. */
   approvalWaiting: boolean;
@@ -82,6 +98,7 @@ export const useOpenQuestions = (): OpenQuestions => {
   const { data: conversations = [] } = useConversations();
   const peerQuestions = useWaitingPeerQuestionCount();
   const proposals = useOpenProposalCount();
+  const coaches = useCoaches();
 
   const approvals = conversations.filter((conversation) => conversation.activity === 'approval');
   const news = conversations.filter(
@@ -93,6 +110,7 @@ export const useOpenQuestions = (): OpenQuestions => {
       ...(peerQuestions > 0
         ? [settingsQuestion('peers', `May I answer ${peerQuestions === 1 ? 'a question' : `${peerQuestions} questions`} from another agent?`, '/settings?tab=tools')]
         : []),
+      ...withQuestion(coaches.data).flatMap(coachQuestion),
       ...(suggestions.data ?? []).map(suggestionQuestion),
       ...news.map(conversationQuestion),
       ...(proposals > 0

@@ -14,6 +14,7 @@ from janus.schemas import auth as auth_schemas
 from janus.services import (
     auth_service,
     character_state_service,
+    coach_service,
     device_access,
     google_client,
     google_connect_service,
@@ -249,14 +250,13 @@ async def delete_user(
     user = db.query(models.User).filter(models.User.username == username).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    # SQLite enforces no FK and may reuse the id, so nothing may pass to a later user: event-log rows become system
-    # rows (JAN-272); character state (JAN-301), device tokens (a leftover would authenticate), webhook secrets,
-    # remote-agent tokens (JAN-406, JAN-404), Telegram bots, skill-suggestion caches (quote requests), vacations go.
+    # SQLite enforces no FK and may reuse the id, so nothing may pass to a later user (a leftover device token would
+    # even authenticate): event-log rows become system rows (JAN-272), everything else that is owned goes.
     db.query(models.Event).filter(models.Event.user_id == user.id).update({models.Event.user_id: None})
     character_state_service.delete_for_user(db, user.id)
     device_access.delete_all(db, user.id)
     A2AService(db).delete_all_for_user(user.id)
-    for service in (webhook_service, telegram_service, skill_proposer, vacation_service, janus_notes):
+    for service in (webhook_service, telegram_service, skill_proposer, vacation_service, janus_notes, coach_service):
         service.delete_all_for_user(db, user.id)
     db.delete(user)
     db.commit()

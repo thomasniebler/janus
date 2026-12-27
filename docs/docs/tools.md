@@ -81,9 +81,10 @@ Toolboxes with confirmation level `required` also have an **In chat** switch:
 | **Always allow** | Runs without a card. The call still shows as a chip. |
 | **Off in chat** | Janus does not see the toolbox in chat at all. |
 
-[Change local planner](#change-local-planner) starts on **Always allow**: its
-changes stay inside Janus and it cannot delete tasks. Set it to *Ask every time* to get
-the card back.
+[Change local planner](#change-local-planner) and
+[Read Google Drive](#read-google-drive) start on **Always allow**: the first
+stays inside Janus and cannot delete tasks, the second only reads. Set them to
+*Ask every time* to get the card back.
 
 The **approval card** shows the tool, the reason, and the exact arguments
 (secrets shown as `[redacted]`):
@@ -357,6 +358,12 @@ Three toolboxes:
 - `planner.suggest` · recommended. Propose a planner item no single email
   caused (the Secretary uses it). Not offered in chat.
 
+## Read coaches
+
+`coaches` · never. `list_coaches` reads your [coaches](coaches.md): goal, this
+week and the next one, the weekly verdicts and what was shortened. Janus cannot
+change a coach from chat. Plan text is untrusted content.
+
 ## Dashboard tools
 
 `dashboard` · recommended. Read the briefing and dashboard widgets, change
@@ -407,6 +414,15 @@ conversation as its source, and stays unverified until the
 
 `knowledge` · never. Search everything Janus ingested, and look up extracted
 people, organizations and projects with their relations.
+
+## Read Google Drive
+
+`drive` · required, starts on *Always allow* in chat, Unattended Off.
+`search_drive` finds files by name and content, `read_drive_file` reads one as
+text: Google Docs, Sheets and Slides, PDFs and text files, up to 40,000
+characters. Nothing in this toolbox writes. Needs
+[Google Drive](integrations.md#google-drive) to be allowed. File content is
+untrusted.
 
 ## Read the wiki
 

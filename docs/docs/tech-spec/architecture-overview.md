@@ -23,6 +23,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | Label | Started by | Loop |
 | --- | --- | --- |
 | `runtime-triggers` | `startup` (when `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED`) | `DurableTriggerWorker.run_forever`: scheduler tick, then claim and run queued trigger runs |
+| `janus-coaches` | the scheduler tick of `runtime-triggers` | one pass over the [coaches](coaches.md): questions, verdicts, retries; never two at once |
 | `knowledge-index` | `startup` (when `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED`) | every 60 s: ingest knowledge sources, then embed stale facts, topics, chunks and entities |
 | `telegram:<user id>` | `startup`, `POST /api/telegram/connect` | long-poll the user's bot |
 | `imap:<address>` | `cli.start`, adding or switching on a mailbox (`workers/email.start_mailbox_worker`); stopped on delete, switch-off or disconnect | initial sync, then IMAP IDLE with heartbeat; Outlook accounts poll Microsoft Graph instead. A per-mailbox stop event ends the loop within about a second |

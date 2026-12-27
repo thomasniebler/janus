@@ -88,6 +88,8 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "reminders",
             "planner.suggestions",
             "planner.suggestions.review",
+            "coaches",  # Read-only: plans, verdicts and changes of the owner's coaches.
+            "drive",  # Read-only Google Drive, once the owner allowed it under Connections.
             "dashboard",
             "github",
             "linear",

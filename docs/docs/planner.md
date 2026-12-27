@@ -14,7 +14,8 @@ and proposes new tasks and events for you to approve.
 | **Jira** | Open issues assigned to you, as tasks | `janus planner add` (below) |
 | **Janus planner** | Your own local tasks and events | Built in; nothing to connect |
 
-Synced sources are read-only: Janus never writes to Google, Outlook, or Jira.
+Synced sources are read-only: Janus never writes to your Google or Outlook
+calendar, Google Tasks, or Jira.
 Only the Janus planner can be edited, by you or by Janus.
 
 The Google and Microsoft buttons work only after an administrator configured

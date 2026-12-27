@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Mail, MessageSquare, Settings } from 'lucide-react';
+import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Mail, MessageSquare, Settings, Target } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
+import { coachQuestionBadgeLabel, useOpenCoachQuestionCount } from '../features/coaches/coachQuestions';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features/peerQuestionCount';
 
@@ -23,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: 'Memory & Knowledge', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Planner', shortName: 'Planner', path: '/planner', icon: CalendarDays },
+  { name: 'Coaches', shortName: 'Coaches', path: '/coaches', icon: Target },
   { name: 'Email Preview', shortName: 'Email', path: '/emails', icon: Mail },
   { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },
@@ -37,12 +39,13 @@ export const proposalBadgeLabel = (count: number): string =>
  * count of automations Janus suggested that await review (they live on
  * Settings -> Triggers) plus peer questions awaiting approval (Settings ->
  * Tools & Safety); Chat carries the count of conversations Janus started
- * that are still unread (JAN-319).
+ * that are still unread (JAN-319); Coaches carries the coaches' open questions.
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
   const newConversations = useNewJanusConversationCount();
   const waitingQuestions = useWaitingPeerQuestionCount();
+  const coachQuestions = useOpenCoachQuestionCount();
   return useMemo(
     () =>
       NAV_ITEMS.map((item) => {
@@ -56,9 +59,12 @@ export const useNavItems = (): NavItem[] => {
         if (item.path === '/chat' && newConversations > 0) {
           return { ...item, badge: newConversations, badgeLabel: newConversationsBadgeLabel(newConversations) };
         }
+        if (item.path === '/coaches' && coachQuestions > 0) {
+          return { ...item, badge: coachQuestions, badgeLabel: coachQuestionBadgeLabel(coachQuestions) };
+        }
         return item;
       }),
-    [openProposals, newConversations, waitingQuestions]
+    [openProposals, newConversations, waitingQuestions, coachQuestions]
   );
 };
 
