@@ -27,11 +27,6 @@ vi.mock('../lib/vacationApi', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
-vi.mock('../lib/questionApi', async (importOriginal) => {
-  const { mockApiModule } = await import('../test/apiMock');
-  return mockApiModule(importOriginal);
-});
-
 const suggestion = (id: number, title: string, type: PlannerSuggestion['suggestion_type'] = 'task'): PlannerSuggestion => ({
   id, suggestion_type: type, status: 'pending', source: 'email_agent', title, reason: 'She needs it soon.', all_day: false,
   source_email_sender: 'Anna Berg', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z',
@@ -113,7 +108,8 @@ describe('NowPage', () => {
   });
 
   it('skips what Janus wrote without opening it', async () => {
-    vi.mocked(questionApi.skip).mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok(undefined));
+    // A spy, not a module mock: the module registry is shared between test files (`isolate: false`).
+    vi.spyOn(questionApi, 'skip').mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok(undefined));
     renderNow([
       { id: 9, title: 'Bill', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z', origin: 'janus', unread: true },
     ]);

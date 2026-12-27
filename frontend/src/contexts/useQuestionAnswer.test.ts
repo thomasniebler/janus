@@ -7,11 +7,6 @@ import type { RepliesUIBlock } from '../lib/uiBlocks';
 import type { ChatMessage } from './chatSession';
 import { useQuestionAnswer } from './useQuestionAnswer';
 
-vi.mock('../lib/questionApi', async (importOriginal) => {
-  const { mockApiModule } = await import('../test/apiMock');
-  return mockApiModule(importOriginal);
-});
-
 const block: RepliesUIBlock = { id: 'blk_1', version: 1, type: 'replies', title: 'Bill', options: ['Paid', 'Later'] };
 
 const start = (sendText: (text: string) => boolean, conversationId: number | null = 4) =>
@@ -25,7 +20,8 @@ const start = (sendText: (text: string) => boolean, conversationId: number | nul
 
 describe('useQuestionAnswer', () => {
   beforeEach(() => {
-    vi.mocked(questionApi.answer).mockReset().mockResolvedValue({ data: undefined } as never);
+    // A spy, not a module mock: the module registry is shared between test files (`isolate: false`).
+    vi.spyOn(questionApi, 'answer').mockReset().mockResolvedValue({ data: undefined } as never);
   });
 
   it('sends an answer as a chat message that names the question', async () => {
