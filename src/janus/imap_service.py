@@ -102,7 +102,7 @@ class IMAPMonitor:
         """Connects to the IMAP server, logs in, and checks UIDVALIDITY."""
         try:
             self.client = IMAPClient(self.account.imap_server, port=self.account.imap_port, ssl=True)
-            _login(self.client, self.account)
+            log_in(self.client, self.account)
             self.client.select_folder("INBOX")
             event_logger.log(models.EventType.INFO, "IMAPMonitor", f"Successfully connected to {self.account.email}")
             self._check_uid_validity()
@@ -543,7 +543,7 @@ def write_heartbeat(
         logger.warning("Failed to write heartbeat for %s: %s", account.email, e)
 
 
-def _login(client: IMAPClient, account: models.EmailAccount) -> None:
+def log_in(client: IMAPClient, account: models.EmailAccount) -> None:
     """Logs in with the account's password, or XOAUTH2 with a fresh token for a connected Google/Microsoft one."""
     if account.auth_type in (None, "password"):
         client.login(account.username, security.security_service.decrypt(account.password))
@@ -561,7 +561,7 @@ def mark_message_read(account: models.EmailAccount, uid: int) -> bool:
     """
     try:
         with IMAPClient(account.imap_server, port=account.imap_port, ssl=True, timeout=30) as client:
-            _login(client, account)
+            log_in(client, account)
             client.select_folder("INBOX")
             if account.uid_validity is not None:
                 status = client.folder_status("INBOX", ["UIDVALIDITY"])

@@ -99,7 +99,7 @@ def test_graph_client_fetches_the_mail_token_for_the_connection(outlook, monkeyp
         return "mail-token"
 
     monkeypatch.setattr(microsoft_connect_service, "access_token", fake_access_token)
-    client = graph_mail_service.GraphMailMonitor(outlook)._graph_client()
+    client = graph_mail_service.read_client(outlook)
     try:
         assert client._token_provider() == "mail-token"
     finally:
@@ -111,7 +111,7 @@ def test_graph_client_reports_a_disconnected_account(outlook, db):
     """Without a connection the token provider raises the reconnect message."""
     outlook.connection_id = None
     db.commit()
-    client = graph_mail_service.GraphMailMonitor(outlook)._graph_client()
+    client = graph_mail_service.read_client(outlook)
     try:
         with pytest.raises(oauth_connection_service.ConnectionUnusableError, match="disconnected"):
             client._token_provider()
