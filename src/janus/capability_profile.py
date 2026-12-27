@@ -22,6 +22,8 @@ single Janus agent always gets them (JAN-201), so their capabilities sit in
 
 from __future__ import annotations
 
+from typing import cast
+
 from sqlalchemy.orm import Session
 
 from janus import models
@@ -51,7 +53,7 @@ ALWAYS_GRANTED_CAPABILITIES = frozenset(
 
 
 def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
-    return frozenset({"drive"}) if drive_service.is_allowed(db, int(user.id)) else frozenset()
+    return frozenset({"drive"}) if drive_service.is_allowed(db, cast(int, user.id)) else frozenset()
 
 
 def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str]:
