@@ -20,6 +20,10 @@ export const suggestionQuestion: OpenQuestion = {
   detail: 'From a mail by Anna Berg · She needs it by Wednesday.', yes: 'Yes, add it',
 };
 
+export const conversationQuestion: OpenQuestion = {
+  id: 'conversation-4', kind: 'link', title: 'I have something for you.', detail: 'Is the electricity bill paid?', to: '/chat?conversation=4', action: 'Read it', skipConversationId: 4,
+};
+
 export const approvalQuestion: OpenQuestion = {
   id: 'conversation-3', kind: 'link', title: 'May I go on?', detail: 'I need your approval in “Contract”.', to: '/chat?conversation=3', action: 'Take a look',
 };

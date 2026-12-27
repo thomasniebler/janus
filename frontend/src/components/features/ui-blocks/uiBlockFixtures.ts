@@ -97,6 +97,14 @@ export const actionsBlock = {
   ],
 };
 
+export const repliesBlock = {
+  id: 'blk_replies00001',
+  version: 1 as const,
+  type: 'replies' as const,
+  title: 'Is the electricity bill paid?',
+  options: ['Paid', 'Pay it now', 'Remind me on Friday'],
+};
+
 export const imageBlock = {
   id: 'blk_image0000001',
   version: 1,

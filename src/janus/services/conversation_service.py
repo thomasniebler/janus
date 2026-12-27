@@ -2,7 +2,7 @@
 
 import html
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from urllib.parse import unquote
 
@@ -12,8 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import delegation_service, models
-from janus.services import image_store, toolset_store
+from janus.services import chat_questions, image_store, toolset_store
 from janus.services.base import BaseService
+from janus.services.ui_blocks import UIBlockError
 
 #: Conversations unattended runs may start for one owner per rolling day (JAN-319).
 MAX_JANUS_CONVERSATIONS_PER_DAY = 5
@@ -226,7 +227,7 @@ class ConversationService(BaseService):
         )
 
     def start_janus_conversation(
-        self, user_id: int, *, title: str, message: str, trigger_id: str
+        self, user_id: int, *, title: str, message: str, trigger_id: str, options: Sequence[str] = ()
     ) -> models.Conversation:
         """Starts a new, unread conversation for ``user_id`` whose first message is Janus's ``message`` (JAN-319).
 
@@ -235,13 +236,15 @@ class ConversationService(BaseService):
         text, any URL, link to another site, or image, a second conversation
         from the same run (:data:`MAX_JANUS_CONVERSATIONS_PER_RUN`), and the
         owner's :data:`MAX_JANUS_CONVERSATIONS_PER_DAY`-plus-first within a
-        rolling day. Deleting a conversation gives its slot back.
+        rolling day. Deleting a conversation gives its slot back. ``options``
+        are the answers offered as buttons; Skip is always there.
         """
-        clean_title, clean_message = self.check_janus_text(title, message)
+        clean_title, clean_message, clean_options = self.check_janus_text(title, message, options)
         self._lock_owner(user_id)
         since = datetime.now(UTC) - JANUS_CONVERSATION_WINDOW
         self._check_janus_limits(user_id, trigger_id, since, already_added=0)
-        conversation = self._add_janus_conversation(user_id, clean_title, clean_message, trigger_id)
+        questions = [(clean_title, clean_options)]
+        conversation = self._add_janus_conversation(user_id, clean_title, clean_message, trigger_id, questions)
         # Count again with the new row in place, now inside the write transaction: on SQLite the
         # insert holds the database's single write lock until the commit, so a concurrent start
         # for the same owner sees this row; the loser rolls back (JAN-319).
@@ -255,23 +258,35 @@ class ConversationService(BaseService):
         return conversation
 
     @staticmethod
-    def check_janus_text(title: str, message: str) -> tuple[str, str]:
-        """The cleaned title and message a run wants to tell the user; refuses empty, overlong or linking text."""
+    def check_janus_text(title: str, message: str, options: Sequence[str] = ()) -> tuple[str, str, list[str]]:
+        """The cleaned title, message and answers a run wants to show; refuses empty, overlong or linking text."""
         clean_title, clean_message = _clean_title(title), _clean_message(message)
-        _refuse_external_references(clean_title, clean_message)
-        return clean_title, clean_message
+        try:
+            clean_options = chat_questions.clean_options(options)
+        except UIBlockError as error:
+            raise JanusConversationError(f"options are not usable: {error}") from error
+        _refuse_external_references(clean_title, clean_message, *clean_options)
+        return clean_title, clean_message, clean_options
 
-    def start_digest(self, user_id: int, *, title: str, message: str) -> models.Conversation:
+    def start_digest(
+        self, user_id: int, *, title: str, message: str, questions: Sequence[tuple[str, Sequence[str]]] = ()
+    ) -> models.Conversation:
         """Opens a digest (a vacation's, or the day's notes) as a new, unread conversation (no commit).
 
         Janus's own code calls this at most once a day, so the limits on what a run may start do not apply; the
-        ban on URLs, links to other sites and images does.
+        ban on URLs, links to other sites and images does. ``questions`` are ``(title, answers)`` pairs, each
+        with buttons of its own.
         """
         _refuse_external_references(title, message)
-        return self._add_janus_conversation(user_id, title, message, None)
+        return self._add_janus_conversation(user_id, title, message, None, questions)
 
     def _add_janus_conversation(
-        self, user_id: int, title: str, message: str, trigger_id: str | None
+        self,
+        user_id: int,
+        title: str,
+        message: str,
+        trigger_id: str | None,
+        questions: Sequence[tuple[str, Sequence[str]]],
     ) -> models.Conversation:
         conversation = models.Conversation(
             user_id=user_id,
@@ -280,7 +295,10 @@ class ConversationService(BaseService):
             origin_trigger_id=trigger_id,
             unread=True,
         )
-        conversation.messages.append(models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=message))
+        opening = models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=message)
+        for question, options in questions:
+            chat_questions.add_question(opening, question, options)
+        conversation.messages.append(opening)
         self.db.add(conversation)
         self.db.flush()
         return conversation

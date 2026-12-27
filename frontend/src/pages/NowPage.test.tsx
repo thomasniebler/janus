@@ -8,6 +8,7 @@ import { dashboardApi, plannerApi } from '../api';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import { triggerProposalCountQueryKey } from '../components/features/triggers/triggerProposalCount';
 import { createPageContextStore, PageContextStoreContext } from '../contexts/pageContext';
+import { questionApi } from '../lib/questionApi';
 import { vacationApi } from '../lib/vacationApi';
 import { stubMatchMedia } from '../test/matchMedia';
 import { vacationOff } from '../test/vacationFixtures';
@@ -22,6 +23,11 @@ vi.mock('../api', async (importOriginal) => {
 // The owl's mood reads vacation mode. Under `isolate: false`, loading `useVacation` here with the
 // real client would leave it bound to that client and break Vacation.test.tsx.
 vi.mock('../lib/vacationApi', async (importOriginal) => {
+  const { mockApiModule } = await import('../test/apiMock');
+  return mockApiModule(importOriginal);
+});
+
+vi.mock('../lib/questionApi', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
 });
@@ -104,6 +110,21 @@ describe('NowPage', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Yes, add it' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('That did not work. Please try again.');
     expect(screen.getByRole('heading', { name: 'Add “First” to your tasks?' })).toBeInTheDocument();
+  });
+
+  it('skips what Janus wrote without opening it', async () => {
+    vi.mocked(questionApi.skip).mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok(undefined));
+    renderNow([
+      { id: 9, title: 'Bill', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z', origin: 'janus', unread: true },
+    ]);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('link', { name: 'Read it' })).toHaveAttribute('href', '/chat?conversation=9');
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That did not work.');
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(questionApi.skip).toHaveBeenCalledTimes(2);
+    expect(questionApi.skip).toHaveBeenCalledWith(9);
   });
 
   it('puts a tool call that waits for approval first', async () => {

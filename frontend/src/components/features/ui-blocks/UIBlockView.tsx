@@ -8,6 +8,7 @@ import { ChartBlock } from './ChartBlock';
 import { ChecklistBlock } from './ChecklistBlock';
 import { ImageBlock } from './ImageBlock';
 import { KeyValueBlock } from './KeyValueBlock';
+import { RepliesBlock, type QuestionHandling } from './RepliesBlock';
 import { TableBlock } from './TableBlock';
 
 interface UIBlockViewProps {
@@ -15,6 +16,8 @@ interface UIBlockViewProps {
   block: unknown;
   /** Sends an action button's chat message (`ChatSession.sendText`). */
   onAction?: (text: string) => boolean;
+  /** Answers and skips the questions of a `replies` block (`ChatSession.answerQuestion`). */
+  questions?: QuestionHandling;
 }
 
 const prettyJson = (value: unknown): string => {
@@ -39,7 +42,7 @@ const UnrenderableBlock: React.FC<{ block: unknown }> = ({ block }) => (
   </section>
 );
 
-const renderBlock = (block: UIBlock, onAction: UIBlockViewProps['onAction']) => {
+const renderBlock = (block: UIBlock, { onAction, questions }: Omit<UIBlockViewProps, 'block'>) => {
   switch (block.type) {
     case 'card':
       return <CardBlock block={block} />;
@@ -53,26 +56,28 @@ const renderBlock = (block: UIBlock, onAction: UIBlockViewProps['onAction']) => 
       return <KeyValueBlock block={block} />;
     case 'actions':
       return <ActionsBlock block={block} onAction={onAction} />;
+    case 'replies':
+      return <RepliesBlock block={block} questions={questions} />;
     case 'image':
       return <ImageBlock block={block} />;
   }
 };
 
 /** One chat UI block (JAN-252): validated with the zod catalog, or shown as JSON when it does not parse. */
-export const UIBlockView: React.FC<UIBlockViewProps> = ({ block, onAction }) => {
+export const UIBlockView: React.FC<UIBlockViewProps> = ({ block, ...handlers }) => {
   const parsed = parseUIBlock(block);
-  return parsed ? renderBlock(parsed, onAction) : <UnrenderableBlock block={block} />;
+  return parsed ? renderBlock(parsed, handlers) : <UnrenderableBlock block={block} />;
 };
 
 /** A reply's blocks, in render order. */
-export const UIBlockList: React.FC<{ blocks: unknown[] | undefined; onAction?: (text: string) => boolean }> = ({
+export const UIBlockList: React.FC<Omit<UIBlockViewProps, 'block'> & { blocks: unknown[] | undefined }> = ({
   blocks,
-  onAction,
+  ...handlers
 }) =>
   blocks && blocks.length > 0 ? (
     <div className="space-y-2">
       {blocks.map((block, index) => (
-        <UIBlockView key={index} block={block} onAction={onAction} />
+        <UIBlockView key={index} block={block} {...handlers} />
       ))}
     </div>
   ) : null;

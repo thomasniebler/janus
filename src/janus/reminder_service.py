@@ -77,6 +77,13 @@ class ReminderService:
         grace = PREPARATION_EXPIRY_GRACE if reminder.kind == models.ReminderKind.PREPARATION else EVENT_EXPIRY_GRACE
         return now > anchor + grace
 
+    @staticmethod
+    def _stays_closed(reminder: models.ReminderMemory, due_at: datetime) -> bool:
+        """Whether another mail about a settled reminder leaves it settled: only a new date opens it again."""
+        settled = reminder.status in {models.ReminderStatus.COMPLETED, models.ReminderStatus.DISMISSED}
+        known = normalize_timestamp(reminder.due_at)
+        return settled and known is not None and known.date() == due_at.date()
+
     def expire_stale_reminders(self, now: datetime | None = None) -> None:
         """Expires active reminders that are well past their relevant time."""
         now = normalize_timestamp(now or utcnow()) or utcnow()
@@ -88,11 +95,7 @@ class ReminderService:
         for reminder in active:
             if self._is_stale(reminder, now):
                 reminder.status = models.ReminderStatus.EXPIRED
-                if reminder.synthetic_calendar_event_id:
-                    event = self.db.get(models.CalendarEvent, reminder.synthetic_calendar_event_id)
-                    if event is not None:
-                        self.db.delete(event)
-                        reminder.synthetic_calendar_event_id = None
+                self._drop_synthetic_calendar_entry(reminder)
         self.db.flush()
 
     def get_active_reminders(self, user_id: int | None, now: datetime | None = None) -> list[models.ReminderMemory]:
@@ -153,6 +156,29 @@ class ReminderService:
                 for event in self.get_preparation_outlook(user_id, now)
             ],
         }
+
+    def _drop_synthetic_calendar_entry(self, reminder: models.ReminderMemory) -> None:
+        if reminder.synthetic_calendar_event_id:
+            event = self.db.get(models.CalendarEvent, reminder.synthetic_calendar_event_id)
+            if event is not None:
+                self.db.delete(event)
+                reminder.synthetic_calendar_event_id = None
+
+    def complete(self, user_id: int, reminder_id: int) -> models.ReminderMemory | None:
+        """Closes ``user_id``'s open reminder as done and returns it; ``None`` when they have no such open one."""
+        reminder = (
+            self._reminders_for_user(user_id)
+            .filter(
+                models.ReminderMemory.id == reminder_id, models.ReminderMemory.status == models.ReminderStatus.ACTIVE
+            )
+            .first()
+        )
+        if reminder is None:
+            return None
+        reminder.status = models.ReminderStatus.COMPLETED
+        self._drop_synthetic_calendar_entry(reminder)
+        self.db.commit()
+        return reminder
 
     def _sync_synthetic_calendar_entry(self, reminder: models.ReminderMemory) -> None:
         start_time = normalize_timestamp(reminder.prepare_for_at or reminder.due_at) or utcnow()
@@ -221,6 +247,9 @@ class ReminderService:
             if reminder is not None and self._owned_by_another_user(reminder, owner_id):
                 # Never rewrite or re-point another user's reminder (JAN-296).
                 logger.warning("Skipped a reminder candidate: its dedupe key belongs to reminder %s.", reminder.id)
+                continue
+            if reminder is not None and self._stays_closed(reminder, due_at):
+                created_or_updated.append(reminder)
                 continue
             if reminder is None:
                 reminder = models.ReminderMemory(

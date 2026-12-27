@@ -47,6 +47,9 @@ _DESCRIPTION = (
     "- actions: title?, buttons [{label, tool, args, style primary|secondary|danger}] (1-6); 'tool' is the "
     "name of one of your tools and 'args' its arguments. Clicking sends the user's request to run it to you "
     "as a normal message; it does not run anything by itself.\n"
+    "- replies: title (the question, short), options [str] (1-5, each at most 60 characters); the likely answers "
+    "as buttons. Clicking one sends '<title>: <option>' as the user's message. A Skip button is always added; do "
+    "not add one. Use it whenever you ask the user something.\n"
     "- image: title?, alt, url? (only /api/images/<id>), caption?\n"
     "Links (href) must be a Janus path (/...) or an https:// URL. A block is at most 8 KB of JSON; at most "
     f"{ui_blocks.MAX_UI_BLOCKS_PER_MESSAGE} blocks per reply. An invalid block answers an error with the "
@@ -56,7 +59,7 @@ _DESCRIPTION = (
 
 
 def _injection_refusal() -> str:
-    # The runtime adapter's escalation shape (runtime_adapter._traced), so the call ends ``blocked``.
+    # The runtime adapter's escalation shape (guarded_tools._traced), so the call ends ``blocked``.
     return (
         f"BLOCKED: {RENDER_UI_TOOL_NAME} was not run because content read earlier looked like a prompt "
         "injection (instructions hidden in mail, web, or other outside content). Blocks with buttons or "

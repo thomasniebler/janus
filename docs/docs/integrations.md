@@ -163,7 +163,7 @@ Switch on **Chat with Janus in Telegram** in the same card. Your messages are th
 - It is the same chat as in the app: same tools, same history, and you can go on in the app where you stopped in Telegram.
 - When Janus needs your approval, it shows what it wants to do with **Approve** and **Deny**. Requests too long for Telegram have to be answered in the app.
 - `/new` starts a new chat, `/stop` stops the reply.
-- An urgent conversation Janus started has an **Answer here** button. Press it, or reply to that message, and your next message goes there. If you were not chatting in the last 30 minutes, your next message answers it anyway.
+- An urgent conversation Janus started has an **Answer here** button. Press it, or reply to that message, and your next message goes there. If you were not chatting in the last 30 minutes, your next message answers it anyway. The likely answers and **Skip** are buttons there too.
 - Voice messages work once an administrator has chosen a [speech recognition](chat.md#who-listens-and-who-speaks) provider. Janus shows what it understood and answers in writing.
 
 !!! note "Privacy"

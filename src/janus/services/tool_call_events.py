@@ -25,7 +25,7 @@ and :data:`HISTORY_OUTPUT_MAX_CHARS`. The recorder stores them as
 model (``services/chat_history.py``).
 
 A tool the runtime refused (``BLOCKED: <tool> was not run because ...``, see
-``runtime_adapter._refusal_stub`` and the prompt-injection escalation) ends in
+``guarded_tools.refusal_stub`` and the prompt-injection escalation) ends in
 phase ``blocked``; one that failed (``ERROR: <tool> failed: ...`` from the
 chat tool guard, or a raised error) ends in phase ``error``.
 """

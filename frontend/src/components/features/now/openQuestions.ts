@@ -12,7 +12,7 @@ export const plannerSuggestionsQueryKey = ['planner', 'suggestions'] as const;
 /** Something that waits for the user's answer: a planner suggestion answered in place, or a link to where it is answered. */
 export type OpenQuestion = { id: string; title: string; detail: string | null } & (
   | { kind: 'suggestion'; suggestionId: number; yes: string }
-  | { kind: 'link'; to: string; action: string }
+  | { kind: 'link'; to: string; action: string; /** Set when it can be skipped without opening it. */ skipConversationId?: number }
 );
 
 const SUGGESTION_WORDING: Record<
@@ -55,6 +55,7 @@ const conversationQuestion = (conversation: ConversationSummary): OpenQuestion =
     detail: needsApproval ? `I need your approval in “${title}”.` : title,
     to: `/chat?conversation=${conversation.id}`,
     action: needsApproval ? 'Take a look' : 'Read it',
+    skipConversationId: needsApproval ? undefined : conversation.id,
   };
 };
 

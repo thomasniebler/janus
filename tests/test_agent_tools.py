@@ -72,6 +72,8 @@ def test_build_tool_set_gates_on_real_connections(db):
         "read_skill",
         "list_recent_events",
         "list_my_triggers",
+        "list_reminders",
+        "complete_reminder",
         "get_trigger",
         "list_my_trigger_history",
         "create_scheduled_trigger",

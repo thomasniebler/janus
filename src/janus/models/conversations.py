@@ -167,6 +167,10 @@ class ConversationUIBlock(database.Base):
     block_type = Column(String, nullable=False)
     schema_version = Column(Integer, nullable=False)
     payload = Column(JSON, nullable=False)  # the block as streamed in __UI_BLOCK__ (at most 8 KB)
+    #: When the user answered or skipped a ``replies`` block (``services/chat_questions.py``).
+    answered_at = Column(DateTime, nullable=True)
+    #: The option they chose; ``NULL`` with ``answered_at`` set means skipped.
+    answer = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
 
     message = relationship("ConversationMessage", back_populates="ui_blocks")
@@ -181,6 +185,8 @@ class JanusNote(database.Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String, nullable=False)
     message = Column(Text, nullable=False)
+    #: The answers offered as buttons under it; ``NULL`` on older rows.
+    options = Column(JSON, nullable=True)
     #: The ``RuntimeTrigger.trigger_id`` of the run that wrote it.
     trigger_id = Column(String, nullable=False, index=True)
     #: The conversation it was delivered in; the id stays when that conversation is deleted.

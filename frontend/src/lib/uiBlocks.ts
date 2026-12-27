@@ -20,6 +20,7 @@ export const UI_BLOCK_LIMITS = {
   checklistItems: 50,
   keyValueItems: 30,
   actionButtons: 6,
+  replyOptions: 5,
   cardFields: 12,
   cardLinks: 4,
 } as const;
@@ -133,6 +134,13 @@ const actionsBlock = z.strictObject({
     .max(UI_BLOCK_LIMITS.actionButtons),
 });
 
+/** A question (`title`) and its likely answers; the client adds Skip. */
+const repliesBlock = z.strictObject({
+  ...base,
+  type: z.literal('replies'),
+  options: z.array(required(60)).max(UI_BLOCK_LIMITS.replyOptions),
+});
+
 const imageBlock = z.strictObject({
   ...base,
   type: z.literal('image'),
@@ -148,6 +156,7 @@ const uiBlockSchema = z.discriminatedUnion('type', [
   checklistBlock,
   keyValueBlock,
   actionsBlock,
+  repliesBlock,
   imageBlock,
 ]);
 
@@ -158,6 +167,7 @@ export type ChartUIBlock = z.infer<typeof chartBlock>;
 export type ChecklistUIBlock = z.infer<typeof checklistBlock>;
 export type KeyValueUIBlock = z.infer<typeof keyValueBlock>;
 export type ActionsUIBlock = z.infer<typeof actionsBlock>;
+export type RepliesUIBlock = z.infer<typeof repliesBlock>;
 export type ImageUIBlock = z.infer<typeof imageBlock>;
 export type UIBlockAction = ActionsUIBlock['buttons'][number];
 
@@ -192,6 +202,21 @@ export const toUIBlockPayloads = (rows: unknown): unknown[] =>
         .map((row) => (row && typeof row === 'object' ? (row as { payload?: unknown }).payload : undefined))
         .filter((payload) => payload !== undefined)
     : [];
+
+/** What the user pressed under the questions of a message, by block id: the option's text, or `null` for Skip. */
+export type QuestionAnswers = Record<string, string | null>;
+
+/** The answers kept with a stored message's `ui_blocks` rows. */
+export const toQuestionAnswers = (rows: unknown): QuestionAnswers =>
+  Object.fromEntries(
+    (Array.isArray(rows) ? (rows as Array<{ block_id?: unknown; answered_at?: unknown; answer?: unknown } | null>) : [])
+      .filter((row) => typeof row?.block_id === 'string' && row.answered_at)
+      .map((row) => [row?.block_id, typeof row?.answer === 'string' ? row.answer : null])
+  );
+
+/** The chat message an answer sends: it names the question, so several can stand under one message. */
+export const replyMessage = (block: RepliesUIBlock, option: number): string =>
+  block.title ? `${block.title}${/[?!.:]$/.test(block.title) ? '' : ':'} ${block.options[option]}` : block.options[option];
 
 /** The chat message an action button sends: it names the button, the tool, and its arguments. */
 export const actionMessage = (action: UIBlockAction): string =>

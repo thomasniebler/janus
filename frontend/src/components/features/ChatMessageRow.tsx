@@ -37,7 +37,7 @@ const RunningTools: React.FC<{ toolNames: string[] }> = ({ toolNames }) => (
 );
 
 const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ message, isActive }) => {
-  const { activeToolCalls, sendText, answerToolApproval } = useChatSession();
+  const { activeToolCalls, sendText, answerToolApproval, answerQuestion, isBusy } = useChatSession();
   const color = DEFAULT_AGENT_COLOR;
   return (
     <div className="flex gap-2.5">
@@ -56,7 +56,11 @@ const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ m
           <JanusMarkdown>{message.content}</JanusMarkdown>
         </article>
         {message.content === '' && !message.uiBlocks && <TypingDots color={color} />}
-        <UIBlockList blocks={message.uiBlocks} onAction={sendText} />
+        <UIBlockList
+          blocks={message.uiBlocks}
+          onAction={sendText}
+          questions={{ answers: message.questionAnswers, onAnswer: answerQuestion, disabled: isBusy }}
+        />
         {message.toolCalls && message.toolCalls.length > 0 && (
           <ToolCallInspector calls={message.toolCalls} onAnswerApproval={answerToolApproval} />
         )}

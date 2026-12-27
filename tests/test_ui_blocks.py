@@ -44,7 +44,8 @@ ACTIONS = {
     "buttons": [{"label": "Snooze", "tool": "snooze_topic", "args": {"topic_id": 4}, "style": "primary"}],
 }
 IMAGE = {"type": "image", "alt": "A generated sketch", "url": "/api/images/abc_123", "caption": "Sketch"}
-VALID = [CARD, TABLE, CHART, CHECKLIST, KEY_VALUE, ACTIONS, IMAGE]
+REPLIES = {"type": "replies", "title": "Is the bill paid?", "options": ["Paid", "Remind me Friday"]}
+VALID = [CARD, TABLE, CHART, CHECKLIST, KEY_VALUE, ACTIONS, REPLIES, IMAGE]
 
 
 def _user(db, name: str = "block-user") -> models.User:
@@ -274,9 +275,18 @@ def test_validation_errors_are_short_and_name_the_field():
     assert message.startswith("table.rows.0.0") and "more" in message and len(message) < 1500
 
 
+@pytest.mark.parametrize("options", [["a"] * 6, [""], ["x" * 61], "Paid", None])
+def test_replies_have_a_few_short_options(options):
+    """At most five answers of at most 60 characters; none at all leaves Skip."""
+    with pytest.raises(UIBlockError):
+        validate_block({**REPLIES, "options": options})
+    assert validate_block({**REPLIES, "options": []})["options"] == []
+
+
 def test_needs_trust_marks_buttons_and_external_links():
     """Needs trust marks buttons and external links."""
     assert ui_blocks.needs_trust(validate_block(ACTIONS))
+    assert ui_blocks.needs_trust(validate_block(REPLIES))
     assert ui_blocks.needs_trust(validate_block({**CARD, "links": [{"label": "x", "href": "https://example.com"}]}))
     assert not ui_blocks.needs_trust(validate_block(CARD))
     assert not ui_blocks.needs_trust(validate_block(TABLE))

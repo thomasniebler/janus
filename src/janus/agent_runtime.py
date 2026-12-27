@@ -159,6 +159,22 @@ CHAT_PROGRESS_UPDATES = (
 )
 
 
+#: Chat-only: act on a yes at once, look before asking, and ask with buttons.
+CHAT_ASKING = (
+    "--- Acting and asking ---\n"
+    "- When the user asks for something, or says yes to something you offered, do it in this reply. Do not ask "
+    "again whether you should, and do not announce it and wait. A tool call that needs approval shows the user a "
+    "card by itself: make the call instead of asking in text first.\n"
+    "- Before you ask whether something happened (paid, booked, answered, delivered), look for the evidence "
+    "yourself: search mail, messages, calendar and tasks. If you find it, treat the matter as settled, close its "
+    "reminder with complete_reminder, and do not ask.\n"
+    "- Ask only when the answer changes what you do next, and one question at a time. When render_ui is offered, "
+    "ask with a 'replies' block whose options are the likely next actions, in the user's language.\n"
+    "- The user can skip any question. A skipped question is closed: do not bring it up again.\n"
+    "- Call something urgent or important only when the user would lose something by seeing it tomorrow."
+)
+
+
 #: Purpose-first memory guidance shared by every surface. It says what memory is *for* and leaves the judgment of
 #: what is worth remembering to the model; fixed rules about what to write made strong models worse in Anthropic's
 #: "The components of agent memory" (2026), while weaker models needed the nudge to read memory first.
@@ -250,7 +266,7 @@ def build_janus_system_prompt(
     (``GET/PUT /api/character``), and the guardrails are the same ones every
     surface shares. Unattended callers append their own run guidance after
     this prompt. Interactive chat sets ``progress_updates`` so multi-step
-    turns are narrated as they run.
+    turns are narrated as they run, and a yes is acted on at once.
 
     The always-injected layer is kept small and works as an index: the memory
     guidance and the memory index (``memory_curation.index_facts``), and the
@@ -264,6 +280,7 @@ def build_janus_system_prompt(
         prompt_injection.UNTRUSTED_CONTENT_POLICY,
         _JANUS_TOOL_AVAILABILITY,
         CHAT_PROGRESS_UPDATES if progress_updates else "",
+        CHAT_ASKING if progress_updates else "",
         MEMORY_GUIDANCE,
         render_memory_index(memory_index),
     ]

@@ -2,11 +2,14 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from janus import database, llm_service, models, planner_service, reminder_service
+from janus.agent_toolboxes.reminders import build_reminder_tools
+from janus.agent_toolboxes.shared import ToolContext
 from janus.time_utils import normalize_timestamp
 
 
@@ -404,3 +407,56 @@ def test_get_active_reminders_filters_stale_entries_without_mutating_status():
     db.refresh(reminder)
     assert reminder.status == models.ReminderStatus.EXPIRED
     db.close()
+
+
+def _reminder(db, user: models.User, status=models.ReminderStatus.ACTIVE) -> models.ReminderMemory:
+    due = datetime.now(UTC) + timedelta(days=5)
+    email = _owned_source_email(db, user)
+    (reminder,) = _persist(db, email, due)
+    reminder.status = status
+    db.commit()
+    return reminder
+
+
+def _persist(db, email: models.EmailRecord, due: datetime) -> list[models.ReminderMemory]:
+    item = {"title": "Pay the electricity bill", "kind": "preparation", "due_at": due.isoformat()}
+    return reminder_service.ReminderService(db).persist_email_reminders(email, [item])
+
+
+def _reminder_owner(db, name: str) -> models.User:
+    user = models.User(username=name, hashed_password="hash", is_admin=False)
+    db.add(user)
+    db.commit()
+    return user
+
+
+def test_a_settled_reminder_stays_settled_until_its_date_changes():
+    """Regression: another mail about a paid bill brought the closed reminder back, and Janus asked again."""
+    db = _make_test_session()()
+    user = _reminder_owner(db, "payer")
+    reminder = _reminder(db, user, models.ReminderStatus.COMPLETED)
+    email = db.get(models.EmailRecord, reminder.source_email_id)
+
+    _persist(db, email, normalize_timestamp(reminder.due_at))
+    assert db.query(models.ReminderMemory).one().status == models.ReminderStatus.COMPLETED
+
+    _persist(db, email, normalize_timestamp(reminder.due_at) + timedelta(days=30))
+    assert models.ReminderStatus.ACTIVE in {row.status for row in db.query(models.ReminderMemory)}
+
+
+def test_the_reminder_tools_list_and_close_only_the_users_own():
+    """Closing one takes it off the list; another user's reminder does not exist for the tool."""
+    db = _make_test_session()()
+    user, other = _reminder_owner(db, "mine"), _reminder_owner(db, "theirs")
+    mine, theirs = _reminder(db, user), _reminder(db, other)
+    list_reminders, complete_reminder = build_reminder_tools(ToolContext(db=db, user=user))
+
+    assert [row["id"] for row in list_reminders.invoke({})] == [mine.id]
+    with pytest.raises(ValueError, match="not found"):
+        complete_reminder.invoke({"reminder_id": theirs.id})
+    assert complete_reminder.invoke({"reminder_id": mine.id})["status"] == "completed"
+    assert list_reminders.invoke({}) == []
+    with pytest.raises(ValueError, match="not found"):
+        complete_reminder.invoke({"reminder_id": mine.id})
+    db.refresh(theirs)
+    assert theirs.status == models.ReminderStatus.ACTIVE

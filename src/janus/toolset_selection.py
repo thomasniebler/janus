@@ -18,9 +18,10 @@ on the narrowed request.
   or a proposal with no authorized id all fall back to the full authorized
   set (today's behaviour). A step with at most
   :data:`MIN_CANDIDATES_TO_NARROW` non-anchor toolboxes is not narrowed at all.
-* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``, ``threads``) stay
-  offered whenever they are authorized, so Janus can always tell the time, look
-  up a tool it was not given, and start a thread from the main chat.
+* **Anchors.** :data:`ANCHOR_TOOL_IDS` (``core``, ``docs``, ``threads``,
+  ``ui_blocks``) stay offered whenever they are authorized, so Janus can always
+  tell the time, look up a tool it was not given, start a thread from the main
+  chat, and ask with buttons.
 * **Persisted.** The choice is stored per ``(user, task, step)`` in
   ``runtime_tool_selections`` (``services/toolset_store.py``); a retried or resumed step (same step id, or a
   continuation step of the same task) reuses it instead of selecting again.
@@ -31,7 +32,7 @@ on the narrowed request.
   selected and anything Janus added with ``request_tools``; that tool only
   accepts ids that are authorized for the step but were not selected. The
   additions are offered from the next model call of the same reply on
-  (:class:`OfferedTools`), so the user never has to write again to get going.
+  (``janus.offered_tools``), so the user never has to write again to get going.
 """
 
 from __future__ import annotations
@@ -41,13 +42,12 @@ import json
 import logging
 import re
 import threading
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from langchain_core.runnables import RunnableLambda
 from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import BaseModel, Field
 
@@ -57,7 +57,8 @@ from janus.tool_registry import ToolRegistryEntry, ToolSelection
 logger = logging.getLogger(__name__)
 
 #: Offered whenever authorized, whatever the selection says.
-ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads"})
+#: ``ui_blocks`` is among them because any reply may end in a question, and a question comes with buttons.
+ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads", "ui_blocks"})
 
 #: Steps with this many non-anchor candidates or fewer are not narrowed (no model call).
 MIN_CANDIDATES_TO_NARROW = 3
@@ -471,57 +472,6 @@ def narrow_selection(
 # -- chat widening ---------------------------------------------------------------
 
 
-class OfferedTools:
-    """The tools a running chat reply offers its model; ``request_tools`` can add left-out ones to it.
-
-    ``left_out`` are the built, gated and traced tools of the step's authorized but unselected toolboxes
-    (``PreparedStep.left_out_tools``). The model sees them only once :meth:`add` ran. The agent loop
-    knows them from the start, because it fixes its tools when it starts.
-    """
-
-    def __init__(self, tools: Sequence[BaseTool], left_out: Mapping[str, Sequence[BaseTool]]) -> None:
-        """Start with ``tools`` offered and ``left_out`` (by toolbox id) held back."""
-        self._offered = list(tools)
-        self._left_out = {tool_id: list(tools) for tool_id, tools in left_out.items()}
-        self._lock = threading.Lock()
-
-    def current(self) -> list[BaseTool]:
-        """Return the tools the next model call is offered."""
-        with self._lock:
-            return list(self._offered)
-
-    def every(self) -> list[BaseTool]:
-        """Return the offered tools and the ones held back."""
-        with self._lock:
-            return [*self._offered, *(tool for tools in self._left_out.values() for tool in tools)]
-
-    def include(self, tools: Iterable[BaseTool]) -> None:
-        """Offer further tools that belong to no toolbox (``request_tools`` itself)."""
-        with self._lock:
-            self._offered.extend(tools)
-
-    def add(self, tool_ids: Iterable[str]) -> list[str]:
-        """Offer the held-back toolboxes ``tool_ids``; returns the names of the tools that came with them."""
-        with self._lock:
-            added = [tool for tool_id in tool_ids for tool in self._left_out.pop(tool_id, [])]
-            self._offered.extend(added)
-        return [tool.name for tool in added]
-
-    def model(self, llm: Any) -> _GrowingToolModel:
-        """Return ``llm`` for ``create_tool_calling_agent``, bound to :meth:`current` at every model call."""
-        return _GrowingToolModel(llm, self)
-
-
-@dataclass(frozen=True)
-class _GrowingToolModel:
-    llm: Any
-    offered: OfferedTools
-
-    def bind_tools(self, _tools: Sequence[BaseTool]) -> RunnableLambda:
-        """Bind late: the lambda returns the bound model, which LangChain then runs (and streams)."""
-        return RunnableLambda(lambda _messages: self.llm.bind_tools(self.offered.current()))
-
-
 class _WidenArgs(BaseModel):
     tool_ids: list[str] = Field(description="Toolbox ids to add, from the list in this tool's description.")
     reason: str = Field(description="Why these toolboxes are needed, in one short sentence.")
@@ -592,7 +542,6 @@ __all__ = [
     "ToolsetChoice",
     "ToolsetSelectionError",
     "MAX_CONCURRENT_SELECTIONS",
-    "OfferedTools",
     "SelectorBusyError",
     "ToolsetSelector",
     "authorized_candidates",

@@ -17,6 +17,7 @@ import { useConversationDeletion } from './useConversationDeletion';
 import { useEarlierMessages } from './useEarlierMessages';
 import { useOnUnmount } from './useOnUnmount';
 import { useOutbox } from './useOutbox';
+import { useQuestionAnswer } from './useQuestionAnswer';
 import { useReconnectOnReturn } from './useReconnectOnReturn';
 import { useRestoredConversation } from './useRestoredConversation';
 import { useResume } from './useResume';
@@ -402,6 +403,8 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
 
   const answerToolApproval = useToolApprovalAnswer(usableSocket, setMessages);
 
+  const answerQuestion = useQuestionAnswer(activeConversationId, sendText, setMessages);
+
   const value = useMemo<ChatSessionValue>(
     () => ({
       userId,
@@ -424,6 +427,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       deleteConversation,
       reconnect,
       answerToolApproval,
+      answerQuestion,
     }),
     [
       userId,
@@ -445,6 +449,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       deleteConversation,
       reconnect,
       answerToolApproval,
+      answerQuestion,
     ]
   );
 

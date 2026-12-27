@@ -32,6 +32,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from janus import config, models, security, time_utils, trigger_definition_service
+from janus.services import chat_questions
 from janus.trigger_events import TriggerEvent
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,8 @@ MAX_VOICE_BYTES = 15 * 1024 * 1024
 CHATTING_WINDOW = timedelta(minutes=30)
 #: ``callback_data`` of the button that moves the linked chat to a conversation.
 OPEN_PREFIX = "open:"
+#: ``callback_data`` of an answer: ``answer:<question row>:<option>``, with no option for Skip.
+ANSWER_PREFIX = "answer:"
 #: Text of a conversation Janus started that is shown in Telegram; the rest is in the app.
 MAX_ANNOUNCED_CHARS = 3500
 _NO_PREVIEW = {"link_preview_options": {"is_disabled": True}}
@@ -316,11 +319,14 @@ def _download(bot: models.TelegramBot, file_id: str) -> bytes:
 
 
 def send_text(bot: models.TelegramBot, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
-    """Send ``text`` to the linked chat, with one row of ``(label, callback data)`` buttons."""
+    """Send ``text`` to the linked chat, with ``(label, callback data)`` buttons.
+
+    Two stand side by side, more below each other.
+    """
     payload: dict[str, Any] = {"chat_id": bot.chat_id, "text": text[:MAX_TEXT_CHARS], **_NO_PREVIEW}
     if buttons:
         row = [{"text": label, "callback_data": data} for label, data in buttons]
-        payload["reply_markup"] = {"inline_keyboard": [row]}
+        payload["reply_markup"] = {"inline_keyboard": [row] if len(row) <= 2 else [[button] for button in row]}
     _api(token_of(bot), "sendMessage", payload)
 
 
@@ -369,6 +375,15 @@ def _is_chatting(db: Session, bot: models.TelegramBot) -> bool:
     )
 
 
+def _answer_buttons(message: models.ConversationMessage) -> list[tuple[str, str]]:
+    """The answers to a message's question, and Skip."""
+    row = next((block for block in message.ui_blocks if block.block_type == chat_questions.REPLIES), None)
+    if row is None:
+        return []
+    options = [(label, f"{ANSWER_PREFIX}{row.id}:{index}") for index, label in enumerate(row.payload["options"])]
+    return [*options, ("Skip", f"{ANSWER_PREFIX}{row.id}:")]
+
+
 def announce_conversation(db: Session, user_id: int, conversation_id: int) -> bool:
     """Send an urgent conversation Janus just started to the linked chat; returns whether it went out."""
     bot = db.query(models.TelegramBot).filter(models.TelegramBot.user_id == user_id).first()
@@ -386,7 +401,7 @@ def announce_conversation(db: Session, user_id: int, conversation_id: int) -> bo
     # Whoever is not chatting right now answers this; in the middle of a chat, the button says which one is meant.
     joins = bool(bot.chat_enabled) and not _is_chatting(db, bot)
     if bot.chat_enabled:
-        buttons = [("Answer here", f"{OPEN_PREFIX}{conversation_id}")]
+        buttons = [*_answer_buttons(conversation.messages[0]), ("Answer here", f"{OPEN_PREFIX}{conversation_id}")]
         text += "\n\nYour next message answers this." if joins else ""
     try:
         send_to_owner(db, user_id, text, buttons)
@@ -401,6 +416,7 @@ def announce_conversation(db: Session, user_id: int, conversation_id: int) -> bo
 
 
 __all__ = [
+    "ANSWER_PREFIX",
     "MAX_SENT_PER_DAY",
     "OPEN_PREFIX",
     "ChatBridge",

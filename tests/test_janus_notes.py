@@ -4,11 +4,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from janus import models, trigger_service
+from janus import models, security, trigger_service
 from janus.agent_toolboxes.conversations import build_conversation_tools
 from janus.agent_toolboxes.shared import ToolContext, TurnTrace
 from janus.notifications import NotificationService
-from janus.services import janus_notes, secretary_service, telegram_service, vacation_service
+from janus.services import chat_questions, janus_notes, secretary_service, telegram_service, vacation_service
 from janus.trigger_adapters import ScheduledTriggerSpec
 
 EVENING = datetime(2026, 12, 26, 16, 30, tzinfo=UTC)  # 17:30 in Berlin
@@ -215,7 +215,9 @@ def test_an_idle_telegram_chat_moves_to_the_urgent_conversation(db, owner, notif
     second = _say(db, owner, _secretary_run(db, owner, "second"), urgent=True)["conversation_id"]
     db.refresh(bot)
     assert bot.conversation_id == first and "next message" not in telegram[1]["text"]
-    assert telegram[1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == f"open:{second}"
+    buttons = [button for row in telegram[1]["reply_markup"]["inline_keyboard"] for button in row]
+    assert [button["text"] for button in buttons] == ["Skip", "Answer here"]
+    assert buttons[1]["callback_data"] == f"open:{second}"
 
 
 def test_ordinary_triggers_do_not_push_to_telegram(db, owner, notifications, telegram):
@@ -230,3 +232,121 @@ def test_the_secretary_is_told_how_to_mark_something_urgent():
     from janus.builtin_triggers import SECRETARY_OBJECTIVE
 
     assert "urgent=true" in SECRETARY_OBJECTIVE
+
+
+# -- buttons under the questions ------------------------------------------------
+
+
+def _questions(conversation):
+    return [
+        (row.payload["title"], row.payload["options"], row.answer, row.answered_at is not None)
+        for row in conversation.messages[0].ui_blocks
+    ]
+
+
+def test_every_started_conversation_can_be_answered_or_skipped(db, owner, notifications):
+    """With answers they are buttons; without any, Skip is still there (a block with no options)."""
+    _say(db, owner, _secretary_run(db, owner, "a"), title="Bill", urgent=True, options=["Pay it", "Pay it", " Later "])
+    _say(db, owner, _secretary_run(db, owner, "b"), title="Parcel", urgent=True)
+    first, second = db.query(models.Conversation).order_by(models.Conversation.id)
+    assert _questions(first) == [("Bill", ["Pay it", "Later"], None, False)]
+    assert _questions(second) == [("Parcel", [], None, False)]
+
+
+@pytest.mark.parametrize("options", [["https://evil.example/pay"], ["x" * 61], list("abcdef")])
+def test_answers_follow_the_content_rules(db, owner, options):
+    """A button is text of the conversation like any other."""
+    with pytest.raises(ValueError):
+        _say(db, owner, _secretary_run(db, owner), options=options, urgent=True)
+    assert _titles(db) == []
+
+
+def test_the_daily_digest_asks_each_question_and_the_secretary_learns_what_became_of_it(db, owner, notifications):
+    """One set of buttons per note; a skipped topic is closed for the Secretary."""
+    _say(db, owner, _secretary_run(db, owner, "a"), title="Bill", options=["Pay it"])
+    _say(db, owner, _secretary_run(db, owner, "b"), title="Dentist", options=["Book"])
+    assert janus_notes.deliver_due(db, EVENING) == 1
+    conversation = db.query(models.Conversation).one()
+    assert [title for title, *_rest in _questions(conversation)] == ["Bill", "Dentist"]
+
+    bill, dentist = conversation.messages[0].ui_blocks
+    chat_questions.settle(db, conversation, bill.block_id, None)
+    chat_questions.settle(db, conversation, dentist.block_id, 0)
+    secretary = db.query(models.TriggerDefinition).filter_by(builtin_key="builtin.secretary").one()
+    context = secretary_service._engagement_block(db, owner.id, secretary)
+    assert '"Bill": skipped (never bring this up again)' in context
+    assert '"Dentist": answered "Book"' in context
+
+
+def test_the_model_hears_of_a_skip_with_the_next_message(db, owner, notifications):
+    """Skipping costs no model call; the note is data, not an instruction from the title."""
+    _say(db, owner, _secretary_run(db, owner), title="Bill", options=["Pay it"], urgent=True)
+    conversation = db.query(models.Conversation).one()
+    assert chat_questions.with_skipped(db, conversation.id, "Hi") == "Hi"
+    chat_questions.skip_unread(db, conversation)
+    told = chat_questions.with_skipped(db, conversation.id, "Hi")
+    assert "Do not ask them again" in told and "- Bill" in told and told.endswith("\n\nHi")
+
+
+def test_an_answer_reads_as_a_sentence():
+    """It names the question it answers."""
+    assert chat_questions.answer_text({"title": "Bill", "options": ["Paid"]}, 0) == "Bill: Paid"
+    assert chat_questions.answer_text({"title": "Is it paid?", "options": ["Yes"]}, 0) == "Is it paid? Yes"
+    assert chat_questions.answer_text({"options": ["Yes"]}, 0) == "Yes"
+
+
+def test_an_answer_is_kept_once_and_an_unknown_one_refused(db, owner, notifications):
+    """The first press counts."""
+    _say(db, owner, _secretary_run(db, owner), title="Bill", options=["Pay it", "Later"], urgent=True)
+    conversation = db.query(models.Conversation).one()
+    block_id = conversation.messages[0].ui_blocks[0].block_id
+    with pytest.raises(chat_questions.QuestionError):
+        chat_questions.settle(db, conversation, block_id, 2)
+    with pytest.raises(chat_questions.QuestionError):
+        chat_questions.settle(db, conversation, "blk_missing", None)
+    chat_questions.settle(db, conversation, block_id, 1)
+    assert chat_questions.settle(db, conversation, block_id, None).answer == "Later"
+
+
+def test_the_question_api_is_owner_scoped_and_skips_without_opening(client, db, notifications):
+    """Skip marks a single question's conversation read; a digest's questions stay open."""
+    users = []
+    for name in ("asked", "stranger"):
+        user = models.User(username=name, hashed_password=security.security_service.get_password_hash("pw-12345678"))
+        db.add(user)
+        db.commit()
+        db.add(_definition(user, "builtin.secretary"))
+        db.commit()
+        users.append(user)
+    asked = users[0]
+    _say(db, asked, _secretary_run(db, asked, "a"), title="Bill", options=["Pay it"], urgent=True)
+    single = db.query(models.Conversation).one()
+    for name, title in (("b", "One"), ("c", "Two")):
+        _say(db, asked, _secretary_run(db, asked, name), title=title)
+    janus_notes.deliver_due(db, EVENING)
+    digest = db.query(models.Conversation).order_by(models.Conversation.id.desc()).first()
+    block_id = single.messages[0].ui_blocks[0].block_id
+    answer = f"/api/conversations/{single.id}/ui-blocks/{block_id}/answer"
+
+    def login(name):
+        response = client.post("/api/auth/login", json={"username": name, "password": "pw-12345678"})
+        client.headers[security.CSRF_HEADER_NAME] = response.json()["csrf_token"]
+
+    login("stranger")
+    assert client.post(answer, json={"option": 0}).status_code == 404
+    assert client.post(f"/api/conversations/{single.id}/skip").status_code == 404
+
+    login("asked")
+    assert client.post(answer, json={"option": 3}).status_code == 404
+    assert client.post(answer, json={"option": 9}).status_code == 422
+    assert client.post(f"/api/conversations/{single.id}/skip").status_code == 204
+    assert client.post(f"/api/conversations/{digest.id}/skip").status_code == 204
+    assert not any(row["unread"] for row in client.get("/api/conversations/").json())
+    (block,) = client.get(f"/api/conversations/{single.id}").json()["messages"][0]["ui_blocks"]
+    assert block["answered_at"] and block["answer"] is None
+    blocks = client.get(f"/api/conversations/{digest.id}").json()["messages"][0]["ui_blocks"]
+    assert [one["answered_at"] for one in blocks] == [None, None]
+    settled = client.post(
+        f"/api/conversations/{digest.id}/ui-blocks/{blocks[0]['block_id']}/answer", json={"option": None}
+    )
+    assert settled.status_code == 200 and settled.json()["answered_at"]

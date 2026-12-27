@@ -24,7 +24,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 - **Memory index** (`services/memory_curation.py`, `index_facts`): at most 15 active facts (`INDEX_MAX_FACTS`) and 2,000 characters (`INDEX_MAX_CHARS`), each line `- [fact <id>] <summary>`. Pinned facts come first, then facts the [Memory review](#memory-review) promoted after confirming them; hidden facts never appear. It is rendered inside an escaped `<memory_index>` data block.
 - **Skill index**: one line per skill (`- **<name>**: <description>`, 300 characters). Janus loads a skill's full text with `read_skill(name)`, a `core` tool and therefore offered on every surface and in every task mode. The mail classifier is one tool-less model call, so `build_janus_mail_ingestion_guidance` still renders the skills' full text.
 
- Chat adds `CHAT_PROGRESS_UPDATES` (a short plan before the first tool call and one line per round). Unattended callers append run guidance (nobody is present; report `BLOCKED` and `ERROR` answers plainly). `/ws/chat` renders the prompt per message, so an approved character change applies from the next message.
+ Chat adds `CHAT_PROGRESS_UPDATES` (a short plan before the first tool call and one line per round) and `CHAT_ASKING` (act on a yes in the same reply, look for evidence before asking whether something happened, ask with buttons, leave skipped questions alone). Unattended callers append run guidance (nobody is present; report `BLOCKED` and `ERROR` answers plainly). `/ws/chat` renders the prompt per message, so an approved character change applies from the next message.
 
 ## Tool registry
 
@@ -79,7 +79,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 `RuntimeAdapter.prepare_step()` turns a request into a `PreparedStep` (tools, denials, the turn trace, the effective toolset). In order:
 
 1. **Authorize.** `ToolRegistry.authorize()` intersects the requested ids with the allowed ids, `enabled_when` and the granted capabilities. Denials carry a stable reason: `unknown_tool`, `not_allowlisted`, `disabled_by_context`, `missing_capability`.
-2. **Narrow.** A toolset choice (below) keeps only authorized entries it names, plus the anchors `core` and `docs`.
+2. **Narrow.** A toolset choice (below) keeps only authorized entries it names, plus the anchors (`core`, `docs`, `threads`, `ui_blocks`).
 3. **Confirm.** Entries with `confirmation="required"` must be in `confirmed_tool_ids`, else they are denied `confirmation_required`. Entries in `blocked_tool_ids` are refused whatever their level. In chat, an `approval_gate` builds the unconfirmed `required` entries anyway and wraps each tool so the call waits for the user.
 4. **Withhold names.** `TASK_MODE_WITHHELD_TOOL_NAMES["trigger"]` drops `delete_fact`, `set_dashboard_widget_prompt` and `clear_dashboard_widget_prompt` from ad-hoc trigger runs.
 5. **Build and wrap.** Each tool is wrapped (outermost first): approval gate, error guard, trace. The trace records every successful call in the step's `TurnTrace`, spotlights output of `reads_untrusted_content` entries, scans it, and after a detection refuses consequential tools for the rest of the step.
@@ -97,7 +97,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 - **Untrusted input.** `narrow()` runs after authorization and before confirmation, so the pick can only shrink the authorized set; unauthorized ids are trimmed and recorded. It narrows the grant a delegated child inherits too.
 - **Where.** Every chat message; ad-hoc `trigger` runs; delegated children whose step names no tools. Definition runs keep their configured tools.
 - **Persistence.** `runtime_tool_selections` (unique per user, task and step) via `services/toolset_store.py`. A retried step, a re-picked-up child or a continuation step reuses the stored pick (`source="persisted"`), re-trimmed against current policy.
-- **Widening.** Chat carries the previous pick forward and adds `request_tools(tool_ids, reason)`, which accepts only authorized-but-unselected ids, stores them, and offers them from the next message. It answers `BLOCKED` after a suspected injection. Unattended runs never get it.
+- **Widening.** Chat carries the previous pick forward and adds `request_tools(tool_ids, reason)`, which accepts only authorized-but-unselected ids, stores them, and offers them from the next model call of the same reply (`offered_tools.py`; `prepare_step(build_left_out=True)` built them with every guard of the step). The selector also sees the end of the reply the user answers, because "yes, do it" names no tool. It answers `BLOCKED` after a suspected injection. Unattended runs never get it.
 - **Trace.** `__TOOL_SELECTION__` carries the choice; the Agent Tasks page shows the `Tool selection:` line of each step.
 
 ## Tool policy mechanics
@@ -154,6 +154,7 @@ Details:
 - **Page actions.** `ui_actions` tools (`navigate`, `set_filter`, `open_item`, `highlight`, `scroll_to`, `prefill_form`) send `__UI_ACTION__` and wait up to `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` (10) for the client's `ui_action_result`. The answer is the client's result. Server allowlists live in `services/ui_actions.py`.
 - **Introspection.** `ui_introspection` tools send `__UI_INTROSPECT__` and wait for the page outline or one element's styles; `services/ui_introspection.py` re-sanitizes the answer (200 nodes, 24 KB).
 - **UI blocks.** `render_ui` validates a block against the catalog in `services/ui_blocks.py` and streams `__UI_BLOCK__`; blocks are stored in `conversation_ui_blocks`.
+- **Questions.** A `replies` block is a question (`title`) with up to five answers; the clients add Skip. `services/chat_questions.py` keeps the outcome on the row (`answered_at`, `answer`; no `answer` = skipped). An answer is an ordinary chat message made of the visible text only, because user messages are trusted by the [recipient check](llm-agent-safety.md#recipient-check). Skip runs no turn: the next one is told of the latest ten skipped questions in a note that is never stored.
 - **Images.** `generate_image` calls the admin-configured provider (`services/image_generation.py`), stores the file under the per-user image directory (`services/image_store.py`, quota `JANUS_IMAGE_STORAGE_LIMIT_MB`) and adds an `image` block.
 - **No memory from a turn.** A chat writes memory only when the user asks Janus to remember something (`add_memory_fact`). Everything else is learned by the nightly [Memory review](#memory-review), which also releases the chat to the knowledge index.
 - **Models.** The chat model comes from the chat surface choice, the title from the utility model. An explicit choice that cannot be built closes the socket with the error; there is no silent fallback.
@@ -228,11 +229,11 @@ A failed plan raises after its state is persisted, so the row's status follows t
 
 ### Janus-started conversations
 
-`start_conversation(title, message, urgent=False)` (`conversations.start`, `trigger` and `automation` modes only) creates a new conversation for the run's owner whose first message is Janus's (`conversations.origin = "janus"`, `unread = true`, `origin_trigger_id`). `services/conversation_service.py` fails closed without a durable run, allows one per run and five per owner per rolling day (counted again inside the write transaction), caps title and message, and refuses URLs, links and images. The web app marks such conversations **Started by Janus**; the action inbox lists them while unread.
+`start_conversation(title, message, options=None, urgent=False)` (`conversations.start`, `trigger` and `automation` modes only) creates a new conversation for the run's owner whose first message is Janus's (`conversations.origin = "janus"`, `unread = true`, `origin_trigger_id`). `services/conversation_service.py` fails closed without a durable run, allows one per run and five per owner per rolling day (counted again inside the write transaction), caps title and message, and refuses URLs, links and images (in `options` too). Every such conversation opens with a `replies` block: its title is the question, `options` are the answers. The web app marks such conversations **Started by Janus**; the action inbox lists them while unread.
 
-**Collected notes.** What a Secretary run, or a follow-up one of them scheduled, writes without `urgent` becomes a `janus_notes` row instead (`services/janus_notes.py`): the same content rules, one per run, ten per owner per rolling day. The trigger scheduler opens one conversation with all waiting notes once a day, after `notification_preferences.secretary_notes_hour` (default 17) on the Secretary's clock. Notes wait while the owner is away. Any other trigger opens its conversation at once, because the owner asked for that trigger.
+**Collected notes.** What a Secretary run, or a follow-up one of them scheduled, writes without `urgent` becomes a `janus_notes` row instead (`services/janus_notes.py`): the same content rules, one per run, ten per owner per rolling day. The trigger scheduler opens one conversation with all waiting notes, one question each, once a day, after `notification_preferences.secretary_notes_hour` (default 17) on the Secretary's clock. Notes wait while the owner is away. Any other trigger opens its conversation at once, because the owner asked for that trigger.
 
-**Urgent.** The conversation opens at once and `telegram_service.announce_conversation` also sends it to the linked Telegram chat, within the daily limit of `telegram.notify`; the tool result says whether it went out. Not during a vacation.
+**Urgent.** The conversation opens at once and `telegram_service.announce_conversation` also sends it to the linked Telegram chat, within the daily limit of `telegram.notify`; with a button per answer, Skip and **Answer here**; the tool result says whether it went out. Not during a vacation.
 
 ### Proposals
 
@@ -250,8 +251,8 @@ A failed plan raises after its state is persisted, so the row's status follows t
 | --- | --- | --- | --- | --- |
 | `builtin.briefing` | Morning briefing | daily 06:30 | core, calendar, jira, planner.local, topics, memory, mail | `prepare`: planner summary and widget instructions as `<prepared_context>`; `finalize`: mark topics briefed |
 | `builtin.digest` | Afternoon digest | daily 16:00 (from the user's digest preference when set) | core, mail, topics, memory, planner.local, mail.processing | `prepare`: DIGEST mail since the last digest (newest 50) with topic threads, or `skip_output`; `finalize`: record the digest, notify |
-| `builtin.mail` | Mail processing | event `mail.received` | core, mail, mail.processing, rules, memory, topics, planner.local, calendar | `prepare`: pending suggestions as context |
-| `builtin.secretary` | Secretary | every 60 min | core, calendar, jira, planner.local, topics, memory, mail, whatsapp, knowledge, wiki, web_search, triggers, planner.suggest, conversations.start, whatsapp.notify_me | see below |
+| `builtin.mail` | Mail processing | event `mail.received` | core, mail, mail.processing, rules, memory, topics, planner.local, calendar, reminders, planner.suggestions.review | `prepare`: open reminders and pending suggestions as context, with the ids to close them (`trigger_contexts.py`) |
+| `builtin.secretary` | Secretary | every 60 min | core, calendar, jira, planner.local, topics, memory, mail, whatsapp, knowledge, wiki, web_search, triggers, planner.suggest, conversations.start, whatsapp.notify_me, reminders, planner.suggestions.review | see below |
 | `builtin.knowledge` | Knowledge extraction | every 30 min, off | none | `prepare`: entity and relation extraction, always `skip_output` |
 | `builtin.wiki` | Wiki synthesis | every 60 min, off | none | `prepare`: create, refresh and prune wiki pages, file topic pages under their parent topic's page, always `skip_output` |
 | `builtin.memory_review` | Memory review | daily 03:17 UTC, **on** | none | `prepare`: verify, merge and promote memory facts (see [Memory review](#memory-review)), always `skip_output` |
@@ -266,9 +267,9 @@ The secretary is an ordinary hourly definition whose `prepare` hook (`services/s
 
 1. `skip_output` outside the owner's waking hours (`secretary_active_start_hour`/`secretary_active_end_hour`, default 8 to 21, in the definition's timezone);
 2. `skip_output` when the last run that thought is younger than six hours and nothing changed since: new mail, WhatsApp messages, reminders, planner events, or a changed fingerprint of calendar events and tasks (stored by `finalize`);
-3. otherwise context: the clock, change counts, the last four findings, and the outcome of each conversation it started in the last 14 days, all in `<prepared_context>` blocks.
+3. otherwise context: the clock, change counts, the last four findings, and the outcome of each conversation it started in the last 14 days (answered, skipped, replied, ignored), all in `<prepared_context>` blocks.
 
-The objective tells it to end with `NOTHING_TO_REPORT` when nothing deserves attention. Delivery is `start_conversation` ([collected or urgent](#janus-started-conversations)), whose notes and conversations of the last 14 days the run sees again, or, for urgent items, `notify_me_on_whatsapp`: recipient fixed to the owner's configured number, one per run, three per day, 600 characters, no links.
+The objective tells it to look for evidence that a matter is settled before raising it, to treat few things as urgent, to drop what the owner skipped, and to end with `NOTHING_TO_REPORT` when nothing deserves attention. Delivery is `start_conversation` ([collected or urgent](#janus-started-conversations)), whose notes and conversations of the last 14 days the run sees again, or, for urgent items, `notify_me_on_whatsapp`: recipient fixed to the owner's configured number, one per run, three per day, 600 characters, no links.
 
 ### Vacation mode
 

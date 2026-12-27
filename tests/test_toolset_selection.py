@@ -26,6 +26,7 @@ from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus.agent_task_runner import AgentTaskRun
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
+from janus.offered_tools import OfferedTools
 from janus.plan_graph import PlanStep, TaskContext
 from janus.runtime_adapter import TASK_MODE_ALLOWED_TOOL_IDS, RuntimeAdapter
 from janus.services.conversation_service import ConversationService
@@ -395,7 +396,7 @@ def test_chat_selection_stays_inside_the_mode_allowlist_and_connections(db):
         confirmed_tool_ids=frozenset(entry.id for entry in ENTRIES if entry.confirmation != "required"),
     )
     # calendar and mail.* are not connected, mail.processing is not on chat's allowlist.
-    assert {entry.id for entry in prepared.selection.entries} == {"core", "topics", "docs"}
+    assert {entry.id for entry in prepared.selection.entries} == {"core", "topics", "docs", "ui_blocks"}
     assert set(prepared.toolset.trimmed_tool_ids) == {"calendar", "mail.send", "mail.processing"}
     assert {denial.tool_id for denial in prepared.denials} >= {"calendar", "mail.send", "mail.processing"}
 
@@ -629,8 +630,8 @@ def test_chat_streams_the_selection_offers_fewer_tools_and_widens_on_request(cha
         assert toolset["source"] == SOURCE_SELECTED
         assert toolset["reason"] == "Topics question."
         assert toolset["narrowed"] is True
-        assert toolset["tool_ids"] == ["core", "topics", "docs"]
-        assert [tool["id"] for tool in first["tools"]] == ["core", "topics", "docs"]
+        assert toolset["tool_ids"] == ["core", "topics", "docs", "ui_blocks"]
+        assert [tool["id"] for tool in first["tools"]] == ["core", "topics", "docs", "ui_blocks"]
         offered = chat_models["offered"][0]
         assert "list_topics" in offered and "add_memory_fact" not in offered
         assert toolset_selection.WIDEN_TOOL_NAME in offered
@@ -687,7 +688,7 @@ def test_a_reply_uses_a_requested_toolbox_without_waiting_for_another_message():
         added.append(summary)
         return "stored"
 
-    offered = toolset_selection.OfferedTools([], {"memory": [add_memory_fact]})
+    offered = OfferedTools([], {"memory": [add_memory_fact]})
     choice = replace(_selected("topics"), authorized_tool_ids=("topics", "memory"))
     offered.include(
         [
@@ -724,7 +725,7 @@ def test_a_reply_uses_a_requested_toolbox_without_waiting_for_another_message():
 
 
 def test_the_pick_for_a_short_answer_sees_the_question_it_answers(chat_client, chat_models):
-    """ "Ja mach" says nothing about the tools it needs; what Janus asked before does."""
+    """A bare "Ja mach" says nothing about the tools it needs; what Janus asked before does."""
     models_seen = []
     invoke = FakeChatModel.invoke
 

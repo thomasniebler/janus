@@ -7,7 +7,7 @@ import pytest
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import StructuredTool
 
-from janus import models, runtime_adapter
+from janus import guarded_tools, models, runtime_adapter
 from janus.services import tool_call_events as events
 from janus.services.tool_call_events import (
     ARGS_MAX_CHARS,
@@ -259,9 +259,7 @@ def _send_email(to: str, password: str = "") -> str:
 def test_refusal_stub_surfaces_as_blocked():
     """A tool-policy refusal (runtime_adapter's BLOCKED answer) ends in phase 'blocked'."""
     base = StructuredTool.from_function(_send_email)
-    stub = runtime_adapter._refusal_stub(
-        base, "mail.send", "missing_capability", runtime_adapter.ToolCallLog(), user_id=1
-    )
+    stub = guarded_tools.refusal_stub(base, "mail.send", "missing_capability", runtime_adapter.ToolCallLog(), user_id=1)
     frames = _run_through_tracker(stub, {"to": "a@example.com", "password": "pw"})
     assert [frame["phase"] for frame in frames] == ["start", "blocked"]
     assert frames[-1]["args"] == {"to": "a@example.com", "password": REDACTED}
@@ -276,7 +274,7 @@ def test_guarded_tool_failure_surfaces_as_error_once():
         raise RuntimeError("smtp down")
 
     base = StructuredTool.from_function(explode)
-    guarded = runtime_adapter._guarded(base, "mail.send", runtime_adapter.ToolCallLog())
+    guarded = guarded_tools._guarded(base, "mail.send", runtime_adapter.ToolCallLog())
     frames = _run_through_tracker(guarded, {"to": "a@example.com"})
     assert [frame["phase"] for frame in frames] == ["start", "error"]
     assert "smtp down" in frames[-1]["result_preview"]

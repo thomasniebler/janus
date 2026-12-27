@@ -10,6 +10,7 @@ See ``docs/docs/tech-spec/background-workers-runtime.md#janus-started-conversati
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -58,10 +59,12 @@ def collects(db: Session, trigger: models.RuntimeTrigger) -> bool:
     return False
 
 
-def add(db: Session, user_id: int, *, title: str, message: str, trigger_id: str) -> models.JanusNote:
+def add(
+    db: Session, user_id: int, *, title: str, message: str, trigger_id: str, options: Sequence[str] = ()
+) -> models.JanusNote:
     """Keep one note for the day's conversation, under the same content rules as a conversation of its own."""
     service = ConversationService(db)
-    title, message = service.check_janus_text(title, message)
+    title, message, answers = service.check_janus_text(title, message, options)
     notes = db.query(models.JanusNote).filter(models.JanusNote.user_id == user_id)
     if notes.filter(models.JanusNote.trigger_id == trigger_id).count() or service.count_janus_conversations_of_run(
         user_id, trigger_id
@@ -72,7 +75,7 @@ def add(db: Session, user_id: int, *, title: str, message: str, trigger_id: str)
             f"there are already {MAX_NOTES_PER_DAY} notes from the last day, the most allowed; put this in the "
             "run's result instead"
         )
-    note = models.JanusNote(user_id=user_id, title=title, message=message, trigger_id=trigger_id)
+    note = models.JanusNote(user_id=user_id, title=title, message=message, options=answers, trigger_id=trigger_id)
     db.add(note)
     db.commit()
     return note
@@ -122,7 +125,9 @@ def _deliver(db: Session, user_id: int, local_now: datetime, delivered_at: datet
     else:
         title = f"{len(notes)} notes for {local_now.strftime('%A, %d %B')}"
         message = "\n\n".join(f"**{note.title}**\n\n{note.message}" for note in notes)
-    conversation = ConversationService(db).start_digest(user_id, title=title, message=message)
+    conversation = ConversationService(db).start_digest(
+        user_id, title=title, message=message, questions=[(str(note.title), note.options or ()) for note in notes]
+    )
     for note in notes:
         note.conversation_id, note.delivered_at = conversation.id, delivered_at
     db.commit()

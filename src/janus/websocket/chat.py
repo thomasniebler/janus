@@ -65,11 +65,13 @@ from janus.agent_toolboxes.remote_mcp import chat_allowed_tool_ids
 from janus.agent_toolboxes.shared import TurnToolCall
 from janus.agent_tools import build_managed_registry
 from janus.capability_profile import user_connected_capabilities
+from janus.offered_tools import OfferedTools
 from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TOOL_IDS, PreparedStep, RuntimeAdapter
 from janus.services import (
     character_state_service,
     chat_condense,
     chat_history,
+    chat_questions,
     chat_threads,
     image_store,
     live_chats,
@@ -301,9 +303,7 @@ def _record_chat_toolset(
     return [widen_tool] if widen_tool is not None else []
 
 
-def _widen_reply(
-    offered: toolset_selection.OfferedTools, block_turn: ui_blocks.UIBlockTurn, tool_ids: tuple[str, ...]
-) -> None:
+def _widen_reply(offered: OfferedTools, block_turn: ui_blocks.UIBlockTurn, tool_ids: tuple[str, ...]) -> None:
     """Offer the running reply the toolboxes ``request_tools`` asked for (called on the tool's worker thread)."""
     block_turn.offered_tool_names |= frozenset(offered.add(tool_ids))
 
@@ -652,7 +652,7 @@ async def ws_chat(  # noqa: C901
                     history, ask.said, turn_control, chat_threads.words_of_parent_message(db, conversation)
                 ),
             )
-            offered = toolset_selection.OfferedTools(prepared.tools, prepared.left_out_tools)
+            offered = OfferedTools(prepared.tools, prepared.left_out_tools)
             # An ``actions`` block may only name tools this turn offers (JAN-252).
             block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
             offered.include(
@@ -665,6 +665,7 @@ async def ws_chat(  # noqa: C901
             # never in the history or objective (JAN-250).
             llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
             llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
+            llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
