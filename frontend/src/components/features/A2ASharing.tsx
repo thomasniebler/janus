@@ -39,7 +39,7 @@ export const ToolPicker: React.FC<{ tools: A2AShareableTool[]; selected: string[
             onChange={(event) => onChange(event.target.checked ? [...selected, tool.id] : selected.filter((id) => id !== tool.id))}
           />
           <span>{tool.name}</span>
-          <span className="ml-auto text-xs text-gray-500">{tool.id}</span>
+          <span className="ml-auto min-w-0 text-right text-xs text-gray-500 [overflow-wrap:anywhere]">{tool.id}</span>
         </label>
       ))}
     </div>
