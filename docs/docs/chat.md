@@ -242,8 +242,9 @@ each round. See [Tools](tools.md).
 
 ## Approval cards
 
-Some tools change things outside Janus, such as sending mail. When Janus wants
-to use one in chat, the reply pauses and shows an approval card: **Janus wants
+Some tools change things outside Janus, such as sending mail. Changes to
+Janus's own planner tasks run right away. When Janus wants to use a tool that
+asks, the reply pauses and shows an approval card: **Janus wants
 to use …**, with the tool, its risk level, and the exact arguments.
 
 | Button | Effect |
@@ -255,7 +256,7 @@ to use …**, with the tool, its risk level, and the exact arguments.
 Stopping the reply refuses a card that is still waiting. Opening another chat or
 page does not: the card waits in its chat until you come back.
 
-A card you don't answer counts as denied after 5 minutes.
+A card you don't answer counts as denied after 15 minutes.
 
 Whether a tool asks, is off, or always runs in chat is its **In chat** switch
 (**Ask / Off / Always allow**) in **Settings → Tools & Safety**. The

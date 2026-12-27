@@ -49,6 +49,10 @@ export const answerConfirm = async (page: Page, title: string, button: string) =
  * the e2e backend runs with the trigger worker disabled. Undo with
  * `resetUtilityModel`.
  */
+/** Sets whether changes to the local planner ask first in chat; `null` returns to the default (they run right away). */
+export const setPlannerWritesInChat = (session: Session, mode: 'ask' | null) =>
+  api(session, 'put', '/api/tools/policies/planner.local.write', { chat_mode: mode });
+
 export const setCloudUtilityModel = (admin: Session) =>
   api(admin, 'patch', '/api/planner/settings', { utility_llm_provider: 'openai', utility_llm_model: 'gpt-4o-mini' });
 

@@ -18,7 +18,8 @@ from langchain_core.tools import StructuredTool
 
 from janus import database as db_module
 from janus import llm_service as llm_mod
-from janus import models, security
+from janus import models, security, tool_policy
+from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.runtime_adapter import ToolCallLog
 from janus.services.llm_messages import HistoryTurn
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
@@ -188,6 +189,9 @@ def test_stop_between_turns_changes_nothing(auth_client, fake_llm):
 
 def test_stop_refuses_a_call_waiting_for_approval(auth_client, fake_llm, db):
     """The waiting approval is refused as stopped: the tool never runs and the call is stored closed."""
+    owner = db.query(models.User).filter_by(username="turn-user").one()
+    entry = next(entry for entry in DEFAULT_TOOL_REGISTRY.entries() if entry.id == "planner.local.write")
+    tool_policy.update_policy(db, owner.id, entry.id, chat_mode=tool_policy.CHAT_MODE_ASK, entry=entry)
     fake_llm.mode = "tools"
     fake_llm.tool_calls.append(("create_local_task", {"title": "Never"}))
     with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:

@@ -287,6 +287,8 @@ def test_only_the_users_own_words_name_a_recipient(client, model, user, db):
 
 def test_an_approval_waits_in_the_thread(client, model, user, db):
     """A confirmation-required tool in a thread asks there; the list says that it waits."""
+    entry = next(entry for entry in DEFAULT_TOOL_REGISTRY.entries() if entry.id == "planner.local.write")
+    tool_policy.update_policy(db, user.id, entry.id, chat_mode=tool_policy.CHAT_MODE_ASK, entry=entry)
     main = _main(client)
     model.calls["go"] = [_start("Task", "Add a task")]
     model.calls[START] = [("create_local_task", {"title": "Buy milk", "description": "", "due_at": None})]

@@ -117,7 +117,7 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 | `character.propose` | character changes are proposed only while the user chats |
 | `mcp.*`, `a2a.*` | remote tools are chat-only (lifted by *Allow everything*) |
 
-**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
+**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. `planner.local.write` defaults to *Always allow*, because its writes stay in Janus and delete nothing. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
 
 **Approval cards show the whole call.** A card shows each string argument up to 24,000 characters and all arguments up to 48,000 (`tool_call_events.APPROVAL_*_MAX_CHARS`). A call whose arguments do not fit is refused without a card (`too_long_to_show`), so the user never approves a call they cannot see in full.
 

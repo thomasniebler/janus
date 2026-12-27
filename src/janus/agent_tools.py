@@ -226,6 +226,7 @@ def _build_default_registry() -> ToolRegistry:
                 operation="write",
                 risk_level="medium",
                 confirmation="required",
+                always_allowed_in_chat=True,
                 docs_ref="tools.md#change-local-planner",
                 builder=lambda context: [
                     tool
