@@ -6,7 +6,7 @@ Some integrations are **instance-wide**: one credential, set by an admin, that e
 
 | Integration | Scope | Where |
 |---|---|---|
-| Google, Microsoft (Connect) | Per user | Settings → Connections → Calendar & tasks |
+| Google (with Google Drive), Microsoft (Connect) | Per user | Settings → Connections → Calendar & tasks |
 | Microsoft 365 for the agent | Instance-wide | `janus microsoft login` |
 | GitHub, Linear | Instance-wide, admin | Settings → Connections → Developer |
 | Jira | Per user | `janus planner add` |
@@ -35,6 +35,15 @@ An operator sets it up once:
 4. Set `JANUS_GOOGLE_CLIENT_ID` and `JANUS_GOOGLE_CLIENT_SECRET`.
 
 Then each user clicks **Connect** on the Google card in Settings → Connections → Calendar & tasks. Janus asks for Calendar, Tasks and full Gmail access (IMAP over XOAUTH2 has no narrower scope). After connecting, add the Gmail mailbox under Settings → Connections → Mail; Janus starts reading it right away. The same access lets Janus send from the mailbox, over Gmail's SMTP server, after you approve the mail.
+
+### Google Drive
+
+Drive is asked for separately, because it is a wide permission. It lets you use a [coach](coaches.md) whose plan is in a Google Sheet, and lets you ask about your files in chat.
+
+1. The operator enables the **Google Drive API** and the **Google Sheets API** in the same Google Cloud project. If the consent screen lists its scopes, add `https://www.googleapis.com/auth/drive`.
+2. Each user presses **Allow Google Drive** on the Google card in Settings → Connections → Calendar & tasks, or when starting a coach.
+
+Google then grants access to your whole Drive. What Janus does with it is narrower: it searches and reads files, and it writes only into the sheet you chose for a coach. It has no function to create, delete, move or share a file. A trigger or automation cannot read Drive unless you allow [Read Google Drive](tools.md#read-google-drive) for unattended runs. Disconnecting Google ends the access.
 
 ## Microsoft
 

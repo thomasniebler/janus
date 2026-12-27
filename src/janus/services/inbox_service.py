@@ -21,7 +21,7 @@ from typing import Any
 from janus import models
 from janus.schemas.inbox import InboxItem
 from janus.services import a2a_peer_questions as peer_questions
-from janus.services import live_chats, vacation_service
+from janus.services import coach_questions, live_chats, vacation_service
 from janus.services.base import BaseService
 from janus.services.local_planner_service import LocalPlannerService
 
@@ -38,6 +38,8 @@ APPROVAL_DELAY = timedelta(seconds=20)
 ACTIONS: dict[str, tuple[str, ...]] = {
     # Approving runs a tool with the arguments the card shows: web app only.
     "chat_approval": (),
+    # Dismissing is Skip; the answer itself needs the page.
+    "coach_question": ("dismiss",),
     "conversation": ("mark_read",),
     "planner_suggestion": ("dismiss",),
     "trigger_proposal": (),
@@ -93,6 +95,7 @@ class InboxService(BaseService):
         """
         items = [
             *self._chat_approvals(user),
+            *self._coach_questions(user),
             *self._conversations(user),
             *self._planner_suggestions(user),
             *self._trigger_proposals(user),
@@ -120,11 +123,21 @@ class InboxService(BaseService):
             if LocalPlannerService(self.db).dismiss_suggestion(user.id, item_id) is None:
                 raise InboxError("not found")
 
+        elif kind == "coach_question":
+            if not coach_questions.dismiss(self.db, user.id, item_id):
+                raise InboxError("not found")
+
         elif kind == "vacation_proposal":
             period = vacation_service.get_owned(self.db, user.id, item_id)
             if period is None or period.status != vacation_service.PROPOSED:
                 raise InboxError("not found")
             vacation_service.dismiss(self.db, period)
+
+    def _coach_questions(self, user: models.User) -> list[InboxItem]:
+        return [
+            _item("coach_question", row.id, title, coach.name, row.created_at, "/coaches")
+            for coach, row, title in coach_questions.waiting(self.db, user.id)
+        ]
 
     def _vacation_proposals(self, user: models.User) -> list[InboxItem]:
         return [

@@ -92,6 +92,8 @@ API_HELPER_BASELINE = {
     },
     # JAN-301: maps character-state refusals to 404/409 for the state routes.
     "src/janus/api/character.py": {"_response_from_profile", "_state_errors"},
+    # Owner-scoped 404, and one place that turns a coach's refusal into an HTTP answer.
+    "src/janus/api/coaches.py": {"_owned", "_run"},
     "src/janus/api/connections.py": {"_callback_url", "_provider", "_status", "_take_state"},
     "src/janus/api/dashboard.py": {
         "_load_widget_or_500",

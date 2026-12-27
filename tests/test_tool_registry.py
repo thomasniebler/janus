@@ -126,6 +126,8 @@ def test_default_registry_preserves_existing_toolbox_order():
         "planner.suggestions",
         "planner.suggestions.review",
         "planner.suggest",
+        "coaches",
+        "drive",
         "dashboard",
         "github",
         "linear",

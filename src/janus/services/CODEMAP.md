@@ -10,6 +10,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 | LLM | `llm_*.py` (reasoning level per surface: `llm_reasoning.py`), `azure_*.py`, `embedding_service.py`, `model_locality.py`, `injection_classifier.py` |
 | Knowledge | `knowledge_*.py` (entry: `knowledge_sources.py`), `vector_index.py`, `wiki_*.py` |
 | Planner | `local_planner_service.py`, `planner_*.py`, `task_capture.py` (lines of text from a device into tasks) |
+| Coaches | `coach_*.py` (entry: `coach_rhythm.py`; files: `coach_service.py`; pure rules: `coach_rules.py`, `coach_plan.py`), `drive_service.py` (Google Drive) |
 | Integrations | `connect_providers.py` (connectable-provider registry), `oauth_connection_service.py`, `google_*.py`, `microsoft_*.py`, `mailbox_oauth_service.py`, `github_service.py`, `linear_*.py`, `mcp_*.py` (entry: `mcp_service.py`), `a2a_*.py` (remote agents: `a2a_client.py`, `a2a_service.py`; inbound peers and tokens: `a2a_peer_service.py`; answer tiers and approval: `a2a_peer_questions.py`; late answers: `a2a_pending_service.py`; peers that connect themselves: `a2a_connection_service.py`), `webhook_service.py`, `telegram_service.py`, `whatsapp_*.py` |
 | Tool backends | `web_*.py`, `shell_service.py`, `coding_agent_service.py`, `self_evolution_*.py` |
 | Operations | `update_*.py` (self-update), `systemd_unit.py` (`janus service`), `database_copy_service.py` (`janus db copy`) |

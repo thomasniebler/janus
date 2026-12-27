@@ -24,13 +24,19 @@ logger = logging.getLogger(__name__)
 CALLBACK_PATH = "/api/connections/google/callback"
 
 
-def begin_login(db: Session, user_id: int, redirect_uri: str) -> str:
+def begin_login(db: Session, user_id: int, redirect_uri: str, *, drive: bool = False) -> str:
     """Stores a single-use state and returns Google's consent URL.
+
+    ``drive`` also asks for Google Drive. A connection that already has it asks again on every reconnect, so
+    reconnecting never drops it.
 
     Raises:
         google_client.GoogleNotConfiguredError: If the client id or secret is missing.
     """
-    flow = google_client.build_flow(google_client.CONNECT_SCOPES, redirect_uri)
+    current = connections.get_connection(db, user_id, connections.GOOGLE)
+    wants_drive = drive or bool(current and google_client.DRIVE_SCOPE in (current.scopes or []))
+    scopes = [*google_client.CONNECT_SCOPES, *([google_client.DRIVE_SCOPE] if wants_drive else [])]
+    flow = google_client.build_flow(scopes, redirect_uri)
     state = secrets.token_urlsafe(32)
     url, _ = flow.authorization_url(access_type="offline", include_granted_scopes="true", state=state, prompt="consent")
     # PKCE: the flow minted a code_verifier for this URL; the callback builds a separate Flow
@@ -62,7 +68,8 @@ def complete_login(
     if not refresh_token:
         logger.warning("Google returned no refresh token and none is stored for this client.")
         raise google_oauth.GoogleOAuthError("google_no_refresh_token")
-    blob = google_oauth.serialize_credentials(credentials, refresh_token)
+    scopes = google_oauth.granted_scopes(flow.oauth2session.token, credentials.scopes or [])
+    blob = google_oauth.serialize_credentials(credentials, refresh_token, scopes)
     userinfo = google_client.fetch_userinfo(credentials.token)
     try:
         planner_account_service.upsert_google_accounts_for_user(db, user_id, security.security_service.encrypt(blob))
@@ -72,7 +79,7 @@ def complete_login(
             connections.GOOGLE,
             account_email=userinfo.get("email"),
             credentials=blob,
-            scopes=google_oauth.granted_scopes(flow.oauth2session.token, credentials.scopes or []),
+            scopes=scopes,
         )
         google_oauth.link_sign_in(db, user_id, userinfo.get("sub"))
         db.commit()

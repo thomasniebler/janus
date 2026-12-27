@@ -35,6 +35,10 @@ class ConnectProvider:
     begin: Callable[[Session, int, str], str]
     #: ``complete(db, user_id, state, query, redirect_uri)`` stores the connection; raises ``ConnectionFlowError``.
     complete: Callable[[Session, int, connections.FlowState, dict[str, str], str], None]
+    #: The same as ``begin``, also asking for the owner's files; ``None`` when the provider offers none.
+    begin_with_files: Callable[[Session, int, str], str] | None
+    #: The granted scope that proves Janus may use the owner's files.
+    files_scope: str | None
     #: Whether a stored state row belongs to this provider's flow.
     owns_state: Callable[[connections.FlowState], bool]
 
@@ -42,6 +46,10 @@ class ConnectProvider:
     def callback_path(self) -> str:
         """The redirect URI path to register with the provider."""
         return f"/api/connections/{self.name}/callback"
+
+
+def _begin_google_with_drive(db: Session, user_id: int, redirect_uri: str) -> str:
+    return google_connect_service.begin_login(db, user_id, redirect_uri, drive=True)
 
 
 def _begin_microsoft(db: Session, user_id: int, redirect_uri: str) -> str:
@@ -65,6 +73,8 @@ PROVIDERS: dict[str, ConnectProvider] = {
         is_configured=google_client.is_configured,
         begin=google_connect_service.begin_login,
         complete=google_connect_service.complete_login,
+        begin_with_files=_begin_google_with_drive,
+        files_scope=google_client.DRIVE_SCOPE,
         owns_state=lambda state: state.payload is None,
     ),
     connections.MICROSOFT: ConnectProvider(
@@ -74,6 +84,8 @@ PROVIDERS: dict[str, ConnectProvider] = {
         is_configured=microsoft_connect_service.is_configured,
         begin=_begin_microsoft,
         complete=_complete_microsoft,
+        begin_with_files=None,
+        files_scope=None,
         owns_state=lambda state: state.payload is not None,
     ),
 }

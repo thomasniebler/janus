@@ -69,6 +69,7 @@ TOOLS = "tools"
 WHATSAPP = "whatsapp"
 CONVERSATIONS = "conversations"
 VACATION = "vacation"
+COACHES = "coaches"
 
 DOMAINS: tuple[str, ...] = (
     MEMORY,
@@ -87,6 +88,7 @@ DOMAINS: tuple[str, ...] = (
     WHATSAPP,
     CONVERSATIONS,
     VACATION,
+    COACHES,
 )
 
 
@@ -225,6 +227,10 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.Conversation: _Tracked(CONVERSATIONS),
     models.VacationPeriod: _Tracked(VACATION),
     models.VacationItem: _Tracked(VACATION),
+    models.Coach: _Tracked(COACHES),
+    models.CoachCheckin: _Tracked(COACHES),
+    models.CoachReview: _Tracked(COACHES),
+    models.CoachChange: _Tracked(COACHES),
 }
 
 

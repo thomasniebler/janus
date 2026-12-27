@@ -3106,7 +3106,7 @@ def test_memory_category_migration_keeps_existing_facts(tmp_path):
     alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     try:
-        command.upgrade(alembic_config, "f2c7a9e4b1d6")
+        command.upgrade(alembic_config, "e7c2a5d8f1b4")
         with engine.begin() as connection:
             connection.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'u', 'x')"))
             connection.execute(
@@ -3119,7 +3119,7 @@ def test_memory_category_migration_keeps_existing_facts(tmp_path):
         with engine.connect() as connection:
             row = connection.execute(text("SELECT summary, category FROM agent_memory_facts")).one()
             assert tuple(row) == ("Likes tea", None)
-        command.downgrade(alembic_config, "f2c7a9e4b1d6")
+        command.downgrade(alembic_config, "e7c2a5d8f1b4")
         assert "category" not in {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
         with engine.connect() as connection:
             assert connection.execute(text("SELECT summary FROM agent_memory_facts")).scalar_one() == "Likes tea"

@@ -1,7 +1,7 @@
 """Sort memory facts by what they are about.
 
 Revision ID: c1a7e5d30b48
-Revises: f2c7a9e4b1d6
+Revises: e7c2a5d8f1b4
 Create Date: 2026-12-27 22:30:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c1a7e5d30b48"
-down_revision: str | Sequence[str] | None = "f2c7a9e4b1d6"
+down_revision: str | Sequence[str] | None = "e7c2a5d8f1b4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

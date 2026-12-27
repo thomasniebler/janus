@@ -88,6 +88,7 @@ def _run_trigger_scheduler_tick(now=None) -> None:
             janus_notes.deliver_due(db, now=now)
     except Exception:  # noqa: BLE001 - retried on the next poll
         logger.exception("Delivering the Secretary's notes failed")
+    _start_coach_checks(now)
     # Answers from remote agents that arrive later (after the other instance's owner approved them). The checks
     # call other hosts, so they run on their own daemon thread: an unreachable peer must not delay triggers.
     _start_pending_answer_checks(now)
@@ -118,6 +119,30 @@ def _start_pending_answer_checks(now=None) -> threading.Thread | None:
             _pending_answer_checks.release()
 
     thread = threading.Thread(target=run, name="janus-a2a-pending", daemon=True)
+    thread.start()
+    return thread
+
+
+_coach_checks = threading.Lock()
+
+
+def _start_coach_checks(now=None) -> threading.Thread | None:
+    """Run one pass over the coaches in the background: it may read a spreadsheet, which must not delay triggers."""
+    if not _coach_checks.acquire(blocking=False):
+        return None
+
+    def run() -> None:
+        try:
+            from janus.services import coach_rhythm
+
+            with database.SessionLocal() as db:
+                coach_rhythm.run_due(db, now=now)
+        except Exception:  # noqa: BLE001 - retried on the next poll
+            logger.exception("Checking the coaches failed")
+        finally:
+            _coach_checks.release()
+
+    thread = threading.Thread(target=run, name="janus-coaches", daemon=True)
     thread.start()
     return thread
 

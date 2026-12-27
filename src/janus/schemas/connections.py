@@ -17,6 +17,10 @@ class ConnectionStatus(BaseModel):
     mail_supported: bool = True
     #: The sign-in grants mailbox access, so it can back a mailbox on the Mail page.
     mail_ready: bool = False
+    #: The provider can give access to the owner's files (Google Drive).
+    files_supported: bool = False
+    #: The sign-in grants that access.
+    files_ready: bool = False
     #: Redirect URIs to register with the provider (shown while not configured or on a mismatch).
     redirect_uris: list[str]
     #: The settings.toml keys that configure the provider.

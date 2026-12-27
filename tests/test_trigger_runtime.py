@@ -423,11 +423,14 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
             "self_evolution",
             "shell",
             "coding_agents",
+            # Reading the owner's whole Google Drive waits for their own decision.
+            "drive",
         }
     )
     assert confirmed == frozenset(
         {
             "core",
+            "coaches",
             "events",
             "triggers",
             "trigger-history",
@@ -669,6 +672,7 @@ def test_a_trigger_cannot_launder_its_wider_grant_into_a_delegated_child(db):
     assert delegable_tool_ids(context) == frozenset(
         {
             "core",
+            "coaches",
             "events",
             "trigger-history",
             "mail",

@@ -9,6 +9,7 @@ Google reported ``email`` as ``https://www.googleapis.com/auth/userinfo.email``.
 
 import json
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
@@ -280,3 +281,32 @@ def test_granted_scopes_prefer_the_token_response_over_the_requested_ones():
     assert google_oauth.granted_scopes({"scope": "a b"}, requested) == ["a", "b"]
     assert google_oauth.granted_scopes({"scope": ["a"]}, requested) == ["a"]
     assert google_oauth.granted_scopes({}, requested) == requested
+
+
+def test_google_drive_is_asked_for_separately_and_kept_on_every_reconnect(configured, db):
+    """Drive is not part of "Connect Google"; once granted, reconnecting asks for it again."""
+    client, user = configured
+    drive = "https://www.googleapis.com/auth/drive"
+
+    def asked(files: bool) -> list[str]:
+        url = client.get("/api/connections/google/auth-url", params={"files": files}).json()["url"]
+        return parse_qs(urlsplit(url).query)["scope"][0].split()
+
+    assert drive not in asked(files=False)
+    assert drive in asked(files=True)
+
+    response, _post = _callback(client, db, user, _granted(scope=f"{_GOOGLE_GRANTED_SCOPE} {drive}"))
+    assert response.endswith("connected=google")
+
+    # Every refresh asks for the stored scopes, so a granted one that is missing here would be lost within an hour.
+    connection = db.query(models.OAuthConnection).filter_by(user_id=user.id).one()
+    assert drive in json.loads(security.security_service.decrypt(connection.credentials))["scopes"]
+    google = client.get("/api/connections").json()["google"]
+    assert (google["files_supported"], google["files_ready"]) == (True, True)
+    assert drive in asked(files=False)
+
+
+def test_a_provider_without_files_refuses_to_ask_for_them(configured):
+    """Outlook files are not offered."""
+    client, _user = configured
+    assert client.get("/api/connections/microsoft/auth-url", params={"files": True}).status_code == 400

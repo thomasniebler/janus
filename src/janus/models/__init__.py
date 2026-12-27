@@ -26,6 +26,12 @@ from janus.models.auth import (
     PushSubscription,
     RevokedSession,
 )
+from janus.models.coaches import (
+    Coach,
+    CoachChange,
+    CoachCheckin,
+    CoachReview,
+)
 from janus.models.conversations import (
     Conversation,
     ConversationMessage,
@@ -210,6 +216,10 @@ __all__ = [
     "ClarificationStatus",
     "ConfidenceLevel",
     "ConnectedPlannerProvider",
+    "Coach",
+    "CoachChange",
+    "CoachCheckin",
+    "CoachReview",
     "Conversation",
     "ConversationMessage",
     "ConversationOrigin",

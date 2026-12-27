@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { plannerApi } from '../../../api';
 import { withOwlShell } from '../../../test/storybookOwlShell';
 import { withApiOverride, withQueryData } from '../../../test/storybookQueryClient';
-import { approvalQuestion, conversationQuestion, suggestionQuestion } from './nowFixtures';
+import { approvalQuestion, coachQuestion, conversationQuestion, suggestionQuestion } from './nowFixtures';
 import { QuestionCard } from './QuestionCard';
 
 const meta = {
@@ -23,6 +23,8 @@ export const Suggestion: Story = {};
 export const ApprovalWithMoreBehind: Story = { args: { questions: [approvalQuestion, suggestionQuestion] } };
 /** Something Janus wrote: read it, or skip it from here. */
 export const FromJanus: Story = { args: { questions: [conversationQuestion] } };
+/** A coach's evening question, answered on the card. */
+export const FromACoach: Story = { args: { questions: [coachQuestion] } };
 export const Idle: Story = { args: { questions: [] } };
 /** Press "Yes, add it" to see the error. */
 export const AnswerFails: Story = {

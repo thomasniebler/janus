@@ -6,6 +6,7 @@ import { plannerApi } from '../../../api';
 import { questionApi } from '../../../lib/questionApi';
 import { requestErrorMessage } from '../../../lib/requestErrors';
 import { Button } from '../../ui/Button';
+import { CoachQuestionForm } from '../coaches/CoachQuestionForm';
 import { plannerSuggestionsQueryKey, type OpenQuestion } from './openQuestions';
 
 interface QuestionCardProps {
@@ -60,8 +61,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
     <section aria-label="Next question">
       <h1 className={TITLE_CLASS}>{question.title}</h1>
       {question.detail && <p className={DETAIL_CLASS}>{question.detail}</p>}
+      {question.kind === 'coach' && (
+        <div className="mt-5">
+          <CoachQuestionForm key={question.id} coach={question.coach} />
+        </div>
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        {question.kind === 'suggestion' ? (
+        {question.kind === 'suggestion' && (
           <>
             <Button size="lg" isLoading={answer.isPending} onClick={() => answer.mutate({ id: question.suggestionId, approve: true })}>
               {question.yes}
@@ -70,7 +76,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
               No
             </Button>
           </>
-        ) : (
+        )}
+        {question.kind === 'link' && (
           <>
             <Link
               to={question.to}

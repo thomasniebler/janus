@@ -12,6 +12,8 @@ const google: ConnectionStatus = {
   account_email: null,
   mail_supported: true,
   mail_ready: false,
+  files_supported: true,
+  files_ready: false,
   redirect_uris: ['http://localhost:8090/api/connections/google/callback'],
   config_keys: ['google_client_id', 'google_client_secret'],
 };
