@@ -148,15 +148,17 @@ Chat, **Planner Suggestions** on the Dashboard, and the proposal count on
 A script authenticates with a device token instead of your password.
 
 1. Open **Settings → Security → Desktop and device access**.
-2. Give the device a name (for example "Laptop popup") and press
-   **Create token**.
+2. Give the device a name (for example "Laptop popup"), leave **What it may
+   do** on **Read the action inbox**, and press **Create token**.
 3. Copy the token. It starts with `jdt_` and is shown only once.
 
 You can have up to ten active tokens. Press **Revoke** next to a token to stop
 it at once. Changing your password or revoking your sessions revokes every
 device token too.
 
-A device token opens only the inbox endpoints; everything else answers `401`.
+Such a token opens only the inbox endpoints; everything else answers `401`. A
+token with **Add tasks** is the opposite: it adds tasks and cannot read the
+inbox (see [Add tasks from an iPhone](mobile.md#add-tasks-from-an-iphone-shortcut)).
 Store it in a file only you can read (`chmod 600`).
 
 ### The API

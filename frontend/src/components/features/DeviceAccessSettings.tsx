@@ -2,12 +2,23 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, Copy, KeyRound, RefreshCw, Trash2 } from 'lucide-react';
-import { inboxApi, type DeviceToken, type DeviceTokenCreated } from '../../lib/inboxApi';
+import { inboxApi, type DeviceToken, type DeviceTokenCreated, type DeviceTokenScope } from '../../lib/inboxApi';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 
 const tokensQueryKey = ['inbox', 'tokens'] as const;
+
+const SCOPES: Record<DeviceTokenScope, { label: string; hint: string }> = {
+  inbox: {
+    label: 'Read the action inbox',
+    hint: 'Reads what waits for you, and can dismiss it or mark it read. For a desktop popup or a script.',
+  },
+  tasks: {
+    label: 'Add tasks',
+    hint: 'Adds tasks to your planner and reads nothing. For an iPhone Shortcut.',
+  },
+};
 
 const errorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
@@ -28,9 +39,9 @@ const deviceAccessHeader = (
         Desktop and device access
       </h2>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        A device token lets a script or device (a desktop popup, a phone) read your action inbox and dismiss or mark
-        read what is in it. It cannot reach anything else in Janus, and approvals stay in the web app. Create one token
-        per device, so a lost device is one revocation.
+        A device token lets a script or device do one thing: read your action inbox, or add tasks. It cannot reach
+        anything else in Janus, and approvals stay in the web app. Create one token per device, so a lost device is one
+        revocation.
       </p>
     </div>
   </CardHeader>
@@ -45,7 +56,7 @@ const TokenRow: React.FC<{ token: DeviceToken; onRevoke: (id: number) => void; b
     <div className="min-w-0">
       <p className="font-bold truncate">{token.name}</p>
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        <code>{token.token_prefix}…</code> · created {formatWhen(token.created_at)} · last used{' '}
+        {SCOPES[token.scope].label} · <code>{token.token_prefix}…</code> · created {formatWhen(token.created_at)} · last used{' '}
         {formatWhen(token.last_used_at)}
       </p>
     </div>
@@ -55,9 +66,39 @@ const TokenRow: React.FC<{ token: DeviceToken; onRevoke: (id: number) => void; b
   </li>
 );
 
+const ScopeSelect: React.FC<{ value: DeviceTokenScope; onChange: (scope: DeviceTokenScope) => void }> = ({
+  value,
+  onChange,
+}) => {
+  const id = React.useId();
+  return (
+    <div className="min-w-[14rem] flex-1 space-y-1.5">
+      <label
+        htmlFor={id}
+        className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500"
+      >
+        What it may do
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value as DeviceTokenScope)}
+        className="block w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-dark-bg"
+      >
+        {Object.entries(SCOPES).map(([scope, { label }]) => (
+          <option key={scope} value={scope}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
 export const DeviceAccessSettings: React.FC = () => {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
+  const [scope, setScope] = useState<DeviceTokenScope>('inbox');
   const [created, setCreated] = useState<DeviceTokenCreated | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -71,7 +112,7 @@ export const DeviceAccessSettings: React.FC = () => {
   });
 
   const createMutation = useMutation({
-    mutationFn: async () => (await inboxApi.createToken(name.trim())).data,
+    mutationFn: async () => (await inboxApi.createToken(name.trim(), scope)).data,
     onSuccess: (token) => {
       setCreated(token);
       setName('');
@@ -166,25 +207,29 @@ export const DeviceAccessSettings: React.FC = () => {
         )}
 
         <form
-          className="flex flex-wrap items-end gap-3"
+          className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim()) createMutation.mutate();
           }}
         >
-          <div className="min-w-[14rem] flex-1">
-            <Input
-              label="Device name"
-              aria-label="Device name"
-              placeholder="Laptop eww popup"
-              maxLength={80}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[14rem] flex-1">
+              <Input
+                label="Device name"
+                aria-label="Device name"
+                placeholder="Laptop eww popup"
+                maxLength={80}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <ScopeSelect value={scope} onChange={setScope} />
+            <Button type="submit" isLoading={createMutation.isPending} disabled={!name.trim()}>
+              Create token
+            </Button>
           </div>
-          <Button type="submit" isLoading={createMutation.isPending} disabled={!name.trim()}>
-            Create token
-          </Button>
+          <p className="ml-1 text-xs text-gray-500 dark:text-gray-400">{SCOPES[scope].hint}</p>
         </form>
 
         {feedback && (

@@ -81,8 +81,8 @@ def add(
     return note
 
 
-def _owner_clock(db: Session, user_id: int, now: datetime) -> tuple[datetime, int]:
-    """``now`` on the owner's clock (the Secretary's timezone), and the hour notes are due."""
+def owner_now(db: Session, user_id: int, now: datetime) -> datetime:
+    """``now`` on the owner's clock: the Secretary's timezone, which follows the browser until it is edited."""
     timezone = (
         db.query(models.TriggerDefinition.timezone)
         .filter(
@@ -93,14 +93,19 @@ def _owner_clock(db: Session, user_id: int, now: datetime) -> tuple[datetime, in
     )
     try:
         zone = ZoneInfo(timezone or "UTC")
-    except Exception:  # noqa: BLE001 - an unknown zone must not hold the notes back
+    except Exception:  # noqa: BLE001 - an unknown zone must not hold the caller back
         zone = ZoneInfo("UTC")
+    return now.astimezone(zone)
+
+
+def _owner_clock(db: Session, user_id: int, now: datetime) -> tuple[datetime, int]:
+    """``now`` on the owner's clock, and the hour notes are due."""
     hour = (
         db.query(models.NotificationPreference.secretary_notes_hour)
         .filter(models.NotificationPreference.user_id == user_id)
         .scalar()
     )
-    return now.astimezone(zone), DEFAULT_NOTES_HOUR if hour is None else hour
+    return owner_now(db, user_id, now), DEFAULT_NOTES_HOUR if hour is None else hour
 
 
 def _delivered_today(db: Session, user_id: int, local_now: datetime) -> bool:

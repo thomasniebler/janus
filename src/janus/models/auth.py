@@ -66,7 +66,7 @@ class OAuthConnection(database.Base):
 
 
 class DeviceToken(database.Base):
-    """A scoped, revocable token for a script or device that may use only the action inbox (see the spec).
+    """A scoped, revocable token for a script or device: the action inbox, or adding tasks (see the spec).
 
     The plaintext is shown once at creation; only its SHA-256 and a short display prefix are stored.
     """
@@ -78,6 +78,8 @@ class DeviceToken(database.Base):
     name = Column(String(80), nullable=False)
     token_hash = Column(String(64), unique=True, nullable=False)
     token_prefix = Column(String(12), nullable=False)
+    #: What the token opens: ``inbox`` or ``tasks`` (``device_token_service``); never both.
+    scope = Column(String(16), default="inbox", server_default="inbox", nullable=False)
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
     last_used_at = Column(DateTime, nullable=True)
     revoked_at = Column(DateTime, nullable=True)

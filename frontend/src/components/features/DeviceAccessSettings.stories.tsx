@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, userEvent, within } from 'storybook/test';
-import { inboxApi, type DeviceToken } from '../../lib/inboxApi';
+import { inboxApi, type DeviceToken, type DeviceTokenScope } from '../../lib/inboxApi';
 import { neverResolving, withApiOverride, withQueryData } from '../../test/storybookQueryClient';
 import { DeviceAccessSettings } from './DeviceAccessSettings';
 
@@ -30,10 +30,18 @@ export const WithTokens: Story = {
           id: 2,
           name: 'Laptop eww popup',
           token_prefix: 'jdt_Ab3x',
+          scope: 'inbox',
           created_at: '2026-11-20T09:00:00Z',
           last_used_at: '2026-11-23T07:12:00Z',
         },
-        { id: 1, name: 'Phone', token_prefix: 'jdt_Q9zk', created_at: '2026-11-18T18:30:00Z', last_used_at: null },
+        {
+          id: 1,
+          name: 'iPhone Shortcut',
+          token_prefix: 'jdt_Q9zk',
+          scope: 'tasks',
+          created_at: '2026-11-18T18:30:00Z',
+          last_used_at: null,
+        },
       ]),
     ),
   ],
@@ -43,12 +51,13 @@ export const WithTokens: Story = {
 export const JustCreated: Story = {
   decorators: [
     withQueryData(seed([])),
-    withApiOverride(inboxApi, 'createToken', async (name: string) => ({
+    withApiOverride(inboxApi, 'createToken', async (name: string, scope: DeviceTokenScope) => ({
       data: {
         id: 3,
         name,
         token: 'jdt_example-secret-shown-once',
         token_prefix: 'jdt_exam',
+        scope,
         created_at: '2026-11-23T08:00:00Z',
         last_used_at: null,
       },

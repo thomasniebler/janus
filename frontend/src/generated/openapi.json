@@ -7006,6 +7006,98 @@
         }
       }
     },
+    "/api/capture/tasks": {
+      "post": {
+        "tags": [
+          "capture"
+        ],
+        "summary": "Capture Tasks",
+        "description": "Add one task per line of ``text``. The answer repeats only what was sent, never other tasks.\n\nA web session is not accepted: the app has its own form.",
+        "operationId": "capture_tasks_api_capture_tasks_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCapture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskCaptureResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/push/config": {
       "get": {
         "tags": [
@@ -28597,6 +28689,15 @@
             "maxLength": 80,
             "minLength": 1,
             "title": "Name"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "tasks"
+            ],
+            "title": "Scope",
+            "default": "inbox"
           }
         },
         "type": "object",
@@ -28619,6 +28720,14 @@
           "token_prefix": {
             "type": "string",
             "title": "Token Prefix"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "tasks"
+            ],
+            "title": "Scope"
           },
           "created_at": {
             "type": "string",
@@ -28647,6 +28756,7 @@
           "id",
           "name",
           "token_prefix",
+          "scope",
           "created_at",
           "token"
         ],
@@ -28666,6 +28776,14 @@
           "token_prefix": {
             "type": "string",
             "title": "Token Prefix"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "tasks"
+            ],
+            "title": "Scope"
           },
           "created_at": {
             "type": "string",
@@ -28690,6 +28808,7 @@
           "id",
           "name",
           "token_prefix",
+          "scope",
           "created_at"
         ],
         "title": "DeviceTokenInfo",
@@ -37368,6 +37487,41 @@
         ],
         "title": "SystemEventResponse",
         "description": "One row of the system event log."
+      },
+      "TaskCapture": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TaskCapture",
+        "description": "Text with one task per line, ``title | day``; the day is optional."
+      },
+      "TaskCaptureResult": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "summary"
+        ],
+        "title": "TaskCaptureResult",
+        "description": "What was added. ``summary`` has one task per line, with the date Janus understood, ready to show."
       },
       "TaskStatus": {
         "type": "string",
