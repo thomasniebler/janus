@@ -42,6 +42,8 @@ class AgentMemoryFactResponse(BaseModel):
     pin: str | None = None
     #: Pinned, or promoted and not hidden.
     in_memory_index: bool = False
+    #: ``people``, ``habits``, ``likes``, ``ongoing`` or ``other``; ``None`` until the memory review sorts the fact.
+    category: str | None = None
 
 
 class AgentMemoryFactPin(BaseModel):
@@ -55,6 +57,7 @@ class AgentMemoryFactCreate(BaseModel):
 
     summary: str
     detail: str | None = None
+    category: models.AgentMemoryCategory | None = None
 
     @field_validator("summary")
     @classmethod
@@ -66,13 +69,15 @@ class AgentMemoryFactCreate(BaseModel):
 
 
 class AgentMemoryFactUpdate(BaseModel):
-    """Request schema for editing a fact's summary and/or detail (JAN-224).
+    """Request schema for editing a fact's summary, detail and/or category (JAN-224).
 
-    An omitted field is left unchanged; an empty ``detail`` clears it.
+    An omitted field is left unchanged; an empty ``detail`` clears it. Sending the
+    summary, even unchanged, confirms the fact; a category alone does not.
     """
 
     summary: str | None = None
     detail: str | None = None
+    category: models.AgentMemoryCategory | None = None
 
     @field_validator("summary")
     @classmethod
@@ -129,6 +134,7 @@ def create_memory_fact(
             detail=payload.detail,
             source=models.AgentMemorySource.USER,
             user_stated=True,
+            category=payload.category,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -162,11 +168,16 @@ def update_memory_fact(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Edit the summary and/or detail of a memory fact owned by the authenticated user."""
+    """Edit the summary, detail and/or category of a memory fact owned by the authenticated user."""
     service = MemoryService(db)
     try:
         return service.update_fact(
-            user_id=user.id, fact_id=fact_id, summary=payload.summary, detail=payload.detail, user_stated=True
+            user_id=user.id,
+            fact_id=fact_id,
+            summary=payload.summary,
+            detail=payload.detail,
+            user_stated=True,
+            category=payload.category,
         )
     except MemoryFactNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory fact not found") from exc

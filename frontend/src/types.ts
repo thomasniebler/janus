@@ -1067,9 +1067,12 @@ export interface AgentMemoryFact {
   /** The user's override of `promoted`: pinned into the index, hidden from it, or `null` (the review decides). */
   pin?: AgentMemoryPin | null;
   in_memory_index?: boolean;
+  /** What the fact is about; `null` until the nightly memory review sorts it. */
+  category?: AgentMemoryCategory | null;
 }
 
 export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted';
+export type AgentMemoryCategory = 'people' | 'habits' | 'likes' | 'ongoing' | 'other';
 export type AgentMemoryPin = 'pinned' | 'hidden';
 
 export interface AgentMemoryCompactionRun {

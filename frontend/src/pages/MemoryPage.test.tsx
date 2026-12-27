@@ -4,6 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import MemoryPage from './MemoryPage';
 
+vi.mock('../components/features/memory/AboutYou', () => ({
+  AboutYou: () => <div>Mock about you</div>,
+}));
+
 vi.mock('../components/features/MemoryManager', () => ({
   MemoryManager: () => <div>Mock memory manager</div>,
 }));
@@ -44,19 +48,19 @@ describe('MemoryPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    expect(screen.getByText('Mock memory manager')).toBeInTheDocument();
+    expect(screen.getByText('Mock about you')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /topics/i }));
 
     expect(screen.getByText('Mock topic manager')).toBeInTheDocument();
-    expect(screen.queryByText('Mock memory manager')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mock about you')).not.toBeInTheDocument();
   });
 
   it('restores the topics section from the query string', () => {
     renderPage('/memory?tab=topics');
 
     expect(screen.getByText('Mock topic manager')).toBeInTheDocument();
-    expect(screen.queryByText('Mock memory manager')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mock about you')).not.toBeInTheDocument();
   });
 
   it('opens the documents section from the section nav', async () => {
@@ -87,5 +91,13 @@ describe('MemoryPage', () => {
   it('restores the wiki section from the query string', () => {
     renderPage('/memory?tab=wiki');
     expect(screen.getByText('Mock wiki')).toBeInTheDocument();
+  });
+
+  it('shows the lesser pages in the tab row only while they are open', async () => {
+    renderPage('/memory?tab=facts');
+    expect(screen.getByText('Mock memory manager')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'All facts' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'About you' }));
+    expect(screen.queryByRole('tab', { name: 'All facts' })).not.toBeInTheDocument();
   });
 });

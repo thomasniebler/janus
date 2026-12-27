@@ -4,16 +4,16 @@ Janus keeps what it learns about you in a few layers. Each layer has a tab or a 
 
 | Layer | What it holds | Where you manage it |
 |---|---|---|
-| Agent memory | Short facts about you and your work, checked overnight | `/memory` → **Agent Memory** |
+| Agent memory | Short facts about you and your work, checked overnight | `/memory` → **About you**, **All facts** |
 | Topics | Ongoing subjects, backed by evidence from mail | `/memory` → **Topics** |
 | Documents | Files and mail attachments Janus can search | `/memory` → **Documents** |
-| Knowledge | Searchable passages, plus people, organizations and projects and how they relate | `/memory` → **Knowledge** |
+| Knowledge | Searchable passages, plus people, organizations and projects and how they relate | `/memory?tab=knowledge`, linked from **About you** |
 | Wiki | One page per topic or busy entity, with citations | `/memory` → **Wiki** |
 | Year in Review | Your year as a timeline per topic, computed from the layers above | `/memory` → **Year in Review** |
 | Character | Who Janus is and how it talks to you | Settings → **Character** |
 | Skills | Reusable instructions Janus loads when they apply | Settings → **Skills** |
 
-The **Mail Prioritization Rules** tab on `/memory` holds your mail rules; see [Inbox](inbox.md).
+**Mail rules** at the bottom of **About you** holds your mail rules; see [Inbox](inbox.md).
 
 Everything here is per user, except the skill library, which every user on the instance shares.
 
@@ -23,9 +23,17 @@ A memory fact is one short summary, with optional detail. Janus reads your facts
 
 Facts come from three places:
 
-- **You.** Add a fact under **Add memory fact** on the Agent Memory tab, or edit and delete facts in **Stored facts**.
+- **You.** Write one under **Something I should remember** on the About you tab, or add, edit and delete facts under **All facts**.
 - **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. In a chat it writes a fact only when you ask it to remember something; a trigger run may also write one that is clearly worth remembering.
 - **Overnight, from your chats.** The [Memory review](#memory-review) reads the chats of the day and learns what is worth keeping. Until then a chat's content stays in that chat. Your **Memory instructions** on Settings → Character decide what is worth keeping.
+
+### About you
+
+The first tab of `/memory` shows what Janus knows about you in groups: **People**, **Habits**, **Likes**, **Going on** (current plans and projects) and **Other**. Click a fact to see its detail, change it or have Janus forget it. The nightly [Memory review](#memory-review) sorts new facts into groups; until then they are under **Other**. You can pick the group yourself with **Change**.
+
+**New: did I get this right?** lists what Janus learned in the last seven days. **Right** confirms a fact, **Change** corrects it, **Forget** deletes it. You can ignore the list: a fact you do not answer simply stays.
+
+The search box finds facts by meaning and by words. **All facts, with their sources** lists every fact with its evidence, verification and place in the memory index.
 
 Adding a fact whose summary matches an active fact (ignoring case) refreshes that fact instead of creating a duplicate.
 
@@ -51,6 +59,7 @@ The **Memory review** built-in trigger runs every night (03:17 UTC; change or sw
 2. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
 4. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
+5. **Sort.** Facts without a group get one for the About you tab.
 
 Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
 
@@ -66,7 +75,7 @@ Use the **Index** menu on a fact to decide yourself:
 
 ### Compaction
 
-Facts pile up and overlap. Click **Compact Memory** on the Agent Memory tab to clean them up:
+Facts pile up and overlap. Click **Compact Memory** on the All facts tab to clean them up:
 
 1. The utility model reads your 100 most recently updated active facts.
 2. It merges facts that say the same thing into one new fact.

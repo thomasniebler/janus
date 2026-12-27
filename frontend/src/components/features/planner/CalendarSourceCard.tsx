@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Calendar, Check, RefreshCw, Save } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { formatServerDateTime } from '../../../lib/serverTime';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
@@ -10,10 +10,6 @@ import type { GoogleCalendarOption, PlannerAccount } from '../../../types';
 
 interface CalendarSourceCardProps {
   title: string;
-  /** Whether the user connected this provider on Settings -> Connections. */
-  connected: boolean;
-  /** Whether the server has the provider's OAuth client configured. */
-  configured: boolean;
   queryKey: string;
   loadCalendars: () => Promise<GoogleCalendarOption[]>;
   saveCalendars: (calendarIds: string[]) => Promise<GoogleCalendarOption[]>;
@@ -23,18 +19,6 @@ interface CalendarSourceCardProps {
 
 const requestErrorMessage = (error: unknown, fallback: string) =>
   axios.isAxiosError(error) ? ((error.response?.data as { detail?: string })?.detail ?? error.message) : fallback;
-
-
-const NotConnectedHint: React.FC<{ title: string; configured: boolean }> = ({ title, configured }) => (
-  <p className="text-gray-500 dark:text-gray-400">
-    {configured
-      ? `Connect ${title.split(' ')[0]} to choose calendars to sync.`
-      : `${title.split(' ')[0]} is not set up on this server yet.`}{' '}
-    <Link to="/settings?tab=connections&sub=calendar" className="text-primary underline">
-      Open Connections
-    </Link>
-  </p>
-);
 
 interface CalendarChecklistProps {
   calendars: GoogleCalendarOption[];
@@ -76,7 +60,7 @@ const CalendarChecklist: React.FC<CalendarChecklistProps> = ({ calendars, idPref
 };
 
 /** The last sync time and the most recent sync error of a provider's planner sources. */
-const SyncStatus: React.FC<{ connected: boolean; accounts: PlannerAccount[] }> = ({ connected, accounts }) => {
+const SyncStatus: React.FC<{ accounts: PlannerAccount[] }> = ({ accounts }) => {
   const syncError = accounts.find((account) => account.last_sync_error)?.last_sync_error;
   const lastSync = accounts
     .map((account) => account.last_sync_at)
@@ -85,8 +69,8 @@ const SyncStatus: React.FC<{ connected: boolean; accounts: PlannerAccount[] }> =
     .at(-1);
   return (
     <>
-      {connected && lastSync && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">Last synced {new Date(lastSync).toLocaleString()}</p>
+      {lastSync && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">Last synced {formatServerDateTime(lastSync)}</p>
       )}
       {syncError && (
         <p role="alert" className="flex items-center gap-1 text-red-600 dark:text-red-400">
@@ -100,8 +84,6 @@ const SyncStatus: React.FC<{ connected: boolean; accounts: PlannerAccount[] }> =
 /** One provider's calendars as checkboxes: tick the ones Janus should sync into the planner. */
 export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
   title,
-  connected,
-  configured,
   queryKey,
   loadCalendars,
   saveCalendars,
@@ -114,7 +96,6 @@ export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
   const { data: calendars, isLoading, error } = useQuery({
     queryKey: [queryKey],
     queryFn: loadCalendars,
-    enabled: connected,
     retry: false,
   });
 
@@ -141,13 +122,11 @@ export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
             <Calendar size={20} className="text-primary" />
             {title}
           </h2>
-          {connected ? <Badge variant="success">Connected</Badge> : <Badge variant="secondary">Not connected</Badge>}
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {!connected && <NotConnectedHint title={title} configured={configured} />}
-        {connected && isLoading && <RefreshCw size={16} className="animate-spin text-primary" />}
-        {connected && error && (
+        {isLoading && <RefreshCw size={16} className="animate-spin text-primary" />}
+        {error && (
           <p role="alert" className="text-red-600 dark:text-red-400">
             {requestErrorMessage(error, 'Could not load the calendars.')}
           </p>
@@ -171,7 +150,7 @@ export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
             Save selection
           </Button>
         )}
-        <SyncStatus connected={connected} accounts={accounts} />
+        <SyncStatus accounts={accounts} />
         {message && (
           <p
             role="status"

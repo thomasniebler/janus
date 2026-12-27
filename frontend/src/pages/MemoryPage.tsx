@@ -1,10 +1,11 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, Brain, FileText, History, Network, Scale, Tags } from 'lucide-react';
+import { BookOpen, Brain, Database, FileText, History, Network, Scale, Tags } from 'lucide-react';
 import { PageSectionNav } from '../components/layout/PageSectionNav';
 import { KnowledgeGraphManager } from '../components/features/KnowledgeGraphManager';
 import { KnowledgeSourcesManager } from '../components/features/KnowledgeSourcesManager';
 import { WikiManager } from '../components/features/WikiManager';
+import { AboutYou } from '../components/features/memory/AboutYou';
 import { MemoryManager } from '../components/features/MemoryManager';
 import { TopicManager } from '../components/features/TopicManager';
 import { YearInReview } from '../components/features/YearInReview';
@@ -13,9 +14,10 @@ import { Card } from '../components/ui/Card';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 
-type TabId = 'facts' | 'topics' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
+type TabId = 'about' | 'facts' | 'topics' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
 
 const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
+  about: { tabId: 'memory-tab-about', panelId: 'memory-panel-about' },
   facts: { tabId: 'memory-tab-facts', panelId: 'memory-panel-facts' },
   topics: { tabId: 'memory-tab-topics', panelId: 'memory-panel-topics' },
   documents: { tabId: 'memory-tab-documents', panelId: 'memory-panel-documents' },
@@ -24,6 +26,17 @@ const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
   review: { tabId: 'memory-tab-review', panelId: 'memory-panel-review' },
   rules: { tabId: 'memory-tab-rules', panelId: 'memory-panel-rules' },
 };
+
+const TABS = [
+  { id: 'about' as const, name: 'About you', icon: Brain, isMain: true, ...MEMORY_SECTION_IDS.about },
+  { id: 'topics' as const, name: 'Topics', icon: Tags, isMain: true, ...MEMORY_SECTION_IDS.topics },
+  { id: 'documents' as const, name: 'Documents', icon: FileText, isMain: true, ...MEMORY_SECTION_IDS.documents },
+  { id: 'wiki' as const, name: 'Wiki', icon: BookOpen, isMain: true, ...MEMORY_SECTION_IDS.wiki },
+  { id: 'review' as const, name: 'Year in Review', icon: History, isMain: true, ...MEMORY_SECTION_IDS.review },
+  { id: 'facts' as const, name: 'All facts', icon: Database, isMain: false, ...MEMORY_SECTION_IDS.facts },
+  { id: 'knowledge' as const, name: 'Knowledge', icon: Network, isMain: false, ...MEMORY_SECTION_IDS.knowledge },
+  { id: 'rules' as const, name: 'Mail Prioritization Rules', icon: Scale, isMain: false, ...MEMORY_SECTION_IDS.rules },
+];
 
 const isTabId = (value: string | null): value is TabId => value !== null && Object.hasOwn(MEMORY_SECTION_IDS, value);
 
@@ -46,25 +59,18 @@ const TabPanel: React.FC<{ id: TabId; activeTab: TabId; children: React.ReactNod
 const MemoryPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const activeTab = isTabId(requestedTab) ? requestedTab : 'facts';
+  const activeTab = isTabId(requestedTab) ? requestedTab : 'about';
 
-  const tabs = [
-    { id: 'facts' as const, name: 'Agent Memory', icon: Brain, ...MEMORY_SECTION_IDS.facts },
-    { id: 'topics' as const, name: 'Topics', icon: Tags, ...MEMORY_SECTION_IDS.topics },
-    { id: 'documents' as const, name: 'Documents', icon: FileText, ...MEMORY_SECTION_IDS.documents },
-    { id: 'knowledge' as const, name: 'Knowledge', icon: Network, ...MEMORY_SECTION_IDS.knowledge },
-    { id: 'wiki' as const, name: 'Wiki', icon: BookOpen, ...MEMORY_SECTION_IDS.wiki },
-    { id: 'review' as const, name: 'Year in Review', icon: History, ...MEMORY_SECTION_IDS.review },
-    { id: 'rules' as const, name: 'Mail Prioritization Rules', icon: Scale, ...MEMORY_SECTION_IDS.rules },
-  ];
+  // The main tabs always show; the other pages are linked from "About you" and join the row while open.
+  const tabs = TABS.filter((tab) => tab.isMain || tab.id === activeTab);
 
   // Which tab Janus sees in chat (JAN-250); the tab's list comes from its own section.
-  useTabbedPageContext('Memory', 'Memory & Knowledge', tabs, activeTab);
+  useTabbedPageContext('Memory', 'Memory', tabs, activeTab);
 
   const handleTabChange = (tabId: TabId) => {
     const nextSearchParams = new URLSearchParams(searchParams);
 
-    if (tabId !== 'facts') nextSearchParams.set('tab', tabId);
+    if (tabId !== 'about') nextSearchParams.set('tab', tabId);
     else nextSearchParams.delete('tab');
 
     setSearchParams(nextSearchParams);
@@ -74,9 +80,9 @@ const MemoryPage: React.FC = () => {
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Memory & Knowledge</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Memory</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage durable agent memory and the rules that shape how Janus classifies incoming mail.
+            What Janus knows about you, where it comes from, and how to correct it.
           </p>
         </div>
       </div>
@@ -86,10 +92,16 @@ const MemoryPage: React.FC = () => {
           sections={[{ items: tabs }]}
           activeId={activeTab}
           onSelect={(tabId) => handleTabChange(tabId as TabId)}
-          ariaLabel="Memory and knowledge sections"
+          ariaLabel="Memory sections"
         />
 
         <div className="min-w-0">
+          <TabPanel id="about" activeTab={activeTab}>
+            <ErrorBoundary title="About you crashed">
+              <AboutYou />
+            </ErrorBoundary>
+          </TabPanel>
+
           <TabPanel id="facts" activeTab={activeTab}>
             <ErrorBoundary title="Agent memory crashed">
               <MemoryManager />

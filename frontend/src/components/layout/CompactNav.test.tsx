@@ -12,9 +12,9 @@ describe('CompactNav', () => {
 
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/', '/chat', '/memory', '/tasks', '/planner', '/emails', '/settings', '/docs',
+      '/', '/chat', '/memory', '/tasks', '/day', '/settings', '/docs',
     ]);
-    expect(screen.getByRole('link', { name: 'Memory & Knowledge' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Memory' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
   });
 

@@ -63,6 +63,9 @@ interface DashboardQueries {
 /** Planner-owned and imported events allocate ids independently, so the source qualifies the id. */
 export const calendarEventItemId = (event: Pick<CalendarEvent, 'source' | 'id'>) => `${event.source}-${event.id}`;
 
+const calendarEventPageItem = (event: CalendarEvent) =>
+  pageItem('calendar_event', calendarEventItemId(event), `${event.title} (${event.start_time})`);
+
 const whatsappSender = (message: WhatsAppMessage) =>
   message.sender_display_name || message.sender_identifier || 'unknown sender';
 
@@ -71,9 +74,7 @@ const DASHBOARD_WIDGET_ITEMS: Partial<Record<DashboardWidgetKey, (queries: Dashb
   important_emails: (queries) => (queries.importantEmailsQuery.data ?? []).map(emailPageItem),
   topic_focus: (queries) => (queries.topicsQuery.data ?? []).map((topic) => pageItem('topic', topic.id, topic.title)),
   schedule: (queries) =>
-    (queries.scheduleQuery.data ?? []).map((event) =>
-      pageItem('calendar_event', calendarEventItemId(event), `${event.title} (${event.start_time})`)
-    ),
+    (queries.scheduleQuery.data ?? []).map(calendarEventPageItem),
   // The tasks widget is a parent/subtask tree (JAN-317); subtasks stay visible to Janus too.
   tasks: (queries) => flattenTaskTree(queries.tasksQuery.data ?? []).map((task) => pageItem('task', task.id, task.title)),
   whatsapp_messages: (queries) =>
@@ -119,7 +120,37 @@ export const useDashboardPageContext = (
   );
 };
 
-/** Memory › Agent Memory: the listed facts' summaries (never their detail) and the search. */
+/** The Day page: its events, tasks and important mails, by title only. */
+export const useDayPageContext = (events: CalendarEvent[], tasks: Task[], emails: Email[]) => {
+  const navigate = useNavigate();
+  usePageContext(
+    {
+      page: 'Day',
+      title: 'Day',
+      visible_items: [
+        ...events.map(calendarEventPageItem),
+        ...tasks.map((task) => pageItem('task', task.id, task.title)),
+        ...emails.map(emailPageItem),
+      ],
+    },
+    {
+      page: 'day',
+      path: '/day',
+      items: {
+        calendar_event: { highlight: true },
+        email: {
+          open: (id) => {
+            navigate(`/emails?email=${id}`);
+            return () => navigate('/day');
+          },
+          highlight: true,
+        },
+      },
+    }
+  );
+};
+
+/** Memory › About you and All facts: the listed facts' summaries (never their detail) and the search. */
 export const useMemoryFactsPageContext = (facts: AgentMemoryFact[], search: string, includeArchived: boolean) =>
   usePageContextSection({
     filters: { search, include_archived: includeArchived },

@@ -178,7 +178,7 @@ const ThemeTimeline: React.FC<{ theme: YearReviewTheme }> = ({ theme }) => (
   </Card>
 );
 
-/** Memory & Knowledge → Year in Review: the user's year, grouped by topic. */
+/** Memory → Year in Review: the user's year, grouped by topic. */
 export const YearInReview: React.FC = () => {
   const [requestedYear, setRequestedYear] = useState<number | undefined>(undefined);
   const [selected, setSelected] = useState<string | null>(null);

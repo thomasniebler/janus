@@ -38,6 +38,12 @@ def _clean(value: object) -> str | None:
     return " ".join(value.split()) or None
 
 
+def shared_category(facts: Sequence[models.AgentMemoryFact]) -> str | None:
+    """The category all of ``facts`` have in common, for the fact merged from them; ``None`` lets the review sort it."""
+    categories = {fact.category for fact in facts}
+    return categories.pop() if len(categories) == 1 else None
+
+
 def index_facts(db: Session, user_id: int) -> list[models.AgentMemoryFact]:
     """The facts of the memory index injected into every prompt, pinned ones first.
 
@@ -114,6 +120,7 @@ def apply_compactions(
             source=models.AgentMemorySource.COMPACTION,
             status=models.AgentMemoryStatus.ACTIVE,
             last_accessed_at=now,
+            category=shared_category(sources),
             **merged_review_state(sources, now),
         )
         db.add(merged_fact)

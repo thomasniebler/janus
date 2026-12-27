@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { MemoryRouter } from 'react-router-dom';
 import { withQueryData } from '../../../test/storybookQueryClient';
 import { CalendarSourceCard } from './CalendarSourceCard';
 import type { GoogleCalendarOption } from '../../../types';
@@ -13,17 +12,10 @@ const meta = {
   title: 'Features/Planner/CalendarSourceCard',
   component: CalendarSourceCard,
   decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
     withQueryData((queryClient) => queryClient.setQueryData(['story-calendars'], calendars)),
   ],
   args: {
     title: 'Outlook Calendar',
-    connected: true,
-    configured: true,
     queryKey: 'story-calendars',
     loadCalendars: async () => calendars,
     saveCalendars: async () => calendars,
@@ -34,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Connected: Story = {};
+export const Calendars: Story = {};
 
 export const WithSyncError: Story = {
   args: {
@@ -49,12 +41,4 @@ export const WithSyncError: Story = {
       },
     ],
   },
-};
-
-export const NotConnected: Story = {
-  args: { connected: false },
-};
-
-export const NotConfigured: Story = {
-  args: { connected: false, configured: false },
 };

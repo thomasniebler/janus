@@ -48,7 +48,7 @@ TOOL_NAMES: dict[str, str] = {
 }
 UI_ACTION_TOOL_NAMES: frozenset[str] = frozenset(TOOL_NAMES.values())
 
-MEMORY_TABS = ("facts", "topics", "documents", "knowledge", "wiki", "review", "rules")
+MEMORY_TABS = ("about", "facts", "topics", "documents", "knowledge", "wiki", "review", "rules")
 #: Earlier top-level tabs: each opens its Connections sub-tab (``LEGACY_TABS`` in pages/settingsTabs.ts).
 LEGACY_SETTINGS_TABS = ("accounts", "mail-ingestion", "whatsapp", "github", "linear")
 SETTINGS_TABS = (
@@ -74,7 +74,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/chat": (),
     "/briefing": (),
     "/emails": (),
-    "/planner": (),
+    "/day": (),
     "/docs": (),
     "/memory": MEMORY_TABS,
     "/settings": SETTINGS_TABS,

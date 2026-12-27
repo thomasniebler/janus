@@ -153,6 +153,7 @@ class MemoryService:
         source: models.AgentMemorySource = models.AgentMemorySource.USER,
         conversation_id: int | None = None,
         user_stated: bool = False,
+        category: models.AgentMemoryCategory | None = None,
     ) -> models.AgentMemoryFact:
         """Create or refresh a durable memory fact.
 
@@ -184,6 +185,8 @@ class MemoryService:
             existing.detail = cleaned_detail or existing.detail
             existing.source = source
             existing.source_conversation_id = conversation_id or existing.source_conversation_id
+            if category is not None:
+                existing.category = category.value
             if user_stated:
                 self._mark_confirmed_by_user(existing, now)
             existing.updated_at = now
@@ -201,6 +204,7 @@ class MemoryService:
             status=models.AgentMemoryStatus.ACTIVE,
             source_conversation_id=conversation_id,
             last_accessed_at=now,
+            category=category.value if category is not None else None,
         )
         if user_stated:
             self._mark_confirmed_by_user(fact, now)
@@ -219,19 +223,28 @@ class MemoryService:
         detail: str | None = None,
         user_stated: bool = False,
         conversation_id: int | None = None,
+        category: models.AgentMemoryCategory | None = None,
     ) -> models.AgentMemoryFact:
-        """Update a user's fact summary/detail.
+        """Update a user's fact summary/detail/category.
 
         An edit invalidates the fact's evidence: the user's own edit
         (``user_stated``) confirms it. Any other edit is Janus's: the fact
         becomes an ``agent`` fact whose source is the editing conversation
         (``conversation_id``; ``None`` from an unattended run, which leaves
         nothing to check it against), ``unverified`` and due for the next review.
+        Moving a fact to another ``category`` alone says nothing about its truth.
         """
         fact = self._owned_fact(user_id, fact_id)
 
-        if summary is None and detail is None:
+        if summary is None and detail is None and category is None:
             raise ValueError("provide at least one field to update")
+
+        if category is not None:
+            fact.category = category.value
+            if summary is None and detail is None:
+                self.db.commit()
+                self.db.refresh(fact)
+                return fact
 
         if summary is not None:
             cleaned_summary = self._clean_text(summary)
@@ -330,6 +343,7 @@ class MemoryService:
             status=models.AgentMemoryStatus.ACTIVE,
             source_conversation_id=conversation_id,
             last_accessed_at=now,
+            category=memory_curation.shared_category(source_facts),
         )
         self.db.add(merged_fact)
         self.db.flush()

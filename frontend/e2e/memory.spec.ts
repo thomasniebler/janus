@@ -4,7 +4,7 @@ import { answerConfirm, api, confirmDialog, resetUtilityModel, setCloudUtilityMo
 const EXTRACTION_WARNING = 'Send ingested text to a cloud model?';
 const SYNTHESIS_WARNING = 'Send passages to a cloud model?';
 
-test.describe('Memory & Knowledge page', () => {
+test.describe('Memory page', () => {
   // Facts, topics, documents, knowledge and wiki are per user: as its own throwaway user each
   // test starts from empty lists (no entities, no wiki pages) whatever ran before (JAN-336).
   test.use({ asThrowawayUser: true });
@@ -12,8 +12,8 @@ test.describe('Memory & Knowledge page', () => {
   test('creates and deletes an agent memory fact', async ({ page }) => {
     const summary = `E2E memory fact ${Date.now()}`;
 
-    await page.goto('/memory');
-    await expect(page.getByRole('heading', { name: 'Agent Memory' })).toBeVisible();
+    await page.goto('/memory?tab=facts');
+    await expect(page.getByRole('heading', { name: 'All facts' })).toBeVisible();
 
     await page.getByLabel('Summary').fill(summary);
     await page.getByRole('button', { name: /save fact/i }).click();

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { answerConfirm, api } from './helpers';
 
 /*
- * Structured topics (JAN-224): a manual topic from Memory & Knowledge -> Topics shows up in
+ * Structured topics (JAN-224): a manual topic from Memory -> Topics shows up in
  * the dashboard's Topic Focus widget, and a topic Janus spotted in mail is only *watched*
  * (a candidate, kept off the dashboard) until a second, distinct email corroborates it or
  * the user confirms it. Mail only arrives over IMAP, so the mailbox and its mail are seeded,

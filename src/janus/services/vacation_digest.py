@@ -321,7 +321,7 @@ def digest_input(db: Session, user_id: int, period: models.VacationPeriod) -> Di
         .count()
     )
     if waiting:
-        result.notes.append(f"{waiting} planner suggestion(s) wait for your review in [Planner](/planner).")
+        result.notes.append(f"{waiting} planner suggestion(s) wait for your review on [Day](/day).")
     for name, error in (("Teams", period.teams_error), ("The calendar", period.calendar_error)):
         if error:
             result.notes.append(f"{name} could not be read at the end of your vacation, so changes may be missing.")

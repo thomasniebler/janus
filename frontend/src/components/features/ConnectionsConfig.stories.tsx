@@ -28,6 +28,10 @@ const seed =
   (queryClient: QueryClient) => {
     queryClient.setQueryData(['connections'], overview);
     queryClient.setQueryData(['me'], { google_linked: true });
+    queryClient.setQueryData(['planner-accounts'], []);
+    for (const key of ['google-calendars', 'outlook-calendars']) {
+      queryClient.setQueryData([key], [{ id: 'primary', summary: 'Personal', primary: true, access_role: 'owner', selected: true }]);
+    }
   };
 
 const meta = {

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { authApi, connectionsApi } from '../../api';
+import { authApi, connectionsApi, plannerApi } from '../../api';
 import type { ConnectionStatus, ConnectionsOverview } from '../../types';
 import { ConnectionsConfig } from './ConnectionsConfig';
 
@@ -46,6 +46,8 @@ const renderConfig = () =>
 describe('ConnectionsConfig', () => {
   beforeEach(() => {
     vi.mocked(authApi.getMe).mockResolvedValue(response({ google_linked: false } as never));
+    vi.mocked(plannerApi.getAccounts).mockResolvedValue(response([]));
+    vi.mocked(connectionsApi.getCalendars).mockResolvedValue(response([]));
     vi.mocked(connectionsApi.getAuthUrl).mockRejectedValue(new Error('stop before leaving the page'));
   });
 
@@ -68,6 +70,15 @@ describe('ConnectionsConfig', () => {
     expect(screen.getByText('microsoft_client_id')).toBeInTheDocument();
     expect(screen.getByText('http://janus.test/api/connections/microsoft/callback')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect Microsoft' })).toBeDisabled();
+  });
+
+  it('offers the calendars of connected providers only', async () => {
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({ connected: true }, {})));
+    renderConfig();
+
+    expect(await screen.findByRole('heading', { name: 'Google Calendar' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Outlook Calendar' })).not.toBeInTheDocument();
+    expect(connectionsApi.getCalendars).not.toHaveBeenCalledWith('microsoft');
   });
 
   it('shows the connected account and disconnects it', async () => {

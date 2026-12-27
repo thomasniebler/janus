@@ -47,7 +47,7 @@ export const parseUIAction = (body: string): UIActionRequest | null => {
   }
 };
 
-const MEMORY_TABS = ['facts', 'topics', 'documents', 'knowledge', 'wiki', 'review', 'rules'];
+const MEMORY_TABS = ['about', 'facts', 'topics', 'documents', 'knowledge', 'wiki', 'review', 'rules'];
 const SETTINGS_TABS = [
   'system', 'connections', 'tools', 'character', 'skills', 'runtime', 'briefing', 'security', 'appearance',
   'status', 'stats', 'events',
@@ -63,7 +63,7 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   '/chat': [],
   '/briefing': [],
   '/emails': [],
-  '/planner': [],
+  '/day': [],
   '/docs': [],
   '/memory': MEMORY_TABS,
   '/settings': SETTINGS_TABS,

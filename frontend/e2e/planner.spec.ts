@@ -321,9 +321,9 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     expect(accounts.map((account) => account.provider).sort()).toEqual(['google_calendar', 'google_tasks']);
     for (const account of accounts) expect(account).not.toHaveProperty('token');
 
-    // The calendars are chosen on the Planner page. The primary one, synced by default, shows
+    // The calendars are chosen under Settings → Connections. The primary one, synced by default, shows
     // as selected; the shared one does not.
-    await page.goto('/planner');
+    await page.goto('/settings?tab=connections&sub=calendar');
     const personal = page.getByRole('checkbox', { name: /E2E Personal/ });
     const team = page.getByRole('checkbox', { name: /E2E Team/ });
     await expect(personal).toBeChecked();

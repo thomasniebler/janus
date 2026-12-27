@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BookOpen, Brain, CalendarDays, LayoutDashboard, ListChecks, Mail, MessageSquare, Settings } from 'lucide-react';
+import { BookOpen, Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { withOwlShell } from '../../test/storybookOwlShell';
@@ -12,14 +12,13 @@ const meta = {
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard },
       { name: 'Chat', path: '/chat', icon: MessageSquare, badge: 1, badgeLabel: '1 new conversation from Janus' },
-      { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
+      { name: 'Memory', path: '/memory', icon: Brain },
       { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
-      { name: 'Planner', path: '/planner', icon: CalendarDays },
-      { name: 'Email Preview', path: '/emails', icon: Mail },
+      { name: 'Day', path: '/day', icon: CalendarDays },
       { name: 'Settings', path: '/settings', icon: Settings, badge: 2, badgeLabel: '2 suggested automations awaiting review' },
       { name: 'Documentation', path: '/docs', icon: BookOpen },
     ],
-    pathname: '/planner',
+    pathname: '/day',
     currentUser: { id: 1, username: 'janus-admin', is_admin: true, google_linked: false, ui_version: 'v4' },
     isWide: true,
     onLogout: () => undefined,

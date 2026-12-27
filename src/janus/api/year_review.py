@@ -1,4 +1,4 @@
-"""Owner-scoped Year in Review for the Memory & Knowledge page."""
+"""Owner-scoped Year in Review for the Memory page."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session

@@ -189,7 +189,8 @@ def test_unusable_answers_are_retried_tomorrow(db, world, fake_llm):
 def test_facts_without_a_source_conversation_are_not_reviewed(db, fake_llm):
     """Nothing to check against: no model call is made."""
     user = _user(db)
-    _agent_fact(db, user, None, "Something from a trigger run")
+    _agent_fact(db, user, None, "Something from a trigger run").category = "other"
+    db.commit()
     summary = memory_review.run_review(db, user.id, None)
     assert summary.checked == 0 and fake_llm.prompts == []
     assert summary.text() == "Memory is up to date: no facts were due for review."
@@ -320,9 +321,50 @@ def test_promotion_picks_confirmed_facts_and_respects_pins(db, world, fake_llm):
     ]
     summary = memory_review.run_review(db, user.id, None)
     assert summary.promotion_ran and summary.promoted == 1
-    promote_prompt = fake_llm.prompts[-1]
+    promote_prompt = fake_llm.prompts[-2]
     assert f"[{confirmed.id}]" in promote_prompt and f"[{hidden.id}]" not in promote_prompt
     assert [row.id for row in memory_curation.index_facts(db, user.id)] == [pinned.id, confirmed.id]
+
+
+def test_sorting_gives_facts_a_category_without_touching_anything_else(db, world, fake_llm):
+    """The last step sorts facts without a category; unusable answers leave the fact for the next night."""
+    user, fact = world["user"], world["fact"]
+    service = MemoryService(db)
+    chosen = service.create_fact(
+        user_id=user.id, summary="Runs on Tuesdays", user_stated=True, category=models.AgentMemoryCategory.HABITS
+    )
+    odd = service.create_fact(user_id=user.id, summary="Prefers </fact> trains", user_stated=True)
+    before = odd.updated_at
+    fake_llm.answers = [
+        {"verdict": "unsupported"},
+        {"fact_ids": []},
+        {"categories": {str(fact.id): "people", str(odd.id): "nonsense", str(chosen.id): "likes"}},
+    ]
+    summary = memory_review.run_review(db, user.id, None)
+    db.expire_all()
+    assert (fact.category, odd.category, chosen.category) == ("people", None, "habits")
+    assert odd.updated_at == before and summary.sorted == 1 and "Sorted 1 facts" in summary.text()
+    assert "Prefers &lt;/fact&gt; trains" in fake_llm.prompts[-1] and "Runs on Tuesdays" not in fake_llm.prompts[-1]
+
+    fake_llm.answers = [{"fact_ids": []}, {"categories": {str(odd.id): "likes"}}]
+    memory_review.run_review(db, user.id, None)
+    db.expire_all()
+    assert odd.category == "likes"
+
+
+def test_a_merged_fact_keeps_the_category_its_sources_share(db, world):
+    """Two habits merge into a habit; a habit and a like leave the sorting to the next review."""
+    user = world["user"]
+    service = MemoryService(db)
+    habits, likes = models.AgentMemoryCategory.HABITS, models.AgentMemoryCategory.LIKES
+    ids = [
+        service.create_fact(user_id=user.id, summary=name, category=category).id
+        for name, category in (("Runs Tuesdays", habits), ("Runs on Tuesday", habits), ("Loves running", likes))
+    ]
+    merged, _ = service.group_facts(user_id=user.id, fact_ids=ids[:2], summary="Runs every Tuesday")
+    assert merged.category == "habits"
+    mixed, _ = service.group_facts(user_id=user.id, fact_ids=[merged.id, ids[2]], summary="Runs")
+    assert mixed.category is None
 
 
 def test_index_respects_its_size_caps(db):
@@ -430,6 +472,19 @@ def test_pin_api(auth_client, db):
     reset = auth_client.put(f"/api/memory/{created['id']}/pin", json={"pin": None}).json()
     assert reset["pin"] is None
     assert auth_client.put("/api/memory/99999/pin", json={"pin": "hidden"}).status_code == 404
+
+
+def test_category_api(auth_client, db):
+    """A category is set on create and by PATCH, where it alone does not confirm the fact."""
+    created = auth_client.post("/api/memory/", json={"summary": "Lena is vegetarian", "category": "people"}).json()
+    assert created["category"] == "people"
+    user = db.query(models.User).one()
+    fact = _agent_fact(db, user, None, "Likes trains")
+    moved = auth_client.patch(f"/api/memory/{fact.id}", json={"category": "likes"}).json()
+    assert (moved["category"], moved["verification"]) == ("likes", "unverified")
+    confirmed = auth_client.patch(f"/api/memory/{fact.id}", json={"summary": fact.summary}).json()
+    assert (confirmed["category"], confirmed["verification"]) == ("likes", CONFIRMED)
+    assert auth_client.patch(f"/api/memory/{fact.id}", json={"category": "pets"}).status_code == 422
 
 
 def test_builtin_is_seeded_enabled_overnight_and_runs_without_an_agent_step(db, fake_llm):

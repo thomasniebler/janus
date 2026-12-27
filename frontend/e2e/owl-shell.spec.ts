@@ -64,13 +64,13 @@ test.describe('Owl shell (UIv4)', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await expectFits();
 
-    for (const [entry, path] of [['Mail', '/emails'], ['Plan', '/planner'], ['Nest', '/memory'], ['Chat', '/chat']] as const) {
+    for (const [entry, path] of [['Nest', '/memory'], ['Chat', '/chat']] as const) {
       await nav.getByRole('link', { name: entry }).click();
       await expect(page).toHaveURL(new RegExp(path));
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expectFits();
     }
-    for (const [entry, path] of [['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
+    for (const [entry, path] of [['Day', '/day'], ['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
       await nav.getByRole('button', { name: 'More' }).click();
       await nav.getByRole('link', { name: entry }).click();
       await expect(page).toHaveURL(new RegExp(path));

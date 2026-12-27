@@ -12,7 +12,7 @@ test.describe('Emails page', () => {
   test('renders the empty state for a fresh account', async ({ page }) => {
     await page.goto('/emails');
 
-    await expect(page.getByRole('heading', { name: 'Email Intelligence' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All mail' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No emails found' })).toBeVisible();
     await expect(
       page.getByText('No emails yet. Add an IMAP account in Settings or adjust your current filter.')

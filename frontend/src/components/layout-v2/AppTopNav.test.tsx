@@ -18,7 +18,7 @@ describe('AppTopNav', () => {
 
     const nav = within(primaryNav());
     expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/');
-    expect(nav.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('href', '/memory');
+    expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('href', '/memory');
     expect(nav.getByRole('link', { name: /documentation/i })).toHaveAttribute('href', '/docs');
   });
 
@@ -28,8 +28,8 @@ describe('AppTopNav', () => {
     const nav = within(primaryNav());
     // Inactive entries keep their name for assistive tech and the hover tooltip, but not on screen.
     expect(nav.getByText('Dashboard', { selector: '.sr-only' })).toBeInTheDocument();
-    expect(nav.getByRole('link', { name: /memory & knowledge/i })).toHaveAttribute('aria-current', 'page');
-    expect(nav.getByText('Memory & Knowledge')).not.toHaveClass('sr-only');
+    expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('aria-current', 'page');
+    expect(nav.getByText('Memory')).not.toHaveClass('sr-only');
   });
 
   it('marks the story-selected route as the current page', () => {

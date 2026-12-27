@@ -25,7 +25,7 @@ What a connected integration lets Janus *do* is governed by its toolboxes and th
 
 ## Google
 
-**Connect Google** gives Janus your Google Calendar, Google Tasks and Gmail. Calendars and tasks appear on the Planner page, Gmail on the Mail page. The same OAuth client also enables **Sign in with Google** and linking a Google account to your Janus login.
+**Connect Google** gives Janus your Google Calendar, Google Tasks and Gmail. Calendars and tasks appear on the Day page; Gmail is added as a mailbox under Settings → Connections → Mail. The same OAuth client also enables **Sign in with Google** and linking a Google account to your Janus login.
 
 An operator sets it up once:
 
@@ -42,7 +42,7 @@ Janus talks to Microsoft in two separate ways. Both use the same Entra ID app re
 
 ### Connect Microsoft (per user)
 
-Gives Janus your Outlook calendars and your Outlook / Microsoft 365 mail. Calendars appear on the Planner page; mail is polled through Microsoft Graph and appears on the Mail page.
+Gives Janus your Outlook calendars and your Outlook / Microsoft 365 mail. Calendars appear on the Day page; mail is polled through Microsoft Graph and appears on the Mail page.
 
 1. In the app registration, add a **Mobile and desktop** (public client) redirect URI of `<base_url>/api/connections/microsoft/callback`.
 2. Grant the delegated permissions `Calendars.Read.Shared` and `Mail.Read`.

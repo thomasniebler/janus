@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Mail, MessageSquare, Settings } from 'lucide-react';
+import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
@@ -20,10 +20,9 @@ export interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { name: 'Dashboard', shortName: 'Home', path: '/', icon: LayoutDashboard },
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
-  { name: 'Memory & Knowledge', shortName: 'Memory', path: '/memory', icon: Brain },
+  { name: 'Memory', shortName: 'Memory', path: '/memory', icon: Brain },
+  { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
-  { name: 'Planner', shortName: 'Planner', path: '/planner', icon: CalendarDays },
-  { name: 'Email Preview', shortName: 'Email', path: '/emails', icon: Mail },
   { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },
 ];

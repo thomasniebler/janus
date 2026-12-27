@@ -8,7 +8,7 @@ test.describe('Phone navigation', () => {
     await page.goto('/chat?ui=v1');
 
     const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
-    await expect(nav.getByRole('link')).toHaveCount(8);
+    await expect(nav.getByRole('link')).toHaveCount(7);
     for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
     await expect(nav.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
 
@@ -16,17 +16,17 @@ test.describe('Phone navigation', () => {
     const chat = await page.getByTestId('chat-page').boundingBox();
     expect(chat!.y + chat!.height).toBeLessThanOrEqual(844);
 
-    await nav.getByRole('link', { name: 'Planner' }).tap();
-    await expect(page).toHaveURL(/\/planner/);
-    await expect(nav.getByRole('link', { name: 'Planner' })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('link', { name: 'Day' }).tap();
+    await expect(page).toHaveURL(/\/day/);
+    await expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
   });
 
   for (const shell of ['v2', 'v3']) {
     test(`shell ${shell} keeps its compact navigation`, async ({ page }) => {
       await page.goto(`/?ui=${shell}`);
       const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
-      await nav.getByRole('link', { name: 'Planner' }).tap();
-      await expect(page).toHaveURL(/\/planner/);
+      await nav.getByRole('link', { name: 'Day' }).tap();
+      await expect(page).toHaveURL(/\/day/);
     });
   }
 });

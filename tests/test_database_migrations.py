@@ -3097,3 +3097,31 @@ def test_a2a_connections_migration_keeps_existing_pairings_and_drops_connected_r
         assert ids("a2a_agents") == [1]
     finally:
         engine.dispose()
+
+
+def test_memory_category_migration_keeps_existing_facts(tmp_path):
+    """Facts stored before the column existed stay, without a category, and survive a downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'memory-category.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "d4f8b1e6a2c9")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'u', 'x')"))
+            connection.execute(
+                text(
+                    "INSERT INTO agent_memory_facts (id, user_id, summary, source, status, created_at, updated_at) "
+                    "VALUES (1, 1, 'Likes tea', 'USER', 'ACTIVE', '2026-12-01', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "c1a7e5d30b48")
+        with engine.connect() as connection:
+            row = connection.execute(text("SELECT summary, category FROM agent_memory_facts")).one()
+            assert tuple(row) == ("Likes tea", None)
+        command.downgrade(alembic_config, "d4f8b1e6a2c9")
+        assert "category" not in {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT summary FROM agent_memory_facts")).scalar_one() == "Likes tea"
+    finally:
+        engine.dispose()
