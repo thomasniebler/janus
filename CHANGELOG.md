@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.29.0](https://github.com/thomasniebler/janus/compare/v1.28.0...v1.29.0) (2026-12-27)
+
+
+### Features
+
+* **a2a:** let a hosted Janus ask one that is not reachable ([#88](https://github.com/thomasniebler/janus/issues/88)) ([5f775d5](https://github.com/thomasniebler/janus/commit/5f775d5aad4f738d34b0cf398817d54fc60a459c))
+* **chat:** ask with buttons, let the user skip, and look for evidence first ([#85](https://github.com/thomasniebler/janus/issues/85)) ([45694c4](https://github.com/thomasniebler/janus/commit/45694c4e4d6859ae8fee7047ff627cffc5f91377))
+* **tools:** run local planner changes in chat without an approval card ([#86](https://github.com/thomasniebler/janus/issues/86)) ([1243122](https://github.com/thomasniebler/janus/commit/1243122b6193efad5d4523e670e5aacf1b0b5ccb))
+
+
+### Bug Fixes
+
+* **a2a:** check a remote agent during setup and deliver long and late answers ([#83](https://github.com/thomasniebler/janus/issues/83)) ([22a4c27](https://github.com/thomasniebler/janus/commit/22a4c2786fe0c89a762cc1059a71efa57a08dd7b))
+
 ## [1.28.0](https://github.com/thomasniebler/janus/compare/v1.27.0...v1.28.0) (2026-12-26)
 
 
