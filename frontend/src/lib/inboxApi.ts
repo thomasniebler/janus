@@ -2,11 +2,15 @@ import { z } from 'zod';
 import api from './httpClient';
 import { parseResponse, type Parsed } from './apiValidation';
 
+/** What a token opens: the action inbox, or adding tasks. Never both. */
+export type DeviceTokenScope = 'inbox' | 'tasks';
+
 /** A device token without its secret. */
 const deviceTokenSchema = z.looseObject({
   id: z.number(),
   name: z.string(),
   token_prefix: z.string(),
+  scope: z.enum(['inbox', 'tasks']).default('inbox'),
   created_at: z.string(),
   last_used_at: z.string().nullable().default(null),
 });
@@ -17,10 +21,10 @@ const deviceTokenCreatedSchema = deviceTokenSchema.extend({ token: z.string() })
 export type DeviceToken = z.infer<typeof deviceTokenSchema>;
 export type DeviceTokenCreated = z.infer<typeof deviceTokenCreatedSchema>;
 
-/** Device tokens for scripts and devices that may use only the action inbox (web session only). */
+/** Device tokens for scripts and devices (web session only). */
 export const inboxApi = {
   listTokens: (): Parsed<DeviceToken[]> => parseResponse(z.array(deviceTokenSchema))(api.get('/api/inbox/tokens')),
-  createToken: (name: string): Parsed<DeviceTokenCreated> =>
-    parseResponse(deviceTokenCreatedSchema)(api.post('/api/inbox/tokens', { name })),
+  createToken: (name: string, scope: DeviceTokenScope): Parsed<DeviceTokenCreated> =>
+    parseResponse(deviceTokenCreatedSchema)(api.post('/api/inbox/tokens', { name, scope })),
   revokeToken: (id: number) => api.delete(`/api/inbox/tokens/${id}`),
 };

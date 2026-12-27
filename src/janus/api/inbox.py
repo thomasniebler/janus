@@ -1,7 +1,8 @@
 """Action inbox and device-token endpoints.
 
 ``GET /api/inbox`` and the inbox actions accept either the web session or a device token (``Authorization:
-Bearer jdt_...``); a device token is refused everywhere else. Token management needs the web session.
+Bearer jdt_...``) of the ``inbox`` scope. The ``tasks`` scope belongs to ``capture.py``; every other route refuses
+both. Token management needs the web session.
 """
 
 import hashlib
@@ -64,13 +65,14 @@ def create_device_token(
 ):
     """Create a device token (web session only). The secret is returned once."""
     try:
-        record, raw = DeviceTokenService(db).create_token(user.id, payload.name)
+        record, raw = DeviceTokenService(db).create_token(user.id, payload.name, payload.scope)
     except DeviceTokenError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
     return inbox_schemas.DeviceTokenCreated(
         id=record.id,
         name=record.name,
         token_prefix=record.token_prefix,
+        scope=record.scope,
         created_at=record.created_at,
         last_used_at=record.last_used_at,
         token=raw,

@@ -14,6 +14,7 @@ const token = {
   id: 1,
   name: 'Phone',
   token_prefix: 'jdt_Q9zk',
+  scope: 'inbox',
   created_at: '2026-11-18T18:30:00Z',
   last_used_at: null,
 };
@@ -58,8 +59,25 @@ describe('DeviceAccessSettings', () => {
     await user.click(screen.getByRole('button', { name: 'Create token' }));
 
     expect(await screen.findByDisplayValue('jdt_secret-value')).toBeInTheDocument();
-    expect(inboxApi.createToken).toHaveBeenCalledWith('Desktop');
+    expect(inboxApi.createToken).toHaveBeenCalledWith('Desktop', 'inbox');
     expect(screen.getByRole('textbox', { name: 'Device name' })).toHaveValue('');
+  });
+
+  it('creates a token that may only add tasks and names what each token may do', async () => {
+    vi.mocked(inboxApi.listTokens).mockResolvedValue({ data: [{ ...token, scope: 'tasks' }] } as never);
+    vi.mocked(inboxApi.createToken).mockResolvedValue({
+      data: { ...token, id: 2, name: 'iPhone', scope: 'tasks', token: 'jdt_secret-value' },
+    } as never);
+    renderComponent();
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Add tasks');
+    await user.type(screen.getByRole('textbox', { name: 'Device name' }), 'iPhone');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'What it may do' }), 'Add tasks');
+    expect(screen.getByText(/reads nothing/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create token' }));
+
+    await waitFor(() => expect(inboxApi.createToken).toHaveBeenCalledWith('iPhone', 'tasks'));
   });
 
   it("keeps a new token's secret on screen when a different token is revoked", async () => {

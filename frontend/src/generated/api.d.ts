@@ -1302,6 +1302,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/capture/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture Tasks
+         * @description Add one task per line of ``text``. The answer repeats only what was sent, never other tasks.
+         *
+         *     A web session is not accepted: the app has its own form.
+         */
+        post: operations["capture_tasks_api_capture_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/push/config": {
         parameters: {
             query?: never;
@@ -5797,6 +5819,12 @@ export interface components {
         DeviceTokenCreate: {
             /** Name */
             name: string;
+            /**
+             * Scope
+             * @default inbox
+             * @enum {string}
+             */
+            scope: "inbox" | "tasks";
         };
         /**
          * DeviceTokenCreated
@@ -5809,6 +5837,11 @@ export interface components {
             name: string;
             /** Token Prefix */
             token_prefix: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "inbox" | "tasks";
             /**
              * Created At
              * Format: date-time
@@ -5830,6 +5863,11 @@ export interface components {
             name: string;
             /** Token Prefix */
             token_prefix: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "inbox" | "tasks";
             /**
              * Created At
              * Format: date-time
@@ -9077,6 +9115,24 @@ export interface components {
             message?: string | null;
             /** Details */
             details?: string | null;
+        };
+        /**
+         * TaskCapture
+         * @description Text with one task per line, ``title | day``; the day is optional.
+         */
+        TaskCapture: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * TaskCaptureResult
+         * @description What was added. ``summary`` has one task per line, with the date Janus understood, ready to show.
+         */
+        TaskCaptureResult: {
+            /** Created */
+            created: number;
+            /** Summary */
+            summary: string;
         };
         /**
          * TaskStatus
@@ -13813,6 +13869,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capture_tasks_api_capture_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCapture"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskCaptureResult"];
+                };
             };
             /** @description Validation Error */
             422: {

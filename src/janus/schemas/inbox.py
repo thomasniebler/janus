@@ -11,6 +11,7 @@ InboxKind = Literal[
     "chat_approval", "conversation", "planner_suggestion", "trigger_proposal", "peer_question", "vacation_proposal"
 ]
 InboxAction = Literal["mark_read", "dismiss"]
+DeviceTokenScope = Literal["inbox", "tasks"]
 
 
 def _as_utc(value: datetime | None) -> datetime | None:
@@ -45,6 +46,8 @@ class DeviceTokenCreate(BaseModel):
     """Create a device token."""
 
     name: str = Field(min_length=1, max_length=80)
+    #: ``inbox``: read the inbox and take its safe actions. ``tasks``: add tasks, and read nothing.
+    scope: DeviceTokenScope = "inbox"
 
 
 class DeviceTokenInfo(BaseModel):
@@ -53,6 +56,7 @@ class DeviceTokenInfo(BaseModel):
     id: int
     name: str
     token_prefix: str
+    scope: DeviceTokenScope
     created_at: datetime
     last_used_at: datetime | None = None
 
