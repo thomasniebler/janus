@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.30.0](https://github.com/thomasniebler/janus/compare/v1.29.0...v1.30.0) (2026-12-27)
+
+
+### Features
+
+* **chat:** make the main chat the central channel ([#92](https://github.com/thomasniebler/janus/issues/92)) ([7cfecc1](https://github.com/thomasniebler/janus/commit/7cfecc1b57b1bf5901047487d8b2d1feb3bd7d20))
+* **coach:** keep a plan with a coach, from a Google Sheet or a weekly number ([#90](https://github.com/thomasniebler/janus/issues/90)) ([e45f49b](https://github.com/thomasniebler/janus/commit/e45f49be45c17142f6a6d8f23f47596de18c3c26))
+* **mail:** search every connected mailbox, not only synced mail ([#89](https://github.com/thomasniebler/janus/issues/89)) ([f32800e](https://github.com/thomasniebler/janus/commit/f32800eaf269d082b0664cfb3f2db37b159c322b))
+* **planner:** add tasks from an iPhone Shortcut with a scoped token ([#87](https://github.com/thomasniebler/janus/issues/87)) ([2728618](https://github.com/thomasniebler/janus/commit/27286185de6ab3ee3f48d369b4da69ba40eb97c1))
+* **ui:** add a Day page and an About you page for memory ([#93](https://github.com/thomasniebler/janus/issues/93)) ([6d25de6](https://github.com/thomasniebler/janus/commit/6d25de637340b207ff9317fb41a65632d9a29e31))
+
 ## [1.29.0](https://github.com/thomasniebler/janus/compare/v1.28.0...v1.29.0) (2026-12-27)
 
 
