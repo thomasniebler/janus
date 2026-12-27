@@ -54,7 +54,7 @@ from janus.agent_toolboxes.web_search import build_web_search_tools
 from janus.agent_toolboxes.whatsapp import WHATSAPP_ENTRY, WHATSAPP_NOTIFY_ENTRY, WHATSAPP_SEND_ENTRY
 from janus.agent_toolboxes.wiki import build_wiki_propose_tools, build_wiki_tools
 from janus.capability_profile import user_connected_capabilities
-from janus.services import skill_catalog_service
+from janus.services import a2a_peer_service, skill_catalog_service
 from janus.tool_registry import (
     ToolBuildContext,
     ToolRegistry,
@@ -69,7 +69,9 @@ def _only(tools: Iterable[BaseTool], names: frozenset[str]) -> list[BaseTool]:
     return [tool for tool in tools if tool.name in names]
 
 
-_MAIL_READ_TOOLS = frozenset({"search_emails", "get_email_detail", "get_email_details_batch", "list_mail_accounts"})
+_MAIL_READ_TOOLS = frozenset(
+    {"search_emails", "read_mailbox_email", "get_email_detail", "get_email_details_batch", "list_mail_accounts"}
+)
 _MAIL_LABEL_TOOLS = frozenset({"relabel_email", "relabel_emails_batch"})
 _MAIL_SEND_TOOLS = frozenset({"send_email"})
 _RULE_READ_TOOLS = frozenset({"list_mail_rules"})
@@ -126,13 +128,22 @@ def _build_default_registry() -> ToolRegistry:
                 id="mail",
                 reads_untrusted_content=True,
                 display_name="Read mail",
-                description="Search and read stored email.",
+                description="Search and read email in every connected mailbox.",
                 required_capabilities=("mail",),
                 operation="read",
                 risk_level="medium",
                 confirmation="never",
                 docs_ref="tools.md#read-mail",
-                builder=lambda context: _only(build_mail_tools(context.tool_context), _MAIL_READ_TOOLS),
+                builder=lambda context: _only(
+                    build_mail_tools(
+                        context.tool_context,
+                        # A colleague's Janus keeps to the mail stored here.
+                        search_mailboxes=not a2a_peer_service.asked_by_restricted_peer(
+                            context.tool_context.db, context.task_id
+                        ),
+                    ),
+                    _MAIL_READ_TOOLS,
+                ),
                 enabled_when=lambda context: "mail" in context.tool_context.connected_capabilities,
             ),
             ToolRegistryEntry(

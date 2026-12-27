@@ -224,9 +224,16 @@ your own trigger runs, so a run can check what earlier runs found.
 
 ## Read mail
 
-`mail` · never. Search and read stored mail from your own accounts, and list
+`mail` · never. Search and read all mail in your own accounts, and list
 the mailboxes Janus can send from (`list_mail_accounts`). Needs a
 connected mail account. Mail text is untrusted content.
+
+`search_emails` looks at the mail Janus stored and asks every switched-on
+mailbox itself, so it also finds mail that was never synced: see
+[Searching all your mail](inbox.md#searching-all-your-mail). A hit that is not
+stored opens with `read_mailbox_email`, straight from the mailbox. Questions
+from a [peer](integrations.md#letting-another-janus-ask-this-one) without
+**Full answers** see only stored mail.
 
 ## Relabel mail
 

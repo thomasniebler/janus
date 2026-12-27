@@ -16,7 +16,7 @@ import html
 import re
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -249,6 +249,51 @@ class MicrosoftGraphClient:
             {"Prefer": 'outlook.body-content-type="text"'},
             max_pages=max_pages,
         )
+
+    def search_mailbox(
+        self, words: str, *, start: datetime | None = None, end: datetime | None = None, limit: int = 25
+    ) -> list[dict[str, Any]]:
+        """Search every folder but Junk, Deleted Items and drafts, newest first; ``words`` must all occur.
+
+        ``words`` must be free of search operators, and may only be empty with a ``start``. Returns Graph's own
+        field names. Graph allows neither ``$filter`` nor ``$orderby`` next to ``$search`` and returns its hits
+        newest first, so with words the window is applied here, over at most the 1,000 hits Graph gives.
+        """
+        excluded = {
+            (self._request("GET", f"/me/mailFolders/{name}", params={"$select": "id"}) or {}).get("id")
+            for name in ("junkemail", "deleteditems")
+        }
+        params: dict[str, Any] | None = {
+            "$top": 100,
+            "$select": "id,internetMessageId,subject,from,receivedDateTime,bodyPreview,parentFolderId,isDraft",
+        }
+        if words:
+            params["$search"] = f'"{words}"'
+        elif start is not None:
+            params["$filter"] = f"receivedDateTime ge {start.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"
+            if end is not None:
+                params["$filter"] += f" and receivedDateTime lt {end.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"
+            params["$orderby"] = "receivedDateTime desc"
+        else:
+            raise ValueError("words or start is required")
+        found: list[dict[str, Any]] = []
+        path = "/me/messages"
+        for _ in range(10):
+            data = self._request("GET", path, params=params) or {}
+            for item in data.get("value", []):
+                if item.get("isDraft") or item.get("parentFolderId") in excluded or not item.get("receivedDateTime"):
+                    continue
+                received = datetime.fromisoformat(item["receivedDateTime"].replace("Z", "+00:00"))
+                if start is not None and received < start - timedelta(days=1):
+                    return found  # sorted by the sent date, which can be a little earlier than the received one
+                if (start is None or received >= start) and (end is None or received < end):
+                    found.append(item)
+                if len(found) >= limit:
+                    return found
+            path, params = data.get("@odata.nextLink"), None  # the link already carries the query
+            if not path:
+                break
+        return found
 
     def get_message(self, message_id: str, *, max_chars: int = 12000) -> dict[str, Any]:
         """Read one message including its plain-text body (truncated to ``max_chars``)."""

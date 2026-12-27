@@ -33,10 +33,29 @@ the server, and a message moved into the inbox later is not picked up.
 
 A new mailbox does not import its whole history. The first sync looks at mail
 from the last 30 days and takes at most the newest **Initial Sync Email Limit**
-messages (default 100). After that, Janus only fetches new mail.
+messages (default 100). After that, Janus only fetches new mail. Older mail stays
+in the mailbox, where Janus can still [search it](#searching-all-your-mail).
 
 An administrator sets that limit in **Settings → Connections → Mail**. Other users
 see it read-only.
+
+### Searching all your mail
+
+Ask in chat, for example "find the Telekom invoice from 2015". Janus searches
+the mail it stored and, at the same time, each switched-on mailbox itself:
+Gmail, Outlook and any other IMAP server. That covers years before the first
+sync, archived and sent mail, and every other folder. Spam, trash and drafts
+are left out.
+
+- All words must occur in the mail. Search operators such as `from:` have no effect.
+- Janus reads the hits from the mailbox and does not store them, so they do not
+  show up on the **Emails** page and are not marked read.
+- When a mailbox cannot be reached or searched completely, Janus gets the
+  results of the others and is told which one is missing.
+- How a word matches is up to the mail server: most IMAP servers also find parts
+  of words, Gmail and Outlook usually only whole words.
+- On very large results, each IMAP folder contributes its 100 newest hits, and
+  Outlook looks at its newest 1,000. A narrower time range finds older ones.
 
 ## How new mail is sorted
 
