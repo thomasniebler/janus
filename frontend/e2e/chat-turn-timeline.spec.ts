@@ -104,7 +104,7 @@ test('the /chat page docks both steps live, with the waiting approval as waiting
 test('the sidebar chat shows the timeline collapsed until opened', async ({ page }) => {
   await routeChat(page);
 
-  await page.goto('/');
+  await page.goto('/now');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await input.fill('Check my notes and mail my boss');

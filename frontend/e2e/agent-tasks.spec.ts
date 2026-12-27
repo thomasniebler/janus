@@ -241,7 +241,7 @@ test.describe('Agent Tasks page (JAN-204)', () => {
       await page.getByRole('link', { name: 'Open the chat that delegated it' }).click();
       await expect(page).toHaveURL(/\/chat$/);
       const chat = page.getByTestId('chat-page');
-      await expect(chat.locator('[aria-current="true"]')).toHaveText(conversationTitle);
+      await expect(chat.getByRole('heading', { name: conversationTitle })).toBeVisible();
     } finally {
       await api(page, 'delete', `/api/conversations/${conversation.id}`);
     }

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, within } from 'storybook/test';
 
 import type { ChatMessage } from '../../contexts/chatSession';
-import { chatThread, mainChat, withStillChat } from '../../test/chatFixtures';
+import { chatThread, mainChat, questionRow, threadReport, withStillChat } from '../../test/chatFixtures';
 import { ChatTranscript } from './ChatTranscript';
 
 const started = (threadId: number) => ({
@@ -59,6 +59,26 @@ export const MainChatWithThread: Story = {
     const card = within(canvasElement).getByTestId('thread-card');
     const next = within(canvasElement).getByText('And what is on today?');
     await expect(card.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/** What Janus asks by itself stands in the main chat like any other message, with its buttons. */
+export const JanusAsksByItself: Story = {
+  args: {
+    conversations: [
+      mainChat,
+      chatThread({
+        id: 3,
+        title: 'Electricity bill',
+        origin: 'janus',
+        unread: true,
+        report: threadReport({ created_at: '2026-12-26T09:09:00Z', ui_blocks: [questionRow()] }),
+      }),
+    ],
+  },
+  decorators: [withStillChat({ messages })],
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: 'Yes, paid' })).toBeEnabled();
   },
 };
 

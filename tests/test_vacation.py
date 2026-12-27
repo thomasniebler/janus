@@ -673,7 +673,10 @@ def test_the_digest_covers_every_source_and_opens_a_conversation(db, user):
 
     vacation_worker.run_vacation_check(_now() + timedelta(hours=1))
     _work(model)
-    assert len(model.objectives) == 1 and db.query(models.Conversation).count() == 1
+    assert (
+        len(model.objectives) == 1
+        and db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).count() == 1
+    )
 
 
 def test_an_empty_vacation_costs_no_model_call(db, user):

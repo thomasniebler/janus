@@ -160,10 +160,10 @@ Janus long-polls the bot in a background worker. Then:
 
 Switch on **Chat with Janus in Telegram** in the same card. Your messages are then ordinary chat and no longer start Telegram triggers.
 
-- It is the same chat as in the app: same tools, same history, and you can go on in the app where you stopped in Telegram.
+- It is your [main chat](chat.md#main-chat-and-threads): same tools, same history, and you can go on in the app where you stopped in Telegram.
 - When Janus needs your approval, it shows what it wants to do with **Approve** and **Deny**. Requests too long for Telegram have to be answered in the app.
-- `/new` starts a new chat, `/stop` stops the reply.
-- An urgent conversation Janus started has an **Answer here** button. Press it, or reply to that message, and your next message goes there. If you were not chatting in the last 30 minutes, your next message answers it anyway. The likely answers and **Skip** are buttons there too.
+- `/new` starts a thread and writes there, `/main` goes back to the main chat, `/stop` stops the reply. After 30 minutes without a message in a thread, your next message goes to the main chat again.
+- An urgent thread Janus started has an **Answer here** button. Press it, or reply to that message, and your next message goes there. If you were not chatting in the last 30 minutes, your next message answers it anyway. The likely answers and **Skip** are buttons there too.
 - Voice messages work once an administrator has chosen a [speech recognition](chat.md#who-listens-and-who-speaks) provider. Janus shows what it understood and answers in writing.
 
 !!! note "Privacy"
@@ -278,7 +278,7 @@ A Janus on your own computer usually has no public address, so a hosted one cann
 2. On the computer, open that remote agent and click **Allow…** next to **May ask me too**. Tick what the hosted Janus may read (nothing ticked refuses every question), choose what is **Sent without asking you**, and click **Allow questions**.
 3. Within a few seconds the computer appears under **Remote agents** on the hosted Janus, switched on and named like the peer. Ask it in chat; you approve every question before it is queued.
 
-Both sides show whether the connection works and when it was last seen. While the computer is off, a question waits for up to eight days: chat says that it is not connected, and the answer arrives later as a new conversation. Everything else is as for any peer: questions only read, at most 30 a day, and anything above the chosen setting waits under **Questions from peers** on the computer until you approve it.
+Both sides show whether the connection works and when it was last seen. While the computer is off, a question waits for up to eight days: chat says that it is not connected, and the answer arrives later in the main chat. Everything else is as for any peer: questions only read, at most 30 a day, and anything above the chosen setting waits under **Questions from peers** on the computer until you approve it.
 
 **Stop** on the computer ends the connection at once. So does **New secret**, **Switch off** or **Unpair** on the hosted Janus, or giving the remote agent another address. On the hosted Janus, **Switch off** on the remote agent only stops chat from asking.
 

@@ -7,8 +7,8 @@ profile, streams its reply as it writes, and uses tools along the way.
 
 There are two views of the same chat:
 
-- **The Chat page** (`/chat`): the full-width view, with your conversation
-  list on the left and the transcript on the right.
+- **The Chat page** (`/chat`): the full-width view, with your threads on the
+  left and the transcript on the right. Janus opens here.
 - **The chat panel** on every other page: a sidebar (Classic shell) or a
   drawer (Terminal and Rusty Console shells) on wide screens, and an inline
   panel below the page content on narrow ones. In the Owl shell the panel stays
@@ -28,8 +28,9 @@ transcript. Janus also reconnects by itself when you return to the tab.
 
 ## Main chat and threads
 
-Janus has one **main chat**. It is where you land, it never ends, and you steer
-everything from there. Longer work moves into **threads**: chats of their own
+Janus has one **main chat**. It is where Janus opens, it never ends, and
+everything between you and Janus arrives there: your questions, what Janus
+wants to tell or ask you by itself, and what its longer work found. That work moves into **threads**: chats of their own
 that belong to the main chat, so several things can go on at once without
 mixing.
 
@@ -40,10 +41,15 @@ mixing.
   under one of your messages in the main chat.
 - **Cards.** Each thread has a card in the main chat with its title, what it is
   doing (**Working…**, **Waiting to start**, **Needs your approval**,
-  **New reply**, **Interrupted**, **Done**) and the start of its newest reply.
-  Click the card to open the thread. On a wide screen it opens beside the main
+  **New reply**, **Interrupted**, **Done**). Click the card to open the thread. On a wide screen it opens beside the main
   chat; on a phone it takes the whole screen, and the **Main chat** and
   **Threads** tabs take you around.
+- **Results come to you.** A reply you did not watch in its thread appears as a
+  message in the main chat, under the thread's title. A long one shows its
+  start; **Thread** opens the rest. Seen in the main chat, it counts as read.
+- **Janus speaks up by itself.** A trigger run, the day's notes or a late answer
+  of another agent open a thread and show in the main chat the same way (see
+  [What Janus starts](#conversations-janus-starts)).
 - **A thread is a full chat.** You can answer, correct and stop Janus there. It
   uses the same tools and shows the same [approval cards](#approval-cards); an
   approval is given in the thread, not on its card. A thread cannot start
@@ -71,11 +77,10 @@ You can switch the starting of threads off in chat like any other tool, under
 ## Conversations
 
 Every chat is saved as a conversation. The list shows the main chat first, then
-your open threads, finished ones under **Done**, chats from before under
-**Earlier chats**, and what Janus started by itself under **From Janus**.
+your open threads, finished ones under **Done**, and chats from before the main
+chat under **Earlier chats**. The chat panel shows no list.
 
-- Click a conversation in the list (or **Recent chats** in the panel) to
-  reopen it and continue where you left off.
+- Click a conversation in the list to reopen it and continue where you left off.
 - The trash icon next to a conversation deletes it after you confirm.
   Deleting a conversation also deletes the images in it. The main chat cannot
   be deleted.
@@ -116,20 +121,22 @@ injection is not repeated in later messages.
 
 ### Conversations Janus starts
 
-A trigger run can open a new conversation with you when it finds something you
-should read or decide, for example the Secretary noticing that a flight moved.
-Such a conversation:
+A trigger run can open a thread with you when it finds something you should
+read or decide, for example the Secretary noticing that a flight moved. Such a
+thread:
 
-- sits in the **From Janus** row at the top of your chats. The row says how many
-  are new; click it to open or close the list;
-- shows **Started by Janus** under its title, and **New** until you open it;
+- appears in the main chat as a message, with its
+  [answers as buttons](#answer-with-a-button). You can answer right there,
+  without opening the thread; Janus goes on in it and reports back;
+- sits among your threads, with **New** until you answered, skipped or opened
+  it. Skipping all it asks marks it as done;
 - adds a count to the **Chat** entry of the navigation, in every shell;
-- carries a note above the transcript that a trigger run started it;
+- carries a note above its transcript that Janus started it;
 - shows a desktop notification on a local install (see
   [Desktop](desktop.md#desktop-notifications)).
 
 What can wait is collected: the Secretary's notes of a day arrive as one
-conversation, at 17:00 unless you pick another hour in the
+thread, at 17:00 unless you pick another hour in the
 [Secretary settings](planner.md#secretary-settings). Something urgent opens at
 once and also goes to your [Telegram chat](integrations.md#telegram), if you
 linked one.
@@ -229,10 +236,10 @@ Above the transcript, Janus shows the status of the current turn:
   is a step (running, waiting for approval, completed, or failed), with its
   tool calls as chips.
 
-On the Chat page at full desktop width, the timeline docks as a column next to
-the transcript (**Plan steps**). Narrower, and in the panel, it sits collapsed
-above the conversation. The timeline is live only: a reloaded conversation
-shows no steps.
+It sits collapsed above the conversation and appears once a reply has steps. In
+the Terminal shell the wide Chat page shows it in the right sidebar instead
+(**Plan steps**). The timeline is live only: a reloaded conversation shows no
+steps.
 
 Under each reply, the tool calls Janus made are listed with their arguments
 and results. While a tool runs, a **Running tool** line names it.
@@ -274,8 +281,9 @@ buttons, and so does **Skip**.
   from then on.
 - You can always write your own answer instead.
 
-Conversations Janus starts have the buttons too. The owl's home page can skip
-such a conversation without opening it; when it holds several questions, that
+Threads Janus starts have the buttons too, in the main chat and in the thread.
+Pressed in the main chat, the answer goes to the thread, and what Janus says to
+it appears in the main chat again. The owl's **Now** page can skip such a thread without opening it; when it holds several questions, that
 only marks it as read.
 
 ## Page actions, UI blocks, and images
@@ -343,13 +351,14 @@ at the screen edges.
 
 Below 1280 px these lists appear inside the page, as in the other shells.
 
-### The Owl home page
+### The Owl's Now page
 
-In the Owl shell the start page is **Now**. The owl's left eye is a clock, its
+In the Owl shell the page beside Chat is **Now** (`/now`; the other shells have
+the Dashboard there). The owl's left eye is a clock, its
 right eye counts what waits for you, and the page asks about one thing at a
 time:
 
-- a chat that waits for your approval, or a new chat Janus started: **Take a look** opens it;
+- a chat that waits for your approval, or a new thread Janus started: **Take a look** opens it;
 - a [planner suggestion](planner.md#planner-suggestions) from your mail: **Yes**
   adds it, **No** dismisses it;
 - suggested automations: the button opens them in Settings.

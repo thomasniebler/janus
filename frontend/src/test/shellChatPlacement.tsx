@@ -41,7 +41,7 @@ export const describeShellChatPlacement = (name: string, ShellComponent: Shell) 
 
     it('renders a single chat view, docked in the sidebar, on desktop widths', () => {
       stubMatchMedia(true);
-      renderShell('/');
+      renderShell('/now');
 
       expect(screen.getAllByText('Mock briefing chat')).toHaveLength(1);
       const sidebar = screen.getByRole('complementary', { name: 'Chat with Janus' });
@@ -50,7 +50,7 @@ export const describeShellChatPlacement = (name: string, ShellComponent: Shell) 
 
     it('renders a single chat view inline below the page on narrow widths', () => {
       stubMatchMedia(false);
-      renderShell('/');
+      renderShell('/now');
 
       expect(screen.getAllByText('Mock briefing chat')).toHaveLength(1);
       expect(screen.queryByRole('complementary', { name: 'Chat with Janus' })).not.toBeInTheDocument();
@@ -70,7 +70,7 @@ export const describeShellChatPlacement = (name: string, ShellComponent: Shell) 
 
     it('links to the /chat page from the primary navigation', () => {
       stubMatchMedia(true);
-      renderShell('/');
+      renderShell('/now');
 
       const chatLinks = screen.getAllByRole('link', { name: /^(\d+\s*)?chat$/i });
       expect(chatLinks.length).toBeGreaterThan(0);

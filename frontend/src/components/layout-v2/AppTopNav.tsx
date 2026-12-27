@@ -76,7 +76,6 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
   onLogout,
 }) => {
   const activeItem = items.find((item) => isNavItemActive(item, pathname));
-  const routeLabel = pathname === "/" ? "/dashboard" : pathname;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-v2-border bg-[rgba(3,6,9,0.94)] backdrop-blur-[2px]">
@@ -176,7 +175,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
         <span aria-hidden="true" className="text-v2-accent">
           &gt;_
         </span>
-        <span className="truncate text-v2-text/80">janus{routeLabel}</span>
+        <span className="truncate text-v2-text/80">janus{pathname}</span>
         <span aria-hidden="true" className="text-v2-border-bright">
           //
         </span>

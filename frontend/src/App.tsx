@@ -69,8 +69,11 @@ const DomainChangeSync: React.FC<{ userId: number }> = ({ userId }) => {
   return null;
 };
 
-/** The home page: the owl shell's own one, or the widget dashboard of the others. */
+/** What is on right now (`/now`): the owl shell's own page, or the widget dashboard of the others. */
 const HomePage: React.FC<{ version: UIVersion }> = ({ version }) => (version === 'v4' ? <NowPage /> : <Dashboard />);
+
+/** Janus opens in the main chat; the query (`?ui=`) survives the redirect. */
+const StartRedirect: React.FC = () => <Navigate to={{ pathname: '/chat', search: useLocation().search }} replace />;
 
 const AppRouter: React.FC = () => {
   const location = useLocation();
@@ -154,7 +157,8 @@ const AppRouter: React.FC = () => {
           <AppShellHost version={resolvedUIVersion} currentUser={currentUser}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                <Route path="/" element={<HomePage version={resolvedUIVersion} />} />
+                <Route path="/" element={<StartRedirect />} />
+                <Route path="/now" element={<HomePage version={resolvedUIVersion} />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/briefing" element={<MorningBriefing />} />

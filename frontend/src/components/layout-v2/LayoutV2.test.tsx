@@ -109,7 +109,7 @@ describe('LayoutV2', () => {
 
     expect(screen.getByRole('heading', { name: 'Page content' })).toBeInTheDocument();
     const nav = within(screen.getByRole('navigation', { name: 'Primary' }));
-    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/');
+    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/now');
     expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('link', { name: /agent tasks/i })).toHaveAttribute('href', '/tasks');
   });

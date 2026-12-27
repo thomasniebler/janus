@@ -185,7 +185,7 @@ test.describe('Mail ingestion settings', () => {
   let initialLimit: number;
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
     initialLimit = (await (await page.request.get('/api/emails/settings')).json()).initial_sync_email_limit;
   });
 
@@ -225,7 +225,7 @@ test.describe.serial('Remote MCP servers', () => {
   test.afterAll(async ({ browser }) => {
     await fake.stop();
     const page = await browser.newPage();
-    await page.goto('/');
+    await page.goto('/now');
     const servers: { id: number; provider_name: string }[] = await (await page.request.get('/api/tools/servers')).json();
     for (const server of servers.filter((row) => row.provider_name.startsWith('E2E'))) {
       await api(page, 'delete', `/api/tools/servers/${server.id}`);
@@ -336,7 +336,7 @@ test.describe.serial('Remote MCP servers', () => {
 
   test('a denied authorization says so and stores no token', async ({ page }) => {
     const name = 'E2E MCP denied';
-    await page.goto('/');
+    await page.goto('/now');
     await api(page, 'post', '/api/tools/servers', {
       provider_name: name,
       endpoint: `${fake.url}/mcp`,

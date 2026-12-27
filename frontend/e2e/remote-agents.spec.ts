@@ -125,7 +125,7 @@ test.describe('Remote agents in chat (JAN-404)', () => {
   });
 
   const registerAgent = async (page: Page) => {
-    await page.goto('/');
+    await page.goto('/now');
     const created = (await (
       await api(page, 'post', '/api/tools/a2a-agents', { name: AGENT_NAME, base_url: fake.url, token: TOKEN })
     ).json()) as { id: number };
@@ -150,7 +150,7 @@ test.describe('Remote agents in chat (JAN-404)', () => {
     });
 
     await trackChatSocketOpen(page);
-    await page.goto('/');
+    await page.goto('/now');
     const chat = page.getByRole('complementary', { name: 'Chat with Janus' });
     const input = chat.getByPlaceholder('Ask a question...');
     await expect(input).toBeVisible();

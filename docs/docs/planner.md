@@ -249,7 +249,7 @@ leave.
 
 ### The digest
 
-The digest opens as a new conversation in Chat: first what still needs you,
+The digest arrives in the main chat: first what still needs you,
 then one section per topic. It says when a source could not be read or when
 messages were left out because they looked like an attack on Janus. If no model
 is reachable for three hours, you get plain lists instead of a summary.

@@ -91,7 +91,7 @@ export const describeShellNavBadge = (name: string, ShellComponent: Shell) => {
       stubMatchMedia(true);
       renderShell(0, [conversation(3, 'janus', true), conversation(2, 'janus', false), conversation(1, 'user', false)]);
 
-      const badges = await screen.findAllByLabelText('1 new conversation from Janus');
+      const badges = await screen.findAllByLabelText('1 new message from Janus');
       expect(badges.length).toBeGreaterThan(0);
       for (const badge of badges) {
         expect(badge.closest('a')).toHaveAttribute('href', '/chat');

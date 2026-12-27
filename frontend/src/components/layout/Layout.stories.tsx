@@ -36,7 +36,7 @@ const meta = {
   },
   decorators: [withChatSession(), withFakeWebSocket(), withQueryData(seedEmptyChat)],
   render: (args) => (
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={['/now']}>
       <Layout {...args} />
     </MemoryRouter>
   ),

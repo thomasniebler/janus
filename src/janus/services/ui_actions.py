@@ -16,9 +16,8 @@ that is not LangChain glue:
 * :class:`PageActionTurn`, the per-turn binding of a broker to the snapshot
   the turn's message carried, put on ``ToolContext.page_actions``.
 
-The client checks every request again against what its current page
-registered (``frontend/src/contexts/uiActions.ts``). See "Chat page actions"
-in ``docs/docs/tech-spec/background-workers-runtime.md``.
+The client checks every request again against what its current page registered
+(``frontend/src/contexts/uiActions.ts``; docs: "Chat page actions" in ``background-workers-runtime.md``).
 """
 
 from __future__ import annotations
@@ -70,6 +69,7 @@ SETTINGS_TABS = (
 #: Navigation targets: path -> allowed ``tab`` values (``()`` means no query at all).
 ROUTES: dict[str, tuple[str, ...]] = {
     "/": (),
+    "/now": (),
     "/dashboard": (),
     "/chat": (),
     "/briefing": (),

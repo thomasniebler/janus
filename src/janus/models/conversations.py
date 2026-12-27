@@ -79,6 +79,8 @@ class Conversation(database.Base):
     parent_message_id = Column(Integer, nullable=True)
     #: The task Janus wrote for a thread it started. Never stored as a message: the user did not write it.
     brief = Column(Text, nullable=True)
+    #: The thread's message the main chat shows: what Janus opened it with, or its newest reply nobody watched.
+    reported_message_id = Column(Integer, nullable=True)
     #: When the user marked the thread as done; a new message in it reopens it.
     done_at = Column(DateTime, nullable=True)
     #: The condensed older part of a main chat, up to and including message ``summary_until_id``.

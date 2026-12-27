@@ -69,6 +69,23 @@ export const latestMemoryCompactionRunSchema = memoryCompactionRunSchema.nullabl
 
 // --- Conversations ----------------------------------------------------------
 
+/** A thread's message as the main chat shows it. */
+export const threadReportSchema = z.looseObject({
+  message_id: z.number().int(),
+  content: z.string(),
+  // Whether `content` is only the start of it.
+  is_cut: z.boolean(),
+  created_at: z.string(),
+  ui_blocks: z.array(
+    z.looseObject({
+      block_id: z.string(),
+      payload: z.unknown(),
+      answer: z.string().nullable().optional(),
+      answered_at: z.string().nullable().optional(),
+    })
+  ),
+});
+
 export const conversationSummarySchema = z.looseObject({
   id: z.number().int(),
   title: z.string().nullable(),
@@ -86,6 +103,8 @@ export const conversationSummarySchema = z.looseObject({
   done_at: z.string().nullable().optional(),
   state: z.enum(['empty', 'waiting', 'running', 'approval', 'interrupted', 'open', 'done']).nullable().optional(),
   preview: z.string().nullable().optional(),
+  // What a thread has to say in the main chat.
+  report: threadReportSchema.nullable().optional(),
 });
 
 export const conversationSummaryListSchema = z.array(conversationSummarySchema);

@@ -3106,7 +3106,7 @@ def test_memory_category_migration_keeps_existing_facts(tmp_path):
     alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     try:
-        command.upgrade(alembic_config, "d4f8b1e6a2c9")
+        command.upgrade(alembic_config, "f2c7a9e4b1d6")
         with engine.begin() as connection:
             connection.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'u', 'x')"))
             connection.execute(
@@ -3119,9 +3119,72 @@ def test_memory_category_migration_keeps_existing_facts(tmp_path):
         with engine.connect() as connection:
             row = connection.execute(text("SELECT summary, category FROM agent_memory_facts")).one()
             assert tuple(row) == ("Likes tea", None)
-        command.downgrade(alembic_config, "d4f8b1e6a2c9")
+        command.downgrade(alembic_config, "f2c7a9e4b1d6")
         assert "category" not in {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
         with engine.connect() as connection:
             assert connection.execute(text("SELECT summary FROM agent_memory_facts")).scalar_one() == "Likes tea"
+    finally:
+        engine.dispose()
+
+
+def test_janus_chats_migration_moves_what_janus_started_under_the_main_chat(tmp_path):
+    """Read ones are done, unread ones wait there; the user's own chats stay, and Telegram returns to the main chat."""
+    database_url = f"sqlite:///{tmp_path / 'janus-chats.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    now = "2026-12-20 10:00:00"
+    chat = (
+        "INSERT INTO conversations (id, user_id, title, origin, unread, is_main, created_at, updated_at) "
+        f"VALUES (:id, :user, :title, :origin, :unread, :main, '{now}', '{now}')"
+    )
+
+    def rows():
+        with engine.connect() as conn:
+            found = conn.execute(
+                text("SELECT title, user_id, parent_id, reported_message_id, done_at FROM conversations ORDER BY id")
+            )
+            return [(row[0], row[1], row[2], row[3], row[4] is not None) for row in found]
+
+    try:
+        command.upgrade(alembic_config, "d4f8b1e6a2c9")
+        with engine.begin() as conn:
+            for user_id in (1, 2):
+                conn.execute(
+                    text("INSERT INTO users (id, username, hashed_password, is_admin) VALUES (:id, :name, 'x', 0)"),
+                    {"id": user_id, "name": f"user-{user_id}"},
+                )
+            for row in (
+                (1, 1, "Main chat", "user", 0, 1),
+                (2, 1, "Read", "janus", 0, 0),
+                (3, 1, "Unread", "janus", 1, 0),
+                (4, 1, "Own", "user", 0, 0),
+                (5, 2, "No main chat yet", "janus", 1, 0),
+            ):
+                conn.execute(
+                    text(chat), dict(zip(("id", "user", "title", "origin", "unread", "main"), row, strict=True))
+                )
+            for message_id, conversation_id in ((11, 2), (12, 2), (13, 3), (14, 5)):
+                conn.execute(
+                    text(
+                        "INSERT INTO conversation_messages (id, conversation_id, role, content, created_at) "
+                        f"VALUES (:id, :chat, 'ASSISTANT', 'Hi', '{now}')"
+                    ),
+                    {"id": message_id, "chat": conversation_id},
+                )
+
+        command.upgrade(alembic_config, "f2c7a9e4b1d6")
+        assert rows() == [
+            ("Main chat", 1, None, None, False),
+            ("Read", 1, 1, None, True),
+            ("Unread", 1, 1, 13, False),
+            ("Own", 1, None, None, False),
+            ("No main chat yet", 2, 6, 14, False),
+            ("Main chat", 2, None, None, False),
+        ]
+
+        command.downgrade(alembic_config, "d4f8b1e6a2c9")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM conversations WHERE parent_id IS NOT NULL")).scalar() == 0
     finally:
         engine.dispose()

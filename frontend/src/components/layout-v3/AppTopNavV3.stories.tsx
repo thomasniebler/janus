@@ -7,7 +7,7 @@ import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Settings } from
 import { AppTopNavV3 } from './AppTopNavV3';
 
 const items: NavItem[] = [
-  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
   { name: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Day', path: '/day', icon: CalendarDays },
@@ -51,7 +51,7 @@ export const Default: Story = {};
 
 export const DashboardActive: Story = {
   args: {
-    pathname: '/',
+    pathname: '/now',
   },
 };
 

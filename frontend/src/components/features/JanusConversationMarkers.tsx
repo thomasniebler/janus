@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronRight, Hand, RefreshCw, Sparkles } from 'lucide-react';
 import type { ConversationSummary } from '../../types';
 import { ThreadStateMarker } from './ThreadCard';
-import { countNewJanusConversations, isJanusStarted } from './janusConversations';
+import { isJanusStarted } from './janusConversations';
 
 const MARKER = 'mt-0.5 flex items-center gap-1 text-[11px] font-normal';
 
@@ -32,36 +32,25 @@ const NewBadge: React.FC = () => (
 );
 
 /**
- * A conversation history entry's title, with what is going on in it under it: "Started by
- * Janus" when a trigger run started it (JAN-319), a reply that runs or waits for approval,
- * and "New" until a message the user has not seen is opened.
+ * A conversation history entry's title, with what is going on in it under it (a reply that runs or
+ * waits for approval), and "New" until a message the user has not seen is opened.
  */
 export const ConversationEntryTitle: React.FC<{ conversation: ConversationSummary; title: string }> = ({
   conversation,
   title,
-}) => {
-  const fromJanus = isJanusStarted(conversation);
-  return (
-    <span className="flex-1 min-w-0 pr-1">
-      <span className="flex items-center">
-        <span className="truncate">{title}</span>
-        {conversation.unread && !fromJanus && <NewBadge />}
-      </span>
-      {fromJanus && (
-        <span className={`${MARKER} text-primary uiv2:text-v2-accent uiv3:text-v3-accent`} data-testid="janus-started-marker">
-          <Sparkles size={11} aria-hidden="true" />
-          Started by Janus
-          {conversation.unread && <NewBadge />}
-        </span>
-      )}
-      {conversation.state === 'waiting' || conversation.state === 'interrupted' ? (
-        <ThreadStateMarker thread={conversation} className="mt-0.5 font-normal" />
-      ) : (
-        <ActivityMarker activity={conversation.activity} />
-      )}
+}) => (
+  <span className="flex-1 min-w-0 pr-1">
+    <span className="flex items-center">
+      <span className="truncate">{title}</span>
+      {conversation.unread && <NewBadge />}
     </span>
-  );
-};
+    {conversation.state === 'waiting' || conversation.state === 'interrupted' ? (
+      <ThreadStateMarker thread={conversation} className="mt-0.5 font-normal" />
+    ) : (
+      <ActivityMarker activity={conversation.activity} />
+    )}
+  </span>
+);
 
 interface FoldedSectionProps {
   /** Identifies the row in this browser's storage and in tests. */
@@ -70,14 +59,13 @@ interface FoldedSectionProps {
   icon: React.ReactNode;
   /** Shown at the right: how many chats it holds, or how many are new. */
   count: string;
-  openByDefault?: boolean;
   children: React.ReactNode;
 }
 
 /** Part of the conversation list folded into one row; whether it is open is remembered in this browser. */
-export const FoldedSection: React.FC<FoldedSectionProps> = ({ id, label, icon, count, openByDefault = false, children }) => {
+export const FoldedSection: React.FC<FoldedSectionProps> = ({ id, label, icon, count, children }) => {
   const storageKey = `janus.chat.${id}Open`;
-  const [open, setOpen] = useState(() => (window.localStorage.getItem(storageKey) ?? (openByDefault ? '1' : '0')) === '1');
+  const [open, setOpen] = useState(() => window.localStorage.getItem(storageKey) === '1');
   const toggle = () => {
     window.localStorage.setItem(storageKey, open ? '0' : '1');
     setOpen(!open);
@@ -100,25 +88,7 @@ export const FoldedSection: React.FC<FoldedSectionProps> = ({ id, label, icon, c
   );
 };
 
-/** The conversations Janus started from a trigger run. */
-export const JanusSection: React.FC<{ conversations: ConversationSummary[]; children: React.ReactNode }> = ({
-  conversations,
-  children,
-}) => {
-  const unread = countNewJanusConversations(conversations);
-  return (
-    <FoldedSection
-      id="fromJanus"
-      label="From Janus"
-      icon={<Sparkles size={13} className="shrink-0 text-primary" aria-hidden="true" />}
-      count={unread > 0 ? `${unread} new` : String(conversations.length)}
-    >
-      {children}
-    </FoldedSection>
-  );
-};
-
-/** Shown above the transcript of the active conversation when a trigger run started it (JAN-319). */
+/** Shown above the transcript of a thread Janus opened by itself. */
 export const JanusStartedNote: React.FC<{ conversation?: ConversationSummary }> = ({ conversation }) =>
   conversation && isJanusStarted(conversation) ? (
     <p
@@ -126,6 +96,6 @@ export const JanusStartedNote: React.FC<{ conversation?: ConversationSummary }> 
       data-testid="janus-started-note"
     >
       <Sparkles size={12} className="text-primary" aria-hidden="true" />
-      Janus started this conversation from a trigger run. Reply to continue it.
+      Janus started this thread by itself. Reply to continue it.
     </p>
   ) : null;

@@ -23,7 +23,7 @@ test.describe('Phone navigation', () => {
 
   for (const shell of ['v2', 'v3']) {
     test(`shell ${shell} keeps its compact navigation`, async ({ page }) => {
-      await page.goto(`/?ui=${shell}`);
+      await page.goto(`/now?ui=${shell}`);
       const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
       await nav.getByRole('link', { name: 'Day' }).tap();
       await expect(page).toHaveURL(/\/day/);
@@ -35,7 +35,7 @@ test.describe('Classic on a tablet', () => {
   test.use({ viewport: { width: 820, height: 1180 } });
 
   test('uses the same row and does not overflow the page', async ({ page }) => {
-    await page.goto('/?ui=v1');
+    await page.goto('/now?ui=v1');
     await expect(page.getByRole('navigation', { name: 'Primary (compact)' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820);
   });

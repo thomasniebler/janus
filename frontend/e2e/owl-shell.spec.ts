@@ -29,7 +29,7 @@ test.describe('Owl shell (UIv4)', () => {
     const me = (await (await api(page, 'get', '/api/auth/me')).json()) as { username: string };
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await runBackendPython(SEED, [], { as: me.username });
-    await page.goto('/');
+    await page.goto('/now');
 
     const question = page.getByRole('region', { name: 'Next question' });
     await expect(page.getByRole('img', { name: 'Janus the owl: 2 things need you' })).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('Owl shell (UIv4)', () => {
   test('on a phone, every page is reachable and none scrolls sideways', async ({ page }) => {
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/');
+    await page.goto('/now');
     const nav = page.getByRole('navigation', { name: 'Primary' });
     const expectFits = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
