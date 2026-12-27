@@ -120,7 +120,7 @@ class MCPBuiltinResponse(BaseModel):
     unattended_allowed: bool = False
     default_unattended_allowed: bool = False
     #: The *In chat* switch (JAN-306): ``"allowed"`` for an entry that is not
-    #: ``confirmation="required"`` (no switch), else ``"ask"`` (per-call approval) or ``"off"`` (withheld from chat).
+    #: ``confirmation="required"`` (no switch), else ``"ask"`` (per-call approval), ``"always"`` or ``"off"``.
     chat_mode: ChatModeValue = "allowed"
     default_chat_mode: ChatModeValue = "allowed"
     #: Why the switch cannot be changed (an entry in ``tool_policy.LOCKED_UNATTENDED``), or ``None``.

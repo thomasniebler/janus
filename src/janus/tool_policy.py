@@ -56,7 +56,9 @@ entries have no chat switch. Unattended runs ignore it.
 **Always allow and blanket modes (JAN-359).** The *In chat* switch has a third
 value, *Always allow* (:data:`CHAT_MODE_ALWAYS`): the entry runs in chat
 without an approval card (:func:`chat_preconfirmed_tool_ids`). The chat
-approval card's "Always allow" button sets it. Two per-user blanket modes
+approval card's "Always allow" button sets it, and it is the default of an
+entry with ``always_allowed_in_chat`` (the local planner: its writes stay in
+Janus and delete nothing). Two per-user blanket modes
 (``tool_policy_modes``) sit above the per-tool switches:
 
 * *Unattended: Allow everything* (:data:`MODE_ALLOW_ALL`) -- every entry an
@@ -237,8 +239,10 @@ def has_chat_switch(entry: ToolRegistryEntry) -> bool:
 
 
 def default_chat_mode(entry: ToolRegistryEntry) -> str:
-    """Return the chat default: ``required`` entries ask every time, the rest run without asking."""
-    return CHAT_MODE_ASK if has_chat_switch(entry) else CHAT_MODE_ALLOWED
+    """Return the chat default: ``required`` entries ask every time (or start on *Always allow*), the rest never ask."""
+    if not has_chat_switch(entry):
+        return CHAT_MODE_ALLOWED
+    return CHAT_MODE_ALWAYS if entry.always_allowed_in_chat else CHAT_MODE_ASK
 
 
 def _rows(db: Session, user_id: int) -> list[models.ToolPolicy]:
@@ -319,7 +323,7 @@ def _chat_value(
     *,
     allow_all: bool,
 ) -> str:
-    """Return ``ask``/``always``/``off`` for a ``required`` entry: own setting, category, the mode, then ``ask``."""
+    """Return ``ask``/``always``/``off`` for a ``required`` entry: own setting, category, the mode, then its default."""
     if entry.id in own:
         return own[entry.id]
     inherited, source = _inherited_chat(entry, rows)

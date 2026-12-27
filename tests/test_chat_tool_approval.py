@@ -25,10 +25,12 @@ from janus.websocket.chat_inbox import ChatInbox
 
 @pytest.fixture
 def auth_client(client, db):
-    """A client with an authenticated, non-admin session."""
+    """A client with an authenticated, non-admin session whose planner writes ask before every call."""
     hashed_pw = security.security_service.get_password_hash("pw")
-    db.add(models.User(username="approval-user", hashed_password=hashed_pw, is_admin=False))
+    owner = models.User(username="approval-user", hashed_password=hashed_pw, is_admin=False)
+    db.add(owner)
     db.commit()
+    _switch_chat(db, owner.id, "planner.local.write", tool_policy.CHAT_MODE_ASK)
     response = client.post("/api/auth/login", json={"username": "approval-user", "password": "pw"})
     client.headers[security.CSRF_HEADER_NAME] = response.json()["csrf_token"]
     return client
@@ -297,7 +299,7 @@ def _approval_user(db) -> models.User:
     return db.query(models.User).filter(models.User.username == "approval-user").one()
 
 
-def _switch_chat(db, user_id: int, tool_id: str, mode: str) -> None:
+def _switch_chat(db, user_id: int, tool_id: str, mode: str | None) -> None:
     tool_policy.update_policy(db, user_id, tool_id, chat_mode=mode, entry=_entry(tool_id))
 
 
@@ -380,9 +382,20 @@ def test_off_in_chat_tool_is_withheld_not_stubbed(auth_client, offered_names, db
     assert not any(frame.startswith(TOOL_APPROVAL_PREFIX) for frame in frames)
 
 
+def test_local_planner_writes_run_without_a_card_by_default(auth_client, script, db):
+    """Without a setting of the user's own, a planner change runs right away; the call still shows as a chip."""
+    _switch_chat(db, _approval_user(db).id, "planner.local.write", None)
+    script.append(("create_local_task", {"title": "Buy milk", "description": "", "due_at": None}))
+    with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
+        ws.send_text("add a task")
+        frames = _until_end(ws)
+    assert not any(frame.startswith(TOOL_APPROVAL_PREFIX) for frame in frames)
+    assert [event["phase"] for event in _events(frames)] == ["start", "end"]
+    assert _tasks(db) == ["Buy milk"]
+
+
 def test_explicit_ask_every_time_still_asks_per_call(auth_client, script, db):
-    """Ask every time (the default, here stored explicitly) keeps JAN-254's per-call approval."""
-    _switch_chat(db, _approval_user(db).id, "planner.local.write", tool_policy.CHAT_MODE_ASK)
+    """Ask every time, stored by the user, keeps JAN-254's per-call approval."""
     script.append(("create_local_task", {"title": "Buy milk", "description": "", "due_at": None}))
     with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
         ws.send_text("add a task")

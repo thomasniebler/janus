@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { startFakeUpstream, type FakeUpstream, type RecordedRequest } from './fake-upstream';
 import { E2E_FAKE_UPSTREAM_PORT } from './env';
 import { expect, test } from './fixtures';
-import { api } from './helpers';
+import { api, setPlannerWritesInChat } from './helpers';
 import { lastUserMessage, LLMStub } from './llm-stub';
 
 // JAN-405: the Telegram connector against a fake Bot API on the fixed fake-upstream port
@@ -134,6 +134,7 @@ test.describe('chatting over Telegram', () => {
       return { chunks: ['Nice to ', 'hear from you.'] };
     });
     const card = await linkBot(page);
+    await setPlannerWritesInChat(page, 'ask');
     const chat = card.getByRole('checkbox', { name: 'Chat with Janus in Telegram' });
     await expect(chat).not.toBeChecked();
     await chat.click();
