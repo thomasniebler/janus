@@ -280,6 +280,10 @@ def follow_agent(db: Session, agent: models.A2AAgent, *, moved: bool) -> None:
     if moved or not agent.encrypted_pairing_secret:
         peer.enabled = False
         agent.connection_seen_at = None
+        # Answers meant for the old host must never be reported to the next one, whatever it is allowed later.
+        db.query(models.A2APeerQuestion).filter(models.A2APeerQuestion.peer_id == peer.id).update(
+            {"remote_id": None}, synchronize_session="fetch"
+        )
 
 
 def connecting_agent_ids(db: Session) -> list[int]:

@@ -92,7 +92,10 @@ def poll_once(link: Link) -> bool:
         if loaded is None:
             return False
         agent, peer = loaded
+        address = agent.base_url
         reports, working = a2a_connection_service.updates_to_report(db, peer)
+        if agent.base_url != address or not peer.enabled:  # moved while the reports were gathered: not for the new host
+            return True
         refused = link.refused[: a2a_connection_service.BATCH - len(reports)]
         body = {
             "updates": [asdict(update) for update in [*reports, *refused]],
@@ -108,6 +111,10 @@ def poll_once(link: Link) -> bool:
             db.rollback()
             return False
         agent, peer = loaded
+        if agent.base_url != address:  # what the old host asked does not count under the new host's permission
+            db.rollback()
+            link.refused.clear()
+            return True
         a2a_connection_service.mark_reported(db, peer, reports)
         link.refused = [update for update in link.refused if update not in refused]
         agent.connection_seen_at = time_utils.utcnow().replace(tzinfo=None)
@@ -157,7 +164,12 @@ def _backoff(link: Link, exc: Exception, took: float) -> float:
 
 
 def connection_worker(agent_id: int) -> None:
-    """Keep the connection until the owner ends it."""
+    """Keep the connection until the owner ends it; that is no crash, so the supervisor must not restart it."""
+    _keep_connection(agent_id)
+    worker_manager.stop(_label(agent_id))
+
+
+def _keep_connection(agent_id: int) -> None:
     link = Link(agent_id)
     with database.SessionLocal() as db:
         loaded = _load(db, agent_id)

@@ -28,6 +28,7 @@ from janus.services import (
 )
 from janus.services.a2a_service import A2AService
 from janus.services.inbox_service import InboxService
+from janus.worker_manager import WorkerManager
 from janus.workers import a2a_connection
 
 BASE = "https://janus.example.com"
@@ -663,3 +664,54 @@ def test_workers_start_for_every_wanted_connection_once(pair, monkeypatch):
     a2a_connection.start_all_connection_workers()
     a2a_connection.start_all_connection_workers()
     assert manager.started == [(f"a2a-connection:{pair.agent.id}", (pair.agent.id,))]
+
+
+@pytest.mark.parametrize("change", [{"base_url": "https://other.example.com"}, {"pairing_secret": None}])
+def test_an_answer_for_the_old_host_is_never_reported_to_the_next_one(pair, change):
+    """Allowing the new host reuses the same peer; the old questions must not come along."""
+    link = pair.connect(tier="full")
+    a2a_connection.poll_once(link)
+    pair.ask()
+    a2a_connection.poll_once(link)
+    A2AService(pair.db).update_agent(pair.agent, {**change})
+    pair.db.commit()
+    A2AService(pair.db).update_agent(pair.agent, {"pairing_secret": pair.secret})
+    pair.db.commit()
+    pair.finish(pair.questions()[0])
+    pair.allow(tier="none")
+    before = len(pair.requests)
+    a2a_connection.poll_once(a2a_connection.Link(pair.agent.id, hold=0))
+    assert [request["updates"] for request in pair.requests[before:]] == [[]]
+
+
+def test_a_question_of_the_old_host_is_dropped_when_the_agent_moves_during_a_poll(pair):
+    """Even when the owner has already allowed the new host."""
+    link = pair.connect()
+    a2a_connection.poll_once(link)
+    pair.ask()
+    carry = pair.transport
+
+    def move_meanwhile(request):
+        reply = carry(request)
+        if request.url.path == a2a_client.CONNECT_PATH:
+            pair.transport = carry
+            changes = {"base_url": "https://other.example.com", "pairing_secret": pair.secret}
+            A2AService(pair.db).update_agent(pair.agent, changes)
+            pair.allow()
+        return reply
+
+    pair.transport = move_meanwhile
+    assert a2a_connection.poll_once(link)
+    assert pair.questions() == []
+
+
+def test_a_connection_ended_by_the_owner_is_not_treated_as_a_crash(pair, monkeypatch):
+    """The supervisor restarts workers that return, and logs an error each time."""
+    manager = WorkerManager(start_supervisor=False)
+    monkeypatch.setattr(a2a_connection, "worker_manager", manager)
+    pair.connect()
+    pair.allow(enabled=False)
+    a2a_connection.start_connection_worker(pair.agent.id)
+    state = manager._workers[f"a2a-connection:{pair.agent.id}"]
+    state.thread.join(timeout=10)
+    assert state.stopped and state.error_queue.empty()
