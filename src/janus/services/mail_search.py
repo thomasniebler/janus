@@ -38,8 +38,9 @@ _SOCKET_TIMEOUT_SECONDS = 10
 _FOLDER_BUDGET_SECONDS = 20.0
 #: How long the caller waits for all mailboxes, which are searched at the same time.
 _SEARCH_DEADLINE_SECONDS = 35.0
-#: Newest hits per folder whose headers are read, so that they can be ordered by their real date.
+#: Newest hits per folder whose headers are read at once, so that they can be ordered by their real date.
 _CANDIDATES_PER_FOLDER = 100
+_MAX_BATCHES = 10
 _SNIPPET_BYTES = 32_768
 _SNIPPET_CHARS = 200
 _MESSAGE_BYTES = 2_000_000
@@ -307,19 +308,22 @@ def _find_uids(client: IMAPClient, query: MailQuery, *, gmail: bool) -> list[int
 
 
 def _candidates(client: IMAPClient, folder: str, query: MailQuery, *, gmail: bool) -> list[_Candidate]:
-    selected = client.select_folder(folder, readonly=True)
-    uids = sorted(_find_uids(client, query, gmail=gmail))[-_CANDIDATES_PER_FOLDER:]
-    if not uids:
-        return []
-    found = []
-    for uid, data in client.fetch(uids, [_HEADERS, b"INTERNALDATE", b"FLAGS"]).items():
-        if b"\\Draft" in data.get(b"FLAGS", ()):
-            continue
-        raw = next((value for key, value in data.items() if key.startswith(b"BODY[")), b"") or b""
-        headers = email.message_from_bytes(raw)
-        received_at = _received_at(headers, data.get(b"INTERNALDATE"))
-        if query.covers(received_at):
-            found.append(_Candidate(folder, int(selected[b"UIDVALIDITY"]), uid, received_at, headers))
+    uid_validity = int(client.select_folder(folder, readonly=True)[b"UIDVALIDITY"])
+    uids = sorted(_find_uids(client, query, gmail=gmail), reverse=True)
+    found: list[_Candidate] = []
+    # Newest first, on past hits the wider day window let in, until enough of them really lie in the window.
+    for offset in range(0, min(len(uids), _CANDIDATES_PER_FOLDER * _MAX_BATCHES), _CANDIDATES_PER_FOLDER):
+        batch = uids[offset : offset + _CANDIDATES_PER_FOLDER]
+        for uid, data in client.fetch(batch, [_HEADERS, b"INTERNALDATE", b"FLAGS"]).items():
+            if b"\\Draft" in data.get(b"FLAGS", ()):
+                continue
+            raw = next((value for key, value in data.items() if key.startswith(b"BODY[")), b"") or b""
+            headers = email.message_from_bytes(raw)
+            received_at = _received_at(headers, data.get(b"INTERNALDATE"))
+            if query.covers(received_at):
+                found.append(_Candidate(folder, uid_validity, uid, received_at, headers))
+        if len(found) >= query.limit:
+            break
     return found
 
 

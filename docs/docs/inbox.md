@@ -54,8 +54,8 @@ are left out.
   results of the others and is told which one is missing.
 - How a word matches is up to the mail server: most IMAP servers also find parts
   of words, Gmail and Outlook usually only whole words.
-- On very large results, each IMAP folder contributes its 100 newest hits, and
-  Outlook looks at its newest 1,000. A narrower time range finds older ones.
+- On very large results, Janus looks at the newest 1,000 hits per IMAP
+  folder or Outlook mailbox. A narrower time range finds older ones.
 
 ## How new mail is sorted
 

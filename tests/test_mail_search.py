@@ -181,6 +181,21 @@ def test_the_time_window_is_exact_although_imap_compares_days(db, monkeypatch):
     assert [hit["subject"] for hit in answer["emails"]] == ["late"]
 
 
+def test_newer_mail_outside_the_window_does_not_crowd_out_older_hits(db, monkeypatch):
+    """More than one batch of hits just after the window must not hide the one inside it."""
+    user = _user(db)
+    account = _account(db, user)
+    newer = _mail("newer", "x", "Tue, 03 Mar 2015 10:00:00 +0000", "<n@x>")
+    server = _FakeImap({"INBOX": ((), {1: OLD, **dict.fromkeys(range(2, 252), newer)})})
+    _use_imap(monkeypatch, {account.email: server})
+
+    answer = _tools(db, user)["search_emails"].invoke(
+        {"start_at": "2015-03-02T00:00:00Z", "end_at": "2015-03-03T00:00:00Z"}
+    )
+
+    assert [hit["subject"] for hit in answer["emails"]] == ["Rechnung für März"]
+
+
 def test_a_stored_mail_keeps_its_id_and_priority(db, monkeypatch):
     """A mailbox hit that Janus has stored is answered once, as the stored email."""
     user = _user(db)
@@ -325,8 +340,29 @@ def test_outlook_is_searched_in_all_folders(db, monkeypatch):
     assert answer["not_searched"] == []
     assert [hit["ref"] for hit in answer["emails"]] == [f"{account.id}:graph:g2", f"{account.id}:graph:g5"]
     first = parse_qs(requests[2].url.query.decode())
-    assert first["$search"] == ['"telekom rechnung"']
+    assert first["$search"] == ['"telekom rechnung AND received>=12/31/2014 AND received<=01/02/2016"']
     assert "$filter" not in first and "$orderby" not in first
+
+
+@pytest.mark.parametrize("first", [{"value": []}, None])
+def test_outlook_falls_back_when_the_dates_do_not_work_in_the_search(first):
+    """A mailbox that rejects or ignores the date terms still gets the plain search."""
+    requests: list[httpx.Request] = []
+
+    def handle(request):
+        requests.append(request)
+        search = parse_qs(request.url.query.decode()).get("$search", [""])[0]
+        if "/mailFolders/" in str(request.url):
+            return httpx.Response(200, json={"id": "x"})
+        if "received" in search:
+            return httpx.Response(200, json=first) if first else httpx.Response(400, json={"error": {"code": "bad"}})
+        return httpx.Response(200, json={"value": [_graph_item(1, "2015-05-01T10:00:00Z")]})
+
+    client = MicrosoftGraphClient(lambda: "token", transport=httpx.MockTransport(handle))
+    found = client.search_mailbox("telekom", start=datetime(2015, 1, 1, tzinfo=UTC))
+
+    assert [item["id"] for item in found] == ["g1"]
+    assert parse_qs(requests[-1].url.query.decode())["$search"] == ['"telekom"']
 
 
 def test_outlook_without_words_filters_by_time_and_opens_a_hit(db, monkeypatch):
