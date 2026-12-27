@@ -6,8 +6,8 @@ import { CompactNav } from './CompactNav';
 import type { NavItem } from './useNavItems';
 
 const items: NavItem[] = [
-  { name: 'Dashboard', shortName: 'Home', path: '/', icon: LayoutDashboard },
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
+  { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
   { name: 'Memory & Knowledge', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Planner', shortName: 'Planner', path: '/planner', icon: CalendarDays },
@@ -42,7 +42,7 @@ export const Default: Story = {};
 export const WithBadges: Story = {
   args: {
     items: items.map((item) => {
-      if (item.path === '/chat') return { ...item, badge: 1, badgeLabel: '1 new conversation from Janus' };
+      if (item.path === '/chat') return { ...item, badge: 1, badgeLabel: '1 new message from Janus' };
       if (item.path === '/settings') return { ...item, badge: 120, badgeLabel: '120 suggested automations awaiting review' };
       return item;
     }),

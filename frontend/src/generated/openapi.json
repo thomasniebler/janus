@@ -2984,6 +2984,90 @@
         }
       }
     },
+    "/api/conversations/{conversation_id}/read": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Mark Conversation Read",
+        "description": "Clears the *new* marker: the user saw the thread's report in the main chat.",
+        "operationId": "mark_conversation_read_api_conversations__conversation_id__read_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/{conversation_id}/continue": {
       "post": {
         "tags": [
@@ -3321,7 +3405,7 @@
           "conversations"
         ],
         "summary": "Answer Question",
-        "description": "Keeps what the user pressed under a question. Sending the answer as a chat message is up to the client.",
+        "description": "Keeps what the user pressed under a question; the client sends the answer itself, unless ``send`` is set.",
         "operationId": "answer_question_api_conversations__conversation_id__ui_blocks__block_id__answer_post",
         "parameters": [
           {
@@ -29982,6 +30066,16 @@
               }
             ],
             "title": "Preview"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -30116,6 +30210,16 @@
               }
             ],
             "title": "Preview"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -35971,6 +36075,11 @@
               }
             ],
             "title": "Option"
+          },
+          "send": {
+            "type": "boolean",
+            "title": "Send",
+            "default": false
           }
         },
         "type": "object",
@@ -39722,6 +39831,44 @@
         "type": "object",
         "title": "ThreadCreate",
         "description": "Request schema for a thread the user starts."
+      },
+      "ThreadReport": {
+        "properties": {
+          "message_id": {
+            "type": "integer",
+            "title": "Message Id"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "is_cut": {
+            "type": "boolean",
+            "title": "Is Cut"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ui_blocks": {
+            "items": {
+              "$ref": "#/components/schemas/UIBlockResponse"
+            },
+            "type": "array",
+            "title": "Ui Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "content",
+          "is_cut",
+          "created_at",
+          "ui_blocks"
+        ],
+        "title": "ThreadReport",
+        "description": "A message of a thread as the main chat shows it."
       },
       "ThreadUpdate": {
         "properties": {

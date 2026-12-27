@@ -14,6 +14,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from janus import delegation_service, models
 from janus.services import chat_questions, image_store, toolset_store
 from janus.services.base import BaseService
+from janus.services.chat_threads import ChatThreadService
 from janus.services.ui_blocks import UIBlockError
 
 #: Conversations unattended runs may start for one owner per rolling day (JAN-319).
@@ -229,7 +230,7 @@ class ConversationService(BaseService):
     def start_janus_conversation(
         self, user_id: int, *, title: str, message: str, trigger_id: str, options: Sequence[str] = ()
     ) -> models.Conversation:
-        """Starts a new, unread conversation for ``user_id`` whose first message is Janus's ``message`` (JAN-319).
+        """Starts a new, unread thread of ``user_id``'s main chat that opens with Janus's ``message`` (JAN-319).
 
         The owner is always the caller's ``user_id`` (the run's owner), never a
         model argument. Refuses, before writing anything, empty or overlong
@@ -240,6 +241,7 @@ class ConversationService(BaseService):
         are the answers offered as buttons; Skip is always there.
         """
         clean_title, clean_message, clean_options = self.check_janus_text(title, message, options)
+        ChatThreadService(self.db).main_chat(user_id)  # created now if need be: that commits, and would end the lock
         self._lock_owner(user_id)
         since = datetime.now(UTC) - JANUS_CONVERSATION_WINDOW
         self._check_janus_limits(user_id, trigger_id, since, already_added=0)
@@ -288,20 +290,10 @@ class ConversationService(BaseService):
         trigger_id: str | None,
         questions: Sequence[tuple[str, Sequence[str]]],
     ) -> models.Conversation:
-        conversation = models.Conversation(
-            user_id=user_id,
-            title=title,
-            origin=models.ConversationOrigin.JANUS.value,
-            origin_trigger_id=trigger_id,
-            unread=True,
-        )
         opening = models.ConversationMessage(role=models.MessageRole.ASSISTANT, content=message)
         for question, options in questions:
             chat_questions.add_question(opening, question, options)
-        conversation.messages.append(opening)
-        self.db.add(conversation)
-        self.db.flush()
-        return conversation
+        return ChatThreadService(self.db).open_by_janus(user_id, title, opening, trigger_id=trigger_id)
 
     def _lock_owner(self, user_id: int) -> None:
         """Serializes concurrent Janus conversation starts for one owner (JAN-319).

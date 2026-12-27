@@ -9,7 +9,7 @@ test.use({ asThrowawayUser: true });
 
 test.describe('Dashboard page', () => {
   test('renders all widgets with their empty states for a fresh account', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
 
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 
@@ -35,7 +35,7 @@ test.describe('Dashboard page', () => {
   test('adds a local task from the Active Tasks widget', async ({ page }) => {
     const taskTitle = `E2E dashboard task ${Date.now()}`;
 
-    await page.goto('/');
+    await page.goto('/now');
 
     const tasksWidget = page.getByTestId('dashboard-widget-tasks');
     await tasksWidget.getByPlaceholder('Add a local task').fill(taskTitle);
@@ -47,7 +47,7 @@ test.describe('Dashboard page', () => {
   });
 
   test('hides and re-shows a widget from the widget options menu', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
 
     const topicFocusWidget = page.getByTestId('dashboard-widget-topic_focus');
     await expect(topicFocusWidget).toBeVisible();
@@ -82,7 +82,7 @@ test.describe('Dashboard page', () => {
       await api(page, 'post', '/api/planner/local/tasks', { title, parent_task_id: parent.id });
     }
 
-    await page.goto('/');
+    await page.goto('/now');
 
     const tasksWidget = page.getByTestId('dashboard-widget-tasks');
     const group = tasksWidget.getByTestId(`dashboard-task-group-manual-${parent.id}`);
@@ -111,7 +111,7 @@ test.describe('Dashboard page', () => {
       // Starting now (UTC) and left without an end, which then equals the start.
       const start = new Date().toISOString().slice(0, 16);
 
-      await page.goto('/');
+      await page.goto('/now');
       const scheduleWidget = page.getByTestId('dashboard-widget-schedule');
       await scheduleWidget.getByPlaceholder('Add a local event').fill(eventTitle);
       await scheduleWidget.locator('input[type="datetime-local"]').first().fill(start);
@@ -162,7 +162,7 @@ test.describe('Dashboard widget preferences', () => {
   test('a collapsed and a hidden widget stay that way after a reload, and come back when undone', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/now');
     const tasks = page.getByTestId('dashboard-widget-tasks');
     await expect(tasks.getByPlaceholder('Add a local task')).toBeVisible();
 
@@ -210,7 +210,7 @@ test.describe('Dashboard widget preferences', () => {
   });
 
   test('a hidden widget remembers it was collapsed when it is shown again', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
     const schedule = page.getByTestId('dashboard-widget-schedule');
     let saved = widgetSaved(page);
     await schedule.getByRole('button', { name: 'Collapse Schedule' }).click();
@@ -231,7 +231,7 @@ test.describe('Dashboard widget preferences', () => {
   });
 
   test('hiding every widget shows the empty state, also after a reload', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
     for (const name of ['Briefing', 'Topic Focus', 'Important Emails', 'WhatsApp', 'Schedule', 'Active Tasks']) {
       const toggle = page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
@@ -252,7 +252,7 @@ test.describe('Dashboard widget preferences', () => {
   // Regression: before the saved preferences arrived, the dashboard rendered the defaults, so a
   // hidden widget flashed in and a toggle acted on the default state, inverting the saved choice.
   test('nothing acts on the default preferences while the saved ones are loading', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
     const saved = widgetSaved(page);
     await page.getByRole('checkbox', { name: /^Schedule/ }).click();
@@ -280,7 +280,7 @@ test.describe('Dashboard widget preferences', () => {
   });
 
   test('a save the backend rejects rolls the widget back', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/now');
     await page.route('**/api/dashboard/widgets', (route) =>
       route.request().method() === 'PATCH'
         ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"boom"}' })
@@ -301,7 +301,7 @@ test.describe('Dashboard widget preferences', () => {
   test("one user's widget preferences do not change another user's dashboard", async ({ page, browser, baseURL }) => {
     // Two users, two sign-ins and three reloads: more than the default budget on a busy machine.
     test.slow();
-    await page.goto('/');
+    await page.goto('/now');
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
     const saved = widgetSaved(page);
     await page.getByRole('checkbox', { name: /^Topic Focus/ }).click();
@@ -311,7 +311,7 @@ test.describe('Dashboard widget preferences', () => {
     try {
       const userPage = await context.newPage();
       await signInAs(userPage, otherUser);
-      await userPage.goto('/');
+      await userPage.goto('/now');
 
       // The other user starts from the defaults, not from the first user's choices.
       await expect(userPage.getByTestId('dashboard-widget-topic_focus')).toBeVisible();

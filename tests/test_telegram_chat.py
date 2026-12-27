@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 import threading
 import time
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -13,6 +14,7 @@ import janus.database as db_module
 import janus.llm_service as llm_mod
 from janus import models, security
 from janus.services import chat_questions, live_chats, speech, telegram_service
+from janus.time_utils import utcnow
 from janus.websocket import telegram_chat
 
 # The polling thread, the event loop and the test each need a connection of their own.
@@ -171,12 +173,12 @@ def _chats(db) -> list[tuple[str | None, list[str]]]:
     ]
 
 
-def test_a_message_is_answered_in_an_ordinary_conversation(bot, model, db):
-    """The next message continues it, with its history; the app shows it like any other chat."""
+def test_a_message_is_answered_in_the_main_chat(bot, model, db):
+    """The next message continues it, with its history; it is the chat the app opens with."""
     assert bot.write("hello") == "chat"
     _wait_until(lambda: bot.texts() == ["Well, done: hello"])
     assert ("sendMessage", {"chat_id": "42", "text": "Well, done: hello", **telegram_service._NO_PREVIEW}) in bot.calls
-    _wait_until(lambda: _chats(db) == [("About hello", ["hello", "Well, done: hello"])])
+    _wait_until(lambda: _chats(db) == [("Main chat", ["hello", "Well, done: hello"])])
     bot.write("again")
     _wait_until(lambda: len(bot.texts()) == 2)
     assert _chats(db)[0][1] == ["hello", "Well, done: hello", "again", "Well, done: again"]
@@ -185,7 +187,7 @@ def test_a_message_is_answered_in_an_ordinary_conversation(bot, model, db):
 
 
 def test_messages_sent_while_janus_works_wait_and_too_many_are_refused(bot, model, db):
-    """All land in the same new conversation, in order; none is dropped silently."""
+    """All land in the main chat, in order; none is dropped silently."""
     model.held["first"] = threading.Event()
     for text in ["first", "2", "3", "4", "5", "6"]:
         bot.write(text)
@@ -198,8 +200,8 @@ def test_messages_sent_while_janus_works_wait_and_too_many_are_refused(bot, mode
     assert len(_chats(db)) == 1
 
 
-def test_new_starts_another_chat_that_does_not_wait_for_the_first(bot, model, db):
-    """Chats over Telegram are as independent as in the app."""
+def test_new_starts_a_thread_that_does_not_wait_for_the_main_chat(bot, model, db):
+    """Threads over Telegram are as independent as in the app; /main leads back."""
     model.held["slow"] = threading.Event()
     bot.write("slow")
     _wait_until(lambda: model.seen)
@@ -210,7 +212,29 @@ def test_new_starts_another_chat_that_does_not_wait_for_the_first(bot, model, db
     _wait_until(lambda: "Well, done: slow" in bot.texts())
     assert [messages[0] for _title, messages in _chats(db)] == ["slow", "quick"]
     current = db.query(models.TelegramBot).one().conversation_id
-    assert db.get(models.Conversation, current).messages[0].content == "quick"
+    thread = db.get(models.Conversation, current)
+    assert thread.messages[0].content == "quick" and thread.parent_id is not None
+    bot.write("/main")
+    bot.write("back")
+    _wait_until(lambda: len(_chats(db)[0][1]) == 4)
+    assert _chats(db)[0][1][2] == "back"
+
+
+def test_a_thread_is_left_after_a_while_unless_it_still_waits_for_the_user(bot, db, owner):
+    """Whoever writes hours later means the main chat, but the answer to a waiting question still arrives."""
+    waiting, _row = _asked(db, owner)
+    long_ago = utcnow() - telegram_service.CHATTING_WINDOW - timedelta(minutes=1)
+    db.query(models.TelegramBot).update({"conversation_id": waiting})
+    db.query(models.Conversation).filter_by(id=waiting).update({"updated_at": long_ago})
+    db.commit()
+    bot.write("paid")
+    _wait_until(lambda: "Well, done: paid" in bot.texts())
+    db.query(models.Conversation).filter_by(id=waiting).update({"updated_at": long_ago})
+    db.commit()
+    bot.write("something else")
+    _wait_until(lambda: "Well, done: something else" in bot.texts())
+    chats = dict(_chats(db))
+    assert "something else" in chats["Main chat"] and chats["Bill"][-2:] == ["paid", "Well, done: paid"]
 
 
 def test_stop_ends_the_reply(bot, model, db):

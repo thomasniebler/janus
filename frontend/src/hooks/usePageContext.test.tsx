@@ -109,9 +109,9 @@ describe('page snapshots carry labels, not content', () => {
       });
       return null;
     };
-    render(withStore(store, '/', <Dashboard />));
+    render(withStore(store, '/now', <Dashboard />));
 
-    const snapshot = store.current('/', '');
+    const snapshot = store.current('/now', '');
     expect(snapshot.filters).toEqual({ widgets: 'whatsapp_messages, tasks', collapsed: 'tasks' });
     expect(snapshot.visible_items).toEqual([{ type: 'whatsapp_message', id: 9, label: 'WhatsApp message from Ana' }]);
     expect(JSON.stringify(snapshot)).not.toContain('SECRET');
@@ -133,9 +133,9 @@ describe('page snapshots carry labels, not content', () => {
       });
       return null;
     };
-    render(withStore(store, '/', <Dashboard />));
+    render(withStore(store, '/now', <Dashboard />));
 
-    const ids = store.current('/', '').visible_items?.map((item) => item.id);
+    const ids = store.current('/now', '').visible_items?.map((item) => item.id);
     expect(ids).toEqual(['planner-5', 'google-5']);
     expect(events.map(calendarEventItemId)).toEqual(ids);
   });

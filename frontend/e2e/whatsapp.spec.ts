@@ -161,7 +161,7 @@ test.describe('WhatsApp connector', () => {
       timestamp: minutesAgo(5),
     });
 
-    await page.goto('/');
+    await page.goto('/now');
     const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
     await expect(widget.getByText('3 Recent')).toBeVisible();
 
@@ -241,7 +241,7 @@ test.describe('WhatsApp connector', () => {
       pushname: 'Alan Turing',
       text: 'After the restart',
     });
-    await page.goto('/');
+    await page.goto('/now');
     const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
     await expect(widget.getByText('After the restart')).toBeVisible();
     await expect(widget.getByText('Before the restart')).toBeVisible();
@@ -281,7 +281,7 @@ test.describe('WhatsApp connector', () => {
     await expect(page.getByText('No WhatsApp accounts configured yet.')).toBeVisible();
     await expect(page.getByRole('heading', { name: displayName, exact: true })).toHaveCount(0);
 
-    await page.goto('/');
+    await page.goto('/now');
     const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
     await expect(widget.getByText('No recent WhatsApp messages yet.')).toBeVisible();
     await expect(widget.getByText('Delete me with the account')).toHaveCount(0);

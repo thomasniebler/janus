@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
+from janus.schemas.conversations import MessageResponse, ThreadReport
 from janus.services import chat_threads, live_chats
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
@@ -23,60 +24,6 @@ MAX_MESSAGE_ID = 2**63 - 1
 # ---------------------------------------------------------------------------
 # Pydantic response schemas
 # ---------------------------------------------------------------------------
-
-
-class ToolCallResponse(BaseModel):
-    """One tool call of an assistant message (JAN-249).
-
-    ``args`` are redacted (a JSON value, or cut JSON text when too long);
-    ``result_preview`` is untrusted plain text for display only.
-    """
-
-    model_config = ConfigDict(from_attributes=True)
-
-    call_id: str
-    tool_id: str | None
-    tool_name: str
-    phase: str
-    args: Any = None
-    args_truncated: bool
-    result_preview: str | None
-    result_truncated: bool
-    duration_ms: int | None
-    #: The user's chat approval decision (JAN-254) for a confirmation-required call, else ``None``.
-    approval: str | None = None
-
-
-class UIBlockResponse(BaseModel):
-    """One UI block of an assistant message (JAN-252).
-
-    ``payload`` is the validated block exactly as streamed in ``__UI_BLOCK__``
-    (``id``, ``version``, ``type`` and the type's fields); it is model output,
-    rendered as text by the client.
-    """
-
-    model_config = ConfigDict(from_attributes=True)
-
-    block_id: str
-    block_type: str
-    schema_version: int
-    payload: dict[str, Any]
-    #: When the user answered or skipped a ``replies`` block, and the option they chose (``None`` = skipped).
-    answered_at: datetime | None = None
-    answer: str | None = None
-
-
-class MessageResponse(BaseModel):
-    """Response schema for a single conversation message."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    role: str
-    content: str
-    created_at: datetime
-    tool_calls: list[ToolCallResponse] = []
-    ui_blocks: list[UIBlockResponse] = []
 
 
 class ConversationSummary(BaseModel):
@@ -105,17 +52,23 @@ class ConversationSummary(BaseModel):
     state: chat_threads.ThreadState | None = None
     #: The start of a thread's newest reply, as plain text.
     preview: str | None = None
+    #: What the main chat shows of a thread; ``None`` when it reported nothing, or longer ago than the main chat goes.
+    report: ThreadReport | None = None
 
     @classmethod
     def of(cls, db: Session, user_id: int, rows: list[models.Conversation]) -> "list[ConversationSummary]":
         """The user's conversations ``rows`` with what runs in each."""
         activities = live_chats.activities(user_id)
-        statuses = ChatThreadService(db).statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
+        service = ChatThreadService(db)
+        statuses = service.statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
+        reports = service.reports(rows)
         result = []
         for row in rows:
             update: dict[str, Any] = {"activity": activities.get(row.id)}
             if (thread := statuses.get(row.id)) is not None:
                 update |= {"state": thread.state, "preview": thread.preview}
+            if (message := reports.get(row.id)) is not None:
+                update["report"] = ThreadReport.of(message, chat_threads.MAX_REPORT_CHARS)
             result.append(ConversationSummary.model_validate(row).model_copy(update=update))
         return result
 
@@ -244,6 +197,16 @@ def update_thread(
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return ConversationSummary.of(db, user.id, [conversation])[0]
+
+
+@router.post("/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_conversation_read(
+    conversation: models.Conversation = Depends(security.get_owned_conversation),
+    db: Session = Depends(database.get_db),
+    _user: models.User = Depends(security.get_current_user),
+):
+    """Clears the *new* marker: the user saw the thread's report in the main chat."""
+    ConversationService(db).mark_read_for_user(conversation)
 
 
 @router.post("/{conversation_id}/continue", status_code=status.HTTP_202_ACCEPTED)

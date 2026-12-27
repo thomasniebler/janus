@@ -1,11 +1,14 @@
+import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { conversationApi } from '../../api';
 import { useChatNavigation } from '../../contexts/chatNavigation';
 import type { ChatMessage } from '../../contexts/chatSession';
+import { questionApi } from '../../lib/questionApi';
 import { parseServerDate } from '../../lib/serverTime';
-import type { ConversationSummary } from '../../types';
-import { conversationsQueryKey } from './janusConversations';
+import type { RepliesUIBlock } from '../../lib/uiBlocks';
+import type { ConversationSummary, ToolCallRecord } from '../../types';
+import { conversationsQueryKey, isJanusStarted } from './janusConversations';
 
 export const isThread = (conversation: ConversationSummary): boolean => conversation.parent_id != null;
 
@@ -33,51 +36,64 @@ export const threadStateLabel = (thread: ConversationSummary): string => {
 
 const START_THREAD_TOOL = 'start_thread';
 
-/** The ids of the threads an assistant message started, from its tool calls' results. */
-const startedThreadIds = (message: ChatMessage): number[] =>
-  (message.toolCalls ?? []).flatMap((call) => {
-    if (call.tool_name !== START_THREAD_TOOL || call.phase !== 'end' || !call.result_preview) return [];
-    try {
-      const id = (JSON.parse(call.result_preview) as { thread_id?: unknown }).thread_id;
-      return typeof id === 'number' ? [id] : [];
-    } catch {
-      return [];
-    }
-  });
+/** The thread a tool call started; null for any other call, and for one that was refused. */
+export const startedThreadId = (call: ToolCallRecord): number | null => {
+  if (call.tool_name !== START_THREAD_TOOL || call.phase !== 'end' || !call.result_preview) return null;
+  try {
+    const id = (JSON.parse(call.result_preview) as { thread_id?: unknown }).thread_id;
+    return typeof id === 'number' ? id : null;
+  } catch {
+    return null;
+  }
+};
 
 const time = (value: string | undefined) => parseServerDate(value)?.getTime() ?? null;
 
-/** The last message shown when `thread` was started; -1 when that was before all of them. */
-const indexAt = (messages: ChatMessage[], thread: ConversationSummary): number => {
-  const started = time(thread.created_at) ?? 0;
-  const next = messages.findIndex((message) => (time(message.createdAt) ?? Infinity) > started);
+/** The last message shown at `moment`; -1 when that was before all of them. */
+const indexAt = (messages: ChatMessage[], moment: number): number => {
+  const next = messages.findIndex((message) => (time(message.createdAt) ?? Infinity) > moment);
   return (next === -1 ? messages.length : next) - 1;
 };
 
+/** A thread in the main chat: its card where it started, or what it reported as a message. */
+export interface PlacedThread {
+  kind: 'card' | 'report';
+  thread: ConversationSummary;
+}
+
 /**
- * Where the main chat shows its threads' cards, by message index: under the reply that started a
- * thread, or, for one the user started, after what was said by then. Index -1 stands for a chat
- * without messages; a thread older than every loaded message has no card (the list has it).
+ * Where the main chat shows its threads, by message index. A card stands under the reply that
+ * started the thread, or, for one the user started, after what was said by then. What a thread
+ * reported stands where it was said, like any other message; a thread Janus opened by itself has
+ * only that. Index -1 is before the first message; while earlier messages are on the server
+ * (`hasEarlier`), what belongs before the loaded ones is left out (the list has it).
  */
-export const placeThreadCards = (
+export const placeThreads = (
   messages: ChatMessage[],
-  threads: ConversationSummary[]
-): Map<number, ConversationSummary[]> => {
-  const cards = new Map<number, ConversationSummary[]>();
-  const add = (index: number, thread: ConversationSummary) => cards.set(index, [...(cards.get(index) ?? []), thread]);
+  threads: ConversationSummary[],
+  hasEarlier = false
+): Map<number, PlacedThread[]> => {
+  const places = new Map<number, PlacedThread[]>();
+  const add = (index: number, item: PlacedThread) => places.set(index, [...(places.get(index) ?? []), item]);
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   messages.forEach((message, index) => {
-    for (const id of startedThreadIds(message)) {
-      const thread = byId.get(id);
-      if (thread?.brief) add(index, thread);
+    for (const call of message.toolCalls ?? []) {
+      const thread = byId.get(startedThreadId(call) ?? 0);
+      if (thread?.brief) add(index, { kind: 'card', thread });
     }
   });
-  for (const thread of [...threads].sort((a, b) => a.id - b.id)) {
-    if (thread.brief) continue; // Janus started it: placed above, or with an older message
-    const index = indexAt(messages, thread);
-    if (index >= 0 || messages.length === 0) add(index, thread);
+  const timed = threads.flatMap((thread) => {
+    const items: Array<PlacedThread & { moment: number }> = [];
+    // One with a brief is placed above, or with an older message.
+    if (!thread.brief && !isJanusStarted(thread)) items.push({ kind: 'card', thread, moment: time(thread.created_at) ?? 0 });
+    if (thread.report) items.push({ kind: 'report', thread, moment: time(thread.report.created_at) ?? 0 });
+    return items;
+  });
+  for (const { moment, ...item } of timed.sort((a, b) => a.moment - b.moment || a.thread.id - b.thread.id)) {
+    const index = indexAt(messages, moment);
+    if (index >= 0 || !hasEarlier) add(index, item);
   }
-  return cards;
+  return places;
 };
 
 /** Starts a thread, empty or with the user's `text` for Janus to answer, and opens it. */
@@ -109,5 +125,48 @@ export const useContinueConversation = () => {
   return useMutation({
     mutationFn: (id: number) => conversationApi.continue(id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: conversationsQueryKey }),
+  });
+};
+
+/** Answers or skips a thread's question from the main chat; Janus goes on in the thread at once. */
+export const useAnswerReport = (threadId: number) => {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (block: RepliesUIBlock, option: number | null): Promise<boolean> => {
+      try {
+        const { data: answered } = await questionApi.answer(threadId, block.id, option, { send: true });
+        queryClient.setQueryData<ConversationSummary[]>(conversationsQueryKey, (list) =>
+          list?.map((thread) =>
+            thread.id === threadId && thread.report
+              ? {
+                  ...thread,
+                  report: {
+                    ...thread.report,
+                    ui_blocks: thread.report.ui_blocks.map((row) => (row.block_id === answered.block_id ? answered : row)),
+                  },
+                }
+              : thread
+          )
+        );
+        return true;
+      } catch {
+        return false;
+      } finally {
+        void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      }
+    },
+    [queryClient, threadId]
+  );
+};
+
+/** Clears a thread's *new* marker: its report was seen in the main chat. */
+export const useMarkThreadRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => questionApi.read(id),
+    onSuccess: (_, id) =>
+      queryClient.setQueryData<ConversationSummary[]>(conversationsQueryKey, (list) =>
+        list?.map((thread) => (thread.id === id ? { ...thread, unread: false } : thread))
+      ),
   });
 };

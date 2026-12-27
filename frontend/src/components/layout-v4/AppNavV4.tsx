@@ -8,8 +8,8 @@ import type { User } from '../../types';
 
 /** The short word under a main entry's icon; the other entries follow as icons, or under "More". */
 const MAIN_LABELS: Record<string, string> = {
-  '/': 'Now',
   '/chat': 'Chat',
+  '/now': 'Now',
   '/emails': 'Mail',
   '/planner': 'Plan',
   '/memory': 'Nest',
@@ -32,7 +32,7 @@ const slotClass = (isActive: boolean) =>
 
 const MainLink: React.FC<{ item: NavItem; isActive: boolean }> = ({ item, isActive }) => (
   <Link to={item.path} aria-current={isActive ? 'page' : undefined} title={item.name} className={slotClass(isActive)}>
-    {item.path === '/' ? <Clock size={22} aria-hidden="true" /> : <item.icon size={22} aria-hidden="true" />}
+    {item.path === '/now' ? <Clock size={22} aria-hidden="true" /> : <item.icon size={22} aria-hidden="true" />}
     {MAIN_LABELS[item.path]}
     {(item.badge ?? 0) > 0 && (
       <span className="absolute right-1 top-0.5">

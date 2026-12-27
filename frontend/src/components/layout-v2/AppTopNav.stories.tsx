@@ -7,7 +7,7 @@ import { Book, Brain, LayoutDashboard, ListChecks, Mail, Settings } from 'lucide
 import { AppTopNav } from './AppTopNav';
 
 const items: NavItem[] = [
-  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
   { name: 'Memory & Knowledge', path: '/memory', icon: Brain },
   { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Email Preview', path: '/emails', icon: Mail },
@@ -51,7 +51,7 @@ export const Default: Story = {};
 
 export const DashboardActive: Story = {
   args: {
-    pathname: '/',
+    pathname: '/now',
   },
 };
 

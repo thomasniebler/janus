@@ -87,6 +87,24 @@ def task_parent_id(peer_id: int) -> str:
     return f"{PEER_TASK_PREFIX}{peer_id}"
 
 
+def asked_by_restricted_peer(db: Session, task_id: str | None) -> bool:
+    """Whether ``task_id`` runs a peer's question and that peer may not get full answers unasked.
+
+    Such a peer (a colleague's) reads only what Janus stored; one with full answers is the owner's own instance.
+    """
+    if task_id is None:
+        return False
+    parent = (
+        db.query(models.RuntimeDelegation.parent_task_id)
+        .filter(models.RuntimeDelegation.child_task_id == task_id)
+        .scalar()
+    )
+    if not parent or not parent.startswith(PEER_TASK_PREFIX):
+        return False
+    peer = db.get(models.A2APeer, int(parent.removeprefix(PEER_TASK_PREFIX)))
+    return peer is None or peer.auto_tier != "full"
+
+
 def _clean_name(name: str) -> str:
     cleaned = " ".join(str(name or "").split())
     if not cleaned or len(cleaned) > MAX_NAME_CHARS:
@@ -410,6 +428,7 @@ __all__ = [
     "PeerError",
     "answer_text",
     "audit",
+    "asked_by_restricted_peer",
     "authenticate",
     "create_peer",
     "delete_all_for_user",

@@ -29,6 +29,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 import httpx
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from janus import config, models, security, time_utils, trigger_definition_service
@@ -361,14 +362,40 @@ def send_to_owner(db: Session, user_id: int, text: str, buttons: list[tuple[str,
     db.flush()
 
 
+def current_thread(db: Session, bot: models.TelegramBot) -> int | None:
+    """The thread the linked chat is in, or ``None`` for the main chat.
+
+    A thread the user wrote in is left :data:`CHATTING_WINDOW` after its last message: whoever comes back later
+    means the main chat. One that still waits for the user's first message is not.
+    """
+    conversation = models.Conversation
+    return (
+        db.query(conversation.id)
+        .filter(
+            conversation.id == bot.conversation_id,
+            conversation.user_id == bot.user_id,
+            conversation.is_main.is_(False),
+            or_(
+                conversation.updated_at >= time_utils.utcnow() - CHATTING_WINDOW,
+                ~conversation.messages.any(models.ConversationMessage.role == models.MessageRole.USER),
+            ),
+        )
+        .scalar()
+    )
+
+
 def _is_chatting(db: Session, bot: models.TelegramBot) -> bool:
     """Whether the conversation the linked chat is in had a message lately."""
+    conversation = models.Conversation
+    current = current_thread(db, bot)
+    place = conversation.is_main.is_(True) if current is None else conversation.id == current
     return (
-        bot.conversation_id is not None
-        and db.query(models.Conversation.id)
+        db.query(conversation.id)
         .filter(
-            models.Conversation.id == bot.conversation_id,
-            models.Conversation.updated_at >= time_utils.utcnow() - CHATTING_WINDOW,
+            conversation.user_id == bot.user_id,
+            place,
+            conversation.messages.any(),
+            conversation.updated_at >= time_utils.utcnow() - CHATTING_WINDOW,
         )
         .first()
         is not None

@@ -562,11 +562,11 @@ def test_mail_tools_search_detail_and_relabel(db, monkeypatch):
     assert "send_email" in tools
 
     results = tools["search_emails"].invoke({"query": "urgent", "limit": 5, "since_hours": 2})
-    assert [row["id"] for row in results] == [recent.id]
+    assert [row["id"] for row in results["emails"]] == [recent.id]
     body_results = tools["search_emails"].invoke({"query": "runbook", "limit": 5})
-    assert [row["id"] for row in body_results] == [recent.id]
+    assert [row["id"] for row in body_results["emails"]] == [recent.id]
     yesterday_results = tools["search_emails"].invoke({"date_preset": "yesterday", "limit": 5})
-    assert [row["id"] for row in yesterday_results] == [older.id]
+    assert [row["id"] for row in yesterday_results["emails"]] == [older.id]
     interval_results = tools["search_emails"].invoke(
         {
             "start_at": "2026-01-16T05:30:00-05:00",
@@ -574,8 +574,8 @@ def test_mail_tools_search_detail_and_relabel(db, monkeypatch):
             "limit": 5,
         }
     )
-    assert [row["id"] for row in interval_results] == [recent.id]
-    assert tools["search_emails"].invoke({"query": "urgent", "limit": 0}) == []
+    assert [row["id"] for row in interval_results["emails"]] == [recent.id]
+    assert tools["search_emails"].invoke({"query": "urgent", "limit": 0})["emails"] == []
 
     with pytest.raises(ValueError, match="provide query or a bounded lower time filter"):
         tools["search_emails"].invoke({"query": "   ", "limit": 5})
@@ -627,7 +627,7 @@ def test_mail_tools_bound_body_only_search_to_recent_candidates(db, monkeypatch)
 
     tools = _tool_map(db, user)
 
-    assert tools["search_emails"].invoke({"query": "runbook", "limit": 1}) == []
+    assert tools["search_emails"].invoke({"query": "runbook", "limit": 1})["emails"] == []
 
 
 def test_mail_tools_support_batch_detail_relabel_and_sending(db, monkeypatch):

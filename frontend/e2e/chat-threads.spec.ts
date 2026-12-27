@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { runBackendPython } from './backendSeed';
 import { expect, test } from './fixtures';
 import { deferred, setPlannerWritesInChat, signInAsNewUser, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, lastUserMessage, LLMStub, type StubReply, type StubRequest } from './llm-stub';
@@ -15,6 +16,16 @@ test.use({ asThrowawayUser: false });
 test.afterEach(async ({ adminRequest }) => {
   await LLMStub.resetBackendModel(adminRequest);
 });
+
+/** A question as a run's `start_conversation` stores it. */
+const ASK = `
+from janus.services.conversation_service import ConversationService
+
+ConversationService(db).start_janus_conversation(
+    user.id, title="Electricity bill", message="I found no payment for the bill.",
+    options=["Paid", "Remind me on Friday"], trigger_id="e2e-main-chat-question"
+)
+`;
 
 const isThread = (request: StubRequest) => request.messages.some((message) => message.content.includes('<thread_task>'));
 const hasRunTool = (request: StubRequest) => request.messages.at(-1)?.role === 'tool';
@@ -61,16 +72,17 @@ test('Janus starts threads from the main chat and the user follows them there', 
   await expect(transcript.getByText('I started them.')).toBeVisible();
   const trip = transcript.getByTestId('thread-card').filter({ hasText: 'Trip' });
   const gift = transcript.getByTestId('thread-card').filter({ hasText: 'Gift' });
-  await expect(gift).toContainText('New reply');
-  await expect(gift).toContainText('A paint box.');
+  // What a thread found arrives as a message; its card says only what the thread does.
+  const found = (title: string) => transcript.getByRole('group', { name: title });
+  await expect(found('Gift')).toContainText('A paint box.');
+  await expect(gift).not.toContainText('A paint box.');
   await expect(trip).toContainText('Working…');
 
-  // The main chat is free meanwhile, and none of the threads' text ends up in it.
+  // The main chat is free meanwhile, and it takes nothing from the threads into its own replies.
   await say(page, 'something else');
   await expect(transcript.getByText('Main answer.')).toBeVisible();
-  await expect(transcript.getByRole('article').filter({ hasText: 'paint box' })).toHaveCount(0);
   gate.release();
-  await expect(trip).toContainText('Train at nine.');
+  await expect(found('Trip')).toContainText('Train at nine.');
 
   // A thread opens beside the main chat, which stays.
   await gift.click();
@@ -94,6 +106,36 @@ test('Janus starts threads from the main chat and the user follows them there', 
   await context.close();
 });
 
+test('the user answers a question of Janus in the main chat, and the thread goes on by itself', async ({ page: adminPage, browser }) => {
+  await stub.useAsBackendModel(adminPage);
+  const { context, page, user } = await signInAsNewUser(browser, adminPage);
+  const gate = deferred();
+  stub.reply((request) => {
+    if (isBriefingRequest(request)) return { chunks: ['Stub briefing.'] };
+    return lastUserMessage(request).includes('Remind me on Friday')
+      ? { chunks: ['I will ', 'remind you on Friday.'], gate: gate.promise }
+      : { chunks: ['(unexpected)'] };
+  });
+  await runBackendPython(ASK, [], { as: user.username });
+  const chat = await openMain(page);
+  const post = chat.getByRole('region', { name: 'Conversation history' }).getByRole('group', { name: 'Electricity bill' });
+  await expect(post).toContainText('I found no payment for the bill.');
+  await post.getByRole('button', { name: 'Remind me on Friday' }).click();
+  await expect(post.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+  await expect(post).toContainText('Working…');
+
+  gate.release();
+  await expect(post).toContainText('I will remind you on Friday.');
+  await expect(post).not.toContainText('Working…');
+  // Nothing opened by itself; the thread has the whole exchange.
+  const thread = chat.getByRole('region', { name: 'Thread', exact: true });
+  await expect(thread).toHaveCount(0);
+  await post.getByRole('button', { name: 'Open thread Electricity bill' }).click();
+  await expect(thread.getByText('I found no payment for the bill.')).toBeVisible();
+  await expect(thread.getByText('I will remind you on Friday.')).toBeVisible();
+  await context.close();
+});
+
 test('on a phone the user approves in the thread and goes back to the main chat', async ({ page: adminPage, browser }) => {
   await stub.useAsBackendModel(adminPage);
   const { context, page } = await signInAsNewUser(browser, adminPage);
@@ -114,7 +156,7 @@ test('on a phone the user approves in the thread and goes back to the main chat'
   await expect(chat.getByText('The task is there.')).toBeVisible();
 
   await chat.getByRole('button', { name: 'Main chat', exact: true }).click();
-  await expect(chat.getByTestId('thread-card')).toContainText('The task is there.');
+  await expect(chat.getByTestId('thread-card')).toContainText('Answered');
   await chat.getByRole('button', { name: 'Threads 1' }).click();
   await expect(chat.getByRole('group', { name: 'Threads' }).getByText('Gift')).toBeVisible();
   await expect(chat.getByRole('region', { name: 'Conversation history' })).toHaveCount(0);

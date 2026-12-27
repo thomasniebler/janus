@@ -36,11 +36,8 @@ const seed = async (owner: E2EUser, conversations: [string, string][], runId: st
 const historyEntry = (scope: Locator, title: string): Locator =>
   scope.getByRole('button').filter({ has: scope.page().getByText(title, { exact: true }) });
 
-/** Unfolds the "From Janus" row of the history unless it is open (it is remembered per browser). */
-const openFromJanus = async (scope: Locator) => {
-  const row = scope.getByRole('button', { name: /^From Janus/ });
-  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
-};
+/** What Janus says in the main chat, as a message of its own. */
+const post = (scope: Locator, title: string): Locator => scope.getByRole('group', { name: title });
 
 const chatNavBadge = (page: Page, label: string) =>
   page.getByRole('link', { name: 'Chat', exact: false }).getByLabel(label).first();
@@ -80,73 +77,59 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     await signInAs(page, owner);
   });
 
-  test('appear in the sidebar chat history marked as started by Janus and new, with a Chat badge', async ({ page }) => {
-    await page.goto('/');
+  test('stand in the main chat as messages, also in the sidebar, with a Chat badge', async ({ page }) => {
+    await page.goto('/now');
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
-    // One row that says what is new, so they never push the user's own chats down.
-    await expect(sidebar.getByRole('button', { name: /^From Janus/ })).toContainText('2 new');
-    await expect(historyEntry(sidebar, FLIGHT)).toHaveCount(0);
-    await openFromJanus(sidebar);
-
+    await expect(post(sidebar, FLIGHT)).toContainText(FLIGHT_MESSAGE);
     for (const title of [FLIGHT, INVOICE]) {
-      const entry = historyEntry(sidebar, title);
-      await expect(entry).toBeVisible();
-      await expect(entry.getByTestId('janus-started-marker')).toHaveText(/Started by Janus/);
-      await expect(entry.getByText('New', { exact: true })).toBeVisible();
+      await expect(post(sidebar, title).getByRole('button', { name: 'Skip' })).toBeEnabled();
     }
-    await expect(chatNavBadge(page, '2 new conversations from Janus')).toBeVisible();
+    // They wait for an answer, so having seen them is not enough.
+    await expect(chatNavBadge(page, '2 new messages from Janus')).toBeVisible();
   });
 
-  for (const shell of ['v2', 'v3', 'v4'] as const) {
-    test(`the ${shell} shell badges its Chat entry and marks the history too`, async ({ page }) => {
-      await page.goto(`/chat?ui=${shell}`);
-      await expect(page.locator('a[href="/chat"]').getByLabel('2 new conversations from Janus').first()).toBeVisible();
-      // UIv2 lists the history in its left sidebar, UIv3 inside the page.
-      const history = shell === 'v2' ? page.getByRole('complementary', { name: 'Conversations' }) : page.getByTestId('chat-page');
-      await openFromJanus(history);
-      const entry = historyEntry(history, FLIGHT);
-      await expect(entry.getByTestId('janus-started-marker')).toHaveText(/Started by Janus/);
-      await expect(entry.getByText('New', { exact: true })).toBeVisible();
+  for (const shell of ['v1', 'v2', 'v3', 'v4'] as const) {
+    test(`the ${shell} shell opens in the main chat with them`, async ({ page }) => {
+      await page.goto(`/?ui=${shell}`);
+      await expect(page).toHaveURL(new RegExp(`/chat\\?ui=${shell}$`));
+      await expect(page.locator('a[href="/chat"]').getByLabel('2 new messages from Janus').filter({ visible: true }).first()).toBeVisible();
+      await expect(post(page.getByTestId('chat-page'), FLIGHT)).toContainText(FLIGHT_MESSAGE);
+      // UIv2 lists the threads in its left sidebar, the others inside the page.
+      const list = shell === 'v2' ? page.getByRole('complementary', { name: 'Conversations' }) : page.getByTestId('chat-page');
+      await expect(historyEntry(list, FLIGHT).getByText('New', { exact: true })).toBeVisible();
     });
   }
 
-  test('opens with Janus’s message, and New and the badge clear once opened, across a reload', async ({ page }) => {
+  test('open as a thread with Janus’s message, and New and the badge clear, across a reload', async ({ page }) => {
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
-    await openFromJanus(chatPage);
     const flight = historyEntry(chatPage, FLIGHT);
     await expect(flight.getByText('New', { exact: true })).toBeVisible();
-
-    await flight.click();
+    await post(chatPage, FLIGHT).getByRole('button', { name: `Open thread ${FLIGHT}` }).click();
 
     await expect(flight).toHaveAttribute('aria-current', 'true');
-    const transcript = chatPage.getByRole('region', { name: 'Conversation history' });
-    await expect(transcript.getByText(FLIGHT_MESSAGE)).toBeVisible();
-    await expect(transcript.getByTestId('janus-started-note')).toContainText('Janus started this conversation');
+    const thread = chatPage.getByRole('region', { name: 'Thread', exact: true });
+    await expect(thread.getByText(FLIGHT_MESSAGE)).toBeVisible();
+    await expect(thread.getByTestId('janus-started-note')).toContainText('Janus started this thread');
     await expect(flight.getByText('New', { exact: true })).toHaveCount(0);
-    await expect(flight.getByTestId('janus-started-marker')).toHaveText('Started by Janus');
     // The other one is still unread.
     await expect(historyEntry(chatPage, INVOICE).getByText('New', { exact: true })).toBeVisible();
-    await expect(chatNavBadge(page, '1 new conversation from Janus')).toBeVisible();
+    await expect(chatNavBadge(page, '1 new message from Janus')).toBeVisible();
 
     await page.reload();
-    const reloaded = historyEntry(page.getByTestId('chat-page'), FLIGHT);
-    await expect(reloaded.getByTestId('janus-started-marker')).toHaveText('Started by Janus');
-    await expect(reloaded.getByText('New', { exact: true })).toHaveCount(0);
-    await expect(page.getByLabel(/new conversations? from Janus/).first()).toHaveAttribute(
-      'aria-label',
-      '1 new conversation from Janus'
-    );
+    await expect(thread.getByText(FLIGHT_MESSAGE)).toBeVisible();
+    await expect(flight.getByText('New', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel(/new messages? from Janus/).first()).toHaveAttribute('aria-label', '1 new message from Janus');
   });
 
-  test('opening the last new one removes the Chat badge entirely', async ({ page }) => {
+  test('skipping the last new one closes its thread and removes the Chat badge', async ({ page }) => {
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
-    await openFromJanus(chatPage);
-    await historyEntry(chatPage, INVOICE).click();
+    await post(chatPage, INVOICE).getByRole('button', { name: 'Skip' }).click();
 
-    await expect(chatPage.getByText('Want me to draft a reminder?', { exact: false })).toBeVisible();
-    await expect(page.getByLabel(/new conversations? from Janus/)).toHaveCount(0);
+    await expect(post(chatPage, INVOICE)).toContainText('Skipped');
+    await expect(chatPage.getByRole('button', { name: /^Done 1$/ })).toBeVisible();
+    await expect(page.getByLabel(/new messages? from Janus/)).toHaveCount(0);
   });
 
   test('opening one in another tab clears New and the badge on the open page without a reload', async ({ page }) => {
@@ -155,10 +138,10 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     seededIds.push(id);
     const subscribed = changesSubscribed(page);
     await page.goto('/chat');
-    await openFromJanus(page.getByTestId('chat-page'));
-    const entry = historyEntry(page.getByTestId('chat-page'), title);
+    const chatPage = page.getByTestId('chat-page');
+    const entry = historyEntry(chatPage, title);
     await expect(entry.getByText('New', { exact: true })).toBeVisible();
-    await expect(chatNavBadge(page, '1 new conversation from Janus')).toBeVisible();
+    await expect(chatNavBadge(page, '1 new message from Janus')).toBeVisible();
     await subscribed;
 
     // Another tab (here: a plain API read) opens it; the server's conversations domain change refreshes this page.
@@ -167,8 +150,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     expect(await opened.json()).toMatchObject({ origin: 'janus', unread: false });
 
     await expect(entry.getByText('New', { exact: true })).toHaveCount(0);
-    await expect(page.getByLabel(/new conversations? from Janus/)).toHaveCount(0);
-    await expect(entry.getByTestId('janus-started-marker')).toHaveText('Started by Janus');
+    await expect(page.getByLabel(/new messages? from Janus/)).toHaveCount(0);
   });
 
   test('the Start conversations tool has its own Unattended switch, Allowed by default', async ({ page }) => {
@@ -195,10 +177,9 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     try {
       expect(created).toMatchObject({ origin: 'user', unread: false });
       await page.goto('/chat');
-      const entry = historyEntry(page.getByTestId('chat-page'), title);
-      await expect(entry).toBeVisible();
-      await expect(entry.getByTestId('janus-started-marker')).toHaveCount(0);
-      await entry.click();
+      await page.getByRole('button', { name: /^Earlier chats/ }).click();
+      await historyEntry(page.getByTestId('chat-page'), title).click();
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
       await expect(page.getByTestId('janus-started-note')).toHaveCount(0);
     } finally {
       await api(page, 'delete', `/api/conversations/${created.id}`);

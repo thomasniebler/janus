@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react';
 
 import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
-import type { ConversationSummary } from '../types';
+import type { ConversationSummary, ThreadReport } from '../types';
 
 const nothing = () => {};
 
@@ -32,6 +32,31 @@ export const chatThread = (overrides: Partial<ConversationSummary> = {}): Conver
   parent_id: mainChat.id,
   preview: 'The 9:06 is direct and takes 2:15 h.',
   ...overrides,
+});
+
+/** What a thread says in the main chat. */
+export const threadReport = (overrides: Partial<ThreadReport> = {}): ThreadReport => ({
+  message_id: 20,
+  content: 'The electricity bill is due on Friday and I found no payment for it.',
+  is_cut: false,
+  created_at: '2026-12-26T09:04:00Z',
+  ui_blocks: [],
+  ...overrides,
+});
+
+/** A question with buttons under a stored message. */
+export const questionRow = (answer: { answer?: string | null; answered_at?: string } = {}): ThreadReport['ui_blocks'][number] => ({
+  block_id: 'question-1',
+  payload: {
+    version: 1,
+    type: 'replies',
+    id: 'question-1',
+    title: 'Did you pay the bill?',
+    options: ['Yes, paid', 'Remind me on Thursday'],
+  },
+  answer: null,
+  answered_at: null,
+  ...answer,
 });
 
 /** A chat session that holds what it is given and does nothing. */

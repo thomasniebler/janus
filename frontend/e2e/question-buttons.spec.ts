@@ -26,7 +26,7 @@ const seed = async (page: Page, questions: readonly (readonly unknown[])[]): Pro
   return lastJsonLine<number[]>(await runBackendPython(SEED, [JSON.stringify(questions)], { as: me.username }));
 };
 
-const question = (page: Page, title: string) => page.getByTestId('chat-page').getByRole('region', { name: `Question: ${title}` });
+const question = (page: Page, title: string) => page.getByRole('region', { name: 'Thread', exact: true }).getByRole('region', { name: `Question: ${title}` });
 
 test.describe('Buttons under a question', () => {
   test.use({ asThrowawayUser: true });
@@ -42,6 +42,9 @@ test.describe('Buttons under a question', () => {
     await bill.getByRole('button', { name: 'Skip' }).click();
     await expect(bill.getByText('Skipped')).toBeVisible();
     await expect(bill.getByRole('button')).toHaveCount(0);
+    // The main chat beside it shows the same.
+    const post = page.getByRole('region', { name: 'Conversation', exact: true }).getByRole('group', { name: BILL[0] });
+    await expect(post).toContainText('Skipped');
     expect(sent.filter((frame) => frame.includes('"type":"message"'))).toEqual([]);
 
     await page.reload();
@@ -70,7 +73,7 @@ test.describe('Buttons under a question', () => {
     await seed(page, [PARCEL]);
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/');
+    await page.goto('/now');
 
     const next = page.getByRole('region', { name: 'Next question' });
     await expect(next.getByText(PARCEL[0])).toBeVisible();

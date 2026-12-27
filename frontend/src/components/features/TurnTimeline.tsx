@@ -203,17 +203,18 @@ export const TurnTimelineView: React.FC<TurnTimelineViewProps> = ({
   );
 };
 
-/** The timeline of the session's latest reply (the reply streaming now, or the last one). */
+/** The timeline of the session's latest reply (the one streaming now, or the last one); nothing while that has no steps. */
 export const TurnTimeline: React.FC<Pick<TurnTimelineViewProps, 'collapsible' | 'defaultOpen'>> = (props) => {
   const { messages, isChatting } = useChatSession();
   const last = [...messages].reverse().find((message) => message.role === 'assistant');
-  return <TurnTimelineView steps={last?.planSteps} calls={last?.toolCalls} isChatting={isChatting} {...props} />;
+  if (!last?.planSteps?.length) return null;
+  return <TurnTimelineView steps={last.planSteps} calls={last.toolCalls} isChatting={isChatting} {...props} />;
 };
 
 /**
  * The turn's status above a chat view: the tools withheld this turn (from
  * `__TOOL_SELECTION__`), the tools Janus picked for it and why (JAN-300), and the collapsed timeline, which is left out where the
- * view docks its own (`/chat` at `xl`).
+ * shell's sidebar shows it (`/chat` in UIv2).
  */
 export const ChatTurnStatus: React.FC = () => {
   const { toolSelection } = useChatSession();
