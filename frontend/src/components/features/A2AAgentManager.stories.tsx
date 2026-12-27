@@ -22,6 +22,8 @@ const base: A2AAgent = {
   pairing_configured: false,
   last_error: null,
   last_checked_at: '2026-11-25T10:00:00Z',
+  connects_itself: false,
+  connected: false,
   created_at: '2026-11-20T00:00:00Z',
   updated_at: '2026-11-25T10:00:00Z',
 };
@@ -76,6 +78,34 @@ export const RefusedPairingSecret: Story = {
   decorators: [
     withQueryData(
       seed([{ ...base, id: 5, name: 'Work Janus', enabled: false, base_url: 'https://janus.work.example', card_name: 'Janus', token_configured: false, pairing_configured: true, skills: [], last_error: 'the remote agent refused the pairing secret (it may have been rotated or revoked)' }]),
+    ),
+  ],
+};
+
+const paired: A2AAgent = { ...base, id: 6, name: 'Hosted Janus', base_url: 'https://janus.example.com', card_name: 'Janus', token_configured: false, pairing_configured: true, skills: [] };
+const inbound: A2AAgent['inbound'] = { enabled: true, allowed_tool_ids: ['mail'], auto_tier: 'pointer' };
+
+/** The paired Janus may ask this one too: connected, unreachable, and switched on without sharing anything. */
+export const MayAskMeToo: Story = {
+  decorators: [
+    withQueryData(
+      seed([
+        { ...paired, inbound, connected: true, connection_seen_at: '2026-12-27T18:00:00Z' },
+        { ...paired, id: 7, name: 'Unreachable Janus', inbound, connection_seen_at: '2026-12-27T09:00:00Z', connection_error: 'the remote agent could not be reached' },
+        { ...paired, id: 8, name: 'Nothing shared', inbound: { ...inbound, allowed_tool_ids: [] }, connected: true, connection_seen_at: '2026-12-27T18:00:00Z' },
+      ]),
+    ),
+  ],
+};
+
+/** The reachable side: a paired computer that connects by itself, once connected and once away. */
+export const ConnectsByItself: Story = {
+  decorators: [
+    withQueryData(
+      seed([
+        { ...paired, id: 9, name: 'My laptop', base_url: '', card_name: null, rpc_url: null, pairing_configured: false, connects_itself: true, connected: true, connection_seen_at: '2026-12-27T18:00:00Z' },
+        { ...paired, id: 10, name: 'Old laptop', base_url: '', card_name: null, rpc_url: null, pairing_configured: false, connects_itself: true, connection_seen_at: '2026-12-20T18:00:00Z' },
+      ]),
     ),
   ],
 };

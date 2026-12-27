@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from sqlalchemy.orm import Session
 
 from janus import models, security, time_utils
-from janus.services import a2a_client, a2a_peer_service
+from janus.services import a2a_client, a2a_connection_service, a2a_peer_service
 from janus.services.mcp_metadata import REMOTE_AGENT_TOOL_ID_PREFIX as A2A_TOOL_ID_PREFIX
 
 MAX_NAME_CHARS = 80
@@ -131,6 +131,9 @@ class A2AService:
 
     def update_agent(self, agent: models.A2AAgent, changes: dict[str, Any]) -> models.A2AAgent:
         """Apply a partial update: name, base URL (forgets the card), token, enabled."""
+        if agent.peer_id is not None:
+            return self._update_connected(agent, changes)
+        old_url = agent.base_url
         if "name" in changes and changes["name"] is not None:
             agent.name = _clean_name(changes["name"])
         if changes.get("base_url"):
@@ -152,6 +155,18 @@ class A2AService:
                 if agent.encrypted_pairing_secret and not agent.encrypted_access_token:
                     self._exchange(agent)
                 agent.last_error = None
+            agent.enabled = bool(changes["enabled"])
+        a2a_connection_service.follow_agent(self.db, agent, moved=agent.base_url != old_url)
+        self.db.flush()
+        return agent
+
+    def _update_connected(self, agent: models.A2AAgent, changes: dict[str, Any]) -> models.A2AAgent:
+        """Rename or switch an agent that is reached over its own connection; it has no address to change."""
+        if set(changes) - {"name", "enabled"}:
+            raise a2a_client.A2AError("this agent connects by itself; it has no address or credential here")
+        if changes.get("name") is not None:
+            agent.name = _clean_name(changes["name"])
+        if changes.get("enabled") is not None:
             agent.enabled = bool(changes["enabled"])
         self.db.flush()
         return agent
@@ -197,6 +212,8 @@ class A2AService:
 
     def refresh(self, agent: models.A2AAgent) -> models.A2AAgent:
         """Fetch the agent card again and test the pairing; on failure switch the agent off and record why."""
+        if agent.peer_id is not None:  # reached over its own connection: there is no card
+            return agent
         agent.last_checked_at = time_utils.utcnow()
         try:
             card = a2a_client.fetch_card(agent.base_url)
@@ -220,7 +237,10 @@ class A2AService:
         return agent
 
     def delete_agent(self, agent: models.A2AAgent) -> None:
-        """Delete the agent and its tool policy."""
+        """Delete the agent, its tool policy, and the peer that asks over the connection to it."""
+        inbound = a2a_connection_service.inbound_peer(self.db, agent)
+        if inbound is not None:
+            a2a_peer_service.delete_peer(self.db, inbound)
         self.db.query(models.ToolPolicy).filter(
             models.ToolPolicy.user_id == agent.user_id, models.ToolPolicy.tool_id == tool_id(agent.id)
         ).delete(synchronize_session=False)
@@ -232,11 +252,29 @@ class A2AService:
 
     def ask(self, agent: models.A2AAgent, prompt: str) -> a2a_client.AgentAnswer:
         """Ask the agent; raises :class:`a2a_client.A2AError` when it is off, unchecked, or fails."""
+        if agent.peer_id is not None:
+            return a2a_connection_service.ask(self.db, agent, prompt)
         return self._with_client(agent, lambda client: client.ask(prompt))
 
     def check(self, agent: models.A2AAgent, task_id: str) -> a2a_client.AgentAnswer:
         """Read the current state of a task this instance started earlier (for answers that arrive later)."""
+        if agent.peer_id is not None:
+            return a2a_connection_service.check(self.db, agent, task_id)
         return self._with_client(agent, lambda client: client.check(task_id))
+
+    def poll_connection(self, agent: models.A2AAgent, body: dict[str, Any]) -> list[Any]:
+        """Report answers to a paired Janus and collect the questions waiting for this instance there."""
+        if not agent.encrypted_pairing_secret:
+            raise a2a_client.A2AError("the connection needs a pairing secret")
+        base_url = agent.base_url
+        token = self._bearer(agent) or ""
+        self.db.commit()  # the request is held for a while: no transaction may stay open meanwhile
+        try:
+            return a2a_client.poll_connection(base_url, token, body)
+        except a2a_client.A2AAuthError:
+            token = self._bearer(agent, force=True) or ""
+            self.db.commit()
+            return a2a_client.poll_connection(base_url, token, body)
 
     def _with_client(
         self, agent: models.A2AAgent, call: Callable[[a2a_client.A2AClient], a2a_client.AgentAnswer]
@@ -293,8 +331,8 @@ class A2AService:
         a2a_peer_service.delete_all_for_user(self.db, user_id)  # peers that may ask this user's instance
 
     def offered_agents(self, user: models.User) -> list[models.A2AAgent]:
-        """Agents chat may use: switched on and with a fetched card."""
-        return [agent for agent in self.list_agents(user) if agent.enabled and agent.rpc_url]
+        """Agents chat may use: switched on, and with a fetched card or a connection of their own."""
+        return [agent for agent in self.list_agents(user) if agent.enabled and (agent.rpc_url or agent.peer_id)]
 
 
 __all__ = ["A2A_TOOL_ID_PREFIX", "A2AService", "tool_id"]

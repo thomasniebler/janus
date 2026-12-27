@@ -557,4 +557,6 @@ set to **Allow everything**. See [Integrations](integrations.md).
 answer is untrusted content. Chat only (locked) unless Unattended is set to
 **Allow everything**. Another Janus instance can be added with a pairing secret
 instead of a token; when its owner has to approve an answer, Janus checks back
-in the background and posts the answer as a new conversation. See [Integrations](integrations.md#letting-another-janus-ask-this-one).
+in the background and posts the answer as a new conversation. A paired Janus that
+cannot be reached connects by itself and then appears here too; while it is away,
+questions wait. See [Integrations](integrations.md#letting-another-janus-ask-this-one).

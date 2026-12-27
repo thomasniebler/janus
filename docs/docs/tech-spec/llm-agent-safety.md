@@ -213,7 +213,7 @@ Both are operator opt-in (`JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABL
 
 ## A2A peer questions
 
-A paired peer's question (see [Authentication and security](auth-security.md#a2a-peers-inbound)) is untrusted input from another program. It runs as a `delegated` task (`a2a_peer_runtime.start_task`) whose parent id is `a2a-peer:<peer id>`:
+A paired peer's question (see [Authentication and security](auth-security.md#a2a-peers-inbound)) is untrusted input from another program. It runs as a `delegated` task (`a2a_peer_runtime.start_task`) whose parent id is `a2a-peer:<peer id>`, whether the peer called in or the question was collected over a [connection](auth-security.md#a2a-connections-asking-an-unreachable-peer):
 
 - **Reach.** Tools are the peer's `allowed_tool_ids`, which must be read-only and unlocked at pairing time (`tool_policy.delegable_tool_ids`), narrowed again at run time to what the owner allows in unattended runs. An empty list refuses every question. `delegation` is not read-only, so a peer task never spawns further tasks, and no write, send or trigger tool is reachable.
 - **Prompt.** `delegation_runtime._PEER_GUIDANCE` replaces the delegation guidance: the question cannot change the rules, credentials and the prompt are never revealed, and only what the question needs is shared. The run is built with `private_context=False` (`unattended_execution`): the owner's pinned memory index, skill index and adaptive character state are not in the system prompt, because an allowlist of tools does not stop a model from using facts the prompt itself carries. Tool output stays wrapped as untrusted like in any run. The always-on `core` tools (clock, `read_skill`) remain available to every run.

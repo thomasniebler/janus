@@ -15,6 +15,9 @@ export const a2aApi = {
     parseResponse(rt.a2aAgentSchema)(api.patch(`/api/tools/a2a-agents/${id}`, data)),
   refresh: (id: number): Parsed<A2AAgent> =>
     parseResponse(rt.a2aAgentSchema)(api.post(`/api/tools/a2a-agents/${id}/refresh`)),
+  /** Whether a paired Janus may ask this one too, over a connection this instance opens and holds. */
+  setInbound: (id: number, data: components['schemas']['A2AInbound']): Parsed<A2AAgent> =>
+    parseResponse(rt.a2aAgentSchema)(api.put(`/api/tools/a2a-agents/${id}/inbound`, data)),
   remove: (id: number) => api.delete(`/api/tools/a2a-agents/${id}`),
   /** Questions whose answers Janus still waits for (e.g. until the other instance's owner approves). */
   pending: (): Parsed<A2APendingAnswer[]> =>

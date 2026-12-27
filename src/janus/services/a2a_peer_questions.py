@@ -123,13 +123,16 @@ def _render_low_tiers(has_context: bool | None, pointer: str | None, tier: str) 
     return lines
 
 
-def create(db: Session, peer: models.A2APeer, delegation_id: str, question: str) -> models.A2APeerQuestion:
+def create(
+    db: Session, peer: models.A2APeer, delegation_id: str, question: str, *, remote_id: str | None = None
+) -> models.A2APeerQuestion:
     """Record a new question with the peer's tier at the time of asking (the caller commits)."""
     row = models.A2APeerQuestion(
         user_id=peer.user_id,
         peer_id=peer.id,
         delegation_id=delegation_id,
         question=question,
+        remote_id=remote_id,
         auto_tier=validate_tier(peer.auto_tier or "pointer"),
         status=WORKING,
         expires_at=_now() + QUESTION_TTL,

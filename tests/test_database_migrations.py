@@ -3051,3 +3051,49 @@ def test_question_buttons_migration_teaches_existing_built_ins_and_keeps_the_use
         assert {"answered_at", "answer"} <= columns
     finally:
         engine.dispose()
+
+
+def test_a2a_connections_migration_keeps_existing_pairings_and_drops_connected_rows_on_downgrade(tmp_path):
+    """Existing agents and peers stay as they are; rows only this version understands go with a downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'a2a-connections.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    agent = (
+        "INSERT INTO a2a_agents (id, user_id, name, base_url, enabled, created_at, updated_at{extra}) "
+        "VALUES ({id}, 1, 'A', 'https://a.example', 1, '2026-12-01', '2026-12-01'{value})"
+    )
+    peer = (
+        "INSERT INTO a2a_peers (id, user_id, name, secret_hash, secret_prefix, enabled, allowed_tool_ids, "
+        "request_count, created_at, updated_at{extra}) VALUES ({id}, 1, 'P', 'h{id}', 'jpair_ab', 1, '[]', 0, "
+        "'2026-12-01', '2026-12-01'{value})"
+    )
+
+    def ids(table):
+        with engine.connect() as connection:
+            return [row[0] for row in connection.execute(text(f"SELECT id FROM {table} ORDER BY id"))]
+
+    try:
+        command.upgrade(alembic_config, "b7d3f9a1c5e8")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'u', 'x')"))
+            connection.execute(text(agent.format(id=1, extra="", value="")))
+            connection.execute(text(peer.format(id=1, extra="", value="")))
+
+        command.upgrade(alembic_config, "d4f8b1e6a2c9")
+        with engine.begin() as connection:
+            row = connection.execute(text("SELECT peer_id, connection_seen_at FROM a2a_agents")).one()
+            assert tuple(row) == (None, None)
+            assert connection.execute(text("SELECT agent_id FROM a2a_peers")).scalar_one() is None
+            connection.execute(text(agent.format(id=2, extra=", peer_id", value=", 1")))
+            connection.execute(text(peer.format(id=2, extra=", agent_id", value=", 1")))
+        assert "a2a_connection_questions" in inspect(engine).get_table_names()
+
+        command.downgrade(alembic_config, "b7d3f9a1c5e8")
+        assert ids("a2a_agents") == [1] and ids("a2a_peers") == [1]
+        assert "a2a_connection_questions" not in inspect(engine).get_table_names()
+        assert "peer_id" not in {column["name"] for column in inspect(engine).get_columns("a2a_agents")}
+        command.upgrade(alembic_config, "d4f8b1e6a2c9")
+        assert ids("a2a_agents") == [1]
+    finally:
+        engine.dispose()

@@ -8,14 +8,7 @@ import { Card, CardContent, CardHeader } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input } from '../ui/Input';
 import { formatServerDateTime } from '../../lib/serverTime';
-
-/** Answer tiers, lowest first, as the owner chooses them. */
-const TIER_OPTIONS: { value: AnswerTier; label: string; hint: string }[] = [
-  { value: 'none', label: 'Nothing automatic', hint: 'You approve every answer, even "I have context".' },
-  { value: 'existence', label: 'Whether I have context', hint: 'A yes or no goes out automatically.' },
-  { value: 'pointer', label: 'Context and where to look', hint: 'Plus one short line, such as "mail threads from October". Good for colleagues.' },
-  { value: 'full', label: 'Full answers', hint: 'Everything goes out without asking. Only for your own instances.' },
-];
+import { TierSelect, ToolPicker } from './A2ASharing';
 
 const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -26,42 +19,6 @@ const errorMessage = (error: unknown): string => {
 };
 
 const formatTime = (value?: string | null) => formatServerDateTime(value) ?? 'never';
-
-const TierSelect: React.FC<{ id: string; value: AnswerTier; onChange: (tier: AnswerTier) => void; disabled?: boolean }> = ({ id, value, onChange, disabled }) => (
-  <div className="space-y-1.5">
-    <label htmlFor={id} className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Sent without asking you</label>
-    <select
-      id={id}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value as AnswerTier)}
-      className="block w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-dark-bg"
-    >
-      {TIER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>
-    <p className="ml-1 text-xs text-gray-400">{TIER_OPTIONS.find((option) => option.value === value)?.hint}</p>
-  </div>
-);
-
-const ToolPicker: React.FC<{ tools: A2AShareableTool[]; selected: string[]; onChange: (ids: string[]) => void; legend: string }> = ({ tools, selected, onChange, legend }) => (
-  <fieldset className="space-y-2">
-    <legend className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{legend}</legend>
-    <div className="grid gap-2 sm:grid-cols-2">
-      {tools.map((tool) => (
-        <label key={tool.id} className="flex items-center gap-2 rounded-lg bg-black/10 px-3 py-2 text-sm">
-          <input
-            type="checkbox"
-            checked={selected.includes(tool.id)}
-            onChange={(event) => onChange(event.target.checked ? [...selected, tool.id] : selected.filter((id) => id !== tool.id))}
-          />
-          <span>{tool.name}</span>
-          <span className="ml-auto text-xs text-gray-500">{tool.id}</span>
-        </label>
-      ))}
-    </div>
-    {selected.length === 0 && <p className="ml-1 text-xs text-amber-400">Nothing shared: every question from this peer is refused.</p>}
-  </fieldset>
-);
 
 /** The pairing secret, shown once after pairing or rotating. */
 const SecretNotice: React.FC<{ name: string; secret: string; onDone: () => void }> = ({ name, secret, onDone }) => {

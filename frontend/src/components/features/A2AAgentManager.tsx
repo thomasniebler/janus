@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Bot, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { a2aApi } from '../../a2aApi';
-import type { A2AAgent } from '../../types';
+import { a2aPeersApi } from '../../a2aPeersApi';
+import type { A2AAgent, AnswerTier } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { formatServerDateTime } from '../../lib/serverTime';
+import { TierSelect, ToolPicker } from './A2ASharing';
 
 type Credential = { credential: 'token' | 'pairing'; secret: string };
 
@@ -66,6 +68,105 @@ const NewCredentialForm: React.FC<{ agent: A2AAgent; onSaved: () => void; onCanc
   );
 };
 
+/** Whether the connection works, and since when it does not. */
+const ConnectionStatus: React.FC<{ agent: A2AAgent }> = ({ agent }) => {
+  if (agent.connected) return <p className="text-xs text-emerald-400">Connected</p>;
+  const seen = formatServerDateTime(agent.connection_seen_at);
+  return (
+    <p className="text-xs text-amber-400">
+      Not connected{agent.connection_error ? `: ${agent.connection_error}` : ''} · {seen ? `last seen ${seen}` : 'never seen yet'}
+    </p>
+  );
+};
+
+/** Lets a paired Janus ask this one too. This instance opens the connection, so it needs no public address. */
+const InboundForm: React.FC<{ agent: A2AAgent; onSaved: () => void; onCancel: () => void }> = ({ agent, onSaved, onCancel }) => {
+  const [selected, setSelected] = useState(agent.inbound?.allowed_tool_ids ?? []);
+  const [tier, setTier] = useState<AnswerTier>(agent.inbound?.auto_tier ?? 'pointer');
+  const tools = useQuery({ queryKey: ['a2a-peer-tools'], queryFn: async () => (await a2aPeersApi.shareableTools()).data });
+  const save = useMutation({
+    mutationFn: () => a2aApi.setInbound(agent.id, { enabled: true, allowed_tool_ids: selected, auto_tier: tier }),
+    onSuccess: onSaved,
+  });
+  return (
+    <form className="space-y-3 rounded-lg bg-black/10 p-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+      <p className="text-xs text-gray-400">
+        This Janus keeps a connection open to {agent.name} and collects its questions there, so it works without a public address. Questions only read, at most 30 a day.
+      </p>
+      {tools.isError && <p className="text-sm text-red-400">The tools to share are unavailable.</p>}
+      <ToolPicker tools={tools.data ?? []} selected={selected} onChange={setSelected} legend={`What ${agent.name} may read`} />
+      <TierSelect id={`a2a-inbound-tier-${agent.id}`} value={tier} onChange={setTier} />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" isLoading={save.isPending}>{agent.inbound?.enabled ? 'Save' : 'Allow questions'}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+      </div>
+      {save.isError && <p className="text-sm text-red-400">{errorMessage(save.error)}</p>}
+    </form>
+  );
+};
+
+/** "May ask me too" for a paired Janus: off until the owner chose what to share. */
+const InboundSection: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent, onChanged }) => {
+  const [editing, setEditing] = useState(false);
+  const inbound = agent.inbound;
+  const stop = useMutation({
+    mutationFn: () => a2aApi.setInbound(agent.id, { enabled: false, allowed_tool_ids: inbound?.allowed_tool_ids ?? [], auto_tier: inbound?.auto_tier ?? 'pointer' }),
+    onSuccess: () => { setEditing(false); onChanged(); },
+  });
+  return (
+    <div className="space-y-2 border-t border-white/10 pt-2" data-testid={`a2a-inbound-${agent.id}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">May ask me too: {inbound?.enabled ? 'on' : 'off'}</p>
+          {inbound?.enabled && <ConnectionStatus agent={agent} />}
+          {inbound?.enabled && !inbound.allowed_tool_ids?.length && <p className="text-xs text-amber-400">Nothing shared: every question is refused.</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((current) => !current)}>{inbound?.enabled ? 'What it may read' : 'Allow…'}</Button>
+          {inbound?.enabled && <Button size="sm" variant="secondary" isLoading={stop.isPending} onClick={() => stop.mutate()}>Stop</Button>}
+        </div>
+      </div>
+      {editing && <InboundForm agent={agent} onSaved={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />}
+      {stop.isError && <p className="text-sm text-red-400">{errorMessage(stop.error)}</p>}
+    </div>
+  );
+};
+
+/** A paired Janus that holds a connection to this one: it has no address, card or credential to manage here. */
+const ConnectedAgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent, onChanged }) => {
+  const toggle = useMutation({ mutationFn: () => a2aApi.update(agent.id, { enabled: !agent.enabled }), onSuccess: onChanged });
+  return (
+    <li className="space-y-2 rounded-lg border border-white/10 p-3" data-testid={`a2a-agent-${agent.id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">{agent.name}</p>
+          <p className="text-xs text-gray-500">Paired Janus that connects by itself. Its owner decides what it answers.</p>
+          <ConnectionStatus agent={agent} />
+          {!agent.connected && <p className="text-xs text-gray-400">Questions wait up to eight days until it is back.</p>}
+        </div>
+        <Button size="sm" variant={agent.enabled ? 'secondary' : 'primary'} isLoading={toggle.isPending} onClick={() => toggle.mutate()}>{agent.enabled ? 'Switch off' : 'Switch on'}</Button>
+      </div>
+      {toggle.isError && <p className="text-sm text-red-400">{errorMessage(toggle.error)}</p>}
+    </li>
+  );
+};
+
+/** What the fetched card says, or why the agent cannot be used yet. */
+const CardSummary: React.FC<{ agent: A2AAgent }> = ({ agent }) => (
+  <>
+    {agent.rpc_url ? (
+      <p className="text-xs text-gray-400">
+        Card: {agent.card_name}
+        {agent.protocol_version ? ` · A2A ${agent.protocol_version}` : ''}
+        {agent.token_configured ? ' · bearer token saved' : ''}{agent.pairing_configured ? ' · paired (token renewed automatically)' : ''}
+      </p>
+    ) : (
+      <p className="text-xs text-amber-400">No agent card yet{agent.last_error ? `: ${agent.last_error}` : ''}</p>
+    )}
+    {agent.rpc_url && agent.last_error && <p className="text-xs text-amber-400">Not usable yet: {agent.last_error}</p>}
+  </>
+);
+
 const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent, onChanged }) => {
   const [editing, setEditing] = useState(false);
   const toggle = useMutation({ mutationFn: () => a2aApi.update(agent.id, { enabled: !agent.enabled }), onSuccess: onChanged });
@@ -78,16 +179,7 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
         <div className="min-w-0">
           <p className="font-medium">{agent.name}</p>
           <p className="truncate text-xs text-gray-500">{agent.base_url}</p>
-          {agent.rpc_url ? (
-            <p className="text-xs text-gray-400">
-              Card: {agent.card_name}
-              {agent.protocol_version ? ` · A2A ${agent.protocol_version}` : ''}
-              {agent.token_configured ? ' · bearer token saved' : ''}{agent.pairing_configured ? ' · paired (token renewed automatically)' : ''}
-            </p>
-          ) : (
-            <p className="text-xs text-amber-400">No agent card yet{agent.last_error ? `: ${agent.last_error}` : ''}</p>
-          )}
-          {agent.rpc_url && agent.last_error && <p className="text-xs text-amber-400">Not usable yet: {agent.last_error}</p>}
+          <CardSummary agent={agent} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={agent.enabled ? 'secondary' : 'primary'} disabled={!agent.rpc_url} isLoading={toggle.isPending} onClick={() => toggle.mutate()}>
@@ -99,6 +191,7 @@ const AgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = ({ agent,
         </div>
       </div>
       {editing && <NewCredentialForm agent={agent} onSaved={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />}
+      {agent.pairing_configured && <InboundSection agent={agent} onChanged={onChanged} />}
       {agent.skills.length > 0 && (
         <details className="text-xs text-gray-400">
           <summary>Skills the agent advertises (its own description, unverified)</summary>
@@ -162,7 +255,7 @@ const PendingAnswers: React.FC<{ names: Record<number, string> }> = ({ names }) 
 export const A2AAgentManager: React.FC = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const { data, isLoading, isError } = useQuery({ queryKey: ['a2a-agents'], queryFn: async () => (await a2aApi.list()).data });
+  const { data, isLoading, isError } = useQuery({ queryKey: ['a2a-agents'], queryFn: async () => (await a2aApi.list()).data, refetchInterval: (query) => (query.state.data?.some((agent) => agent.connects_itself || agent.inbound?.enabled) ? 15_000 : false) });
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['a2a-agents'] });
     queryClient.invalidateQueries({ queryKey: ['a2a-pending'] });
@@ -191,7 +284,10 @@ export const A2AAgentManager: React.FC = () => {
         {isLoading && <p className="text-sm text-gray-400">Loading remote agents…</p>}
         {isError && <p className="text-sm text-red-400">Remote agents are unavailable.</p>}
         {data && data.length === 0 && <p className="text-sm text-gray-500">No remote agents yet.</p>}
-        {data && data.length > 0 && <ul className="space-y-3">{data.map((agent) => <AgentRow key={agent.id} agent={agent} onChanged={refresh} />)}</ul>}
+        {data && data.length > 0 && <ul className="space-y-3">{data.map((agent) => {
+          const Row = agent.connects_itself ? ConnectedAgentRow : AgentRow;
+          return <Row key={agent.id} agent={agent} onChanged={refresh} />;
+        })}</ul>}
         <PendingAnswers names={names} />
       </CardContent>
     </Card>

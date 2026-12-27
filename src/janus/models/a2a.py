@@ -12,6 +12,10 @@ class A2AAgent(database.Base):
     ``card`` keeps the bounded subset of the agent card Janus uses (name,
     description, skills, protocol version, JSON-RPC URL); ``encrypted_token`` is
     an optional bearer token, Fernet-encrypted and never returned by the API.
+
+    An agent with ``peer_id`` is reached the other way round: it is a paired Janus that nobody can call from
+    outside, so it holds a connection to this instance and collects its questions there. It has no URL, card or
+    credential of its own.
     """
 
     __tablename__ = "a2a_agents"
@@ -35,6 +39,13 @@ class A2AAgent(database.Base):
     access_token_expires_at = Column(DateTime, nullable=True)
     last_error = Column(Text, nullable=True)
     last_checked_at = Column(DateTime, nullable=True)
+    #: The ``A2APeer`` whose connection carries the questions (no foreign key: the two tables point at each other,
+    #: and SQLite would not enforce it; ``a2a_peer_service.delete_peer`` removes the agent).
+    peer_id = Column(Integer, nullable=True, unique=True, index=True)
+    #: When the connection last worked: the peer's last poll here, or this instance's last poll of the agent.
+    connection_seen_at = Column(DateTime, nullable=True)
+    #: Why this instance's own connection to the agent does not work at the moment.
+    connection_error = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -60,6 +71,9 @@ class A2APeer(database.Base):
     #: The highest answer tier the peer gets without the owner's approval: ``none``, ``existence``, ``pointer``
     #: or ``full`` (``A2APeerQuestion`` holds anything above it until the owner decides).
     auto_tier = Column(String(16), nullable=False, default="pointer", server_default="pointer")
+    #: Set when the peer asks over the connection this instance holds to that ``A2AAgent``. Its secret was never
+    #: shown, so it cannot call in; the remote agent's settings manage it.
+    agent_id = Column(Integer, nullable=True, unique=True, index=True)
     last_token_at = Column(DateTime, nullable=True)
     last_request_at = Column(DateTime, nullable=True)
     request_count = Column(Integer, default=0, server_default="0", nullable=False)
@@ -102,6 +116,9 @@ class A2APeerQuestion(database.Base):
     pointer = Column(String(300), nullable=True)
     draft = Column(Text, nullable=True)
     answer = Column(Text, nullable=True)
+    #: For a question collected over a connection: the asking instance's id for it, and the state it last got.
+    remote_id = Column(String(64), nullable=True, index=True)
+    remote_state = Column(String(24), nullable=True)
     expires_at = Column(DateTime, nullable=False)
     decided_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
@@ -132,4 +149,25 @@ class A2APendingAnswer(database.Base):
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
-__all__ = ["A2AAgent", "A2APendingAnswer", "A2APeer", "A2APeerQuestion", "A2APeerToken"]
+class A2AConnectionQuestion(database.Base):
+    """A question of this instance's owner that waits here until the connected peer collects and answers it.
+
+    ``state`` is ``queued`` until the peer confirms it has the question, then the A2A task state the peer reports.
+    """
+
+    __tablename__ = "a2a_connection_questions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    peer_id = Column(Integer, ForeignKey("a2a_peers.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: The id both instances use for the question (random, so it cannot be guessed or reused).
+    question_id = Column(String(64), nullable=False, unique=True, index=True)
+    question = Column(Text, nullable=False)
+    state = Column(String(24), nullable=False, default="queued", index=True)
+    text = Column(Text, nullable=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+__all__ = ["A2AAgent", "A2AConnectionQuestion", "A2APendingAnswer", "A2APeer", "A2APeerQuestion", "A2APeerToken"]
