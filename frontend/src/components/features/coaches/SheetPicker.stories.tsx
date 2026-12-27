@@ -20,6 +20,6 @@ export const PlanFound: Story = { args: { preview: sheetPreview } };
 
 export const NoPlanInThisTab: Story = {
   args: {
-    preview: { ...sheetPreview, tab: 'Rules', columns: null, labels: {}, weeks: 0, error: 'No row in this tab names all seven weekdays, so I cannot find the days of your plan.' },
+    preview: { ...sheetPreview, tab: 'Rules', columns: null, labels: {}, weeks: 0, error: 'This tab needs one header row that names all seven weekdays, and a column with the first day of each week.' },
   },
 };

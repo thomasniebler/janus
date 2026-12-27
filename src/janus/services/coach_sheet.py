@@ -22,6 +22,12 @@ from janus.services.coach_plan import PlanError, PlanWeek
 #: How long to wait after Google could not be reached.
 RETRY_AFTER = timedelta(minutes=30)
 
+#: Why a preview found no plan. Fixed texts: what an exception says never goes into the answer.
+NO_COLUMNS = (
+    "This tab needs one header row that names all seven weekdays, and a column with the first day of each week."
+)
+NO_WEEKS = "The tab has no rows with a date, so there is no plan to follow."
+
 SheetError = (GoogleDriveError, PlanError)
 
 
@@ -74,9 +80,13 @@ def preview(db: Session, user_id: int, link_or_id: str, tab: str | None = None) 
         grid = drive.values(file_id, f"{quote_tab(name)}!{drive_service.SHEET_AREA}")
         try:
             columns = coach_plan.detect_columns(grid)
+        except PlanError:
+            problem = problem or NO_COLUMNS
+            continue
+        try:
             weeks = coach_plan.parse_weeks(grid, [], columns)
-        except PlanError as error:
-            problem = problem or str(error)
+        except PlanError:
+            problem = problem or NO_WEEKS
             continue
         labels = coach_plan.header_labels(grid, columns["header_row"])
         return {**result, "tab": name, "columns": columns, "labels": labels, "weeks": len(weeks), "error": None}

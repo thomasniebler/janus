@@ -13,7 +13,7 @@ from alembic import command
 from janus import models, security, startup
 from janus.agent_toolboxes import coaches as coach_toolbox
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import coach_rhythm, coach_service, inbox_service
+from janus.services import coach_rhythm, coach_service, coach_sheet, inbox_service
 
 PASSWORD = "coach-pass-1234"
 TODAY = datetime.now(UTC).date()
@@ -87,7 +87,7 @@ def test_from_the_sheet_to_the_first_report(signed_in, this_week):
 def test_a_tab_without_a_plan_says_why(signed_in, this_week):
     """A tab without a plan says why."""
     data = signed_in.get("/api/coaches/sheets/preview", params={"file": SHEET_ID, "tab": "Rules"}).json()
-    assert data["columns"] is None and "weekdays" in data["error"]
+    assert data["columns"] is None and data["error"] == coach_sheet.NO_COLUMNS
     assert signed_in.get("/api/coaches/sheets/preview", params={"file": SHEET_ID, "tab": "X"}).status_code == 502
     this_week.failing = "Google is busy right now."
     response = signed_in.get("/api/coaches/sheets/preview", params={"file": SHEET_ID})
