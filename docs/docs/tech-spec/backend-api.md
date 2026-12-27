@@ -20,7 +20,8 @@ The backend is a FastAPI app built by `app_factory.create_fastapi_app()`. Router
 | `security.admin_required` | admin-only routes (user management, error groups, instance settings writes) |
 | `security.get_user_or_none` | routes that may be anonymous (setup status, login helpers) |
 | `security.get_websocket_user_or_none` | WebSockets; authenticates on its own short-lived session that is closed before the socket opens |
-| `api/inbox.get_inbox_user` | the action inbox: a web session, or a scoped device token |
+| `api/inbox.get_inbox_user` | the action inbox: a web session, or a device token of the `inbox` scope |
+| none, checked in `api/capture.py` | quick capture: a device token of the `tasks` scope only |
 
 The token comes from the `access_token` cookie or an `Authorization: Bearer` header. Semgrep rule `janus-route-without-auth-dependency` flags a route with no auth dependency; the few public routes are listed exceptions.
 
@@ -52,6 +53,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/errors` | `errors.py` | error groups (admin) |
 | `/api/events` | `events.py` | event log, owner-scoped (admins see all), paginated, filterable |
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
+| `/api/capture` | `capture.py` | add tasks from a device; see [Quick capture](#quick-capture) |
 | `/api/push` | `push.py` | Web Push subscriptions of the signed-in user |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/images` | `images.py` | generated images, owner-scoped, `no-store` |
@@ -147,6 +149,14 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 ## Action inbox
 
 `services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from the live chats, gone once answered or expired), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+
+## Quick capture
+
+`POST /api/capture/tasks` lets a phone add tasks with a [device token](auth-security.md#device-tokens) of the `tasks` scope. The body is `{"text": "..."}`, at most 4,000 characters, one task per line: `title | day`. `services/task_capture.py` reads it without a model:
+
+- The part after the last `|` is a day in German or English words, a date, and optionally a time, resolved on the owner's clock (the Secretary's timezone). A day without a time is stored as noon there. Words that name no day stay in the title.
+- The sender is expected to be a small on-device model. It splits a note; it does no calendar arithmetic.
+- The answer is `201` with `created` and `summary` (one task per line with the date understood). No task, more than 20, or suspected prompt injection is `422` and adds nothing; more than ten captures a minute is `429`.
 
 ## Web Push
 

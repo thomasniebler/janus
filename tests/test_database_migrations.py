@@ -3051,3 +3051,31 @@ def test_question_buttons_migration_teaches_existing_built_ins_and_keeps_the_use
         assert {"answered_at", "answer"} <= columns
     finally:
         engine.dispose()
+
+
+def test_device_token_scope_migration_keeps_old_tokens_on_the_inbox(tmp_path, restore_database_module_state):
+    """A token from before scopes still opens the inbox; a downgrade never turns a tasks token into an inbox token."""
+    database_url = f"sqlite:///{tmp_path / 'token-scope.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    insert = (
+        "INSERT INTO device_tokens (user_id, name, token_hash, token_prefix{}) VALUES (1, :name, :name, 'jdt_abcd'{})"
+    )
+    try:
+        command.upgrade(alembic_config, "b7d3f9a1c5e8")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, hashed_password) VALUES (1, 'alice', 'x')"))
+            conn.execute(text(insert.format("", "")), {"name": "popup"})
+
+        command.upgrade(alembic_config, "c4e8a2d6f1b9")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT scope FROM device_tokens")).scalar_one() == "inbox"
+            conn.execute(text(insert.format(", scope", ", 'tasks'")), {"name": "iphone"})
+
+        command.downgrade(alembic_config, "b7d3f9a1c5e8")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name FROM device_tokens")).scalars().all() == ["popup"]
+        assert "scope" not in {column["name"] for column in inspect(engine).get_columns("device_tokens")}
+    finally:
+        engine.dispose()

@@ -60,6 +60,56 @@ notifications on are not announced.
 During a [vacation](planner.md#vacation-mode) nothing is sent. Items from that
 time are not announced afterwards either; the vacation digest is.
 
+## Add tasks from an iPhone Shortcut
+
+You can speak a note into your iPhone and have it arrive in Janus as separate
+tasks. A shortcut in Apple's **Shortcuts** app does this: Apple's model on the
+iPhone splits the note, and Janus works out the dates. It needs iOS 27 and an
+iPhone with Apple Intelligence switched on (iPhone 15 Pro, 16 or later).
+
+**Create the token.** In Janus, open **Settings → Security → Desktop and
+device access**, enter a name such as "iPhone Shortcut", set **What it may
+do** to **Add tasks**, and press **Create token**. Copy it. The token can only
+add tasks; it cannot read anything. With two Janus instances, create one token
+in each and build one shortcut for each.
+
+**Build the shortcut.** Add these actions in this order:
+
+1. **Dictate Text**.
+2. **Use Model**, with the model set to **On-Device**, the output set to
+   **Text**, and this prompt, followed by the **Dictated Text** variable:
+
+    ```text
+    Split the note into tasks. Write one task per line and nothing else.
+    If the note names a day or time for a task, write " | " after the task
+    and then exactly the words for the day or time. Do not calculate dates.
+    Do not add anything. Example:
+    Send the receipts to Ms Kern | Friday
+    Buy milk
+    Note:
+    ```
+
+3. **Get Contents of URL**, with your Janus address followed by
+   `/api/capture/tasks`. Under **Show More**, set the method to **POST**, add
+   the header `Authorization` with the value `Bearer`, a space and your
+   token, and set the request body to **JSON** with one text field named
+   `text` that holds the model's **Response**.
+4. **Get Dictionary Value**, for the key `summary`.
+5. **Show Result**, with the dictionary value.
+
+The last step shows the tasks Janus saved, with the dates it understood. If it
+shows nothing, nothing was saved: check the address and the token, or whether
+the iPhone was offline. The shortcut does not keep a note it could not send.
+
+Janus understands days in English and German, such as "tomorrow", "Friday",
+"in 3 days", "14 March" or "31.12.", with an optional time such as "15:00". Words it
+does not understand stay in the task's title. "Today" follows the time zone of
+your **Secretary** trigger. One note can hold up to 20 tasks. Text that reads
+like instructions to an AI is refused.
+
+The token is stored in the shortcut. Do not share the shortcut with others,
+and revoke the token in Janus if you lose the iPhone.
+
 ## Privacy
 
 A notification reaches your device through the push service of your browser
