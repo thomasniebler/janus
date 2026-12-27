@@ -73,6 +73,6 @@ def sort_facts(
             # The user may have picked one during the model call. Sorting is not an edit: ``updated_at`` stays.
             unsorted = update(fact).where(fact.id == row.id, fact.category.is_(None))
             result = db.execute(unsorted.values(category=category, updated_at=fact.updated_at))
-            sorted_facts += cast("CursorResult[Any]", result).rowcount
+            sorted_facts += cast(CursorResult[Any], result).rowcount
     db.commit()
     return sorted_facts
