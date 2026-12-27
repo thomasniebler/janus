@@ -44,6 +44,8 @@ _TERMINAL = {"completed", "failed", "canceled", "rejected"}
 #: Status metadata a Janus peer sets while an answer waits for its owner's approval: stop polling, check back later.
 AWAITING_APPROVAL_KEY = "janusAwaitingApproval"
 AWAITING_APPROVAL_STATE = "awaiting-approval"
+#: A question that waits because the other Janus holds no connection at the moment.
+NOT_CONNECTED_STATE = "not-connected"
 #: A2A's JSON-RPC error code for a task the agent does not know.
 TASK_NOT_FOUND_CODE = -32001
 _INTERRUPTED = {"input-required", "auth-required"}
@@ -247,6 +249,27 @@ def exchange_pairing_secret(base_url: str, secret: str) -> tuple[str, int]:
     return token, max(_MIN_TOKEN_TTL, min(ttl, _MAX_TOKEN_TTL))
 
 
+CONNECT_PATH = "/api/a2a/connect"
+
+
+def poll_connection(base_url: str, token: str, body: dict[str, Any]) -> list[Any]:
+    """Report answers to a paired Janus and collect the questions waiting for this instance there."""
+    url = validate_url(base_url).rstrip("/") + CONNECT_PATH
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "authorization": f"Bearer {token}",
+    }
+    try:
+        payload = _request("POST", url, body=body, headers=headers)
+    except A2ANotFoundError as exc:
+        raise A2ANotFoundError("the other Janus cannot ask over a connection yet; update it") from exc
+    questions = payload.get("questions") if isinstance(payload, dict) else None
+    if not isinstance(questions, list):
+        raise A2AError("the other Janus returned an invalid answer")
+    return questions
+
+
 def _state(task: dict[str, Any]) -> str:
     status = task.get("status") if isinstance(task.get("status"), dict) else {}
     metadata = status.get("metadata") if isinstance(status.get("metadata"), dict) else {}
@@ -374,6 +397,7 @@ __all__ = [
     "TASK_DEADLINE_SECONDS",
     "AWAITING_APPROVAL_KEY",
     "AWAITING_APPROVAL_STATE",
+    "NOT_CONNECTED_STATE",
     "TOKEN_REFRESH_MARGIN_SECONDS",
     "A2AAuthError",
     "A2ATaskNotFoundError",
@@ -384,5 +408,6 @@ __all__ = [
     "AgentCard",
     "exchange_pairing_secret",
     "fetch_card",
+    "poll_connection",
     "validate_url",
 ]

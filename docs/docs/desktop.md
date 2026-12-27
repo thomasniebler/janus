@@ -286,9 +286,9 @@ Janus writes them, and **Stopp** ends one early. `Enter` sends, `Shift+Enter`
 starts a new line. Links open in your browser; pictures in replies are not
 loaded. **Verlauf** lists earlier conversations and starts a new one.
 
-Janus changes tasks through its planner tools and asks first: a card in the chat
-says what would change, with the exact tool call under **Genau ansehen**. Answer
-with **Ja**, **Immer erlauben** or **Nein** (see
+Janus changes its own planner tasks right away. Before riskier steps it asks: a
+card in the chat says what would change, with the exact tool call under **Genau
+ansehen**. Answer with **Ja**, **Immer erlauben** or **Nein** (see
 [Tools](tools.md#how-permissions-work)).
 
 ### Install on Hyprland

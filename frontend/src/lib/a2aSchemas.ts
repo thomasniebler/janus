@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const answerTier = z.enum(['none', 'existence', 'pointer', 'full']);
+
 // --- Remote A2A agents (JAN-404) ---------------------------------------------
 
 export const a2aAgentSchema = z.looseObject({
@@ -16,6 +18,11 @@ export const a2aAgentSchema = z.looseObject({
   pairing_configured: z.boolean(),
   last_error: z.string().nullable().optional(),
   last_checked_at: z.string().nullable().optional(),
+  connects_itself: z.boolean(),
+  inbound: z.looseObject({ enabled: z.boolean(), allowed_tool_ids: z.array(z.string()), auto_tier: answerTier }).nullable().optional(),
+  connected: z.boolean(),
+  connection_seen_at: z.string().nullable().optional(),
+  connection_error: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -35,8 +42,6 @@ export const a2aPendingAnswerListSchema = z.array(
 );
 
 // --- Paired A2A peers: who may ask this instance ----------------------------
-
-const answerTier = z.enum(['none', 'existence', 'pointer', 'full']);
 
 export const a2aPeerSchema = z.looseObject({
   id: z.number().int(),

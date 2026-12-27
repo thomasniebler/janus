@@ -77,9 +77,13 @@ Toolboxes with confirmation level `required` also have an **In chat** switch:
 
 | Value | Effect |
 | --- | --- |
-| **Ask every time** (default) | Each call shows an approval card. |
+| **Ask every time** (default for most) | Each call shows an approval card. |
 | **Always allow** | Runs without a card. The call still shows as a chip. |
 | **Off in chat** | Janus does not see the toolbox in chat at all. |
+
+[Change local planner](#change-local-planner) starts on **Always allow**: its
+changes stay inside Janus and it cannot delete tasks. Set it to *Ask every time* to get
+the card back.
 
 The **approval card** shows the tool, the reason, and the exact arguments
 (secrets shown as `[redacted]`):
@@ -331,8 +335,9 @@ account.
 
 ## Change local planner
 
-`planner.local.write` · required, Unattended Off. Create, update, complete,
-move and reorder local planner tasks.
+`planner.local.write` · required, In chat Always allow, Unattended Off. Create,
+update, complete, move and reorder local planner tasks. In chat this runs
+without an approval card unless you set *Ask every time*.
 
 ## Reminders
 
@@ -552,4 +557,6 @@ set to **Allow everything**. See [Integrations](integrations.md).
 answer is untrusted content. Chat only (locked) unless Unattended is set to
 **Allow everything**. Another Janus instance can be added with a pairing secret
 instead of a token; when its owner has to approve an answer, Janus checks back
-in the background and posts the answer as a new conversation. See [Integrations](integrations.md#letting-another-janus-ask-this-one).
+in the background and posts the answer as a new conversation. A paired Janus that
+cannot be reached connects by itself and then appears here too; while it is away,
+questions wait. See [Integrations](integrations.md#letting-another-janus-ask-this-one).

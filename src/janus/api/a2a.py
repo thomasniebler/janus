@@ -5,17 +5,19 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from janus import database, models, security
+from janus import a2a_peer_runtime, database, models, security
 from janus.schemas import a2a as schemas
-from janus.services import a2a_pending_service
+from janus.services import a2a_connection_service, a2a_peer_service, a2a_pending_service
 from janus.services.a2a_client import A2AError
 from janus.services.a2a_service import A2AService
+from janus.workers import a2a_connection
 
 router = APIRouter(prefix="/api/tools/a2a-agents", tags=["tools"])
 
 
-def _response(agent: models.A2AAgent) -> schemas.A2AAgentResponse:
+def _response(db: Session, agent: models.A2AAgent) -> schemas.A2AAgentResponse:
     card = agent.card or {}
+    inbound = a2a_connection_service.inbound_peer(db, agent)
     return schemas.A2AAgentResponse(
         id=agent.id,
         name=agent.name,
@@ -30,6 +32,19 @@ def _response(agent: models.A2AAgent) -> schemas.A2AAgentResponse:
         pairing_configured=bool(agent.encrypted_pairing_secret),
         last_error=agent.last_error,
         last_checked_at=agent.last_checked_at,
+        connects_itself=agent.peer_id is not None,
+        inbound=(
+            schemas.A2AInbound(
+                enabled=inbound.enabled,
+                allowed_tool_ids=list(inbound.allowed_tool_ids or []),
+                auto_tier=inbound.auto_tier,
+            )
+            if inbound is not None
+            else None
+        ),
+        connected=a2a_connection_service.is_connected(agent),
+        connection_seen_at=agent.connection_seen_at,
+        connection_error=agent.connection_error,
         created_at=agent.created_at,
         updated_at=agent.updated_at,
     )
@@ -47,7 +62,7 @@ def list_agents(
     db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ) -> list[schemas.A2AAgentResponse]:
     """List the user's remote agents."""
-    return [_response(agent) for agent in A2AService(db).list_agents(user)]
+    return [_response(db, agent) for agent in A2AService(db).list_agents(user)]
 
 
 @router.get("/pending", response_model=list[schemas.A2APendingAnswerResponse])
@@ -86,7 +101,7 @@ def create_agent(
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     db.commit()
-    return _response(agent)
+    return _response(db, agent)
 
 
 @router.patch("/{agent_id}", response_model=schemas.A2AAgentResponse)
@@ -121,7 +136,7 @@ def update_agent(
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     db.commit()
-    return _response(agent)
+    return _response(db, agent)
 
 
 @router.post("/{agent_id}/refresh", response_model=schemas.A2AAgentResponse)
@@ -133,7 +148,36 @@ def refresh_agent(
     """Fetch the agent card again; a failure switches the agent off and shows in ``last_error``."""
     agent = A2AService(db).refresh(_get_or_404(db, user, agent_id))
     db.commit()
-    return _response(agent)
+    return _response(db, agent)
+
+
+@router.put("/{agent_id}/inbound", response_model=schemas.A2AAgentResponse)
+def set_inbound(
+    agent_id: int,
+    payload: schemas.A2AInbound,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+) -> schemas.A2AAgentResponse:
+    """Decide whether a paired Janus may ask this one too, over a connection this instance opens and holds."""
+    agent = _get_or_404(db, user, agent_id)
+    try:
+        peer = a2a_connection_service.set_inbound(
+            db,
+            user,
+            agent,
+            enabled=payload.enabled,
+            allowed_tool_ids=payload.allowed_tool_ids,
+            auto_tier=payload.auto_tier,
+            shareable=a2a_peer_runtime.shareable_tools(),
+        )
+    except a2a_peer_service.PeerError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    db.commit()
+    a2a_peer_service.audit(user.id, "connection_on" if payload.enabled else "connection_off", peer.id)
+    if payload.enabled:
+        a2a_connection.start_connection_worker(agent.id)
+    return _response(db, agent)
 
 
 @router.delete("/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -143,6 +187,12 @@ def delete_agent(
     user: models.User = Depends(security.get_current_user),
 ) -> Response:
     """Delete a remote agent and its tool policy."""
-    A2AService(db).delete_agent(_get_or_404(db, user, agent_id))
+    agent = _get_or_404(db, user, agent_id)
+    if agent.peer_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This agent connects by itself. Switch it off here, or unpair it under Janus peers.",
+        )
+    A2AService(db).delete_agent(agent)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -40,6 +40,15 @@ class A2AAgentSkill(BaseModel):
     description: str
 
 
+class A2AInbound(BaseModel):
+    """Whether a paired remote agent may ask this instance too, over the connection this instance holds to it."""
+
+    enabled: bool
+    allowed_tool_ids: list[str] = Field(default_factory=list, max_length=100)
+    #: Highest answer tier sent without the owner's approval.
+    auto_tier: AnswerTier = "pointer"
+
+
 class A2AAgentResponse(BaseModel):
     """A registered agent without its token."""
 
@@ -56,6 +65,14 @@ class A2AAgentResponse(BaseModel):
     pairing_configured: bool = False
     last_error: str | None = None
     last_checked_at: datetime | None = None
+    #: The agent holds a connection to this instance itself, so it has no address, card or credential here.
+    connects_itself: bool = False
+    #: What this agent may ask over the connection this instance holds to it (``None``: never allowed).
+    inbound: A2AInbound | None = None
+    #: The connection, whichever side holds it: whether it works now, when it last did, and why it does not.
+    connected: bool = False
+    connection_seen_at: datetime | None = None
+    connection_error: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -121,6 +138,21 @@ class A2ATokenResponse(BaseModel):
     access_token: str
     token_type: str = "Bearer"
     expires_in: int
+
+
+class A2AConnectionUpdate(BaseModel):
+    """What the connected instance reports about one question it collected."""
+
+    id: str = Field(min_length=1, max_length=64)
+    state: Literal["working", "awaiting-approval", "completed", "rejected", "failed"]
+    text: str = Field(default="", max_length=20_000)
+
+
+class A2AConnectionPoll(BaseModel):
+    """One poll of a connected instance: its reports, and how long to wait for a question."""
+
+    updates: list[A2AConnectionUpdate] = Field(default_factory=list, max_length=5)
+    wait_seconds: int = Field(default=0, ge=0, le=20)
 
 
 class A2APeerQuestionResponse(BaseModel):

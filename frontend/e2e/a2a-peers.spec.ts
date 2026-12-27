@@ -153,4 +153,43 @@ test.describe('Janus peers and answer approval', () => {
       await fake.close();
     }
   });
+
+  test('a paired Janus may ask back over the connection this one holds', async ({ page }) => {
+    // This instance plays both sides: it pairs a peer, then adds itself as a remote agent with that secret.
+    await page.goto('/settings?tab=tools');
+    await page.getByRole('button', { name: 'Pair a peer' }).click();
+    await page.getByLabel('Peer name').fill('My laptop');
+    await page.getByRole('button', { name: 'Pair and show secret' }).click();
+    const notice = page.getByTestId('a2a-peer-secret');
+    const secret = ((await notice.locator('code').textContent()) ?? '').trim();
+    await notice.getByRole('button', { name: 'Done' }).click();
+
+    await page.getByRole('button', { name: 'Add remote agent' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Hosted Janus');
+    await page.getByLabel('Agent URL').fill(E2E_BASE_URL);
+    await page.getByLabel('Pairing secret from another Janus').check();
+    await page.getByLabel('Pairing secret', { exact: true }).fill(secret);
+    await page.getByRole('button', { name: 'Add and fetch card' }).click();
+
+    const hosted = page.getByTestId(/^a2a-agent-/).filter({ hasText: 'Hosted Janus' });
+    const inbound = hosted.getByTestId(/^a2a-inbound-/);
+    await expect(inbound).toContainText('May ask me too: off');
+    await inbound.getByRole('button', { name: 'Allow…' }).click();
+    await inbound.getByRole('checkbox', { name: /Calendar/ }).first().check();
+    await inbound.getByLabel('Sent without asking you').selectOption('existence');
+    await inbound.getByRole('button', { name: 'Allow questions' }).click();
+    await expect(inbound).toContainText('May ask me too: on');
+
+    // The connection makes the laptop an agent chat can ask, without an address of its own.
+    const laptop = page.getByTestId(/^a2a-agent-/).filter({ hasText: 'My laptop' });
+    await expect(async () => {
+      await page.reload();
+      await expect(laptop.getByText('Connected', { exact: true })).toBeVisible({ timeout: 2_000 });
+      await expect(inbound.getByText('Connected', { exact: true })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(laptop.getByRole('button', { name: 'Switch off' })).toBeVisible();
+
+    await inbound.getByRole('button', { name: 'Stop' }).click();
+    await expect(inbound).toContainText('May ask me too: off');
+  });
 });

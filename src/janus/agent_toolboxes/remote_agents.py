@@ -69,9 +69,15 @@ def format_answer(agent_name: str, answer) -> str:  # noqa: ANN001 - a2a_client.
     return "\n".join(lines)
 
 
+_WAITING = {
+    "awaiting-approval": "its owner has to approve the answer",
+    "not-connected": "it is not connected right now, and the question waits until it is back",
+}
+
+
 def format_pending(agent_name: str, answer) -> str:  # noqa: ANN001 - a2a_client.AgentAnswer
     """Tell the model the answer comes later, with whatever the agent said so far, still untrusted."""
-    waiting = "its owner has to approve the answer" if answer.state == "awaiting-approval" else "it is still working"
+    waiting = _WAITING.get(answer.state, "it is still working")
     lines = [
         f'Remote agent "{agent_name}" has not answered yet: {waiting}.',
         "Janus checks back in the background (for up to eight days) and posts the answer to the user's inbox as a "
@@ -155,7 +161,10 @@ def remote_agent_entries(
                 operation="mixed",
                 risk_level="high",
                 confirmation="required",
-                approval_reason=f'Remote agent "{agent.name}": the prompt is sent to {agent.base_url}.',
+                approval_reason=(
+                    f'Remote agent "{agent.name}": the prompt is sent to '
+                    f"{agent.base_url or 'your paired Janus over its own connection'}."
+                ),
                 docs_ref=REMOTE_AGENTS_DOCS_REF,
                 builder=_builder(agent.id, agent.name, description),
                 reads_untrusted_content=True,

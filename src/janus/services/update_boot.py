@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from janus import event_logger, models
-from janus.services import update_service, update_tool_install
+from janus.services import a2a_connection_service, update_service, update_tool_install
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,11 @@ def _watch_started(server: Any, repo_root: Path) -> None:
 
 
 def attach_server(server: Any, repo_root: Path = update_service.REPO_ROOT) -> None:
-    """Let an installed update stop ``server``, and confirm a pending update once it started."""
+    """Let an installed update stop ``server``, and confirm a pending update once it started.
+
+    Polls that a paired Janus holds open end when the server stops, so that they do not delay it.
+    """
+    a2a_connection_service.holds.stopping = lambda: server.should_exit
     update_service.set_restart_handler(lambda: setattr(server, "should_exit", True))
     threading.Thread(target=_watch_started, args=(server, repo_root), daemon=True, name="update-confirm").start()
 

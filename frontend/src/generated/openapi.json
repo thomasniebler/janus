@@ -9535,6 +9535,107 @@
         }
       }
     },
+    "/api/tools/a2a-agents/{agent_id}/inbound": {
+      "put": {
+        "tags": [
+          "tools"
+        ],
+        "summary": "Set Inbound",
+        "description": "Decide whether a paired Janus may ask this one too, over a connection this instance opens and holds.",
+        "operationId": "set_inbound_api_tools_a2a_agents__agent_id__inbound_put",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/A2AInbound"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/A2AAgentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/a2a/peers/shareable-tools": {
       "get": {
         "tags": [
@@ -10521,6 +10622,70 @@
         "summary": "Rpc",
         "description": "The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``.",
         "operationId": "rpc_api_a2a_rpc_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/a2a/connect": {
+      "post": {
+        "tags": [
+          "a2a-server"
+        ],
+        "summary": "Connect",
+        "description": "Where a paired Janus that nobody can call collects its questions and reports answers (long poll).\n\nThe request is held for up to ``wait_seconds`` until a question waits. No database transaction or worker\nthread is held meanwhile.",
+        "operationId": "connect_api_a2a_connect_post",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -25803,6 +25968,49 @@
             ],
             "title": "Last Checked At"
           },
+          "connects_itself": {
+            "type": "boolean",
+            "title": "Connects Itself",
+            "default": false
+          },
+          "inbound": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/A2AInbound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected",
+            "default": false
+          },
+          "connection_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Seen At"
+          },
+          "connection_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Error"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -25927,6 +26135,39 @@
         "type": "object",
         "title": "A2AAgentUpdate",
         "description": "Partial update; a new base URL forgets the card and the token."
+      },
+      "A2AInbound": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "allowed_tool_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allowed Tool Ids"
+          },
+          "auto_tier": {
+            "type": "string",
+            "enum": [
+              "none",
+              "existence",
+              "pointer",
+              "full"
+            ],
+            "title": "Auto Tier",
+            "default": "pointer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "A2AInbound",
+        "description": "Whether a paired remote agent may ask this instance too, over the connection this instance holds to it."
       },
       "A2APeerCreate": {
         "properties": {

@@ -22,10 +22,14 @@ def shareable_tools() -> dict[str, str]:
     return {entry.id: entry.display_name for entry in entries if entry.id in ids}
 
 
-def start_task(db: Session, peer: models.A2APeer, question: str) -> models.RuntimeDelegation:
+def start_task(
+    db: Session, peer: models.A2APeer, question: str, *, remote_id: str | None = None
+) -> models.RuntimeDelegation:
     """Queue a peer's question as a read-only delegated task of its owner and hand it to the worker pool."""
     choice = llm_service.model_choice_from_settings(db, "chat")
-    record = peers.queue_question(db, peer, question, llm_provider=choice.provider, llm_model=choice.model)
+    record = peers.queue_question(
+        db, peer, question, llm_provider=choice.provider, llm_model=choice.model, remote_id=remote_id
+    )
     dispatch_delegation(sessionmaker(bind=db.get_bind(), autocommit=False, autoflush=False), record.id)
     return record
 

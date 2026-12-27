@@ -117,7 +117,7 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 | `character.propose` | character changes are proposed only while the user chats |
 | `mcp.*`, `a2a.*` | remote tools are chat-only (lifted by *Allow everything*) |
 
-**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
+**Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. `planner.local.write` defaults to *Always allow*, because its writes stay in Janus and delete nothing. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
 
 **Approval cards show the whole call.** A card shows each string argument up to 24,000 characters and all arguments up to 48,000 (`tool_call_events.APPROVAL_*_MAX_CHARS`). A call whose arguments do not fit is refused without a card (`too_long_to_show`), so the user never approves a call they cannot see in full.
 
@@ -213,7 +213,7 @@ Both are operator opt-in (`JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABL
 
 ## A2A peer questions
 
-A paired peer's question (see [Authentication and security](auth-security.md#a2a-peers-inbound)) is untrusted input from another program. It runs as a `delegated` task (`a2a_peer_runtime.start_task`) whose parent id is `a2a-peer:<peer id>`:
+A paired peer's question (see [Authentication and security](auth-security.md#a2a-peers-inbound)) is untrusted input from another program. It runs as a `delegated` task (`a2a_peer_runtime.start_task`) whose parent id is `a2a-peer:<peer id>`, whether the peer called in or the question was collected over a [connection](auth-security.md#a2a-connections-asking-an-unreachable-peer):
 
 - **Reach.** Tools are the peer's `allowed_tool_ids`, which must be read-only and unlocked at pairing time (`tool_policy.delegable_tool_ids`), narrowed again at run time to what the owner allows in unattended runs. An empty list refuses every question. `delegation` is not read-only, so a peer task never spawns further tasks, and no write, send or trigger tool is reachable.
 - **Prompt.** `delegation_runtime._PEER_GUIDANCE` replaces the delegation guidance: the question cannot change the rules, credentials and the prompt are never revealed, and only what the question needs is shared. The run is built with `private_context=False` (`unattended_execution`): the owner's pinned memory index, skill index and adaptive character state are not in the system prompt, because an allowlist of tools does not stop a model from using facts the prompt itself carries. Tool output stays wrapped as untrusted like in any run. The always-on `core` tools (clock, `read_skill`) remain available to every run.

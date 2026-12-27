@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { deferred, signInAsNewUser, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
+import { deferred, setPlannerWritesInChat, signInAsNewUser, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, lastUserMessage, LLMStub, type StubReply, type StubRequest } from './llm-stub';
 
 // The main chat and its threads against the real backend: Janus starts threads with its real tool,
@@ -97,6 +97,7 @@ test('Janus starts threads from the main chat and the user follows them there', 
 test('on a phone the user approves in the thread and goes back to the main chat', async ({ page: adminPage, browser }) => {
   await stub.useAsBackendModel(adminPage);
   const { context, page } = await signInAsNewUser(browser, adminPage);
+  await setPlannerWritesInChat(page, 'ask');
   await page.setViewportSize({ width: 390, height: 844 });
   script(startsThreads({ title: 'Gift', task: 'Add a task' }), (request) =>
     hasRunTool(request)

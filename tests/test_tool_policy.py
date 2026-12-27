@@ -57,6 +57,23 @@ def test_confirmation_required_capabilities_are_off_by_default(db):
     }
 
 
+def test_only_local_planner_writes_skip_the_card_by_default(db):
+    """The local planner starts on Always allow in chat, yields to the user's own setting, and stays off unattended."""
+    user = _user(db)
+    entries = DEFAULT_TOOL_REGISTRY.entries()
+    required = {entry.id: entry for entry in entries if entry.confirmation == "required"}
+    assert required.keys() & tool_policy.chat_preconfirmed_tool_ids(db, user.id, entries) == {"planner.local.write"}
+    row = next(
+        row for row in tool_policy.describe_policies(db, user.id, entries) if row["tool_id"] == "planner.local.write"
+    )
+    assert (row["chat_mode"], row["default_chat_mode"], row["chat_source"]) == ("always", "always", "default")
+    assert row["default_unattended_allowed"] is False
+
+    entry = required["planner.local.write"]
+    tool_policy.update_policy(db, user.id, entry.id, chat_mode=tool_policy.CHAT_MODE_ASK, entry=entry)
+    assert entry.id not in tool_policy.chat_preconfirmed_tool_ids(db, user.id, entries)
+
+
 def test_overrides_switch_on_off_and_reset(db):
     """Overrides turn a tool on or off, and reset to the default."""
     user = _user(db)
@@ -331,12 +348,14 @@ def _entry(tool_id: str):
 
 
 def test_in_chat_switch_defaults_to_ask_every_time_for_required_tools_only(db):
-    """Required tools ask every time by default; other tools have no In chat switch and report "allowed"."""
+    """Required tools ask by default, except the local planner; other tools have no switch and report "allowed"."""
     user = _user(db)
     entries = DEFAULT_TOOL_REGISTRY.entries()
     rows = {row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, entries)}
     for entry in entries:
         expected = "ask" if entry.confirmation == "required" else "allowed"
+        if entry.id == "planner.local.write":
+            expected = "always"
         assert rows[entry.id]["chat_mode"] == rows[entry.id]["default_chat_mode"] == expected
         assert rows[entry.id]["overridden"] is False
     assert tool_policy.chat_withheld_tool_ids(db, user.id, entries) == frozenset()

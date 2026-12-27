@@ -3,7 +3,7 @@
 Every existing token keeps what it could do, the inbox.
 
 Revision ID: c4e8a2d6f1b9
-Revises: b7d3f9a1c5e8
+Revises: d4f8b1e6a2c9
 Create Date: 2026-12-27 18:00:00.000000
 """
 
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4e8a2d6f1b9"
-down_revision: str | Sequence[str] | None = "b7d3f9a1c5e8"
+down_revision: str | Sequence[str] | None = "d4f8b1e6a2c9"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -75,6 +75,7 @@ API_HELPER_BASELINE = {
     # A2A server: owner-scoped peer management (serialize without the secret; 404; PeerError -> HTTP).
     # Plus the owner's approval queue: serialize a question, peer names, one approve/decline path.
     "src/janus/api/a2a_peers.py": {
+        "_bearer_peer",
         "_decide",
         "_get_or_404",
         "_peer_names",

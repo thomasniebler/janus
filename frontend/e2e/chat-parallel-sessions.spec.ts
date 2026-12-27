@@ -1,6 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { deferred, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
+import { deferred, setPlannerWritesInChat, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, lastUserMessage, LLMStub } from './llm-stub';
 
 // Every chat is its own session: one never waits for another, and leaving a chat neither
@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ adminRequest }) => {
   await LLMStub.resetBackendModel(adminRequest);
+  await setPlannerWritesInChat(adminRequest, null);
 });
 
 const openChatPage = async (page: Page) => {
@@ -70,6 +71,7 @@ test('two threads answer side by side, and the one left behind finishes on its o
 
 test('an approval waits while the user is in another thread, and works after coming back', async ({ page }) => {
   const title = `Parallel approval ${Date.now()}`;
+  await setPlannerWritesInChat(page, 'ask');
   stub.reply((request) => {
     if (isBriefingRequest(request)) return { chunks: ['Stub briefing.'] };
     if (!lastUserMessage(request).includes('task marker')) return { chunks: ['Something else.'] };
