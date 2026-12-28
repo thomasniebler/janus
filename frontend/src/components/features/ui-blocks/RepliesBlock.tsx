@@ -13,6 +13,8 @@ export interface QuestionHandling {
   onMail?: (block: MailUIBlock, reply: string | null) => Promise<string | null>;
   /** While Janus works on a reply. */
   disabled?: boolean;
+  /** Answers given while Janus works on a reply wait for their turn, so questions stay open for them. */
+  canQueue?: boolean;
   /** The text the question stands under; a title it already contains is not repeated. */
   said?: string;
 }
@@ -52,7 +54,7 @@ export const RepliesBlock: React.FC<RepliesBlockProps> = ({ block, questions }) 
       </section>
     );
   }
-  const isDisabled = !questions || questions.disabled || isSending;
+  const isDisabled = !questions || (questions.disabled && !questions.canQueue) || isSending;
   return (
     <section aria-label={label} className="not-prose mt-2">
       {title}

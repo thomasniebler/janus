@@ -257,7 +257,7 @@ def get_email(
 
 
 @router.patch("/{email_id}/priority", response_model=email_schemas.EmailRecord)
-async def update_priority(
+def update_priority(
     email_id: int,
     priority: models.Priority,
     db: Session = Depends(database.get_db),

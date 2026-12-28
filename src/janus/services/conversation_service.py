@@ -205,12 +205,13 @@ class ConversationService(BaseService):
             self.db.refresh(conversation)
 
     def count_janus_conversations_since(self, user_id: int, since: datetime) -> int:
-        """Counts the conversations unattended runs started for ``user_id`` since ``since``."""
+        """Counts the conversations unattended runs started for ``user_id`` since ``since``; digests are not theirs."""
         return (
             self.db.query(models.Conversation)
             .filter(
                 models.Conversation.user_id == user_id,
                 models.Conversation.origin == models.ConversationOrigin.JANUS.value,
+                models.Conversation.origin_trigger_id.is_not(None),
                 models.Conversation.created_at >= _naive_utc(since),
             )
             .count()
@@ -273,9 +274,10 @@ class ConversationService(BaseService):
     def start_digest(
         self, user_id: int, *, title: str, message: str, questions: Sequence[tuple[str, Sequence[str]]] = ()
     ) -> models.Conversation:
-        """Opens a digest (a vacation's, or the day's notes) as a new, unread conversation (no commit).
+        """Opens a digest (a vacation's, or one of the day's notes) as a new, unread conversation (no commit).
 
-        Janus's own code calls this at most once a day, so the limits on what a run may start do not apply; the
+        Janus's own code calls this once a day, for at most ten notes, so the limits on what a run may start
+        do not apply; the
         ban on URLs, links to other sites and images does. ``questions`` are ``(title, answers)`` pairs, each
         with buttons of its own.
         """

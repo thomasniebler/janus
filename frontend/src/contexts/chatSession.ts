@@ -29,6 +29,8 @@ type InputMode = 'text' | 'voice';
 
 export interface SendOptions {
   inputMode?: InputMode;
+  /** The answer to a question that is already shown as settled: while it waits it cannot be edited or removed. */
+  isAnswer?: boolean;
 }
 
 /** Messages that may wait while Janus works on a reply; one more is refused. */
@@ -45,6 +47,7 @@ export interface QueuedMessage {
   text: string;
   status: 'queued' | 'steering' | 'sent';
   inputMode?: InputMode;
+  isAnswer?: boolean;
 }
 
 // Backend runtime-adapter tool-lifecycle event (JAN-163/JAN-167): the plan-driven

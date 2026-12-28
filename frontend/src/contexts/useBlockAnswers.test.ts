@@ -28,9 +28,9 @@ describe('useBlockAnswers', () => {
     const sendText = vi.fn(() => true);
     const session = start(sendText);
     await act(async () => expect(await session.current.answerQuestion(block, 0)).toBe(true));
-    expect(sendText).toHaveBeenCalledWith('Bill: Paid');
+    expect(sendText).toHaveBeenCalledWith('Bill: Paid', { isAnswer: true });
     await act(async () => void (await session.current.answerQuestion({ ...block, title: 'Is it paid?' }, 0)));
-    expect(sendText).toHaveBeenLastCalledWith('Is it paid? Paid');
+    expect(sendText).toHaveBeenLastCalledWith('Is it paid? Paid', { isAnswer: true });
     expect(questionApi.answer).toHaveBeenCalledWith(4, 'blk_1', 0);
     expect(session.current.messages.map((message) => message.questionAnswers)).toEqual([undefined, { blk_1: 'Paid' }]);
   });

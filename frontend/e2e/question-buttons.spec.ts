@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { lastJsonLine, runBackendPython } from './backendSeed';
 import { expect, test } from './fixtures';
-import { api, resumeStubbedChat } from './helpers';
+import { LLMStub, lastUserMessage } from './llm-stub';
+import { api, deferred, resumeStubbedChat } from './helpers';
 
 // Janus asks with buttons: the likely answers and always Skip. The questions are seeded through the
 // real service, as a run's `start_conversation` stores them.
@@ -79,5 +80,64 @@ test.describe('Buttons under a question', () => {
     await expect(next.getByText(PARCEL[0])).toBeVisible();
     await next.getByRole('button', { name: 'Skip' }).click();
     await expect(next.getByRole('heading')).toHaveText('Nothing needs you.');
+  });
+});
+
+// Answering one question must not close or block the others.
+test.describe('Several questions', () => {
+  const stub = new LLMStub();
+  test.use({ asThrowawayUser: true });
+  test.beforeAll(() => stub.start());
+  test.afterAll(() => stub.stop());
+  test.beforeEach(({ adminRequest }) => stub.useAsBackendModel(adminRequest));
+  test.afterEach(({ adminRequest }) => LLMStub.resetBackendModel(adminRequest));
+
+  const NOTES = `
+from datetime import UTC, datetime
+from janus.services import janus_notes
+for index, title in enumerate(["Is the bill paid?", "Did the dentist move?"]):
+    db.add(models.JanusNote(user_id=user.id, title=title, message="I could not tell.", options=["Yes", "No"], trigger_id=f"n{index}"))
+db.commit()
+janus_notes._deliver(db, user.id, datetime.now(UTC), models.utcnow())
+`;
+
+  test('the day’s notes are answered one by one in the main chat', async ({ page }) => {
+    stub.reply((request) => ({ chunks: ['Noted: ', lastUserMessage(request).trim().split('\n').at(-1) ?? ''] }));
+    const me = (await (await api(page, 'get', '/api/auth/me')).json()) as { username: string };
+    await runBackendPython(NOTES, [], { as: me.username });
+    await page.goto('/chat');
+    const post = (title: string) => page.getByTestId('chat-page').getByRole('group', { name: title });
+
+    await post('Is the bill paid?').getByRole('button', { name: 'Yes' }).click();
+    await expect(post('Is the bill paid?')).toContainText('Noted: Is the bill paid? Yes');
+    await post('Did the dentist move?').getByRole('button', { name: 'No' }).click();
+    await expect(post('Did the dentist move?')).toContainText('Noted: Did the dentist move? No');
+  });
+
+  test('questions of one reply take their answers while Janus still works on the first', async ({ page }) => {
+    const gate = deferred();
+    const ask = (title: string) => ({ name: 'render_ui', arguments: { block: { type: 'replies', title, options: ['Yes', 'No'] } } });
+    stub.reply((request) => {
+      if (request.messages.at(-1)?.role === 'tool') return { chunks: ['Two things.'] };
+      const said = lastUserMessage(request);
+      if (said.includes('What is open')) return { chunks: [], toolCalls: [ask('Bill paid?'), ask('Dentist moved?')] };
+      return said.includes('Bill paid? Yes') ? { chunks: ['Bill ', 'noted.'], gate: gate.promise } : { chunks: ['Dentist noted.'] };
+    });
+    await page.goto('/chat');
+    const chat = page.getByTestId('chat-page');
+    await chat.getByPlaceholder('Ask a question...').fill('What is open?');
+    await chat.getByPlaceholder('Ask a question...').press('Enter');
+    const asked = (title: string) => chat.getByRole('region', { name: `Question: ${title}` });
+
+    await asked('Bill paid?').getByRole('button', { name: 'Yes' }).click();
+    await asked('Dentist moved?').getByRole('button', { name: 'No' }).click();
+    // The question already shows the answer, so what waits cannot be taken back.
+    const waiting = chat.getByRole('list', { name: 'Queued messages' });
+    await expect(waiting).toContainText('Dentist moved? No');
+    await expect(waiting.getByRole('button')).toHaveText(['Send now']);
+    gate.release();
+    await expect(chat.getByText('Bill noted.')).toBeVisible();
+    await expect(chat.getByText('Dentist noted.')).toBeVisible();
+    await expect(chat.getByText('The application crashed')).toHaveCount(0);
   });
 });

@@ -179,7 +179,7 @@ class ConversationUIBlock(database.Base):
 
 
 class JanusNote(database.Base):
-    """Something the Secretary wants to say that can wait: collected, then delivered as one conversation a day."""
+    """Something the Secretary wants to say that can wait: collected, then delivered together once a day."""
 
     __tablename__ = "janus_notes"
 

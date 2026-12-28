@@ -56,6 +56,7 @@ const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ m
             onAnswer: answerQuestion,
             onMail: answerMail,
             disabled: isBusy,
+            canQueue: !isActive,
             said: message.content,
           }}
         />

@@ -310,6 +310,23 @@ class EmailService(BaseService):
             .all()
         )
 
+    def _explain_importance(self, email: models.EmailRecord, user: models.User) -> str | None:
+        """Asks the model why ``email`` matters to ``user``; ``None`` when it cannot answer."""
+        try:
+            llm = llm_service.small_job_service()
+            context = planner_service.PlannerService(self.db).get_context_data(user_id=user.id)
+            email_data = {"sender": email.sender, "subject": email.subject, "snippet": email.snippet}
+            _, reasoning, _ = llm.classify_email(email_data, context)
+        except Exception as exc:
+            event_logger.log(
+                models.EventType.WARNING,
+                "EmailService",
+                f"Falling back to manual reasoning for email {email.id}: {exc}",
+                user_id=user.id,
+            )
+            return None
+        return reasoning
+
     def update_email_priority_for_user(
         self,
         email_id: int,
@@ -335,30 +352,22 @@ class EmailService(BaseService):
         if old_priority == priority:
             return email
 
+        # Before the first write: the model takes seconds, and an open write would lock out every other one.
+        reasoning = None
+        if priority == models.Priority.IMPORTANT:
+            reasoning = self._explain_importance(email, user)
+
         email.priority = priority
         email.classification_confidence = models.ConfidenceLevel.LOW
         persisted_rule = self._persist_rule_from_correction(email, priority, user)
         rule_reason = f"Janus saved this correction as an active {persisted_rule.field} rule for similar messages."
 
-        if priority == models.Priority.IMPORTANT and old_priority != models.Priority.IMPORTANT:
-            # Generate reasoning
-            try:
-                llm = llm_service.small_job_service()
-                planner = planner_service.PlannerService(self.db)
-                context = planner.get_context_data(user_id=user.id)
-                email_data = {"sender": email.sender, "subject": email.subject, "snippet": email.snippet}
-                _, reasoning, _ = llm.classify_email(email_data, context)
-                email.reasoning = f"Corrected by user. {reasoning} {rule_reason}"
-            except Exception as exc:
-                event_logger.log(
-                    models.EventType.WARNING,
-                    "EmailService",
-                    f"Falling back to manual reasoning for email {email.id}: {exc}",
-                    user_id=user.id,
-                )
-                email.reasoning = f"Corrected by user. Marked as important manually. {rule_reason}"
-        else:
+        if priority != models.Priority.IMPORTANT:
             email.reasoning = f"Corrected by user from {old_priority.value} to {priority.value}. {rule_reason}"
+        elif reasoning is None:
+            email.reasoning = f"Corrected by user. Marked as important manually. {rule_reason}"
+        else:
+            email.reasoning = f"Corrected by user. {reasoning} {rule_reason}"
 
         if priority == models.Priority.DIGEST:
             email.is_read = True  # Locally mark as read if it's in digest

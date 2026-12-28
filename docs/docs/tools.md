@@ -473,8 +473,8 @@ approvals as any chat. Chat only (locked).
 `conversations.start` · recommended. Lets a trigger run open a
 [thread](chat.md#conversations-janus-starts) with you, which shows in the main
 chat. At most one per run and five a day, no
-outside links. The Secretary's messages are collected into one thread a
-day (at most ten notes) unless they are urgent; urgent ones also go to your
+outside links. The Secretary's messages are collected and arrive once a
+day, each as its own thread (at most ten notes), unless they are urgent; urgent ones also go to your
 linked Telegram chat. Each one comes with up to five answers as buttons, and
 always **Skip** (see [Answer with a button](chat.md#answer-with-a-button)).
 Unattended runs only; delegated tasks never get it.

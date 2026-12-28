@@ -135,14 +135,14 @@ thread:
 - shows a desktop notification on a local install (see
   [Desktop](desktop.md#desktop-notifications)).
 
-What can wait is collected: the Secretary's notes of a day arrive as one
-thread, at 17:00 unless you pick another hour in the
+What can wait is collected: the Secretary's notes of a day arrive together,
+each as a thread with its own question, at 17:00 unless you pick another hour in the
 [Secretary settings](planner.md#secretary-settings). Something urgent opens at
 once and also goes to your [Telegram chat](integrations.md#telegram), if you
 linked one.
 
-Reply in it like in any other chat. Janus starts at most five such
-conversations a day. Unread ones are also listed in the
+Reply in it like in any other chat. Besides the collected notes, Janus starts at
+most five such conversations a day. Unread ones are also listed in the
 [action inbox](inbox.md#the-action-inbox).
 
 ## The briefing

@@ -177,7 +177,7 @@ your mail, calendar, tasks, topics, and memory, and works out what is coming,
 stuck, or worth your attention. It can:
 
 - create reminders, track topics, and propose planner items;
-- tell you what you should decide or read, collected in one conversation a day,
+- tell you what you should decide or read, collected and delivered once a day,
   or at once when it is urgent (see
   [Chat](chat.md#conversations-janus-starts));
 - send you a WhatsApp alert for something time-critical, if you turned that on;
@@ -196,7 +196,7 @@ Open **Settings → Daily Briefing → Secretary**.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | **Active from** / **Active until** | 08:00 / 21:00 | The waking hours, in the trigger's timezone. |
-| **Collected notes at** | 17:00 | When the day's notes arrive as one conversation, in the trigger's timezone. Urgent things do not wait. |
+| **Collected notes at** | 17:00 | When the day's notes arrive, each as a thread of its own, in the trigger's timezone. Urgent things do not wait. |
 | **WhatsApp alerts for time-critical items** | Off | Allow one short WhatsApp message per run, at most three a day. |
 | **Your WhatsApp number** | empty | The only number alerts go to, in international form (`+4915112345678`). Needs a connected WhatsApp account. |
 

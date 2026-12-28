@@ -33,7 +33,7 @@ const secretaryHeader = (
           Secretary
         </h2>
         <HelpTip label="Secretary">
-          Thinks ahead for you every waking hour. What can wait becomes one conversation a day; urgent things reach you at once, also on Telegram if linked.
+          Thinks ahead for you every waking hour. What can wait is collected and comes once a day; urgent things reach you at once, also on Telegram if linked.
         </HelpTip>
       </div>
     </div>

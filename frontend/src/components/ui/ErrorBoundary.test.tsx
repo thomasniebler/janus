@@ -36,6 +36,7 @@ describe('ErrorBoundary', () => {
     const user = userEvent.setup();
 
     expect(screen.getByText('The application crashed')).toBeInTheDocument();
+    expect(screen.getByText('Error: shell exploded')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /reset to classic ui/i }));
 
     expect(readStoredUIVersion()).toBeNull();

@@ -19,7 +19,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 | Reminders and topics | `reminder_memory`, `tracked_topics`, `topic_evidence`, `topic_suggestions`, `topic_tracking_preferences` |
 | Memory | `agent_memory_facts` (with the memory review's `verification`, `verified_at`, `evidence_quote`, `review_due_at`, `access_count`, `promoted` and the user's `pin`, migration `f3c5e7a9b1d4`; `category`, one of `AgentMemoryCategory`, `NULL` until sorted, migration `c1a7e5d30b48`), `agent_memory_compaction_runs` |
 | Knowledge | `knowledge_sources`, `knowledge_chunks`, `knowledge_embeddings`, `knowledge_entities`, `knowledge_mentions`, `knowledge_relations`, `knowledge_relation_evidence`, `knowledge_merge_suggestions`, `knowledge_preferences`, `knowledge_llm_usage`, `wiki_pages`, `wiki_page_revisions` |
-| Chat | `conversations`, `janus_notes` (what the Secretary collects for the day's conversation), `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks` (also what the user pressed under a question or on a mail card), `generated_images` |
+| Chat | `conversations`, `janus_notes` (what the Secretary collects for the day's delivery), `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks` (also what the user pressed under a question or on a mail card), `generated_images` |
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals`, `skill_suggestion_intents` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
 | Vacation mode | `vacation_periods`, `vacation_items` (copies of Teams messages, calendar changes and held alerts, deleted 30 days after the digest) |
@@ -71,6 +71,8 @@ The wheel ships `alembic.ini` and `alembic/` under `janus/_data`, and `resources
 ## SQLite settings
 
 `database.create_app_engine` sets, on every connection to an on-disk SQLite file: `journal_mode=WAL`, `busy_timeout=30000` (also the driver timeout) and `synchronous=NORMAL`. Many threads share one file (worker, chat, mail monitors, vector index), and WAL lets readers proceed while one writer commits. WAL adds `janus.db-wal` and `janus.db-shm`: back up with SQLite's online backup API or copy all three files while stopped, never `janus.db` alone.
+
+SQLite takes one writer at a time, and chat commits on the event loop. A write left open during a model call, a network request or an `event_logger.log` (which writes on its own connection) therefore stops the whole server until it ends or the 30 s timeout passes. Commit first, or write only afterwards.
 
 The connection pool has no upper limit (`max_overflow=-1`), on PostgreSQL too: it keeps five connections and closes extra ones on return. A capped pool can hang the whole server, because the auth dependency queries on the event loop: while it waits there for a connection, no request can end and give one back.
 

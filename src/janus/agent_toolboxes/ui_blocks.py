@@ -49,7 +49,8 @@ _DESCRIPTION = (
     "as a normal message; it does not run anything by itself.\n"
     "- replies: title (the question, short), options [str] (1-5, each at most 60 characters); the likely answers "
     "as buttons. Clicking one sends '<title>: <option>' as the user's message. A Skip button is always added; do "
-    "not add one. Use it whenever you ask the user something.\n"
+    "not add one. Use it whenever you ask the user something. One block per question: all its options answer "
+    "its title, never different questions.\n"
     "- mail: email_id (the id of a stored email from your mail tools), note? (one or two sentences: what it says and "
     "what it wants from the user), draft? (a complete plain-text reply, in the language of the mail), done? (what you "
     "already did about it, short). Subject, sender and date are added from the mailbox. Use one block per mail "
@@ -82,6 +83,8 @@ def build_ui_block_tools(context: ToolContext) -> list[BaseTool]:
         turn = context.ui_blocks
         if not isinstance(turn, UIBlockTurn) or not turn.available:
             raise UIBlockFailed("this client cannot render UI blocks; answer in Markdown instead")
+        if block.get("type") == "replies" and not str(block.get("title") or "").strip():
+            raise UIBlockFailed("a replies block needs a title: the one question its options answer")
         try:
             validated = ui_blocks.validate_block(block, offered_tool_names=turn.offered_tool_names)
             validated = mail_cards.fill(context.db, context.user.id, validated)

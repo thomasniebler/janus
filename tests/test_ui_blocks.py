@@ -347,6 +347,24 @@ def test_render_ui_refuses_invalid_blocks_with_the_reason(db):
     assert turn.blocks() == []
 
 
+@pytest.mark.parametrize("one_question", [False, True])
+def test_a_row_of_answers_belongs_to_one_question(db, one_question):
+    """It needs the question as its title; a thread asks one per reply, the open chat may ask several."""
+    turn = UIBlockTurn(available=True, one_question=one_question)
+    render_ui = _tool(db, turn)
+    with pytest.raises(RuntimeError, match="needs a title"):
+        render_ui.invoke({"block": {"type": "replies", "options": ["Paid", "Book the dentist"]}})
+    render_ui.invoke({"block": REPLIES})
+    second = {"block": {**REPLIES, "title": "And the rent?"}}
+    if one_question:
+        with pytest.raises(RuntimeError, match="one question per reply"):
+            render_ui.invoke(second)
+    else:
+        render_ui.invoke(second)
+    render_ui.invoke({"block": CARD})
+    assert [block["type"] for block in turn.blocks()] == ["replies", *([] if one_question else ["replies"]), "card"]
+
+
 def test_render_ui_errors_for_clients_that_cannot_render_blocks(db):
     """Render ui errors for clients that cannot render blocks."""
     for turn in (None, UIBlockTurn(available=False)):
