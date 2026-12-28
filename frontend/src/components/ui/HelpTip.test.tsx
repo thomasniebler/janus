@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HelpTip } from './HelpTip';
 import { Input } from './Input';
 import { Modal } from './Modal';
 
 const button = () => screen.getByRole('button', { name: 'Help: Secret' });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('HelpTip', () => {
   it('shows the text only after a press and hides it on the next one', async () => {
@@ -60,5 +62,19 @@ describe('HelpTip', () => {
     render(<Input label="Secret" help="Copy it now." />);
     expect(screen.getByLabelText('Secret')).toBe(screen.getByRole('textbox', { name: 'Secret' }));
     expect(button()).toBeInTheDocument();
+  });
+
+  it('stays on a low screen that has no room above or below the button', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('innerHeight', 390);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'BUTTON' ? new DOMRect(100, 150, 36, 36) : new DOMRect(0, 0, 320, 234);
+    });
+    render(<HelpTip label="Secret">Copy it now.</HelpTip>);
+    await user.click(button());
+    const top = parseFloat(screen.getByRole('region').style.top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top + 234).toBeLessThanOrEqual(390);
+    vi.unstubAllGlobals();
   });
 });

@@ -66,9 +66,14 @@ describe('SpeechConfig', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('needs its address');
   });
 
-  it('is read-only without administrator rights', async () => {
-    renderIt({}, false);
+  it('is read-only without administrator rights, but still explains itself', async () => {
+    const user = renderIt({ speech_provider: 'local', voice_provider: 'local' }, false);
     expect(await screen.findByLabelText('Speech recognition')).toBeDisabled();
+    for (const field of [...screen.getAllByRole('combobox'), ...screen.getAllByRole('textbox')]) {
+      expect(field).toBeDisabled();
+    }
+    await user.click(screen.getByRole('button', { name: 'Help: Address of your speech server' }));
+    expect(screen.getByText(/Nothing leaves your network/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save speech settings' })).not.toBeInTheDocument();
   });
 });

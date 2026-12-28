@@ -161,6 +161,7 @@ Janus starts reading a mailbox as soon as you add it: it syncs recent mail and t
 - **Chat**: talk to Janus on any page. See [Chat](chat.md).
 - **Settings → Tools & Safety**: what Janus may do on its own. See [Tools and permissions](tools.md).
 - **Settings → Character**: how Janus speaks.
+- **Question marks**: press one beside a heading or field for a short explanation.
 
 From the command line, `uv run janus brief` and `uv run janus digest` run the briefing and digest now and print them.
 

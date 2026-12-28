@@ -24,7 +24,9 @@ const place = (button: HTMLElement, popup: HTMLElement) => {
   const left = Math.max(MARGIN, Math.min(anchor.left + anchor.width / 2 - width / 2, maxLeft));
   const roomBelow = window.innerHeight - anchor.bottom - GAP - MARGIN;
   const isAbove = height > roomBelow && anchor.top > window.innerHeight - anchor.bottom;
-  const top = isAbove ? Math.max(MARGIN, anchor.top - GAP - height) : anchor.bottom + GAP;
+  const wantedTop = isAbove ? anchor.top - GAP - height : anchor.bottom + GAP;
+  // A low screen may have no room on either side; then the popup covers the button instead of leaving the screen.
+  const top = Math.max(MARGIN, Math.min(wantedTop, window.innerHeight - height - MARGIN));
   popup.style.left = `${left}px`;
   popup.style.top = `${top}px`;
 };

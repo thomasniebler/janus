@@ -37,13 +37,16 @@ const optionLabel = (provider: string): string => {
 interface FieldsProps {
   settings: SpeechStatus;
   change: (patch: SpeechUpdate) => void;
+  /** Set on each field rather than on a fieldset, which would also lock the help buttons. */
+  disabled: boolean;
 }
 
-const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
+const RecognitionFields: React.FC<FieldsProps> = ({ settings, change, disabled }) => (
   <>
     <Select
       label="Speech recognition"
       help="Your browser is free, but its quality varies. A provider understands more, because it knows what the chat is about."
+      disabled={disabled}
       value={settings.speech_provider ?? ''}
       onChange={(event) => change({ speech_provider: event.target.value || null, speech_model: null })}
     >
@@ -57,6 +60,7 @@ const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
     {settings.speech_provider && (
       <Input
         label="Recognition model"
+        disabled={disabled}
         value={settings.speech_model ?? ''}
         placeholder={settings.speech_default_models[settings.speech_provider]}
         onChange={(event) => change({ speech_model: event.target.value || null })}
@@ -64,6 +68,7 @@ const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
     )}
     <Select
       label="Language you speak"
+      disabled={disabled}
       value={settings.speech_language ?? ''}
       onChange={(event) => change({ speech_language: event.target.value || null })}
     >
@@ -77,10 +82,11 @@ const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
   </>
 );
 
-const VoiceFields: React.FC<FieldsProps> = ({ settings, change }) => (
+const VoiceFields: React.FC<FieldsProps> = ({ settings, change, disabled }) => (
   <>
     <Select
       label="Voice for spoken replies"
+      disabled={disabled}
       value={settings.voice_provider ?? ''}
       onChange={(event) => change({ voice_provider: event.target.value || null, voice_model: null, voice_name: null })}
     >
@@ -98,12 +104,14 @@ const VoiceFields: React.FC<FieldsProps> = ({ settings, change }) => (
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
           label="Voice"
+          disabled={disabled}
           value={settings.voice_name ?? ''}
           placeholder={settings.voice_default_names[settings.voice_provider]}
           onChange={(event) => change({ voice_name: event.target.value || null })}
         />
         <Input
           label="Voice model"
+          disabled={disabled}
           value={settings.voice_model ?? ''}
           placeholder={settings.voice_default_models[settings.voice_provider]}
           onChange={(event) => change({ voice_model: event.target.value || null })}
@@ -175,21 +183,20 @@ export const SpeechConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <fieldset disabled={!isAdmin} className="space-y-4">
-          <RecognitionFields settings={settings} change={change} />
-          <VoiceFields settings={settings} change={change} />
+        <div className="space-y-4">
+          <RecognitionFields settings={settings} change={change} disabled={!isAdmin} />
+          <VoiceFields settings={settings} change={change} disabled={!isAdmin} />
           {usesServer && (
-            <>
-              <Input
-                label="Address of your speech server"
-                help="Any server with OpenAI&apos;s audio endpoints, such as Speaches or LocalAI. Nothing leaves your network."
-                value={settings.speech_base_url ?? ''}
-                placeholder="http://localhost:8000/v1"
-                onChange={(event) => change({ speech_base_url: event.target.value || null })}
-              />
-            </>
+            <Input
+              label="Address of your speech server"
+              help="Any server with OpenAI&apos;s audio endpoints, such as Speaches or LocalAI. Nothing leaves your network."
+              disabled={!isAdmin}
+              value={settings.speech_base_url ?? ''}
+              placeholder="http://localhost:8000/v1"
+              onChange={(event) => change({ speech_base_url: event.target.value || null })}
+            />
           )}
-        </fieldset>
+        </div>
         <ProviderNotes settings={settings} saved={saved} />
         {isAdmin ? (
           <Button onClick={() => save.mutate()} isLoading={save.isPending}>
