@@ -75,10 +75,19 @@ _BUSY_TIMEOUT_PRAGMA = "PRAGMA busy_timeout=30000"
 
 
 def _engine_kwargs(url: str) -> dict:
-    """Returns engine kwargs appropriate for the given database URL."""
+    """Returns engine kwargs appropriate for the given database URL.
+
+    The pool never makes a caller wait. ``security.get_user_or_none`` queries on the event loop,
+    and a request keeps its connection until it ends: with a capped pool, one checkout waiting
+    there stops the loop, so no request can end and give its connection back, and the whole
+    server hangs. The pool keeps a few connections open and closes the extra ones on return.
+    """
+    kwargs: dict = {}
     if url.startswith("sqlite"):
-        return {"connect_args": {"check_same_thread": False, "timeout": SQLITE_BUSY_TIMEOUT_SECONDS}}
-    return {}
+        kwargs["connect_args"] = {"check_same_thread": False, "timeout": SQLITE_BUSY_TIMEOUT_SECONDS}
+        if _persistent_sqlite_database_path(url) is None:
+            return kwargs  # An in-memory database has a pool without these limits.
+    return kwargs | {"max_overflow": -1}
 
 
 def _configure_sqlite_connection(dbapi_connection, _connection_record) -> None:

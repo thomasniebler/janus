@@ -17,6 +17,7 @@ import asyncio
 import json
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -43,6 +44,22 @@ def pooled_engine(tmp_path, monkeypatch):
         max_overflow=0,
         pool_timeout=3,
     )
+    _wire_into_app(engine, monkeypatch)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def app_engine(tmp_path, monkeypatch):
+    """The engine the app itself creates for an on-disk database, wired into the app."""
+    engine = database.create_app_engine(f"sqlite:///{tmp_path / 'app.db'}")
+    _wire_into_app(engine, monkeypatch)
+    yield engine
+    engine.dispose()
+
+
+def _wire_into_app(engine, monkeypatch):
+    """Creates the schema and one user, and makes the app take its sessions from ``engine``."""
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -66,13 +83,21 @@ def pooled_engine(tmp_path, monkeypatch):
             )
         )
         db.commit()
-    yield engine
-    engine.dispose()
 
 
 @pytest.fixture
 def pooled_client(pooled_engine, monkeypatch):
     """A logged-in loopback client backed by ``pooled_engine``."""
+    yield from _logged_in_client(monkeypatch)
+
+
+@pytest.fixture
+def app_client(app_engine, monkeypatch):
+    """A logged-in loopback client backed by ``app_engine``."""
+    yield from _logged_in_client(monkeypatch)
+
+
+def _logged_in_client(monkeypatch):
     monkeypatch.setattr(config.settings, "base_url", "http://localhost:8080")
     monkeypatch.setattr(config.settings, "allowed_hosts", ["testserver"])
     monkeypatch.setattr(config.settings, "allowed_origins", ["http://testserver"])
@@ -230,3 +255,16 @@ def test_open_changes_sockets_hold_no_connection(pooled_client, pooled_engine):
         for ws in sockets:
             ws.close()
     assert _wait_for_checkedout(pooled_engine, 0) == 0
+
+
+def test_a_burst_of_requests_does_not_hang_the_server(app_client, app_engine):
+    """Several open pages ask for more connections at once than a default pool has.
+
+    The auth dependency queries on the event loop. With a capped pool it waited there for a
+    connection only the stopped loop could have given back, and every request hung for minutes.
+    """
+    with ThreadPoolExecutor(max_workers=60) as pool:
+        responses = list(pool.map(lambda _: app_client.get("/api/conversations/"), range(60)))
+
+    assert {response.status_code for response in responses} == {200}
+    assert _wait_for_checkedout(app_engine, 0) == 0

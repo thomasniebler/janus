@@ -72,6 +72,8 @@ The wheel ships `alembic.ini` and `alembic/` under `janus/_data`, and `resources
 
 `database.create_app_engine` sets, on every connection to an on-disk SQLite file: `journal_mode=WAL`, `busy_timeout=30000` (also the driver timeout) and `synchronous=NORMAL`. Many threads share one file (worker, chat, mail monitors, vector index), and WAL lets readers proceed while one writer commits. WAL adds `janus.db-wal` and `janus.db-shm`: back up with SQLite's online backup API or copy all three files while stopped, never `janus.db` alone.
 
+The connection pool has no upper limit (`max_overflow=-1`), on PostgreSQL too: it keeps five connections and closes extra ones on return. A capped pool can hang the whole server, because the auth dependency queries on the event loop: while it waits there for a connection, no request can end and give one back.
+
 Optional SQLite capabilities, probed once at startup (`startup.prepare_knowledge_search`): extension loading and sqlite-vec for vector search, FTS5 for ranked keyword search. Without them search degrades to keyword or substring matching; startup never fails on them.
 
 ## PostgreSQL
