@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { formatServerDateTime } from '../../lib/serverTime';
 import { TierSelect, ToolPicker } from './A2ASharing';
 
@@ -114,10 +115,12 @@ export const A2APeerManager: React.FC = () => {
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold"><Users size={18} /> Janus peers</h2>
-            <p className="mt-1 text-sm text-gray-400">
-              Other Janus instances that may ask this one questions. They read only the tools you share, never write anything, and get answers above their automatic tier only after you approve them.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 className="flex items-center gap-2 text-lg font-bold"><Users size={18} /> Janus peers</h2>
+              <HelpTip label="Janus peers">
+                Other Janus instances that may ask this one questions. They only read the tools you share. Answers above their automatic tier need your approval.
+              </HelpTip>
+            </div>
           </div>
           <Button size="sm" icon={<Plus size={15} />} onClick={() => setShowForm((current) => !current)}>Pair a peer</Button>
         </div>

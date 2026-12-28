@@ -37,7 +37,8 @@ describe('MailIngestionConfig', () => {
 
     renderConfig();
 
-    expect(await screen.findByText(/guides new-mail triage with your Character settings/i)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Help: Mail Ingestion' }));
+    expect(screen.getByText(/following your Character and skills/i)).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 

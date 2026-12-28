@@ -198,10 +198,7 @@ export const YearWrapped: React.FC<{ year: number; timezone: string }> = ({ year
         <h3 className="flex items-center gap-2 font-bold">
           <PartyPopper size={18} className="text-primary" /> {year} wrapped
         </h3>
-        <p className={`mt-1 text-sm ${MUTED}`}>
-          Your year as a little story, just for fun. Your chat model writes it and gets topic names, mail subjects and
-          counts for that.
-        </p>
+        <p className={`mt-1 text-sm ${MUTED}`}>Your chat model gets topic names, mail subjects and counts for this.</p>
         {isError && !isFetching && (
           <p role="alert" className="mt-2 text-sm text-red-500">The story could not be created. Please try again.</p>
         )}

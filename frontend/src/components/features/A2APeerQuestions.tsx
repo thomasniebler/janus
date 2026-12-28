@@ -7,6 +7,7 @@ import { Badge } from '../ui/Badge';
 import { formatServerDateTime } from '../../lib/serverTime';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 import { waitingPeerQuestionsQueryKey } from './peerQuestionCount';
 
 const STATUS: Record<A2APeerQuestion['status'], { label: string; variant: 'primary' | 'success' | 'warning' | 'danger' | 'gray' }> = {
@@ -91,8 +92,12 @@ export const A2APeerQuestions: React.FC = () => {
     <div id="peer-questions" ref={anchor}>
       <Card>
         <CardHeader>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><Inbox size={18} /> Questions from peers</h2>
-          <p className="mt-1 text-sm text-gray-400">Answers above a peer&apos;s automatic tier wait here for you. Unanswered questions expire after seven days.</p>
+          <div className="flex items-center gap-1">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><Inbox size={18} /> Questions from peers</h2>
+            <HelpTip label="Questions from peers">
+              Answers above a peer&apos;s automatic tier wait here for your approval. Questions expire after seven days.
+            </HelpTip>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {isLoading && <p className="text-sm text-gray-400">Loading questions…</p>}

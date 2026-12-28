@@ -211,15 +211,10 @@ export const LLMConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   return (
     <Card>
       <CardHeader>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Bot size={24} className="text-primary" />
-            AI Configuration
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Pick the backend Janus should use, then fill in the provider-specific parameters it requires.
-          </p>
-        </div>
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <Bot size={24} className="text-primary" />
+          AI Configuration
+        </h2>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -245,10 +240,7 @@ export const LLMConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </div>
 
         <div className="rounded-2xl border border-gray-200 dark:border-gray-800 p-5 space-y-5">
-          <div className="space-y-1">
-            <h3 className="text-lg font-bold">{selectedProvider.label} settings</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{selectedProvider.description}</p>
-          </div>
+          <h3 className="text-lg font-bold">{selectedProvider.label} settings</h3>
 
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-xl bg-gray-50 dark:bg-gray-800/50 p-4">

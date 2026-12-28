@@ -4,6 +4,7 @@ import { History, Undo2 } from 'lucide-react';
 import type { CharacterStateChange } from '../../../lib/characterState';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
+import { HelpTip } from '../../ui/HelpTip';
 import { describeValues } from './characterStateShared';
 
 const ACTION_LABELS: Record<CharacterStateChange['action'], string> = {
@@ -39,11 +40,13 @@ export const CharacterStateHistory: React.FC<CharacterStateHistoryProps> = ({
 }) => (
   <Card>
     <CardHeader>
-      <h3 className="font-bold flex items-center gap-2">
-        <History size={16} className="text-primary" />
-        History
-      </h3>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Every change, who made it, and what it was before.</p>
+      <div className="flex items-center gap-1">
+        <h3 className="font-bold flex items-center gap-2">
+          <History size={16} className="text-primary" />
+          History
+        </h3>
+        <HelpTip label="History">Every change, who made it, and what it was before.</HelpTip>
+      </div>
     </CardHeader>
     <CardContent>
       {loadError && <p role="alert" className="mb-2 text-sm text-red-400">Could not load the history.</p>}

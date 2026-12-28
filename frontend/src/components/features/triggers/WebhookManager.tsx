@@ -6,6 +6,7 @@ import type { Webhook, WebhookSecret } from '../../../types';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Input } from '../../ui/Input';
+import { HelpTip } from '../../ui/HelpTip';
 
 const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -78,11 +79,12 @@ export const WebhookManager: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><WebhookIcon size={18} /> Webhooks</h2>
-        <p className="mt-1 text-sm text-gray-400">
-          A URL that outside services (GitHub, a CI system, a home server) can send signed JSON to. Each delivery fires the
-          <em> Webhook received</em> event, so a trigger on that event can react to it.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><WebhookIcon size={18} /> Webhooks</h2>
+          <HelpTip label="Webhooks">
+            A URL that services such as GitHub can send signed JSON to. Each delivery fires the <em>Webhook received</em> event for your triggers.
+          </HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>

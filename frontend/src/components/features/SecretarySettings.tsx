@@ -7,6 +7,7 @@ import type { SecretarySettingsResponse as SecretarySettingsData } from '../../l
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input, Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const secretaryQueryKey = ['secretary', 'settings'] as const;
 
@@ -26,16 +27,15 @@ const errorMessage = (error: unknown): string => {
 const secretaryHeader = (
   <CardHeader>
     <div className="space-y-2">
-      <h2 className="text-xl font-bold flex items-center gap-2">
-        <BellRing size={24} className="text-primary" />
-        Secretary
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        The Secretary is the built-in trigger (Settings → Triggers) that thinks ahead for you every hour. What can wait
-        is collected into one conversation a day; what cannot starts a conversation at once and also goes to your linked
-        Telegram chat. It only runs during your waking hours, and skips an hour
-        without calling a model when nothing changed.
-      </p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <BellRing size={24} className="text-primary" />
+          Secretary
+        </h2>
+        <HelpTip label="Secretary">
+          Thinks ahead for you every waking hour. What can wait becomes one conversation a day; urgent things reach you at once, also on Telegram if linked.
+        </HelpTip>
+      </div>
     </div>
   </CardHeader>
 );
@@ -185,16 +185,11 @@ export const SecretarySettings: React.FC = () => {
           </label>
           <Input
             label="Your WhatsApp number"
-            aria-label="Your WhatsApp number"
+            aria-label="Your WhatsApp number" help="At most three short messages a day, only to this number. Needs a connected WhatsApp account; a linked Telegram chat is used instead."
             placeholder="+4915112345678"
             value={settings.secretary_whatsapp_number ?? ''}
             onChange={(event) => change({ secretary_whatsapp_number: event.target.value })}
           />
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            With alerts on, the Secretary may send one short message to this number (at most three a day) when something
-            needs you within about a day. It can message only this number, never anyone else, and it needs a connected
-            WhatsApp account. With a linked Telegram chat, Telegram is used instead.
-          </p>
         </div>
 
         <Button onClick={() => saveMutation.mutate()} isLoading={saveMutation.isPending}>

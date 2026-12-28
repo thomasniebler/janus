@@ -16,6 +16,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Modal } from '../../ui/Modal';
+import { HelpTip } from '../../ui/HelpTip';
 import { DefinitionEditor } from './TriggerDefinitionManager';
 import { TriggerEventOptionsSummary } from './TriggerEventFilterEditor';
 import { triggerDefinitionQueryKey } from './triggerDefinitionQueries';
@@ -382,14 +383,13 @@ export const SuggestedAutomations: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <h3 className="flex items-center gap-2 font-bold">
-          <Sparkles size={18} className="text-amber-500" /> Suggested automations
-          {open.length > 0 && <Badge variant="warning">{open.length}</Badge>}
-        </h3>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Janus drafted these from your chats. Nothing here runs until you approve it, and approving confirms exactly the
-          tools you leave ticked.
-        </p>
+        <div className="flex items-center gap-1">
+          <h3 className="flex items-center gap-2 font-bold">
+            <Sparkles size={18} className="text-amber-500" /> Suggested automations
+            {open.length > 0 && <Badge variant="warning">{open.length}</Badge>}
+          </h3>
+          <HelpTip label="Suggested automations">Nothing runs until you approve it, with exactly the tools you leave ticked.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {open.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No suggestions await review.</p>}

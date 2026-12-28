@@ -7,6 +7,7 @@ import type { KnowledgeSource, KnowledgeSourceStatus, KnowledgeSourceType } from
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 
 const TYPE_LABELS: Record<KnowledgeSourceType, string> = {
@@ -76,14 +77,15 @@ export const KnowledgeSourcesManager: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
-            <FileText className="text-primary" />
-            Documents
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Everything Janus has read into its knowledge: your mail and its attachments, chats, WhatsApp, calendar,
-            tasks, and files you upload (PDF, Word, Excel, PowerPoint, text, CSV, HTML, mail; up to 10 MB).
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
+              <FileText className="text-primary" />
+              Documents
+            </h2>
+            <HelpTip label="Documents">
+              Everything Janus has read: mail, chats, calendar, tasks and your uploads. Uploads: PDF, Word, Excel, PowerPoint, text, CSV, HTML or mail, up to 10 MB.
+            </HelpTip>
+          </div>
         </div>
         <div>
           <input

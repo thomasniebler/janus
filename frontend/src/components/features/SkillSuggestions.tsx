@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { skillSuggestionsApi, type SkillSuggestion } from '../../skillSuggestionsApi';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 
 /** The routine's tools in order; steps that only sometimes belong to it are shown in parentheses. */
 const Chain: React.FC<{ suggestion: SkillSuggestion }> = ({ suggestion }) => (
@@ -49,10 +50,8 @@ export const SkillSuggestions: React.FC<{
       <div className="flex items-center gap-2">
         <Lightbulb size={16} className="text-primary" />
         <h3 className="text-sm font-semibold">Suggested skills</h3>
+        <HelpTip label="Suggested skills">Things Janus did the same way in several recent chats. A skill makes them reliable.</HelpTip>
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Janus handled similar requests the same way in several recent chats. A skill can make that routine reliable.
-      </p>
       <ul className="space-y-2">
         {data.map((suggestion: SkillSuggestion) => (
           <li

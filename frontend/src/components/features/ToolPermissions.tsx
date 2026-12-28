@@ -5,6 +5,7 @@ import { mcpApi } from '../../api';
 import type { components } from '../../generated/api';
 import type { ToolPolicyChanges } from '../../types';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { HelpTip } from '../ui/HelpTip';
 import { CategorySettings } from './CategorySettings';
 import { ToolLegend, ToolLine } from './ToolLine';
 import { groupTools, type MCPToolCategory } from './toolGroups';
@@ -51,6 +52,16 @@ const PolicyModes: React.FC = () => {
 
   return (
     <div className="mb-4 space-y-2 rounded-xl border border-white/10 p-4" aria-label="Permission modes">
+      <div className="flex items-center gap-1">
+        <p className="text-sm font-semibold">All tools at once</p>
+        <HelpTip label="All tools at once">
+          <p>
+            <em>Allow everything</em> also opens image generation and your remote MCP tools to unattended runs. Tools
+            and categories you switched off stay off.
+          </p>
+          <p>Page actions, UI blocks and drafting automations stay chat only. Background tasks still only read.</p>
+        </HelpTip>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="w-28 text-xs text-gray-400" htmlFor="mode-unattended">
           Unattended
@@ -87,12 +98,6 @@ const PolicyModes: React.FC = () => {
           <span className="text-[10px] uppercase text-amber-400">no approval cards</span>
         )}
       </div>
-      <p className="text-xs text-gray-500">
-        <em>Allow everything</em> is the weakest setting: a tool or category you switched Off stays off. It also opens
-        image generation and your remote MCP tools to unattended runs. Page
-        actions, UI blocks, reading your open page, and drafting automations or character changes stay chat only, and
-        background tasks still only read.
-      </p>
       {mutation.isError && (
         <p className="text-sm text-red-400" role="alert">
           {errorMessage(mutation.error)}
@@ -151,19 +156,17 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
       <div className="mb-3 flex items-center gap-2">
         <Shield size={16} className="text-blue-300" />
         <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Built-in Janus tools</span>
+        <HelpTip label="Built-in Janus tools">
+          <p>
+            <strong>Unattended</strong>: what Janus does with nobody watching, such as triggers, automations and
+            background tasks. A tool that is off is refused there, unless you picked it on a trigger of your own.
+          </p>
+          <p>
+            <strong>In chat</strong>: tools with big effects ask before every call. <em>Always allow</em> stops the
+            asking, <em>Off in chat</em> hides the tool. All other tools just run.
+          </p>
+        </HelpTip>
       </div>
-      <p className="mb-3 text-xs text-gray-500">
-        <strong>Unattended</strong> covers everything Janus does with nobody watching: triggers and automations
-        (including the morning briefing, the digest, and mail processing) and background tasks. A tool that is off is
-        still shown to those runs, but calling it is refused and the refusal is recorded. On a trigger you create
-        yourself, picking a tool allows it for that trigger.
-      </p>
-      <p className="mb-3 text-xs text-gray-500">
-        <strong>In chat</strong>, the tools with the biggest effects ask for your OK before every call (
-        <em>Ask every time</em>). <em>Always allow</em> lets one run without asking (the approval card's Always allow
-        button sets it too). Set one to <em>Off in chat</em> and Janus does not see or offer it in chat at all. Every
-        other tool runs in chat without asking.
-      </p>
       <PolicyModes />
       {mutation.isError && (
         <p className="mb-3 text-sm text-red-400" role="alert">

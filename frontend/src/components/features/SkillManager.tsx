@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 
 const SKILL_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -190,11 +191,14 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <Code2 size={22} className="text-primary" />
-          Skills
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Code2 size={22} className="text-primary" />
+            Skills
+          </h2>
+          <HelpTip label="Skills">Reusable instructions. Every skill applies in chat and in every trigger run.</HelpTip>
+        </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={() => void refetchSkills()} icon={<RefreshCw size={16} />}>
             Refresh
@@ -207,10 +211,9 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </div>
       </div>
 
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        Manage reusable skill instructions. Every skill applies to Janus in chat and in every trigger run.
-        {isAdmin ? null : ' The library is shared by everyone on this instance, so only admins can change it.'}
-      </p>
+      {isAdmin ? null : (
+        <p className="text-sm text-gray-500 dark:text-gray-400">Everyone here shares these skills, so only admins can change them.</p>
+      )}
       {isAdmin ? <SkillSuggestions onDraft={openCreate} onExtend={(skillId, brief, tools) => void openEdit(skillId, brief, tools)} /> : null}
       {skillsFetching && !skillsLoading ? (
         <p className="text-xs text-gray-500 dark:text-gray-400">Refreshing skills list…</p>
@@ -359,30 +362,19 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                     Skill content
                   </label>
-                  <span
-                    className="text-xs text-gray-500 dark:text-gray-400"
-                    title="Skill instructions that reference tools (e.g. search_emails) only work when the matching integration is connected and the tool is allowed for the run."
-                  >
-                    ℹ Tool access reminder
-                  </span>
+                  <HelpTip label="Skill content">
+                    Follows the{' '}
+                    <a href="https://agentskills.io" target="_blank" rel="noreferrer">
+                      agentskills.io format
+                    </a>
+                    . Tools named in it (for example <code>search_emails</code>) only work when they are connected and
+                    allowed for the run.
+                  </HelpTip>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Follow the{' '}
-                  <a
-                    href="https://agentskills.io"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary underline hover:no-underline"
-                  >
-                    agentskills.io format spec
-                  </a>
-                  . Skill instructions referencing tools (for example <code>search_emails</code>) only work when the
-                  matching integration is connected and the tool is allowed for that run.
-                </p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

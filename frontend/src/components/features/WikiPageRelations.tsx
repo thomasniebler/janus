@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { wikiApi } from '../../api';
 import type { WikiPageDetail, WikiPageRef, WikiPageSummary } from '../../types';
 import { subtreeIds } from '../../lib/wikiTree';
+import { HelpTip } from '../ui/HelpTip';
 
 type RelationsProps = { page: WikiPageDetail; onOpenPage?: (pageId: number) => void };
 
@@ -76,31 +77,31 @@ const MoveControl: React.FC<{ page: WikiPageDetail }> = ({ page }) => {
   const parentId = page.parent_id ?? null;
   return (
     <div className="space-y-1">
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-bold">Filed under</span>
-        <select
-          className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-dark-bg px-3 py-1.5 text-sm"
-          value={parentId ?? ''}
-          disabled={move.isPending}
-          onChange={(event) => move.mutate(event.target.value ? Number(event.target.value) : null)}
-        >
-          <option value="">Top level</option>
-          {/* The current parent stays selectable even before the page list has loaded. */}
-          {parentId !== null && !options.some((option) => option.id === parentId) && page.ancestors.length > 0 && (
-            <option value={parentId}>{page.ancestors[page.ancestors.length - 1].title}</option>
-          )}
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      {page.subject_type === 'topic' && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Filed under a topic page, this topic becomes a subtopic of that topic.
-        </p>
-      )}
+      <div className="flex items-center gap-1">
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-bold">Filed under</span>
+          <select
+            className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-dark-bg px-3 py-1.5 text-sm"
+            value={parentId ?? ''}
+            disabled={move.isPending}
+            onChange={(event) => move.mutate(event.target.value ? Number(event.target.value) : null)}
+          >
+            <option value="">Top level</option>
+            {/* The current parent stays selectable even before the page list has loaded. */}
+            {parentId !== null && !options.some((option) => option.id === parentId) && page.ancestors.length > 0 && (
+              <option value={parentId}>{page.ancestors[page.ancestors.length - 1].title}</option>
+            )}
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        {page.subject_type === 'topic' && (
+          <HelpTip label="Filed under">Under another topic&apos;s page, this topic becomes its subtopic.</HelpTip>
+        )}
+      </div>
       {move.isError && (
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           {errorMessage(move.error)}

@@ -9,6 +9,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { useTopicsPageContext } from '../../hooks/pageContextSections';
 
@@ -224,13 +225,13 @@ export const TopicManager: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-            <Tags className="text-primary" />
-            Topics
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Structured recurring threads Janus is tracking across incoming mail.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+              <Tags className="text-primary" />
+              Topics
+            </h2>
+            <HelpTip label="Topics">Recurring threads Janus tracks across your mail.</HelpTip>
+          </div>
         </div>
       </div>
 
@@ -238,10 +239,8 @@ export const TopicManager: React.FC = () => {
         <div className="flex items-center gap-2">
           <Plus size={18} className="text-primary" />
           <h3 className="text-lg font-bold">Add manual topic</h3>
+          <HelpTip label="Add manual topic">Describe the topic and add keywords that matching mail contains.</HelpTip>
         </div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Seed a topic yourself with a short description and marker keywords that should match incoming mail.
-        </p>
         <Input
           label="Title"
           aria-label="Manual topic title"

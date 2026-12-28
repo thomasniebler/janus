@@ -5,6 +5,7 @@ import { characterStateApi } from '../../../lib/characterState';
 import type { CharacterStateView } from '../../../lib/characterState';
 import { Card } from '../../ui/Card';
 import { FeedbackBanner, type Feedback } from '../../ui/FeedbackBanner';
+import { HelpTip } from '../../ui/HelpTip';
 import { CharacterStateBounds } from './CharacterStateBounds';
 import { CharacterStateEditor } from './CharacterStateEditor';
 import { CharacterStateHistory } from './CharacterStateHistory';
@@ -78,12 +79,12 @@ export const CharacterStateManager: React.FC = () => {
   return (
     <section className="space-y-6" aria-labelledby="character-state-heading">
       <div>
-        <h2 id="character-state-heading" className="text-xl font-bold">
-          Adaptive state
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Tone, verbosity, proactivity and focus Janus uses on top of the constitution, in chat and every trigger run.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 id="character-state-heading" className="text-xl font-bold">
+            Adaptive state
+          </h2>
+          <HelpTip label="Adaptive state">Tone, verbosity, proactivity and focus, on top of the constitution.</HelpTip>
+        </div>
       </div>
       <FeedbackBanner feedback={feedback} />
       <CharacterStateProposals

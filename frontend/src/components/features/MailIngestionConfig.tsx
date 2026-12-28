@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { FeedbackBanner, type Feedback } from '../ui/FeedbackBanner';
+import { HelpTip } from '../ui/HelpTip';
 import { requestErrorMessage } from '../../lib/requestErrors';
 import type { MailIngestionSettings, MailIngestionSettingsUpdate } from '../../types';
 
@@ -22,6 +23,20 @@ const toPayload = (draft: DraftSettings): MailIngestionSettingsUpdate => ({
 });
 
 /** Instance-wide mail ingestion limits; only an admin can change them (JAN-222). */
+const header = (
+  <CardHeader>
+    <div className="flex items-center gap-1">
+      <h2 className="text-xl font-bold flex items-center gap-2">
+        <Mail size={24} className="text-primary" />
+        Mail Ingestion
+      </h2>
+      <HelpTip label="Mail Ingestion">
+        How Janus reads new mail. It sorts it into important and digest, following your Character and skills.
+      </HelpTip>
+    </div>
+  </CardHeader>
+);
+
 export const MailIngestionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const queryClient = useQueryClient();
   const [draftOverrides, setDraftOverrides] = useState<Partial<DraftSettings>>({});
@@ -63,12 +78,7 @@ export const MailIngestionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
   if (isLoading || !settings || !draft) {
     return (
       <Card>
-        <CardHeader>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Mail size={24} className="text-primary" />
-            Mail Ingestion
-          </h2>
-        </CardHeader>
+        {header}
         <CardContent className="h-40 flex items-center justify-center">
           <RefreshCw className="animate-spin text-primary" />
         </CardContent>
@@ -82,22 +92,13 @@ export const MailIngestionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
 
   return (
     <Card>
-      <CardHeader>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Mail size={24} className="text-primary" />
-            Mail Ingestion
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Control first-time mailbox catch-up for new mail accounts.
-          </p>
-        </div>
-      </CardHeader>
+      {header}
 
       <CardContent className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
           <Input
             label="Initial Sync Email Limit"
+            help="How many mails Janus reads when a mailbox is new or has to be read again from scratch."
             type="number"
             min={1}
             step={1}
@@ -107,21 +108,6 @@ export const MailIngestionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
           />
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Mail sync behavior</p>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Janus applies the sync limit only when an account has no saved UID yet or needs a full mailbox catch-up.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Classifier behavior</p>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Janus guides new-mail triage with your Character settings and skills, while still enforcing the
-              structured IMPORTANT vs DIGEST classifier.
-            </p>
-          </div>
-        </div>
 
         {isAdmin ? (
           <div className="flex items-center gap-3">

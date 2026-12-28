@@ -63,9 +63,7 @@ export const DashboardWidgetMenu: React.FC<DashboardWidgetMenuProps> = ({
         <Card className="absolute left-0 top-14 z-20 w-80 p-2 shadow-xl shadow-gray-900/10">
           <div className="px-3 pb-2 pt-1">
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Widget options</p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {loading ? 'Loading your widget settings…' : 'Show or hide the widgets on your dashboard.'}
-            </p>
+            {loading && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Loading your widget settings…</p>}
           </div>
 
           <div className="space-y-1">

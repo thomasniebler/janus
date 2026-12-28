@@ -7,6 +7,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input, Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import type { Rule, RuleCreate } from '../../types';
 
 type RuleForm = Omit<RuleCreate, 'is_active'>;
@@ -71,7 +72,10 @@ export const RuleManager: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold">Prioritization Rules</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold">Prioritization Rules</h2>
+          <HelpTip label="Prioritization Rules">They decide how incoming mail is sorted. Janus can help you write one in chat.</HelpTip>
+        </div>
         <Button onClick={() => setShowAddModal(true)} icon={<Plus size={16} />}>New Rule</Button>
       </div>
 

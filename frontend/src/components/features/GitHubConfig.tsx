@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ExternalLink, GitBranch, KeyRound, RefreshCw, Wifi } from 'lucide-react';
+import { Check, GitBranch, KeyRound, RefreshCw, Wifi } from 'lucide-react';
 import { githubApi } from '../../api';
 import type { GitHubSettingsUpdate } from '../../types';
 import { Card, CardContent, CardHeader } from '../ui/Card';
@@ -9,6 +9,7 @@ import { requestErrorMessage } from '../../lib/requestErrors';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
+import { HelpTip } from '../ui/HelpTip';
 
 // `null` means "leave unchanged" to the backend and `""` means "clear", so a cleared
 // token or emptied repository is sent as `""` (JAN-222: "Clear stored token" kept the token).
@@ -99,13 +100,13 @@ export const GitHubConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <GitBranch size={24} className="text-primary" />
-              GitHub
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Connect a GitHub Personal Access Token to submit development ideas as issues from chat.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <GitBranch size={24} className="text-primary" />
+                GitHub
+              </h2>
+              <HelpTip label="GitHub">Lets you file ideas from chat as GitHub issues.</HelpTip>
+            </div>
           </div>
           {tokenConfigured && (
             <Badge variant="success" className="shrink-0">
@@ -116,45 +117,31 @@ export const GitHubConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Instructions */}
-        <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-4 space-y-2 text-sm text-gray-600 dark:text-gray-300">
-          <div className="flex items-center gap-2 font-bold">
-            <KeyRound size={16} className="text-primary" />
-            How to create a Personal Access Token
-          </div>
-          <ol className="list-decimal list-inside space-y-1 text-gray-500 dark:text-gray-400">
-            <li>
-              Go to{' '}
-              <a
-                href="https://github.com/settings/tokens/new"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline hover:no-underline inline-flex items-center gap-0.5"
-              >
-                GitHub → Settings → Developer settings → Personal access tokens
-                <ExternalLink size={12} />
-              </a>
-            </li>
-            <li>
-              Generate a <strong>Fine-grained token</strong> (recommended) or a classic token with the{' '}
-              <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">repo</code> scope.
-            </li>
-            <li>
-              For a fine-grained token, grant <strong>Pull requests: Read and write</strong> and{' '}
-              <strong>Contents: Read and write</strong> (needed to merge), plus <strong>Issues: Read and write</strong>{' '}
-              to file issues from chat, on the target repository. The self-evolution loop also needs{' '}
-              <strong>Checks: Read</strong> and <strong>Commit statuses: Read</strong>. A classic token with the{' '}
-              <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">repo</code> scope covers all
-              of these.
-            </li>
-            <li>Paste the token below and optionally set a default repository.</li>
-          </ol>
-        </div>
 
         {/* Input fields */}
         <div className="grid gap-4">
           <Input
             label="Personal Access Token"
+            help={
+              <ol>
+                <li>
+                  Open{' '}
+                  <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer">
+                    GitHub → Personal access tokens
+                  </a>
+                  .
+                </li>
+                <li>
+                  Create a <strong>fine-grained token</strong> for the target repository with read and write access to{' '}
+                  <strong>Issues</strong>, <strong>Pull requests</strong> and <strong>Contents</strong>. Self-evolution
+                  also needs to read <strong>Checks</strong> and <strong>Commit statuses</strong>.
+                </li>
+                <li>
+                  Or create a classic token with the <code>repo</code> scope, which covers all of these.
+                </li>
+                <li>Paste the token here.</li>
+              </ol>
+            }
             type="password"
             disabled={!isAdmin}
             value={tokenValue}

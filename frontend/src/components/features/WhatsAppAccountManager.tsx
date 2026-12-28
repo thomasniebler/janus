@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import type {
   WhatsAppAccount,
@@ -234,11 +235,10 @@ export const WhatsAppAccountManager: React.FC = () => {
                 <MessageSquare size={24} />
               </div>
               <div>
-                <h2 className="text-xl font-bold">WhatsApp Setup</h2>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Pair Neonize inside Janus when the runtime supports it. If this host cannot pair live, import an
-                  existing session as a controlled fallback.
-                </p>
+                <div className="flex items-center gap-1">
+                  <h2 className="text-xl font-bold">WhatsApp Setup</h2>
+                  <HelpTip label="WhatsApp Setup">Pair with a code here. If this host cannot pair, import an existing session.</HelpTip>
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400">
@@ -263,13 +263,15 @@ export const WhatsAppAccountManager: React.FC = () => {
         {wizardResult ? <ResultBanner result={wizardResult} /> : null}
 
         {setupSessionId === null ? (
-          <div className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="mt-6">
             <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-800">
-              <h3 className="font-bold">{currentAccountContext ? `Reconnect ${currentAccountContext.display_name}` : 'Intro + prerequisites'}</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Janus stores WhatsApp session material locally and encrypted at rest. After pairing, Janus imports the
-                message history WhatsApp sends once; how much that is depends on WhatsApp.
-              </p>
+              <div className="flex items-center gap-1">
+                <h3 className="font-bold">{currentAccountContext ? `Reconnect ${currentAccountContext.display_name}` : 'Intro + prerequisites'}</h3>
+                <HelpTip label={currentAccountContext ? 'Reconnect' : 'Intro + prerequisites'}>
+                  <p>The session is stored encrypted on this server. After pairing, WhatsApp sends its message history once.</p>
+                  <p>Janus also keeps account health and message metadata.</p>
+                </HelpTip>
+              </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <Input
                   label="Display Name"
@@ -299,10 +301,6 @@ export const WhatsAppAccountManager: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-dashed border-gray-200 p-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-              <p className="font-bold text-gray-700 dark:text-gray-300">What Janus stores</p>
-              <p className="mt-2">Encrypted session material, account health, bounded synced history, and message metadata needed for later dashboard surfaces.</p>
-            </div>
           </div>
         ) : (
           <div className="mt-6 space-y-4">
@@ -359,11 +357,10 @@ export const WhatsAppAccountManager: React.FC = () => {
                 <div className="flex items-start gap-3">
                   <WifiOff className="mt-1 text-amber-500" size={18} />
                   <div className="w-full">
-                    <h3 className="font-bold">Fallback import</h3>
-                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                      Use an existing Neonize session only when live pairing is unavailable on this host or when you
-                      need an advanced recovery path.
-                    </p>
+                    <div className="flex items-center gap-1">
+                      <h3 className="font-bold">Fallback import</h3>
+                      <HelpTip label="Fallback import">Only when pairing does not work on this host.</HelpTip>
+                    </div>
                     <div className="mt-4 space-y-4">
                       <Input
                         label="Neonize Session DB Path"
@@ -406,11 +403,10 @@ export const WhatsAppAccountManager: React.FC = () => {
             ) : null}
 
             <div className="rounded-2xl border border-gray-200 p-4 dark:border-gray-800">
-              <h3 className="font-bold">Finish</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Completing setup creates or updates the durable WhatsApp account, saves the session material, and
-                starts the live connector. Messages sync automatically as they arrive.
-              </p>
+              <div className="flex items-center gap-1">
+                <h3 className="font-bold">Finish</h3>
+                <HelpTip label="Finish">Saves the account and starts the connection. Messages then arrive by themselves.</HelpTip>
+              </div>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   onClick={() => completeSetupMutation.mutate(setupSessionId)}
@@ -430,10 +426,10 @@ export const WhatsAppAccountManager: React.FC = () => {
 
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Configured Accounts</h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage connected accounts, re-run bounded syncs, or reopen the wizard to reconnect a degraded session.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-xl font-bold">Configured Accounts</h2>
+            <HelpTip label="Configured Accounts">Sync again, or reopen the setup to reconnect an account.</HelpTip>
+          </div>
         </div>
       </div>
 

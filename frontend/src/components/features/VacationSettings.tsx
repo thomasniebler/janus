@@ -5,6 +5,7 @@ import type { VacationDates, VacationPeriod, VacationStatus } from '../../lib/va
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const ALERT_PROBLEMS: Record<NonNullable<VacationStatus['alerts_problem']>, string> = {
   whatsapp:
@@ -25,15 +26,15 @@ const PHASES = {
 const header = (
   <CardHeader>
     <div className="space-y-2">
-      <h2 className="text-xl font-bold flex items-center gap-2">
-        <Palmtree size={24} className="text-primary" />
-        Vacation Mode
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        While you are away, Janus collects mail, Teams messages, calendar changes and its own findings without
-        notifying you. When you are back, you get one digest grouped by topic. Only something that cannot wait is sent
-        to your own WhatsApp.
-      </p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <Palmtree size={24} className="text-primary" />
+          Vacation Mode
+        </h2>
+        <HelpTip label="Vacation Mode">
+          Janus collects everything quietly and gives you one digest when you are back. Only urgent things reach you on WhatsApp.
+        </HelpTip>
+      </div>
     </div>
   </CardHeader>
 );
@@ -191,15 +192,12 @@ const VipForm: React.FC<{ vacation: Vacation; senders: string }> = ({ vacation, 
     <form className="space-y-3" onSubmit={save}>
       <Input
         label="VIP senders"
+        help="Separate with commas. Urgent messages from them are more likely to reach you. Prefer addresses: anyone can use a name."
         placeholder="Mum, boss@example.com, @school.example"
         maxLength={4000}
         value={draft ?? senders.replace(/\s*\n\s*/g, ', ')}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Names, addresses or domains, separated by commas. Urgent messages from them are more likely to reach you on
-        WhatsApp; not every message does. Anyone can use someone&apos;s name, so an address is safer.
-      </p>
       <Button
         type="submit"
         variant="secondary"

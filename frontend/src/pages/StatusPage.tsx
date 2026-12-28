@@ -199,9 +199,6 @@ const StatusPage: React.FC = () => {
       <Card>
         <CardHeader>
           <h2 className="text-xl font-bold">Recent incidents</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Recent degradations, outages, and recoveries recorded by Janus.
-          </p>
         </CardHeader>
         <CardContent className="space-y-3">
           {data.recent_incidents.length > 0 ? (

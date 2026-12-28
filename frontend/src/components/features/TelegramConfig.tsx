@@ -5,6 +5,7 @@ import { telegramApi } from '../../telegramApi';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -38,11 +39,12 @@ export const TelegramConfig: React.FC = () => {
   return (
     <Card data-testid="telegram-config">
       <CardHeader>
-        <h3 className="flex items-center gap-2 font-bold"><Send size={16} /> Telegram</h3>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Connect your own bot (create one with @BotFather). Janus can message you there when something is urgent, and you
-          can chat with Janus or start Telegram triggers from it.
-        </p>
+        <div className="flex items-center gap-1">
+          <h3 className="flex items-center gap-2 font-bold"><Send size={16} /> Telegram</h3>
+          <HelpTip label="Telegram">
+            Connect your own bot, made with @BotFather. Janus reaches you there when something is urgent, and you can chat with it.
+          </HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {status?.connected ? (
@@ -58,21 +60,23 @@ export const TelegramConfig: React.FC = () => {
             )}
             {status.linked && (
               <div className="space-y-1">
-                <label className="flex items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-200">
-                  <input
-                    type="checkbox"
-                    checked={status.chat_enabled ?? false}
-                    disabled={setChat.isPending}
-                    onChange={(event) => setChat.mutate(event.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                  />
-                  Chat with Janus in Telegram
-                </label>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Write or send voice messages; /new starts a new chat. Chats also appear here, and Janus asks for
-                  approval just as it does here. While this is on, your messages do not start Telegram triggers. Telegram can read
-                  chats with bots: they are not end-to-end encrypted.
-                </p>
+                <div className="flex items-center gap-1">
+                  <label className="flex items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={status.chat_enabled ?? false}
+                      disabled={setChat.isPending}
+                      onChange={(event) => setChat.mutate(event.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    />
+                    Chat with Janus in Telegram
+                  </label>
+                  <HelpTip label="Chat with Janus in Telegram">
+                    Write or send voice messages; <code>/new</code> starts a new chat. The chats appear here too. While this is on,
+                    your messages do not start Telegram triggers.
+                  </HelpTip>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Telegram can read these chats: they are not end-to-end encrypted.</p>
               </div>
             )}
             {status.last_error && <p className="text-sm text-amber-400">Last problem: {status.last_error}</p>}

@@ -7,6 +7,7 @@ import { speechApi, speechQueryKey, type SpeechStatus, type SpeechUpdate } from 
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input, Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const LANGUAGES: [string, string][] = [
   ['de-DE', 'German'],
@@ -21,7 +22,6 @@ const LANGUAGES: [string, string][] = [
   ['tr-TR', 'Turkish'],
 ];
 
-const HINT = 'text-xs text-gray-500 dark:text-gray-400';
 const WARNING = 'flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400';
 
 const errorMessage = (error: unknown): string => {
@@ -43,6 +43,7 @@ const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
   <>
     <Select
       label="Speech recognition"
+      help="Your browser is free, but its quality varies. A provider understands more, because it knows what the chat is about."
       value={settings.speech_provider ?? ''}
       onChange={(event) => change({ speech_provider: event.target.value || null, speech_model: null })}
     >
@@ -53,18 +54,13 @@ const RecognitionFields: React.FC<FieldsProps> = ({ settings, change }) => (
         </option>
       ))}
     </Select>
-    {settings.speech_provider ? (
+    {settings.speech_provider && (
       <Input
         label="Recognition model"
         value={settings.speech_model ?? ''}
         placeholder={settings.speech_default_models[settings.speech_provider]}
         onChange={(event) => change({ speech_model: event.target.value || null })}
       />
-    ) : (
-      <p className={HINT}>
-        Quality and languages depend on your browser. A provider understands far more: it knows what the chat is about
-        and the names Janus knows, and picks the words that fit.
-      </p>
     )}
     <Select
       label="Language you speak"
@@ -170,13 +166,13 @@ export const SpeechConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   return (
     <Card data-testid="speech-config">
       <CardHeader>
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <AudioLines size={22} className="text-primary" />
-          Speech
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Who listens when you dictate, talk to Janus or send a voice message on Telegram, and whose voice answers.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <AudioLines size={22} className="text-primary" />
+            Speech
+          </h2>
+          <HelpTip label="Speech">Who listens when you dictate, talk or send a voice message, and whose voice answers.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <fieldset disabled={!isAdmin} className="space-y-4">
@@ -186,14 +182,11 @@ export const SpeechConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
             <>
               <Input
                 label="Address of your speech server"
+                help="Any server with OpenAI&apos;s audio endpoints, such as Speaches or LocalAI. Nothing leaves your network."
                 value={settings.speech_base_url ?? ''}
                 placeholder="http://localhost:8000/v1"
                 onChange={(event) => change({ speech_base_url: event.target.value || null })}
               />
-              <p className={HINT}>
-                Any server with OpenAI&apos;s audio endpoints works, such as Speaches, LocalAI or a Whisper server. Nothing
-                leaves your network.
-              </p>
             </>
           )}
         </fieldset>
@@ -203,7 +196,7 @@ export const SpeechConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
             Save speech settings
           </Button>
         ) : (
-          <p className={HINT}>Only an administrator can change this.</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Only an administrator can change this.</p>
         )}
         {save.isSuccess && (
           <p role="status" className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">

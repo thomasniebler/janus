@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { StatsSummary } from '../../../types';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
+import { HelpTip } from '../../ui/HelpTip';
 import { percent } from './format';
 import { StatTile } from './StatTile';
 
@@ -14,7 +15,15 @@ const formatHours = (hours: number | null): string => {
 /** How often the user approves what Janus proposes (JAN-371). */
 export const ApprovalStatsCard: React.FC<{ approvals: StatsSummary['approvals'] }> = ({ approvals }) => (
   <Card>
-    <CardHeader><h3 className="font-bold">Approvals</h3></CardHeader>
+    <CardHeader>
+      <div className="flex items-center gap-1">
+        <h3 className="font-bold">Approvals</h3>
+        <HelpTip label="Approvals">
+          How many of the proposals you decided on you approved, by the day Janus made them. Near 100% can also mean you
+          are not reading them closely.
+        </HelpTip>
+      </div>
+    </CardHeader>
     <CardContent className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile
@@ -33,10 +42,6 @@ export const ApprovalStatsCard: React.FC<{ approvals: StatsSummary['approvals'] 
           detail={`${approvals.character.totals.approved} approved · ${approvals.character.totals.rejected} rejected · ${approvals.character.totals.proposed} open${formatHours(approvals.character.median_hours_to_decision)}`}
         />
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Share of decided proposals you approved, counted by the day Janus proposed them. Timeouts and withdrawn
-        suggestions are not decisions. A rate near 100% can also mean approvals are not being read closely.
-      </p>
     </CardContent>
   </Card>
 );

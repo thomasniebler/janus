@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ExternalLink, KeyRound, RefreshCw, Wifi } from 'lucide-react';
+import { Check, KeyRound, RefreshCw, Wifi } from 'lucide-react';
 import { linearApi } from '../../api';
 import type { LinearSettingsUpdate } from '../../types';
 import { Card, CardContent, CardHeader } from '../ui/Card';
@@ -9,6 +9,7 @@ import { requestErrorMessage } from '../../lib/requestErrors';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
+import { HelpTip } from '../ui/HelpTip';
 
 const LinearLogo: React.FC<{ size?: number; className?: string }> = ({ size = 24, className }) => (
   <svg
@@ -103,13 +104,13 @@ export const LinearConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <LinearLogo size={24} className="text-primary" />
-              Linear
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Connect a Linear API key to submit ideas as issues directly from chat.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <LinearLogo size={24} className="text-primary" />
+                Linear
+              </h2>
+              <HelpTip label="Linear">Lets you file ideas from chat as Linear issues.</HelpTip>
+            </div>
           </div>
           {apiKeyConfigured && (
             <Badge variant="success" className="shrink-0">
@@ -120,37 +121,23 @@ export const LinearConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Instructions */}
-        <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-4 space-y-2 text-sm text-gray-600 dark:text-gray-300">
-          <div className="flex items-center gap-2 font-bold">
-            <KeyRound size={16} className="text-primary" />
-            How to create a Linear API key
-          </div>
-          <ol className="list-decimal list-inside space-y-1 text-gray-500 dark:text-gray-400">
-            <li>
-              Go to{' '}
-              <a
-                href="https://linear.app/settings/api"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline hover:no-underline inline-flex items-center gap-0.5"
-              >
-                Linear → Settings → API
-                <ExternalLink size={12} />
-              </a>
-            </li>
-            <li>Create a new Personal API key and copy it.</li>
-            <li>
-              Paste the key below. Optionally set a default team for new issues — the team key shown in issue IDs
-              (e.g. <code>ENG</code> for <code>ENG-123</code>) or the team UUID.
-            </li>
-          </ol>
-        </div>
 
         {/* Input fields */}
         <div className="grid gap-4">
           <Input
             label="Personal API Key"
+            help={
+              <ol>
+                <li>
+                  Open{' '}
+                  <a href="https://linear.app/settings/api" target="_blank" rel="noopener noreferrer">
+                    Linear → Settings → API
+                  </a>
+                  .
+                </li>
+                <li>Create a personal API key and paste it here.</li>
+              </ol>
+            }
             type="password"
             disabled={!isAdmin}
             value={apiKeyValue}
@@ -171,6 +158,12 @@ export const LinearConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
           )}
           <Input
             label="Default Team (key or ID)"
+            help={
+              <>
+                Where new issues go: the prefix of its issue IDs (<code>ENG</code> for <code>ENG-123</code>) or the team
+                UUID. Optional.
+              </>
+            }
             disabled={!isAdmin}
             value={defaultTeamIdValue}
             onChange={(e) => updateDraft({ default_team_id: e.target.value })}

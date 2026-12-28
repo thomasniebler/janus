@@ -12,6 +12,7 @@ import {
 } from '../../lib/webPush';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 
 const subscriptionsQueryKey = ['push', 'subscriptions'] as const;
 const configQueryKey = ['push', 'config'] as const;
@@ -34,15 +35,15 @@ const formatWhen = (value: string | null): string => (value ? new Date(value).to
 const header = (
   <CardHeader>
     <div className="space-y-2">
-      <h2 className="text-xl font-bold flex items-center gap-2">
-        <BellRing size={24} className="text-primary" />
-        Notifications
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        Janus can notify this device when something new lands in your action inbox: a conversation Janus started, a
-        planner suggestion, a proposed automation or a question from a peer. The notification shows the item's title.
-        It travels encrypted through your browser vendor's push service, which cannot read it.
-      </p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <BellRing size={24} className="text-primary" />
+          Notifications
+        </h2>
+        <HelpTip label="Notifications">
+          Tells this device when something new is in your action inbox. The message shows the item&apos;s title and is encrypted on its way.
+        </HelpTip>
+      </div>
     </div>
   </CardHeader>
 );

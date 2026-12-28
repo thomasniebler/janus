@@ -8,6 +8,7 @@ import type { EmbeddingProviderId } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input, Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const PROVIDER_LABELS: Record<EmbeddingProviderId, string> = {
   ollama: 'Ollama (local)',
@@ -69,14 +70,13 @@ export const EmbeddingConfig: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <Search size={22} className="text-primary" />
-          Semantic search
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          With an embedding model, memory and topic search find entries by meaning, not only by shared words. Without one,
-          search matches keywords.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Search size={22} className="text-primary" />
+            Semantic search
+          </h2>
+          <HelpTip label="Semantic search">Finds memories and topics by meaning. Without an embedding model, search only matches words.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <Select
@@ -100,15 +100,11 @@ export const EmbeddingConfig: React.FC = () => {
           <>
             <Input
               label="Embedding model"
+              help={<>Uses the {PROVIDER_LABELS[current.provider]} connection from the Models tab. Changing the model re-embeds all facts and topics in the background.</>}
               value={current.model}
               placeholder={settings.embedding_default_models?.[current.provider] ?? ''}
               onChange={(event) => update({ model: event.target.value })}
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Uses the {PROVIDER_LABELS[current.provider]} connection stored on the Models tab. Filters such as status and origin narrow
-              the candidates first; similarity only orders them, and at most a few results come from meaning alone. Changing the
-              model re-embeds every fact and topic in the background.
-            </p>
             <button
               type="button"
               className="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
@@ -123,6 +119,7 @@ export const EmbeddingConfig: React.FC = () => {
               <div id="embedding-advanced" className="space-y-2">
                 <Input
                   label="Minimum similarity (0–1)"
+                  help="Matches found by meaning alone are dropped below this score. Keep the default unless you have measured your model."
                   type="number"
                   min={0}
                   max={1}
@@ -131,10 +128,6 @@ export const EmbeddingConfig: React.FC = () => {
                   error={similarityInvalid ? 'Enter a number between 0 and 1' : undefined}
                   onChange={(event) => update({ minSimilarity: event.target.value })}
                 />
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Drops meaning-only matches below this cosine similarity. Scores are not comparable across models and small
-                  differences mean little, so leave the default unless you have measured your model.
-                </p>
               </div>
             )}
             {current.provider !== 'ollama' && (

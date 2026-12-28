@@ -7,6 +7,7 @@ import type { CharacterProfile, CharacterProfileUpdate } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const characterQueryKey = ['character-profile'] as const;
 
@@ -109,15 +110,15 @@ export const CharacterProfileManager: React.FC = () => {
 
   return (
     <form onSubmit={save} className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Bot size={22} className="text-primary" />
-            Character constitution
-          </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Shape how Janus presents itself while keeping authorization, safety, and user controls above adaptation.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <Bot size={22} className="text-primary" />
+              Character constitution
+            </h2>
+            <HelpTip label="Character constitution">How Janus presents itself. Permissions, safety and your controls always come first.</HelpTip>
+          </div>
         </div>
         <Button type="submit" icon={<Save size={16} />} isLoading={saveMutation.isPending}>
           Save constitution
@@ -133,8 +134,10 @@ export const CharacterProfileManager: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <h3 className="font-bold">Stable identity</h3>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">This constitution is user-owned and versioned. It does not grant tools or permissions.</p>
+          <div className="flex items-center gap-1">
+            <h3 className="font-bold">Stable identity</h3>
+            <HelpTip label="Stable identity">This text is yours and versioned. It grants no tools or permissions.</HelpTip>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <Input label="Name" value={currentDraft.name} onChange={(event) => update('name', event.target.value)} required />
@@ -156,8 +159,10 @@ export const CharacterProfileManager: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <h3 className="font-bold">Values and boundaries</h3>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Enter one value or boundary per line. These are stable constitution rules.</p>
+          <div className="flex items-center gap-1">
+            <h3 className="font-bold">Values and boundaries</h3>
+            <HelpTip label="Values and boundaries">One value or boundary per line.</HelpTip>
+          </div>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           {(['core_values', 'non_negotiables'] as const).map((key) => (
@@ -180,11 +185,10 @@ export const CharacterProfileManager: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <h3 className="font-bold">Additional instructions</h3>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Free-form system-prompt text appended after your values and boundaries. It applies to chat and to every trigger
-            run (briefing, digest, mail processing, your own automations).
-          </p>
+          <div className="flex items-center gap-1">
+            <h3 className="font-bold">Additional instructions</h3>
+            <HelpTip label="Additional instructions">Added to the system prompt after your values, in chat and in every trigger run.</HelpTip>
+          </div>
         </CardHeader>
         <CardContent>
           <label className="sr-only" htmlFor="character-additional-instructions">Additional instructions</label>
@@ -201,11 +205,12 @@ export const CharacterProfileManager: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <h3 className="font-bold">Memory instructions</h3>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            The nightly memory review reads your chats and decides what is worth remembering as a memory fact. These rules
-            replace the built-in ones; leave empty to use the defaults (shown in the preview below).
-          </p>
+          <div className="flex items-center gap-1">
+            <h3 className="font-bold">Memory instructions</h3>
+            <HelpTip label="Memory instructions">
+              Rules for what the nightly memory review keeps from your chats. They replace the built-in ones; empty means the defaults.
+            </HelpTip>
+          </div>
         </CardHeader>
         <CardContent>
           <label className="sr-only" htmlFor="character-memory-instructions">Memory instructions</label>
@@ -224,11 +229,12 @@ export const CharacterProfileManager: React.FC = () => {
         <CardHeader>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="font-bold">Prompt preview</h3>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                The exact system prompt Janus would use with the current (unsaved) edits, including guardrails and skills.
-                Trigger runs append their own short run guidance after it.
-              </p>
+              <div className="flex items-center gap-1">
+                <h3 className="font-bold">Prompt preview</h3>
+                <HelpTip label="Prompt preview">
+                  The system prompt with your unsaved edits, guardrails and skills. Trigger runs add a short note of their own.
+                </HelpTip>
+              </div>
             </div>
             <Button type="button" size="sm" variant="outline" icon={<Eye size={14} />} isLoading={previewMutation.isPending} onClick={showPreview}>
               Show preview

@@ -8,6 +8,7 @@ import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Badge } from '../ui/Badge';
 import { FeedbackBanner, type Feedback } from '../ui/FeedbackBanner';
+import { HelpTip } from '../ui/HelpTip';
 import { requestErrorMessage } from '../../lib/requestErrors';
 
 /** The chat providers that can search with their own tool, labelled as on the Models tab. */
@@ -30,25 +31,20 @@ const buildPayload = (draft: WebSearchSettingsUpdate): WebSearchSettingsUpdate =
 };
 
 const ProviderHelp: React.FC = () => (
-    <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-4 space-y-2 text-sm text-gray-500 dark:text-gray-400">
-      <p>
-        <strong className="text-gray-700 dark:text-gray-200">SearXNG</strong> — point Janus at a self-hosted SearXNG
-        instance with the JSON output format enabled. No API key needed.
-      </p>
-      <p>
-        <strong className="text-gray-700 dark:text-gray-200">Brave Search</strong> — uses the Brave Search API and
-        requires an API key.
-      </p>
-      <p>
-        <strong className="text-gray-700 dark:text-gray-200">OpenAI, Gemini, Anthropic, OpenRouter</strong> — the
-        provider&apos;s own search tool answers, using the API key you stored on the Models tab. The search query goes
-        to that cloud provider and each search is billed to that account.
-      </p>
-      <p>
-        Chat can search once a provider is set up. Unattended runs (triggers that select it, follow-ups, background
-        tasks) can search too unless you switch <em>Web search</em> off under <strong>Built-in Janus tools</strong>.
-      </p>
-    </div>
+  <>
+    <p>
+      <strong>SearXNG</strong>: your own server with JSON output switched on. No key needed.
+    </p>
+    <p>
+      <strong>Brave Search</strong>: needs an API key.
+    </p>
+    <p>
+      <strong>OpenAI, Gemini, Anthropic, OpenRouter</strong>: use the key from the Models tab.
+    </p>
+    <p>
+      Unattended runs can search too, unless you switch <em>Web search</em> off under <strong>Built-in Janus tools</strong>.
+    </p>
+  </>
 );
 
 interface NativeSearchFieldsProps {
@@ -74,7 +70,7 @@ const NativeSearchFields: React.FC<NativeSearchFieldsProps> = ({ provider, model
       />
       <p className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400" data-testid="web-search-cloud-hint">
         <Cloud size={14} className="mt-0.5 shrink-0" />
-        Cloud search: the query Janus writes for each search is sent to {label}. Pick a model that supports web search.
+        Cloud search: the query Janus writes for each search is sent to {label} and billed there. Pick a model that supports web search.
       </p>
       {keyMissing && (
         <p className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400" data-testid="web-search-key-missing">
@@ -242,11 +238,11 @@ export const WebSearchConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            {header}
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Let Janus search the web from chat. Only the search query the assistant writes is sent to the provider —
-              never your conversation or email content.
-            </p>
+            <div className="flex items-center gap-1">
+              {header}
+              <HelpTip label="Web Search"><ProviderHelp /></HelpTip>
+            </div>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Only the search query is sent, never your chat or mail.</p>
           </div>
           <Badge variant={settings?.configured ? 'success' : 'gray'} className="shrink-0">
             {settings?.configured ? 'Enabled' : 'Not configured'}
@@ -255,8 +251,6 @@ export const WebSearchConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <ProviderHelp />
-
         <ProviderFields
           provider={provider}
           draft={draft}
@@ -269,7 +263,7 @@ export const WebSearchConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
         <div className="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-3 text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
           <KeyRound size={15} className="text-primary shrink-0" />
           {isAdmin
-            ? 'API keys are stored encrypted at rest. OpenAI, Gemini, Anthropic and OpenRouter search reuse the key from the Models tab.'
+            ? 'API keys are stored encrypted.'
             : 'Only an administrator can change web search settings.'}
         </div>
 

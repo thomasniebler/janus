@@ -7,6 +7,7 @@ import type { AgentMemoryCompactionRun, AgentMemoryFact, AgentMemoryPin, AgentMe
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { MemoryFactEditor } from './memory/MemoryFactEditor';
 import { FACT_TEXTAREA_CLASS } from './memory/factGroups';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
@@ -189,15 +190,15 @@ export const MemoryManager: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-            <Brain className="text-primary" />
-            All facts
-          </h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Durable facts Janus can search and reuse. The nightly Memory review checks the facts Janus wrote against the
-            conversations they came from and picks the few for the memory index every conversation starts with; pin or
-            hide a fact to decide yourself.
-          </p>
+          <div className="flex items-center gap-1">
+            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+              <Brain className="text-primary" />
+              All facts
+            </h1>
+            <HelpTip label="All facts">
+              Facts Janus can reuse. A nightly review checks them and picks a few that every conversation starts with. Pin or hide a fact to decide yourself.
+            </HelpTip>
+          </div>
         </div>
 
         <Button

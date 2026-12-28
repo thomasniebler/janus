@@ -6,6 +6,7 @@ import type { MCPServer } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { A2AAgentManager } from './A2AAgentManager';
 import { A2APeerManager } from './A2APeerManager';
 import { A2APeerQuestions } from './A2APeerQuestions';
@@ -129,8 +130,10 @@ export const MCPRegistryManager: React.FC = () => {
         <CardHeader>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold">Tools and Connections</h2>
-              <p className="mt-1 text-sm text-gray-400">Manage built-in Janus tools and owner-scoped HTTP MCP connections.</p>
+              <div className="flex items-center gap-1">
+                <h2 className="text-lg font-bold">Tools and Connections</h2>
+                <HelpTip label="Tools and Connections">What Janus may do with its own tools, and your MCP servers.</HelpTip>
+              </div>
             </div>
             <Button size="sm" icon={<Plus size={15} />} onClick={() => setShowForm((current) => !current)}>Add MCP server</Button>
           </div>
@@ -145,9 +148,8 @@ export const MCPRegistryManager: React.FC = () => {
                 <Input label="OAuth token endpoint (optional)" type="url" value={form.oauth_token_endpoint} onChange={(event) => setForm({ ...form, oauth_token_endpoint: event.target.value })} />
                 <Input label="OAuth client ID (optional)" value={form.oauth_client_id} onChange={(event) => setForm({ ...form, oauth_client_id: event.target.value })} />
                 <Input label="OAuth scopes (optional)" placeholder="tools.read tools.call" value={form.oauth_scopes} onChange={(event) => setForm({ ...form, oauth_scopes: event.target.value })} />
-                <Input label="Bearer token (optional)" type="password" autoComplete="off" value={form.access_token} onChange={(event) => setForm({ ...form, access_token: event.target.value })} />
+                <Input label="Bearer token (optional)" help="Use either this or OAuth, where you sign in at the provider. The token is stored encrypted and never shown again." type="password" autoComplete="off" value={form.access_token} onChange={(event) => setForm({ ...form, access_token: event.target.value })} />
               </div>
-              <p className="text-xs text-gray-500">Use either OAuth or a bearer token. With OAuth you sign in at the provider's page; a bearer token is stored encrypted and never shown again.</p>
               {createMutation.isError && <p className="text-sm text-red-400">{errorMessage(createMutation.error)}</p>}
               <div className="flex gap-2"><Button type="submit" size="sm" isLoading={createMutation.isPending}>Save server</Button><Button type="button" size="sm" variant="ghost" onClick={() => setShowForm(false)}>Cancel</Button></div>
             </form>
@@ -161,7 +163,7 @@ export const MCPRegistryManager: React.FC = () => {
       <InjectionClassifierCard />
 
       <Card>
-        <CardHeader><div className="flex items-center gap-2"><Link size={17} /><h2 className="text-lg font-bold">Remote MCP servers</h2></div><p className="mt-1 text-sm text-gray-400">Janus can use the enabled tools of an enabled server whose discovery succeeded, in chat only. Tools the server marks read-only run without asking; every other call waits for your approval. Unattended runs never use them.</p></CardHeader>
+        <CardHeader><div className="flex items-center gap-2"><Link size={17} /><h2 className="text-lg font-bold">Remote MCP servers</h2><HelpTip label="Remote MCP servers">Janus uses their enabled tools in chat only. Read-only tools just run; every other call waits for your approval.</HelpTip></div></CardHeader>
         <CardContent className="space-y-4">
           {data.remote_servers.length === 0 && <p className="text-sm text-gray-400">No remote MCP servers are connected.</p>}
           {data.remote_servers.map((server) => {

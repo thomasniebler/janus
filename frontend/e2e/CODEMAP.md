@@ -12,6 +12,6 @@ Playwright specs run against a real, disposable backend (`../playwright.config.t
 | Memory, wiki | `about-you.spec.ts`, `memory.spec.ts`, `agent-memory.spec.ts`, `topics.spec.ts`, `year-review.spec.ts`, `wiki-*.spec.ts` |
 | Tasks, automations | `agent-tasks.spec.ts`, `delegation-wait.spec.ts`, `delegated-task-status.spec.ts`, `suggested-automations.spec.ts`, `webhooks.spec.ts`, `skill-suggestions.spec.ts`, `self-evolution.spec.ts`, `day.spec.ts`, `planner.spec.ts` |
 | Coaches | `coaches.spec.ts` (Google Sheet through the fake Google, weekly coach) |
-| Settings, connectors | `settings*.spec.ts`, `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts`, `speech.spec.ts` (also talk mode) |
+| Settings, connectors | `settings*.spec.ts`, `help-tips.spec.ts` (question marks, every shell on a phone), `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts`, `speech.spec.ts` (also talk mode) |
 
 - Per-user data: run as a throwaway user; change instance settings via the admin request fixture and reset them in afterEach; answer in-app confirms with answerConfirm from `helpers.ts`, not page.on('dialog').
