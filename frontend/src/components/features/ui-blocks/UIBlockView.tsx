@@ -75,12 +75,17 @@ export const UIBlockView: React.FC<UIBlockViewProps> = ({ block, ...handlers }) 
 /** A reply's blocks, in render order. */
 export const UIBlockList: React.FC<Omit<UIBlockViewProps, 'block'> & { blocks: unknown[] | undefined }> = ({
   blocks,
+  questions,
   ...handlers
-}) =>
-  blocks && blocks.length > 0 ? (
+}) => {
+  // Several rows of buttons say which question each belongs to.
+  const isOneQuestion = (blocks ?? []).filter((block) => parseUIBlock(block)?.type === 'replies').length < 2;
+  const handling = questions && (isOneQuestion ? questions : { ...questions, said: undefined });
+  return blocks && blocks.length > 0 ? (
     <div className="space-y-2">
       {blocks.map((block, index) => (
-        <UIBlockView key={index} block={block} {...handlers} />
+        <UIBlockView key={index} block={block} questions={handling} {...handlers} />
       ))}
     </div>
   ) : null;
+};

@@ -15,6 +15,8 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  /** What went wrong, so a screenshot of the crash says it. */
+  detail?: string;
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -23,8 +25,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return { hasError: true, detail: String(error).slice(0, 300) };
   }
 
   override componentDidCatch(error: Error): void {
@@ -61,6 +63,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               Reload the page to recover this view. If the problem started after switching the app
               appearance, reset to the classic UI.
             </p>
+            {this.state.detail && (
+              <p className="break-words font-mono text-xs text-gray-500 dark:text-gray-400">{this.state.detail}</p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={this.handleReload} icon={<RotateCcw size={14} />}>
                 Reload

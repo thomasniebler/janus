@@ -1,8 +1,9 @@
-"""What the Secretary has to say but can wait: collected as notes, delivered as one conversation a day.
+"""What the Secretary has to say but can wait: collected as notes, delivered together once a day.
 
 ``start_conversation`` calls :func:`add` instead of opening a chat when the run belongs to the Secretary
 (:func:`collects`) and the message is not urgent. The trigger scheduler calls :func:`deliver_due` on every tick;
-it opens the day's conversation once the owner's clock passed ``secretary_notes_hour``.
+it opens one conversation per note once the owner's clock passed ``secretary_notes_hour``: every question is
+answered on its own.
 
 See ``docs/docs/tech-spec/background-workers-runtime.md#janus-started-conversations``.
 """
@@ -62,7 +63,7 @@ def collects(db: Session, trigger: models.RuntimeTrigger) -> bool:
 def add(
     db: Session, user_id: int, *, title: str, message: str, trigger_id: str, options: Sequence[str] = ()
 ) -> models.JanusNote:
-    """Keep one note for the day's conversation, under the same content rules as a conversation of its own."""
+    """Keep one note for the day's delivery, under the same content rules as a conversation of its own."""
     service = ConversationService(db)
     title, message, answers = service.check_janus_text(title, message, options)
     notes = db.query(models.JanusNote).filter(models.JanusNote.user_id == user_id)
@@ -125,27 +126,24 @@ def _deliver(db: Session, user_id: int, local_now: datetime, delivered_at: datet
         .order_by(models.JanusNote.created_at, models.JanusNote.id)
         .all()
     )
-    if len(notes) == 1:
-        title, message = str(notes[0].title), str(notes[0].message)
-    else:
-        title = f"{len(notes)} notes for {local_now.strftime('%A, %d %B')}"
-        message = "\n\n".join(f"**{note.title}**\n\n{note.message}" for note in notes)
-    conversation = ConversationService(db).start_digest(
-        user_id, title=title, message=message, questions=[(str(note.title), note.options or ()) for note in notes]
-    )
+    service = ConversationService(db)
     for note in notes:
+        title = str(note.title)
+        conversation = service.start_digest(
+            user_id, title=title, message=str(note.message), questions=[(title, note.options or ())]
+        )
         note.conversation_id, note.delivered_at = conversation.id, delivered_at
     db.commit()
-    return title
+    return str(notes[0].title) if len(notes) == 1 else f"{len(notes)} notes for {local_now.strftime('%A, %d %B')}"
 
 
 def deliver_due(db: Session, now: datetime | None = None) -> int:
-    """Open the day's conversation for every owner whose notes are due; returns how many were opened."""
+    """Deliver the waiting notes of every owner they are due for; returns how many owners got theirs."""
     now = now or datetime.now(UTC)
     if now.tzinfo is None:
         now = now.replace(tzinfo=UTC)
     waiting = db.query(models.JanusNote.user_id).filter(models.JanusNote.delivered_at.is_(None)).distinct().all()
-    opened = 0
+    delivered = 0
     for (user_id,) in waiting:
         try:
             local_now, hour = _owner_clock(db, user_id, now)
@@ -159,8 +157,8 @@ def deliver_due(db: Session, now: datetime | None = None) -> int:
             logger.exception("Could not deliver the notes of user %s", user_id)
             continue
         NotificationService.notify_conversation(title)
-        opened += 1
-    return opened
+        delivered += 1
+    return delivered
 
 
 def recent(db: Session, user_id: int, since: datetime, limit: int) -> list[models.JanusNote]:

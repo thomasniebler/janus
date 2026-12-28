@@ -1,4 +1,4 @@
-"""What the Secretary can wait with is collected into one conversation a day; what is urgent goes out at once."""
+"""What the Secretary can wait with is delivered together once a day; what is urgent goes out at once."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -9,6 +9,7 @@ from janus.agent_toolboxes.conversations import build_conversation_tools
 from janus.agent_toolboxes.shared import ToolContext, TurnTrace
 from janus.notifications import NotificationService
 from janus.services import chat_questions, janus_notes, secretary_service, telegram_service, vacation_service
+from janus.services.conversation_service import ConversationService
 from janus.trigger_adapters import ScheduledTriggerSpec
 
 EVENING = datetime(2026, 12, 26, 16, 30, tzinfo=UTC)  # 17:30 in Berlin
@@ -81,23 +82,25 @@ def _titles(db):
     ]
 
 
-def test_secretary_notes_become_one_conversation_at_the_chosen_hour(db, owner, notifications):
-    """Two runs, one unread conversation, once a day, without a notification per note."""
+def test_secretary_notes_come_together_at_the_chosen_hour(db, owner, notifications):
+    """Two runs, an unread conversation each, once a day, without a notification per note."""
     for index, title in enumerate(["Parcel", "Dentist"]):
         assert "collected" in _say(db, owner, _secretary_run(db, owner, f"run-{index}"), title=title)
     assert _titles(db) == [] and notifications == []
 
     assert janus_notes.deliver_due(db, EVENING - timedelta(hours=1)) == 0  # 16:30 in Berlin
     assert janus_notes.deliver_due(db, EVENING) == 1
-    assert _titles(db) == notifications == ["2 notes for Saturday, 26 December"]
-    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
-    assert conversation.origin == "janus" and conversation.unread
-    assert "**Parcel**" in conversation.messages[0].content and "**Dentist**" in conversation.messages[0].content
+    assert _titles(db) == ["Parcel", "Dentist"]
+    assert notifications == ["2 notes for Saturday, 26 December"]
+    for conversation in db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)):
+        assert conversation.origin == "janus" and conversation.unread
+        assert conversation.messages[0].content == "It arrives on Monday."
 
     _say(db, owner, _secretary_run(db, owner, "later"), title="Late")
     assert janus_notes.deliver_due(db, EVENING + timedelta(hours=1)) == 0  # today's went out already
     assert janus_notes.deliver_due(db, EVENING + timedelta(days=1)) == 1
-    assert _titles(db)[-1] == "Late"  # a single note keeps its own title
+    assert _titles(db)[-1] == "Late"
+    assert notifications[-1] == "Late"  # a single note is named
 
 
 def test_the_hour_is_the_users_choice(db, owner, notifications):
@@ -169,7 +172,7 @@ def test_the_secretary_sees_its_notes_waiting_and_delivered(db, owner, notificat
     _say(db, owner, _secretary_run(db, owner, "second"), title="Dentist")
     janus_notes.deliver_due(db, EVENING)
     block = secretary_service._engagement_block(db, owner.id, secretary)
-    assert '"Parcel": in "2 notes for Saturday, 26 December"' in block
+    assert '"Parcel": ignored (still unread)' in block
 
 
 def test_deleting_a_user_deletes_their_notes(db, owner):
@@ -268,17 +271,19 @@ def test_answers_follow_the_content_rules(db, owner, options):
     assert _titles(db) == []
 
 
-def test_the_daily_digest_asks_each_question_and_the_secretary_learns_what_became_of_it(db, owner, notifications):
-    """One set of buttons per note; a skipped topic is closed for the Secretary."""
+def test_each_daily_note_is_answered_on_its_own_and_the_secretary_learns_what_became_of_it(db, owner, notifications):
+    """One conversation per question; a skipped topic is closed for the Secretary."""
     _say(db, owner, _secretary_run(db, owner, "a"), title="Bill", options=["Pay it"])
     _say(db, owner, _secretary_run(db, owner, "b"), title="Dentist", options=["Book"])
     assert janus_notes.deliver_due(db, EVENING) == 1
-    conversation = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
-    assert [title for title, *_rest in _questions(conversation)] == ["Bill", "Dentist"]
+    bill, dentist = (
+        db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).order_by(models.Conversation.id)
+    )
+    assert [_questions(one)[0][0] for one in (bill, dentist)] == ["Bill", "Dentist"]
 
-    bill, dentist = conversation.messages[0].ui_blocks
-    chat_questions.settle(db, conversation, bill.block_id, None)
-    chat_questions.settle(db, conversation, dentist.block_id, 0)
+    chat_questions.settle(db, bill, bill.messages[0].ui_blocks[0].block_id, None)
+    assert _questions(dentist) == [("Dentist", ["Book"], None, False)]
+    chat_questions.settle(db, dentist, dentist.messages[0].ui_blocks[0].block_id, 0)
     secretary = db.query(models.TriggerDefinition).filter_by(builtin_key="builtin.secretary").one()
     context = secretary_service._engagement_block(db, owner.id, secretary)
     assert '"Bill": skipped (never bring this up again)' in context
@@ -328,10 +333,10 @@ def test_the_question_api_is_owner_scoped_and_skips_without_opening(client, db, 
     asked = users[0]
     _say(db, asked, _secretary_run(db, asked, "a"), title="Bill", options=["Pay it"], urgent=True)
     single = db.query(models.Conversation).filter(models.Conversation.is_main.is_(False)).one()
-    for name, title in (("b", "One"), ("c", "Two")):
-        _say(db, asked, _secretary_run(db, asked, name), title=title)
-    janus_notes.deliver_due(db, EVENING)
-    digest = db.query(models.Conversation).order_by(models.Conversation.id.desc()).first()
+    digest = ConversationService(db).start_digest(
+        asked.id, title="Two things", message="Both wait.", questions=[("One", []), ("Two", [])]
+    )
+    db.commit()
     block_id = single.messages[0].ui_blocks[0].block_id
     answer = f"/api/conversations/{single.id}/ui-blocks/{block_id}/answer"
 

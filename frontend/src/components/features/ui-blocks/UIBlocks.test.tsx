@@ -180,6 +180,17 @@ describe('UI block catalog (JAN-252)', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('names each of several questions, and takes answers while Janus works when they can wait', () => {
+    const second = { ...repliesBlock, id: 'blk_replies00002', title: 'Is the rent paid?' };
+    const questions = { onAnswer: vi.fn(), disabled: true, canQueue: true, said: `${repliesBlock.title} ${second.title}` };
+    const { rerender } = render(<UIBlockList blocks={[repliesBlock, second]} questions={questions} />);
+    expect(screen.getByRole('heading', { name: repliesBlock.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: second.title })).toBeInTheDocument();
+    screen.getAllByRole('button').forEach((button) => expect(button).toBeEnabled());
+    rerender(<UIBlockList blocks={[repliesBlock]} questions={questions} />);
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
   it('disables a question while Janus is working and reads stored answers', () => {
     render(<UIBlockView block={repliesBlock} questions={{ onAnswer: vi.fn(), disabled: true }} />);
     screen.getAllByRole('button').forEach((button) => expect(button).toBeDisabled());

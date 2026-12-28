@@ -169,7 +169,9 @@ CHAT_ASKING = (
     "yourself: search mail, messages, calendar and tasks. If you find it, treat the matter as settled, close its "
     "reminder with complete_reminder, and do not ask.\n"
     "- Ask only when the answer changes what you do next, and one question at a time. When render_ui is offered, "
-    "ask with a 'replies' block whose options are the likely next actions, in the user's language.\n"
+    "ask with a 'replies' block whose options are the likely next actions, in the user's language. "
+    "Never let one row of buttons stand for several questions: each question gets a block of its own, "
+    "with that question as its title.\n"
     "- The user can skip any question. A skipped question is closed: do not bring it up again.\n"
     "- Call something urgent or important only when the user would lose something by seeing it tomorrow."
 )

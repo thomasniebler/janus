@@ -368,12 +368,15 @@ class UIBlockTurn:
     ``available`` is whether the client can render blocks (it opened
     ``/ws/chat?tool_events=1``). ``offered_tool_names`` are the turn's tools an
     ``actions`` button may name, set by ``websocket/chat.py`` once the step is
-    prepared. :meth:`add` runs on the tool's worker thread, the rest on the
+    prepared. ``one_question`` allows a single ``replies`` block: the main chat shows
+    a thread's newest report, so a second question there would be gone with the first
+    answer. :meth:`add` runs on the tool's worker thread, the rest on the
     connection's event loop, hence the lock.
     """
 
     available: bool
     offered_tool_names: frozenset[str] = frozenset()
+    one_question: bool = False
     _blocks: list[dict[str, Any]] = field(default_factory=list)
     _sent: int = 0
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -383,6 +386,8 @@ class UIBlockTurn:
         with self._lock:
             if len(self._blocks) >= MAX_UI_BLOCKS_PER_MESSAGE:
                 raise UIBlockError(f"a reply can show at most {MAX_UI_BLOCKS_PER_MESSAGE} UI blocks")
+            if self.one_question and block["type"] == "replies" and any(b["type"] == "replies" for b in self._blocks):
+                raise UIBlockError("a thread asks one question per reply; ask the next one after the answer")
             self._blocks.append(block)
 
     def blocks(self) -> list[dict[str, Any]]:

@@ -616,7 +616,9 @@ async def ws_chat(  # noqa: C901
             preconfirmed_tool_ids = tool_policy.chat_preconfirmed_tool_ids(db, user.id, registry_entries)
             chat_withheld = tool_policy.chat_withheld_tool_ids(db, user.id, registry_entries)
             requested_tool_ids = tuple(tool_id for tool_id in catalog_tool_ids if tool_id not in chat_withheld)
-            block_turn = ui_blocks.UIBlockTurn(available=page_send is not None)
+            block_turn = ui_blocks.UIBlockTurn(
+                available=page_send is not None, one_question=conversation.parent_id is not None
+            )
             step_id = f"{task_id}::message-{message_index}"
             toolset = await _select_chat_toolset(
                 db,
