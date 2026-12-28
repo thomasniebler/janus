@@ -57,10 +57,13 @@ def _raise(exc: peers.PeerError) -> HTTPException:
 
 
 @router.get("/shareable-tools", response_model=list[schemas.A2AShareableTool])
-def shareable_tools(user: models.User = Depends(security.get_current_user)) -> list[schemas.A2AShareableTool]:
+def shareable_tools(
+    db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+) -> list[schemas.A2AShareableTool]:
     """List the tools a peer may be allowed to use (read-only, never locked)."""
+    unavailable = a2a_peer_runtime.unavailable_tools(db, user)
     return [
-        schemas.A2AShareableTool(id=tool_id, name=name)
+        schemas.A2AShareableTool(id=tool_id, name=name, available=tool_id not in unavailable)
         for tool_id, name in sorted(a2a_peer_runtime.shareable_tools().items())
     ]
 

@@ -22,7 +22,8 @@ single Janus agent always gets them (JAN-201), so their capabilities sit in
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, cast
 
 from sqlalchemy.orm import Session
 
@@ -31,6 +32,9 @@ from janus.services import azure_auth_service, drive_service, google_calendar_se
 from janus.services.image_generation import is_image_generation_configured
 from janus.services.self_evolution_service import is_enabled as self_evolution_enabled
 from janus.services.web_search_service import is_web_search_configured
+
+if TYPE_CHECKING:
+    from janus.tool_registry import ToolRegistryEntry
 
 #: Planner-account providers that back the "calendar" tool capability.
 CALENDAR_PROVIDERS = frozenset(
@@ -50,6 +54,17 @@ TASK_PROVIDERS = frozenset({models.Provider.JIRA})
 ALWAYS_GRANTED_CAPABILITIES = frozenset(
     {"core", "memory", "topics", "knowledge", "wiki", "planner.local", "coaches", "triggers", "skills", "mcp"}
 )
+
+
+#: Tools that work on the user's own Google or Microsoft connection -> the providers that can back them.
+_ACCOUNT_TOOLS = {
+    "calendar": frozenset({"google", "microsoft"}),
+    "calendar.write": frozenset({"google"}),
+    "drive": frozenset({"google"}),
+}
+
+#: Capabilities of the instance-wide Microsoft sign-ins. Only the operator can add them, on the host.
+_MICROSOFT_HOST_CAPABILITIES = frozenset({"microsoft", "azure"})
 
 
 def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
@@ -155,9 +170,32 @@ def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str
     return frozenset(capabilities)
 
 
+def unavailable_tool_ids(
+    db: Session, user: models.User, entries: Iterable[ToolRegistryEntry], connected: frozenset[str]
+) -> frozenset[str]:
+    """Return the Google and Microsoft tools that have no account behind them, which the UI leaves out.
+
+    ``connected`` is the user's :func:`user_connected_capabilities`. A tool whose account is
+    connected but still lacks a permission (Google Drive, calendar changes) is not in the result: the user
+    can allow it.
+    """
+    connections = db.query(models.OAuthConnection).filter(models.OAuthConnection.user_id == user.id).all()
+    providers = {connection.provider for connection in connections}
+
+    def is_unavailable(entry: ToolRegistryEntry) -> bool:
+        if set(entry.required_capabilities) <= connected:
+            return False
+        if entry.id in _ACCOUNT_TOOLS:
+            return _ACCOUNT_TOOLS[entry.id].isdisjoint(providers)
+        return not _MICROSOFT_HOST_CAPABILITIES.isdisjoint(entry.required_capabilities)
+
+    return frozenset(entry.id for entry in entries if is_unavailable(entry))
+
+
 __all__ = [
     "ALWAYS_GRANTED_CAPABILITIES",
     "CALENDAR_PROVIDERS",
     "TASK_PROVIDERS",
+    "unavailable_tool_ids",
     "user_connected_capabilities",
 ]

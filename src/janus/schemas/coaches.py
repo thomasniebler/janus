@@ -217,7 +217,8 @@ class CoachInfo(BaseModel):
 
 
 class CoachOverview(BaseModel):
-    """The owner's coaches, and whether Google Drive is allowed for new ones."""
+    """The owner's coaches, and whether a new one can use Google: account connected, Google Drive allowed."""
 
     coaches: list[CoachInfo]
+    google_connected: bool
     drive_allowed: bool

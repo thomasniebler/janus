@@ -95,7 +95,8 @@ describe('VacationSettings', () => {
 
     expect(await screen.findByText(/turn on WhatsApp alerts/)).toBeVisible();
     expect(screen.getByText(/could not read your calendar/)).toBeVisible();
-    expect(screen.getByText(/Teams messages are not collected/)).toBeVisible();
+    // Without the server's Microsoft sign-in the page does not explain what Teams would need.
+    expect(screen.queryByText(/Teams messages are not/)).not.toBeInTheDocument();
   });
 
   it('says when the status cannot be loaded', async () => {

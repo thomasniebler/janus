@@ -384,6 +384,13 @@ rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04
+line = "@router.get(\"/sign-in-options\""
+path = "src/janus/api/connections.py"
+reason = "The login page reads it before anyone is signed in; it returns only whether Google sign-in is configured."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
 line = "@router.get(\"/health\")"
 path = "src/janus/api/status.py"
 reason = "Uptime probe used by the nightly health check; returns only a healthy/unhealthy status."

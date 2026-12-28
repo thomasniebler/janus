@@ -78,6 +78,14 @@ describe('ToolPermissions', () => {
     expect(within(memory).getByText('medium risk')).toHaveClass('text-amber-300');
   });
 
+  it('leaves out Google and Microsoft tools without an account, and the category that holds nothing else', () => {
+    renderTable(toolRegistrySample.builtins.map((tool) => (tool.id === 'calendar' ? { ...tool, available: false } : tool)));
+
+    expect(screen.queryByRole('heading', { name: 'Connected calendars' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Planning' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mailbox' })).toBeInTheDocument();
+  });
+
   it('says once on the card, not on every line, that a whole service is not connected', () => {
     const disconnected = toolRegistrySample.builtins.map((tool) =>
       tool.service === 'Mailbox' ? { ...tool, connected: false, required_capabilities: ['mail'] } : tool,

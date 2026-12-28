@@ -53,6 +53,13 @@ export const OffInChat: Story = {
   },
 };
 
+/** Without a Google or Microsoft account their tools are left out, here the connected calendars. */
+export const NoGoogleOrMicrosoft: Story = {
+  args: {
+    tools: toolRegistrySample.builtins.map((tool) => (tool.id === 'calendar' ? { ...tool, available: false } : tool)),
+  },
+};
+
 /** The user allowed "Send mail" and turned "Memory tools" off, so both show as changed with a Reset button. */
 export const Changed: Story = {
   args: {

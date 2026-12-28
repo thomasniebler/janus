@@ -23,7 +23,7 @@ Janus finds the columns itself and shows them to you before the coach starts.
 ## Start a coach
 
 1. Open **Coaches** and press **New coach**.
-2. Choose where the plan is. For a Google Sheet, press **Allow Google Drive** once (see [Integrations](integrations.md#google-drive)), then search for the sheet by name or paste its link.
+2. Choose where the plan is. A Google Sheet is offered only with a connected Google account; without one, the plan is a weekly number. For a Google Sheet, press **Allow Google Drive** once (see [Integrations](integrations.md#google-drive)), then search for the sheet by name or paste its link.
 3. Give the coach a name and, if you like, a goal and its date.
 4. Choose when it asks, and press **Start coach**.
 

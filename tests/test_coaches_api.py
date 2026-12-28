@@ -74,7 +74,8 @@ def test_from_the_sheet_to_the_first_report(signed_in, this_week):
     coach = _start_on_sheet(signed_in)
     assert (coach["sheet_title"], coach["writes_reports"], coach["can_report_today"]) == ("Running 2027", True, True)
     assert (coach["week"]["planned"], coach["week"]["units_planned"], coach["week"]["note"]) == (280, 7, "Easy running")
-    assert signed_in.get("/api/coaches").json()["drive_allowed"] is False
+    overview = signed_in.get("/api/coaches").json()
+    assert (overview["google_connected"], overview["drive_allowed"]) == (False, False)
 
     url = f"/api/coaches/{coach['id']}/days/{TODAY}"
     assert signed_in.put(url, json={"result": "shorter"}).status_code == 409

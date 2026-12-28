@@ -135,6 +135,8 @@ class MCPBuiltinResponse(BaseModel):
     withheld_unattended_tools: list[str] = []
     #: Whether the integrations this capability needs are connected for the user.
     connected: bool = True
+    #: ``False`` for a Google or Microsoft tool without a connected account; the UI does not show it.
+    available: bool = True
     #: Which layer sets the Unattended and In chat switches shown above.
     unattended_source: PolicySource = "default"
     chat_source: PolicySource = "default"

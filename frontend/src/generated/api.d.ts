@@ -2393,6 +2393,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/sign-in-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sign In Options
+         * @description Says which sign-in buttons the login page shows. Public: it is read before anyone is signed in.
+         */
+        get: operations["get_sign_in_options_api_connections_sign_in_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections/{provider}/auth-url": {
         parameters: {
             query?: never;
@@ -5314,6 +5334,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
         };
         /**
          * A2ATokenRequest
@@ -5963,11 +5988,13 @@ export interface components {
         };
         /**
          * CoachOverview
-         * @description The owner's coaches, and whether Google Drive is allowed for new ones.
+         * @description The owner's coaches, and whether a new one can use Google: account connected, Google Drive allowed.
          */
         CoachOverview: {
             /** Coaches */
             coaches: components["schemas"]["CoachInfo"][];
+            /** Google Connected */
+            google_connected: boolean;
             /** Drive Allowed */
             drive_allowed: boolean;
         };
@@ -7516,6 +7543,11 @@ export interface components {
              * @default true
              */
             connected: boolean;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
             /**
              * Unattended Source
              * @default default
@@ -9458,6 +9490,14 @@ export interface components {
             weeks: number;
             /** Error */
             error?: string | null;
+        };
+        /**
+         * SignInOptions
+         * @description The ways to sign in that this server offers beside a password.
+         */
+        SignInOptions: {
+            /** Google */
+            google: boolean;
         };
         /**
          * SkillCreate
@@ -17012,6 +17052,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sign_in_options_api_connections_sign_in_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInOptions"];
                 };
             };
             /** @description Validation Error */

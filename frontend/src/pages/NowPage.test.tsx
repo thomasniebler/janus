@@ -41,7 +41,7 @@ const renderNow = (conversations: ConversationSummary[] = [], store = createPage
   // Queries of modules that other test files share are seeded (see `triggerProposalCount.ts`).
   queryClient.setQueryDefaults(['conversations'], { staleTime: Infinity });
   queryClient.setQueryDefaults(['coaches'], { staleTime: Infinity });
-  queryClient.setQueryData(['coaches'], { coaches, drive_allowed: false });
+  queryClient.setQueryData(['coaches'], { coaches, google_connected: false, drive_allowed: false });
   queryClient.setQueryDefaults(triggerProposalCountQueryKey, { staleTime: Infinity });
   queryClient.setQueryData(['conversations'], conversations);
   queryClient.setQueryData(triggerProposalCountQueryKey, { open: 0 });

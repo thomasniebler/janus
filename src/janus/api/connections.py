@@ -11,7 +11,7 @@ from janus import database, models, request_origin, security
 from janus.api import auth as auth_api
 from janus.schemas import connections as connection_schemas
 from janus.schemas import email as email_schemas
-from janus.services import connect_providers, mailbox_oauth_service, oauth_connection_service
+from janus.services import connect_providers, google_client, mailbox_oauth_service, oauth_connection_service
 from janus.services.connect_providers import ConnectProvider
 from janus.services.oauth_connection_service import ConnectionFlowError, FlowState
 
@@ -61,6 +61,12 @@ def get_connections(
     return connection_schemas.ConnectionsOverview(
         **{name: _status(db, user, request, provider) for name, provider in connect_providers.PROVIDERS.items()}
     )
+
+
+@router.get("/sign-in-options", response_model=connection_schemas.SignInOptions)
+def get_sign_in_options():
+    """Says which sign-in buttons the login page shows. Public: it is read before anyone is signed in."""
+    return {"google": google_client.is_configured()}
 
 
 @router.get("/{provider}/auth-url")

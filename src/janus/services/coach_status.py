@@ -8,7 +8,14 @@ from sqlalchemy.orm import Session
 
 from janus import models
 from janus.schemas import coaches as schemas
-from janus.services import coach_rhythm, coach_rules, coach_service, coach_sheet, drive_service
+from janus.services import (
+    coach_rhythm,
+    coach_rules,
+    coach_service,
+    coach_sheet,
+    drive_service,
+    oauth_connection_service,
+)
 from janus.services.coach_changes import checkins
 from janus.services.coach_plan import PlanWeek
 from janus.services.coach_service import SHEET, naive
@@ -141,5 +148,7 @@ def get_overview(db: Session, user_id: int, now: datetime | None = None) -> sche
     """All of the owner's coaches."""
     return schemas.CoachOverview(
         coaches=[get_info(db, coach, now) for coach in coach_service.list_coaches(db, user_id)],
+        google_connected=oauth_connection_service.get_connection(db, user_id, oauth_connection_service.GOOGLE)
+        is not None,
         drive_allowed=drive_service.is_allowed(db, user_id),
     )

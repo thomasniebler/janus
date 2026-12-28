@@ -23,7 +23,8 @@ const at = (days: number, hour: number) => {
   day.setHours(hour, 0, 0, 0);
   return day.toISOString();
 };
-const connected = (google: boolean) => response({ google: { connected: google }, microsoft: { connected: false } } as never);
+const connected = (google: boolean, configured = true) =>
+  response({ google: { configured, connected: google }, microsoft: { configured: false, connected: false } } as never);
 
 const renderPage = () =>
   render(
@@ -138,6 +139,13 @@ describe('DayPage', () => {
     expect(screen.getByText('City Power')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Connect a calendar' })).toHaveAttribute('href', '/settings?tab=connections&sub=calendar');
     expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument();
+  });
+
+  it('does not offer to connect a calendar on a server without Google or Microsoft', async () => {
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(connected(false, false));
+    renderPage();
+    expect(await screen.findByText(/Only your own events and tasks/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Connect a calendar' })).not.toBeInTheDocument();
   });
 
   it('names only the connected provider, and hides a sync problem until it is news again', async () => {

@@ -27,9 +27,13 @@ const accounts: EmailAccount[] = [
 ];
 
 const seed =
-  (data: EmailAccount[]) =>
+  (data: EmailAccount[], configured = true) =>
   (queryClient: QueryClient) => {
     queryClient.setQueryData(['email-accounts'], data);
+    queryClient.setQueryData(['connections'], {
+      google: { configured, connected: false, mail_supported: true, mail_ready: false },
+      microsoft: { configured: false, connected: false, mail_supported: true, mail_ready: false },
+    });
   };
 
 const meta = {
@@ -46,6 +50,11 @@ export const Populated: Story = {};
 
 export const Empty: Story = {
   decorators: [withQueryData(seed([]))],
+};
+
+/** A server with neither a Google nor a Microsoft client offers IMAP only. */
+export const ImapOnly: Story = {
+  decorators: [withQueryData(seed(accounts, false))],
 };
 
 export const Loading: Story = {

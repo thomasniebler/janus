@@ -89,6 +89,14 @@ print("{}")
     { as: username },
   );
 
+const CONNECT_GOOGLE = `
+from janus.services import oauth_connection_service
+oauth_connection_service.upsert_connection(
+    db, user.id, "google", account_email="coach-owner@example.com", credentials="{}", scopes=[]
+)
+db.commit()
+`;
+
 const allowDrive = async (page: Page) => {
   await page.route('https://accounts.google.com/**', async (route) => {
     const authorize = new URL(route.request().url());
@@ -104,6 +112,8 @@ const allowDrive = async (page: Page) => {
 };
 
 test('a coach on a Google sheet asks in the evening, writes the report down and shortens the next week', async ({ page, account }) => {
+  // The sheet is offered once Google is connected; Drive is still not allowed.
+  await runBackendPython(CONNECT_GOOGLE, [], { as: account.username });
   await page.goto('/coaches');
   await page.getByRole('button', { name: 'New coach' }).click();
   await allowDrive(page);
@@ -148,7 +158,8 @@ test('a coach on a Google sheet asks in the evening, writes the report down and 
 test('a coach without a sheet is started, reported to, paused and deleted', async ({ page, account }) => {
   await page.goto('/coaches');
   await page.getByRole('button', { name: 'New coach' }).click();
-  await page.getByRole('radio', { name: 'So many times a week' }).click();
+  // Without a Google account there is no choice to make: the plan is a weekly number.
+  await expect(page.getByRole('radio', { name: 'From a Google Sheet' })).toHaveCount(0);
   await page.getByLabel('What is the coach for?').fill('E2E Guitar');
   await page.getByRole('button', { name: 'Start coach' }).click();
 

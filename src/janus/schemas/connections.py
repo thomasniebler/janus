@@ -31,6 +31,12 @@ class ConnectionStatus(BaseModel):
     config_keys: list[str]
 
 
+class SignInOptions(BaseModel):
+    """The ways to sign in that this server offers beside a password."""
+
+    google: bool
+
+
 class ConnectionsOverview(BaseModel):
     """Both providers' connection state."""
 

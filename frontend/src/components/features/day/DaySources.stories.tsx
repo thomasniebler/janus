@@ -10,8 +10,11 @@ const google: PlannerAccount = {
   id: 1, name: 'Google Calendar', provider: 'google_calendar', is_active: true, last_sync_at: '2026-12-27T20:00:00',
 };
 
-const seed = (connected: boolean, accounts: PlannerAccount[]) => (client: QueryClient) => {
-  client.setQueryData(['connections'], { google: { connected }, microsoft: { connected: false } });
+const seed = (connected: boolean, accounts: PlannerAccount[], configured = true) => (client: QueryClient) => {
+  client.setQueryData(['connections'], {
+    google: { configured, connected },
+    microsoft: { configured: false, connected: false },
+  });
   client.setQueryData(['planner-accounts'], accounts);
 };
 
@@ -43,3 +46,5 @@ export const ApiDisabled: Story = {
   ],
 };
 export const NothingConnected: Story = { decorators: [withQueryData(seed(false, []))] };
+/** The server has neither a Google nor a Microsoft client, so there is nothing to connect. */
+export const NothingToConnect: Story = { decorators: [withQueryData(seed(false, [], false))] };

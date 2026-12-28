@@ -55,7 +55,7 @@ export const guitarCoach: Coach = {
   reviews: [], changes: [{ id: 31, week_start: '2027-03-08', day: null, old: 3, new: 2, status: 'applied', can_undo: true }],
 };
 
-export const coachOverview: CoachOverview = { coaches: [runningCoach, guitarCoach], drive_allowed: true };
+export const coachOverview: CoachOverview = { coaches: [runningCoach, guitarCoach], google_connected: true, drive_allowed: true };
 
 export const sheetPreview: SheetPreview = {
   id: 'example', title: 'Running 2027', tabs: ['Rules', 'Year'], tab: 'Year', weeks: 53, error: null,

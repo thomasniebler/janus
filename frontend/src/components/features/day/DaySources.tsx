@@ -56,9 +56,11 @@ export const DaySources: React.FC = () => {
     ...(overview.microsoft.connected ? ['Outlook'] : []),
   ];
   if (names.length === 0 && accounts.length === 0) {
+    const canConnect = overview.google.configured || overview.microsoft.configured;
     return (
       <p className="px-2 text-[13px] text-gray-500 dark:text-gray-400">
-        Only your own events and tasks. <Link to={SOURCES_PATH} className={linkClass}>Connect a calendar</Link>
+        Only your own events and tasks.
+        {canConnect && <> <Link to={SOURCES_PATH} className={linkClass}>Connect a calendar</Link></>}
       </p>
     );
   }
