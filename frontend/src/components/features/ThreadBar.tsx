@@ -14,14 +14,16 @@ interface ThreadBarProps {
   isPane?: boolean;
   onSetDone: (done: boolean) => void;
   isSaving?: boolean;
+  /** Stands before the buttons, such as the button that tells how Janus worked. */
+  details?: React.ReactNode;
 }
 
 /** The head of an open thread: the way back, its title and state, the mark as done, and its task. */
-export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, isPane = false, onSetDone, isSaving }) => {
+export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, isPane = false, onSetDone, isSaving, details }) => {
   const done = isDone(thread);
   return (
     <div className="border-b border-gray-200 px-3 py-2 dark:border-gray-800" data-testid="thread-bar">
-      <div className="flex items-center gap-2">
+      <div className="relative flex items-center gap-2">
         {!isPane && (
           <Button
             type="button"
@@ -38,6 +40,7 @@ export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, is
           <h3 className="truncate text-sm font-semibold">{title}</h3>
           <ThreadStateMarker thread={thread} />
         </div>
+        {details}
         <Button
           type="button"
           variant="outline"

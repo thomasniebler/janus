@@ -139,7 +139,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
         </ShellRailsContext.Provider>
 
         <footer
-          className="mt-auto border-t border-v2-border bg-black/50 py-4"
+          className={`mt-auto border-t border-v2-border bg-black/50 py-4 ${onChatPage ? 'max-md:hidden' : ''}`}
         >
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 uiv2-meta text-[10px] text-v2-text-muted sm:px-6 lg:px-8">
             <span aria-hidden="true" className="text-v2-accent">

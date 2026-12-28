@@ -29,7 +29,8 @@ describe('ToolCallInspector', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows one chip per call with its status and duration', () => {
+  it('folds several calls into one line and unfolds a chip per call', async () => {
+    const user = userEvent.setup();
     render(
       <ToolCallInspector
         calls={[
@@ -40,6 +41,11 @@ describe('ToolCallInspector', () => {
         ]}
       />
     );
+
+    const fold = screen.getByRole('button', { name: '4 tools used, 1 failed, 1 blocked' });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Tool calls' })).not.toBeInTheDocument();
+    await user.click(fold);
 
     const chips = within(screen.getByRole('list', { name: 'Tool calls' })).getAllByRole('button');
     expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([

@@ -491,6 +491,7 @@ describe('BriefingChat', () => {
   });
 
   it('consumes __TOOL_SELECTION__ events as lifecycle state, never as chat text', async () => {
+    const user = userEvent.setup();
     renderChat();
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const socket = FakeWebSocket.instances[0];
@@ -514,8 +515,10 @@ describe('BriefingChat', () => {
     expect(screen.queryByText(/__TOOL_SELECTION__/)).not.toBeInTheDocument();
     expect(screen.getByText('Hello there')).toBeInTheDocument();
 
-    // Denied tools are surfaced as display-only lifecycle state.
-    expect(await screen.findByText(/Tools unavailable this turn/i)).toBeInTheDocument();
+    // Denied tools stay out of sight until the turn's button is pressed.
+    expect(screen.queryByText(/Tools unavailable this turn/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /This turn/ }));
+    expect(screen.getByText(/Tools unavailable this turn/i)).toBeInTheDocument();
     expect(screen.getByText(/github \(disabled by context\)/)).toBeInTheDocument();
   });
 

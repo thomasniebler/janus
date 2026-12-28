@@ -5,7 +5,7 @@ import { characterApi, linearApi } from '../../api';
 import { useChatNavigation } from '../../contexts/chatNavigation';
 import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
 import { Button } from '../ui/Button';
-import { ChatTurnStatus } from './TurnTimeline';
+import { TurnDetails } from './TurnDetails';
 import { ChatPanel } from './ChatPanel';
 import { ShowPanelButton } from './side-panel/SidePanel';
 import { SubmitIdeaDialog } from './SubmitIdeaDialog';
@@ -34,6 +34,10 @@ const PHONE_MEDIA_QUERY = '(max-width: 767.98px)';
 
 interface ChatHeaderProps {
   title: string;
+  /** The phone's switch between chat and threads; it names the chat, so it takes the title's place. */
+  tabs?: React.ReactNode;
+  /** Keeps the title in sight beside `tabs`, for an older chat they do not name. */
+  isOutside?: boolean;
   isStartingThread: boolean;
   onNewThread: () => void;
   /** Leads back to the main chat; absent where something else does. */
@@ -42,43 +46,65 @@ interface ChatHeaderProps {
   onSubmitIdea?: () => void;
 }
 
-const ChatHeader: React.FC<ChatHeaderProps> = ({ title, isStartingThread, onNewThread, onBack, onSubmitIdea }) => (
-  <div className="flex items-center justify-between gap-3">
-    <h2 className="flex min-w-0 items-center gap-2 text-xl font-bold">
-      <MessageSquare size={24} className="shrink-0 text-primary uiv2:text-v2-accent uiv3:text-v3-accent uiv4:text-v4-ink" aria-hidden="true" />
-      <span className="truncate">{title}</span>
-    </h2>
-    <div className="flex shrink-0 items-center gap-2">
-      {onBack && (
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          Back to the main chat
-        </Button>
+/** A button's label, left out where the head is narrow; the button names itself with `aria-label`. */
+const WideLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="hidden @xl:inline">{children}</span>;
+
+const HEADER_BUTTON = 'h-10 whitespace-nowrap px-2.5 @xl:h-auto @xl:px-3';
+
+const ChatHeader: React.FC<ChatHeaderProps> = ({ title, tabs, isOutside, isStartingThread, onNewThread, onBack, onSubmitIdea }) => (
+  <div className="relative z-20 @container">
+    <div className="flex items-center justify-between gap-2">
+      {tabs ? (
+        <h2 className="sr-only">{title}</h2>
+      ) : (
+        <h2 className="flex min-w-0 items-center gap-2 text-xl font-bold">
+          <MessageSquare size={24} className="shrink-0 text-primary uiv2:text-v2-accent uiv3:text-v3-accent uiv4:text-v4-ink" aria-hidden="true" />
+          <span className="truncate">{title}</span>
+        </h2>
       )}
-      {onSubmitIdea && (
+      {tabs}
+      <div className="flex shrink-0 items-center @xl:gap-2">
+        <TurnDetails />
+        {onBack && (
+          <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+            Back to the main chat
+          </Button>
+        )}
+        {onSubmitIdea && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={HEADER_BUTTON}
+            onClick={onSubmitIdea}
+            icon={<ExternalLink size={16} />}
+            aria-label="Submit Idea"
+            title="Submit idea as Linear issue"
+          >
+            <WideLabel>Submit Idea</WideLabel>
+          </Button>
+        )}
+        <ShowPanelButton />
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          onClick={onSubmitIdea}
-          icon={<ExternalLink size={14} />}
-          title="Submit idea as Linear issue"
+          className={HEADER_BUTTON}
+          isLoading={isStartingThread}
+          onClick={onNewThread}
+          icon={<Plus size={16} />}
+          aria-label="New thread"
+          title="New thread"
         >
-          Submit Idea
+          <WideLabel>New thread</WideLabel>
         </Button>
-      )}
-      <ShowPanelButton />
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="whitespace-nowrap"
-        isLoading={isStartingThread}
-        onClick={onNewThread}
-        icon={<Plus size={14} />}
-      >
-        New thread
-      </Button>
+      </div>
     </div>
+    {tabs && isOutside && (
+      <p aria-hidden="true" className="mt-1.5 truncate px-1 text-sm font-semibold">
+        {title}
+      </p>
+    )}
   </div>
 );
 
@@ -105,7 +131,7 @@ const PhoneTabs: React.FC<{ showsList: boolean; active?: ConversationSummary; co
     </button>
   );
   return (
-    <div role="group" aria-label="Chat view" className="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+    <div role="group" aria-label="Chat view" className="flex min-w-0 flex-1 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
       {tab('Main chat', !showsList && onMain, false)}
       {tab(openThreads > 0 ? `Threads ${openThreads}` : 'Threads', showsList || !onMain, true)}
     </div>
@@ -202,9 +228,15 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
   );
 
   return (
-    <div data-janus-chat="" className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto' : 'flex h-full min-h-0 flex-1 flex-col gap-4'}>
+    <div data-janus-chat="" className={variant === 'compactSidebar' ? 'flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto' : 'flex h-full min-h-0 flex-1 flex-col gap-2 md:gap-4'}>
       <ChatHeader
         title={head.title}
+        isOutside={head.isOutside}
+        tabs={
+          isPhonePage && (
+            <PhoneTabs showsList={listOnPhone} active={active} conversations={conversations} onChange={changePhoneView} />
+          )
+        }
         onBack={head.isOutside && main && list === null ? () => open(main) : undefined}
         isStartingThread={startThread.isPending}
         onNewThread={() => {
@@ -214,16 +246,6 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
         onSubmitIdea={linearSettings?.api_key_configured ? () => setShowIssueModal(true) : undefined}
       />
 
-      <ChatTurnStatus />
-
-      {isPhonePage && (
-        <PhoneTabs
-          showsList={listOnPhone}
-          active={active}
-          conversations={conversations}
-          onChange={changePhoneView}
-        />
-      )}
       <div className={layoutClass(variant, listInShellRail || isPhonePage)}>
         {(!isPhonePage || listOnPhone) && list}
         {!(isPhonePage && listOnPhone) && (

@@ -141,6 +141,16 @@ const UIActionUndo: React.FC<{ name: string; undone: boolean; onUndo?: () => voi
   );
 };
 
+/** "7 tools used, 1 failed": what the folded chips say. */
+const summarizeCalls = (calls: ToolCallRecord[]): { text: string; hasProblem: boolean } => {
+  const count = (phase: ToolCallPhase) => calls.filter((call) => call.phase === phase).length;
+  const problems = [
+    count('error') > 0 && `${count('error')} failed`,
+    count('blocked') > 0 && `${count('blocked')} blocked`,
+  ].filter(Boolean);
+  return { text: [`${calls.length} tools used`, ...problems].join(', '), hasProblem: problems.length > 0 };
+};
+
 interface ToolCallInspectorProps {
   calls: ToolCallRecord[];
   /** Answers a paused confirmation-required call (JAN-254); without it, cards cannot be answered. */
@@ -153,6 +163,9 @@ interface ToolCallInspectorProps {
  * preview inline. Expandable rather than hover, so it works on touch and for long
  * output. Tool output is untrusted and only ever shown as plain monospace text.
  *
+ * Several calls fold into one quiet line that says how many there were and whether any
+ * failed; a single call and live page actions, which can be undone, stay in sight.
+ *
  * A call waiting for the user's Approve / Deny (JAN-254) is shown as an inline
  * `ToolApprovalCard` instead of a chip until its next tool event arrives.
  *
@@ -162,12 +175,17 @@ interface ToolCallInspectorProps {
  */
 export const ToolCallInspector: React.FC<ToolCallInspectorProps> = ({ calls, onAnswerApproval }) => {
   const [openCallId, setOpenCallId] = useState<string | null>(null);
+  const [isUnfolded, setIsUnfolded] = useState(false);
   const uiActions = useUIActionLog();
   const baseId = useId();
   if (calls.length === 0) return null;
   const waiting = calls.filter(isAwaitingApproval);
   const chips = calls.filter((call) => !isAwaitingApproval(call));
-  const openCall = chips.find((call) => call.call_id === openCallId) ?? null;
+  const folded = chips.filter((call) => !uiActions?.executed[call.call_id]);
+  const canFold = folded.length > 1;
+  const shown = canFold && !isUnfolded ? chips.filter((call) => uiActions?.executed[call.call_id]) : chips;
+  const summary = summarizeCalls(folded);
+  const openCall = shown.find((call) => call.call_id === openCallId) ?? null;
   const detailsId = `${baseId}-details`;
 
   return (
@@ -182,9 +200,22 @@ export const ToolCallInspector: React.FC<ToolCallInspectorProps> = ({ calls, onA
           />
         ) : null
       )}
-      {chips.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Tool calls">
-          {chips.map((call) => {
+      {canFold && (
+        <button
+          type="button"
+          aria-expanded={isUnfolded}
+          onClick={() => setIsUnfolded((unfolded) => !unfolded)}
+          className={`-mx-1 inline-flex items-center gap-1 rounded px-1 py-1 text-xs hover:underline ${
+            summary.hasProblem ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500 dark:text-gray-400'
+          }`}
+        >
+          {summary.text}
+          {isUnfolded ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+        </button>
+      )}
+      {shown.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Tool calls">
+          {shown.map((call) => {
             const style = PHASE_STYLES[call.phase];
             const isOpen = call.call_id === openCallId;
             const duration = formatDuration(call.duration_ms);

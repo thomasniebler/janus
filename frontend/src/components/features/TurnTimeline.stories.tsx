@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import type { PlanStepRecord } from '../../lib/planSteps';
 import type { ToolCallRecord } from '../../types';
@@ -69,15 +69,8 @@ export const AllStates: Story = {
   },
 };
 
-/** The sidebar chat's copy: collapsed until opened. */
-export const CollapsedInSidebar: Story = {
-  args: { collapsible: true, defaultOpen: false },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: /This turn/ }));
-    await expect(canvas.getAllByTestId('turn-timeline-step')).toHaveLength(4);
-  },
-};
+/** Inside the popover of `TurnDetails`, which draws the frame. */
+export const Unframed: Story = { args: { isFramed: false } };
 
 /** A reply without live steps (a reloaded conversation). */
 export const NoSteps: Story = {

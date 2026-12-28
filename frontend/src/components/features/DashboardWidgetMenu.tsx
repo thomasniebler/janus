@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import type { DashboardWidgetKey, DashboardWidgetPreference } from '../../types';
+import { useDismiss } from '../../hooks/useDismiss';
 import { Card } from '../ui/Card';
 
 const WIDGET_LABELS: Record<DashboardWidgetKey, string> = {
@@ -44,30 +45,7 @@ export const DashboardWidgetMenu: React.FC<DashboardWidgetMenuProps> = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (menuRef.current && event.target instanceof Node && !menuRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen]);
+  useDismiss(menuRef, isOpen, useCallback(() => setIsOpen(false), []));
 
   return (
     <div ref={menuRef} className="relative shrink-0">
