@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.32.0](https://github.com/thomasniebler/janus/compare/v1.31.1...v1.32.0) (2026-12-28)
+
+
+### Features
+
+* **calendar:** let Janus create, change and delete Google Calendar events ([#99](https://github.com/thomasniebler/janus/issues/99)) ([7da4c3c](https://github.com/thomasniebler/janus/commit/7da4c3c2ea08aac80da3e93b39e40b799831289a))
+
 ## [1.31.1](https://github.com/thomasniebler/janus/compare/v1.31.0...v1.31.1) (2026-12-28)
 
 
