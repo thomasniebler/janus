@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.34.0](https://github.com/thomasniebler/janus/compare/v1.33.0...v1.34.0) (2026-12-28)
+
+
+### Features
+
+* **ui:** hide Google and Microsoft until they can be used ([#105](https://github.com/thomasniebler/janus/issues/105)) ([2082fd3](https://github.com/thomasniebler/janus/commit/2082fd3699a01031a0c5fe6dd24b811e87ae674e))
+
 ## [1.33.0](https://github.com/thomasniebler/janus/compare/v1.32.0...v1.33.0) (2026-12-28)
 
 
