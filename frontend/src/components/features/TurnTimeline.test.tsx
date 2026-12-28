@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import type { PlanStepRecord } from '../../lib/planSteps';
@@ -73,21 +72,6 @@ describe('TurnTimelineView', () => {
     expect(items[0]).toHaveTextContent('failed');
     expect(within(items[0]).getByLabelText('a, failed')).toBeInTheDocument();
     expect(items[1]).toHaveTextContent('generated');
-  });
-
-  it('is collapsed by default when collapsible and expands on click', async () => {
-    const user = userEvent.setup();
-    render(<TurnTimelineView steps={steps} calls={[call()]} isChatting={false} collapsible defaultOpen={false} />);
-
-    const toggle = screen.getByRole('button', { name: /This turn/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('turn-timeline-step')).not.toBeInTheDocument();
-    // The progress is still announced while collapsed.
-    expect(screen.getByRole('status')).toHaveTextContent('2 steps');
-
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByTestId('turn-timeline-step')).toHaveLength(2);
   });
 
   it('explains that steps are live only when a reply has none', () => {

@@ -70,6 +70,11 @@ test('chat replies keep inspectable tool calls, live and after a reload', async 
   await expect(sidebar.getByText(/__TOOL_/)).toHaveCount(0);
 
   const searchChip = sidebar.getByRole('button', { name: 'search_emails, done, 380 ms' });
+  // Two calls fold into one line until opened.
+  const fold = sidebar.getByRole('button', { name: '2 tools used, 1 blocked' });
+  await expect(fold).toBeVisible();
+  await expect(searchChip).toHaveCount(0);
+  await fold.click();
   await expect(searchChip).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'send_email, blocked, 2 ms' })).toBeVisible();
 
@@ -106,6 +111,7 @@ test('chat replies keep inspectable tool calls, live and after a reload', async 
   await page.reload();
 
   await expect(sidebar.getByText(REPLY)).toBeVisible();
+  await fold.click();
   await expect(sidebar.getByRole('button', { name: 'search_emails, done, 380 ms' })).toBeVisible();
   await sidebar.getByRole('button', { name: 'send_email, blocked, 2 ms' }).click();
   await expect(sidebar.getByRole('region', { name: 'Tool call send_email' })).toContainText('BLOCKED: send_email was not run');

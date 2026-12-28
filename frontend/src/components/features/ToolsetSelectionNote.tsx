@@ -16,7 +16,7 @@ export const ToolsetSelectionNote: React.FC<ToolsetSelectionNoteProps> = ({ tool
     <div
       role="note"
       aria-label="Tool selection"
-      className="max-h-20 overflow-y-auto rounded-md border border-gray-200/80 bg-gray-100/70 px-2.5 py-1.5 text-[11px] text-gray-600 dark:border-gray-700 dark:bg-gray-800/70 dark:text-gray-300"
+      className="space-y-1 break-words"
     >
       <p>
         <span className="font-medium">

@@ -221,8 +221,10 @@ chatTest.describe('Chat against the real backend (JAN-220)', () => {
     });
     for (const toolId of Object.keys(denied)) expect(offered).not.toContain(toolId);
     expect(selection.tools.find((tool) => tool.id === 'planner.local.write')?.confirmation).toBe('required');
-    // The withheld tools are named above the chat ...
-    await expect(chat.getByRole('status').filter({ hasText: 'Tools unavailable this turn:' })).toContainText(
+    // The withheld tools are named behind the turn's button ...
+    await chat.getByRole('button', { name: /This turn/ }).click();
+    await expect(chat.getByRole('region', { name: 'About this turn' })).toContainText('Tools unavailable this turn:');
+    await expect(chat.getByRole('region', { name: 'About this turn' })).toContainText(
       'mail (disabled by context)',
     );
     // ... and the model was offered the selected tools only, on a streaming request.

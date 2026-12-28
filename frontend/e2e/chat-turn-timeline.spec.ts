@@ -101,7 +101,7 @@ test('the /chat page docks both steps live, with the waiting approval as waiting
   await expect(steps.nth(1).getByLabel('send_email, done')).toBeVisible();
 });
 
-test('the sidebar chat shows the timeline collapsed until opened', async ({ page }) => {
+test('the sidebar chat keeps the timeline behind its button until opened', async ({ page }) => {
   await routeChat(page);
 
   await page.goto('/now');
@@ -112,7 +112,7 @@ test('the sidebar chat shows the timeline collapsed until opened', async ({ page
 
   const toggle = sidebar.getByRole('button', { name: /This turn/ });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(toggle).toContainText('2 steps · step 2 waiting for approval');
+  await expect(toggle).toHaveAccessibleName('This turn: 2 steps · step 2 waiting for approval');
   await expect(sidebar.getByTestId('turn-timeline-step')).toHaveCount(0);
 
   await toggle.click();
@@ -120,4 +120,8 @@ test('the sidebar chat shows the timeline collapsed until opened', async ({ page
   await expect(steps).toHaveCount(2);
   await expect(steps.nth(0)).toContainText('completed');
   await expect(steps.nth(1)).toContainText('waiting for approval');
+
+  await page.keyboard.press('Escape');
+  await expect(steps).toHaveCount(0);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });

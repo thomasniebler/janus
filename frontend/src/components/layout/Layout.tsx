@@ -159,7 +159,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
         </main>
 
         <footer
-          className={`mt-auto border-t py-4 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}
+          className={`mt-auto border-t py-4 ${onChatPage ? 'max-md:hidden' : ''} ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}
           style={{
             borderTopColor: 'rgba(99, 160, 255, 0.14)',
             background: 'rgba(4, 12, 40, 0.40)',

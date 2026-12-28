@@ -118,6 +118,7 @@ describe('ToolApprovalCard in ToolCallInspector', () => {
       />
     );
     expect(screen.queryByTestId('tool-approval-card')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '2 tools used, 1 blocked' }));
     expect(screen.getByRole('button', { name: /send_email, done, approved by you/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /send_email, blocked, denied by you/ }));
     expect(screen.getByRole('region', { name: 'Tool call send_email' })).toHaveTextContent('denied by you');
