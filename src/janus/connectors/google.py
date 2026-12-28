@@ -23,6 +23,18 @@ def _parse_google_datetime(value: str | None) -> datetime | None:
         return datetime.fromisoformat(value)
 
 
+def event_data(calendar_id: str, event: dict) -> dict[str, Any]:
+    """A Google event in the form the planner sync stores, with a calendar-qualified ``external_id``."""
+    return {
+        "external_id": f"{calendar_id}:{event['id']}",
+        "summary": event.get("summary", "No Title"),
+        "start_time": _parse_google_datetime(event["start"].get("dateTime", event["start"].get("date"))),
+        "end_time": _parse_google_datetime(event["end"].get("dateTime", event["end"].get("date"))),
+        "location": event.get("location", ""),
+        "all_day": "date" in event["start"],
+    }
+
+
 def _rfc3339_utc(value: datetime) -> str:
     """Formats a datetime as the UTC RFC3339 string Google expects (naive means UTC)."""
     value = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
@@ -130,21 +142,34 @@ class GoogleCalendarConnector(base.Connector):
                 if not page_token:
                     break
 
-            for event in items:
-                start = event["start"].get("dateTime", event["start"].get("date"))
-                end = event["end"].get("dateTime", event["end"].get("date"))
-
-                results.append(
-                    {
-                        "external_id": f"{calendar_id}:{event['id']}",
-                        "summary": event.get("summary", "No Title"),
-                        "start_time": _parse_google_datetime(start),
-                        "end_time": _parse_google_datetime(end),
-                        "location": event.get("location", ""),
-                        "all_day": "date" in event["start"],
-                    }
-                )
+            results.extend(event_data(calendar_id, event) for event in items)
         return results
+
+    def calendar_timezone(self, calendar_id: str) -> str:
+        """Returns the IANA name of the calendar's own timezone."""
+        service = build_service("calendar", "v3", self._get_credentials())
+        return service.calendars().get(calendarId=calendar_id).execute().get("timeZone") or "UTC"
+
+    def get_event(self, calendar_id: str, event_id: str) -> dict:
+        """Returns one event as Google stores it."""
+        service = build_service("calendar", "v3", self._get_credentials())
+        return service.events().get(calendarId=calendar_id, eventId=event_id).execute()
+
+    def insert_event(self, calendar_id: str, body: dict) -> dict:
+        """Creates an event and returns it as Google stored it."""
+        service = build_service("calendar", "v3", self._get_credentials())
+        return service.events().insert(calendarId=calendar_id, body=body, sendUpdates="none").execute()
+
+    def patch_event(self, calendar_id: str, event_id: str, body: dict) -> dict:
+        """Changes only the given fields of an event and returns the event."""
+        service = build_service("calendar", "v3", self._get_credentials())
+        request = service.events().patch(calendarId=calendar_id, eventId=event_id, body=body, sendUpdates="none")
+        return request.execute()
+
+    def delete_event(self, calendar_id: str, event_id: str) -> None:
+        """Deletes an event."""
+        service = build_service("calendar", "v3", self._get_credentials())
+        service.events().delete(calendarId=calendar_id, eventId=event_id, sendUpdates="none").execute()
 
     def test_connection(self) -> tuple[bool, str]:
         """Tests the connection to Google Calendar."""

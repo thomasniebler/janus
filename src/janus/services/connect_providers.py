@@ -39,6 +39,8 @@ class ConnectProvider:
     begin_with_files: Callable[[Session, int, str], str] | None
     #: The granted scope that proves Janus may use the owner's files.
     files_scope: str | None
+    #: The granted scope that lets Janus change calendar events; ``None`` when it only ever reads them.
+    calendar_write_scope: str | None
     #: Whether a stored state row belongs to this provider's flow.
     owns_state: Callable[[connections.FlowState], bool]
 
@@ -75,6 +77,7 @@ PROVIDERS: dict[str, ConnectProvider] = {
         complete=google_connect_service.complete_login,
         begin_with_files=_begin_google_with_drive,
         files_scope=google_client.DRIVE_SCOPE,
+        calendar_write_scope=google_client.CALENDAR_WRITE_SCOPE,
         owns_state=lambda state: state.payload is None,
     ),
     connections.MICROSOFT: ConnectProvider(
@@ -86,6 +89,7 @@ PROVIDERS: dict[str, ConnectProvider] = {
         complete=_complete_microsoft,
         begin_with_files=None,
         files_scope=None,
+        calendar_write_scope=None,
         owns_state=lambda state: state.payload is not None,
     ),
 }

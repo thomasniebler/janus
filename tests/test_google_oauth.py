@@ -139,6 +139,7 @@ def test_auth_url_returns_url(auth_client, db):
         "email",
         "https://www.googleapis.com/auth/calendar.readonly",
         "https://www.googleapis.com/auth/tasks.readonly",
+        "https://www.googleapis.com/auth/calendar.events",
         "https://mail.google.com/",
     ]
 

@@ -247,6 +247,8 @@ export const connectionStatusSchema = z.looseObject({
   mail_ready: z.boolean(),
   files_supported: z.boolean(),
   files_ready: z.boolean(),
+  calendar_write_supported: z.boolean(),
+  calendar_write_ready: z.boolean(),
   redirect_uris: z.array(z.string()),
   config_keys: z.array(z.string()),
 });

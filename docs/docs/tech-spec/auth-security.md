@@ -108,6 +108,10 @@ A paired Janus without a public address holds a long-poll connection to the reac
 - Settings responses return only "configured" booleans for secrets, never the values.
 - A stored LLM key goes only to its own base URL: a model listing or connection test with a draft base URL and no draft key never sends the stored key there.
 
+## Google Calendar permission
+
+Connecting asks for `calendar.readonly` (required) and `calendar.events` (optional; the owner can untick it). `calendar_write_ready` in `GET /api/connections` and the `calendar.write` capability are read from the granted scopes, so a connection from before the scope existed keeps reading until the owner signs in again.
+
 ## Google Drive permission
 
 The full `drive` scope is asked for only by **Allow Google Drive** (`GET /api/connections/google/auth-url?files=true`), never by signing in or connecting. A connection that has it asks for it again on every reconnect. The stored credential lists the scopes Google really granted, because every token refresh asks for exactly those; `files_ready` is read from the same list. What may be done with it is limited in code, see [Coaches](coaches.md#writing-into-the-owners-spreadsheet).

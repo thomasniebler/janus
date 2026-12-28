@@ -41,7 +41,8 @@ from janus.trigger_approval import approval_fingerprint
 #: ``triggers``/``triggers.propose`` (loops), ``events`` (not owner-scoped),
 #: ``delegation`` (fan-out), every ``confirmation="required"`` entry
 #: (``mail.send``, ``rules.write``, ``planner.local.write``, ``github``,
-#: ``linear``, ``skills``, ``wiki.propose``, ``web_fetch``, ``shell``, ``drive``), remote MCP tools,
+#: ``linear``, ``skills``, ``wiki.propose``, ``web_fetch``, ``shell``, ``drive``,
+#: ``calendar.write``), remote MCP tools,
 #: and ``web_search`` (an outbound channel) -- can only be added by the user
 #: while reviewing the draft.
 PROPOSABLE_TOOL_IDS = frozenset(
