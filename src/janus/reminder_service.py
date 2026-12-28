@@ -227,7 +227,7 @@ class ReminderService:
     def persist_email_reminders(
         self, email_record: models.EmailRecord, candidates: list[dict], now: datetime | None = None
     ) -> list[models.ReminderMemory]:
-        """Upsert reminder candidates (from the extractor or the mail tools) for one email."""
+        """Upsert reminder candidates (from the extractor or the mail tools) for one email, and commit them."""
         now = now or normalize_timestamp(email_record.received_at) or utcnow()
         owner_id = self.email_owner_id(email_record)
         created_or_updated: list[models.ReminderMemory] = []
@@ -275,6 +275,9 @@ class ReminderService:
             created_or_updated.append(reminder)
 
         self.expire_stale_reminders(now)
+        # The event log writes on a connection of its own: with this one's write still open it would wait
+        # for itself until SQLite gives up, and every other write in the process would wait too.
+        self.db.commit()
         for reminder in created_or_updated:
             event_logger.log(
                 models.EventType.INFO,
