@@ -262,7 +262,7 @@ messages were left out because they looked like an attack on Janus. If no model
 is reachable for three hours, you get plain lists instead of a summary.
 
 !!! note "Limits and privacy"
-    Teams messages need the server's Microsoft sign-in
+    Janus mentions Teams only where it can read it. Teams messages need the server's Microsoft sign-in
     (`janus microsoft login`) and are collected for administrators only, from
     chats but not from channels. Janus stores copies of the collected Teams
     messages and calendar changes and deletes them 30 days after the digest.

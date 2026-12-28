@@ -61,7 +61,7 @@ export const a2aPeerListSchema = z.array(a2aPeerSchema);
 
 export const a2aPeerSecretSchema = z.looseObject({ peer: a2aPeerSchema, secret: z.string() });
 
-export const a2aShareableToolListSchema = z.array(z.looseObject({ id: z.string(), name: z.string() }));
+export const a2aShareableToolListSchema = z.array(z.looseObject({ id: z.string(), name: z.string(), available: z.boolean() }));
 
 export const a2aPeerQuestionSchema = z.looseObject({
   id: z.number().int(),

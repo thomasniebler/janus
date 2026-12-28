@@ -10,8 +10,8 @@ import CoachesPage from './CoachesPage';
 
 const response = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
 
-const show = (coaches: Coach[], driveAllowed = true) => {
-  vi.spyOn(coachesApi, 'list').mockResolvedValue(response({ coaches, drive_allowed: driveAllowed }));
+const show = (coaches: Coach[], driveAllowed = true, googleConnected = true) => {
+  vi.spyOn(coachesApi, 'list').mockResolvedValue(response({ coaches, google_connected: googleConnected, drive_allowed: driveAllowed }));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <CoachesPage />
@@ -190,6 +190,18 @@ describe('CoachesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Start coach' }));
     await waitFor(() => expect(create.mock.calls[0][0]).toMatchObject({ source: 'weekly', weekly_units: 3, unit_amount: 20 }));
     expect(await screen.findByText(/did not work|could not be/i)).toBeInTheDocument();
+  });
+
+  it('offers no Google Sheet without a connected Google account', async () => {
+    const create = vi.spyOn(coachesApi, 'create').mockRejectedValue(new Error('refused'));
+    const user = show([], false, false);
+    await user.click(await screen.findByRole('button', { name: 'New coach' }));
+    expect(screen.queryByText(/Google/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'From a Google Sheet' })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('What is the coach for?'), 'Guitar');
+    await user.click(screen.getByRole('button', { name: 'Start coach' }));
+    await waitFor(() => expect(create.mock.calls[0][0]).toMatchObject({ source: 'weekly' }));
   });
 
   it('says when the coaches could not be loaded', async () => {

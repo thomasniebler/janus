@@ -11,6 +11,8 @@ import { SheetPicker } from './SheetPicker';
 import { coachesQueryKey } from './coachQuestions';
 
 interface CoachCreateFormProps {
+  /** Without a connected Google account the Google Sheet plan is not offered. */
+  googleConnected: boolean;
   driveAllowed: boolean;
   onClose: () => void;
 }
@@ -49,9 +51,9 @@ const CoachFields: React.FC<{ form: typeof EMPTY; isSheet: boolean; onChange: (f
 };
 
 /** Starts a coach: where the plan is, what it is for, and when it may ask. Starting it is the only approval. */
-export const CoachCreateForm: React.FC<CoachCreateFormProps> = ({ driveAllowed, onClose }) => {
+export const CoachCreateForm: React.FC<CoachCreateFormProps> = ({ googleConnected, driveAllowed, onClose }) => {
   const queryClient = useQueryClient();
-  const [source, setSource] = useState<CoachCreate['source']>('sheet');
+  const [source, setSource] = useState<CoachCreate['source']>(googleConnected ? 'sheet' : 'weekly');
   const [preview, setPreview] = useState<SheetPreview | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [mayShorten, setMayShorten] = useState(true);
@@ -89,7 +91,7 @@ export const CoachCreateForm: React.FC<CoachCreateFormProps> = ({ driveAllowed, 
       </CardHeader>
       <CardContent>
         <form onSubmit={start} className="space-y-6">
-          <ChoiceRow label="Where is the plan?" options={SOURCES} value={source} onChange={setSource} />
+          {googleConnected && <ChoiceRow label="Where is the plan?" options={SOURCES} value={source} onChange={setSource} />}
           {isSheet && !driveAllowed && (
             <div className="space-y-3">
               <p className="text-sm">I need your permission for Google Drive once. I read your files, and write only into the sheet of a coach.</p>

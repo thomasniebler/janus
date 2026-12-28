@@ -9,6 +9,9 @@ import type { ConnectionProvider, ConnectionsOverview, EmailAccount, GoogleCalen
 export const connectionsApi = {
   getOverview: (): Parsed<ConnectionsOverview> =>
     parseResponse(opsSchemas.connectionsOverviewSchema)(api.get('/api/connections')),
+  /** Which sign-in buttons the login page shows; answered without a session. */
+  getSignInOptions: (): Parsed<{ google: boolean }> =>
+    parseResponse(schemas.signInOptionsSchema)(api.get('/api/connections/sign-in-options')),
   /** The provider's sign-in URL; the browser is sent to it and comes back to `/api/connections/<provider>/callback`. */
   getAuthUrl: (provider: ConnectionProvider): Parsed<{ url: string }> =>
     parseResponse(opsSchemas.authUrlSchema)(api.get(`/api/connections/${provider}/auth-url`)),

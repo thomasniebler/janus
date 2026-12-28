@@ -257,6 +257,7 @@ export const mcpRegistrySchema = z.looseObject({
       effective_chat_asks: z.boolean().optional(),
       withheld_unattended_tools: z.array(z.string()).optional(),
       connected: z.boolean().optional(),
+      available: z.boolean().optional(),
       unattended_source: policySourceSchema,
       chat_source: policySourceSchema,
       category: z.string(),

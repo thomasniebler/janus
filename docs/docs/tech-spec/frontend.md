@@ -54,6 +54,8 @@ Settings pages, grouped in the navigation (`pages/Settings.tsx`; ids and sub-tab
 
 A page without sub-tabs has no `sub` parameter; an unknown `sub` falls back to the page's first sub-tab. The first-run default is AI & Models. `LEGACY_TABS` keeps the earlier top-level ids working (`accounts`, `mail-ingestion`, `whatsapp`, `github`, `linear`, `planner`): they resolve to their Connections sub-tab and the URL is rewritten. The OAuth callbacks land on `?tab=connections` (Google and Microsoft, which opens Calendar & tasks) and `?tab=tools` (MCP). The backend's `SETTINGS_TABS` allowlist for `ui_navigate` (`services/ui_actions.py`, mirrored in `contexts/uiActions.ts`) lists the page ids and the earlier top-level ids; `ui_navigate` takes a single `tab`, so an earlier id is how Janus reaches a Connections sub-tab.
 
+**Google and Microsoft are hidden until they can be used.** `ConnectionsConfig` and `AccountManager` skip a provider whose `ConnectionStatus.configured` is false (an old connection keeps its card so it can be removed; the setup steps sit in the *Accounts* help). Tool lists (`ToolPermissions`, the trigger editor, the A2A `ToolPicker`) filter with `isShown` on the registry's `available`, and keep a tool that is already picked. The login page asks `/api/connections/sign-in-options`, and a new coach offers a Google Sheet only with `google_connected`.
+
 ## Interchangeable app shells
 
 Four shells share every page and component; only the chrome differs, and UIv4 brings its own home page.

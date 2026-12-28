@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Lock, User, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { authApi } from '../api';
+import { authApi, connectionsApi } from '../api';
 import { JanusMark } from '../components/ui/JanusMark';
 
 const GoogleIcon: React.FC = () => (
@@ -32,6 +33,10 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const { data: signInOptions } = useQuery({
+    queryKey: ['sign-in-options'],
+    queryFn: async () => (await connectionsApi.getSignInOptions()).data,
+  });
   const params = new URLSearchParams(window.location.search);
   const passwordChanged = params.get('changed') === 'password';
   const oauthError = params.get('error');
@@ -149,23 +154,27 @@ const Login: React.FC = () => {
               )}
             </button>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200 dark:border-gray-700" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-2 bg-white dark:bg-dark-card text-gray-400">or</span>
-              </div>
-            </div>
+            {signInOptions?.google && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-gray-200 dark:border-gray-700" />
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="px-2 bg-white dark:bg-dark-card text-gray-400">or</span>
+                  </div>
+                </div>
 
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-dark-bg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 transition-all shadow-sm"
-            >
-              <GoogleIcon />
-              Sign in with Google
-            </button>
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-dark-bg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 transition-all shadow-sm"
+                >
+                  <GoogleIcon />
+                  Sign in with Google
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>

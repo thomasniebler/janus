@@ -21,6 +21,7 @@ import { ModelChoiceFields } from '../ModelChoiceFields';
 import { useTriggerDefinitionsPageContext } from '../../../hooks/pageContextSections';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
 import { TriggerEventPicker } from './TriggerEventPicker';
+import { isLocked, isOfferedToTriggers } from '../toolPolicyShared';
 import { TriggerRunLimitsFields } from './TriggerRunLimitsFields';
 import { describeRunLimits } from './triggerRunLimits';
 import { TriggerEventFilterEditor, TriggerEventOptionsSummary } from './TriggerEventFilterEditor';
@@ -149,13 +150,7 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
       ...current,
       tool_ids: checked ? [...current.tool_ids, toolId] : current.tool_ids.filter((id) => id !== toolId),
     }));
-  // Locked capabilities (e.g. the not-owner-scoped system event log, JAN-195)
-  // are never available to triggers and are not offered; one already on the
-  // draft stays visible, marked, so it can be unchecked. A lock lifted by the owner's
-  // "Unattended: Allow everything" mode (image generation, JAN-359) does not hide the tool.
-  const isLocked = (tool: MCPBuiltin & { effective_unattended_allowed?: boolean }) =>
-    !!tool.locked_reason && !tool.effective_unattended_allowed;
-  const selectableTools = tools.filter((tool) => !isLocked(tool) || draft.tool_ids.includes(tool.id));
+  const selectableTools = tools.filter((tool) => isOfferedToTriggers(tool, draft.tool_ids));
   const toggleDay = (day: number, checked: boolean) => {
     const days = new Set(draft.schedule?.days ?? []);
     if (checked) days.add(day);

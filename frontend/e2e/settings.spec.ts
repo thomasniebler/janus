@@ -62,7 +62,7 @@ test.describe('Settings page', () => {
     });
   }
 
-  test('switches to the Connections tab and offers Google and shows Microsoft as not set up', async ({ page }) => {
+  test('switches to the Connections tab and offers Google and leaves out Microsoft, which is not set up', async ({ page }) => {
     await page.goto('/settings');
 
     await page.getByRole('tab', { name: 'Connections', exact: true }).click();
@@ -71,11 +71,9 @@ test.describe('Settings page', () => {
     await expect(page).toHaveURL(/tab=connections/);
     await expect(page.getByRole('tab', { name: 'Connections', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: 'Google', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Microsoft', exact: true })).toBeVisible();
     // The e2e backend is configured with a Google client (env.ts) but no Microsoft client.
     await expect(page.getByRole('button', { name: 'Connect Google' })).toBeEnabled();
-    await expect(page.getByText('Microsoft is not set up on this server')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect Microsoft' })).toBeDisabled();
+    await expect(page.getByText(/Microsoft/)).toHaveCount(0);
   });
 
   // The OAuth callbacks redirect to /settings?error=<code> (JAN-318): each code opens the

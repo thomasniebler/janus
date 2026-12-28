@@ -12941,6 +12941,72 @@
         }
       }
     },
+    "/api/connections/sign-in-options": {
+      "get": {
+        "tags": [
+          "connections"
+        ],
+        "summary": "Get Sign In Options",
+        "description": "Says which sign-in buttons the login page shows. Public: it is read before anyone is signed in.",
+        "operationId": "get_sign_in_options_api_connections_sign_in_options_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/connections/{provider}/auth-url": {
       "get": {
         "tags": [
@@ -28203,6 +28269,11 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
           }
         },
         "type": "object",
@@ -29932,6 +30003,10 @@
             "type": "array",
             "title": "Coaches"
           },
+          "google_connected": {
+            "type": "boolean",
+            "title": "Google Connected"
+          },
           "drive_allowed": {
             "type": "boolean",
             "title": "Drive Allowed"
@@ -29940,10 +30015,11 @@
         "type": "object",
         "required": [
           "coaches",
+          "google_connected",
           "drive_allowed"
         ],
         "title": "CoachOverview",
-        "description": "The owner's coaches, and whether Google Drive is allowed for new ones."
+        "description": "The owner's coaches, and whether a new one can use Google: account connected, Google Drive allowed."
       },
       "CoachQuestion": {
         "properties": {
@@ -33751,6 +33827,11 @@
           "connected": {
             "type": "boolean",
             "title": "Connected",
+            "default": true
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
             "default": true
           },
           "unattended_source": {
@@ -39160,6 +39241,20 @@
         ],
         "title": "SheetPreview",
         "description": "What a coach found in a spreadsheet. ``error`` says why ``columns`` is missing."
+      },
+      "SignInOptions": {
+        "properties": {
+          "google": {
+            "type": "boolean",
+            "title": "Google"
+          }
+        },
+        "type": "object",
+        "required": [
+          "google"
+        ],
+        "title": "SignInOptions",
+        "description": "The ways to sign in that this server offers beside a password."
       },
       "SkillCreate": {
         "properties": {

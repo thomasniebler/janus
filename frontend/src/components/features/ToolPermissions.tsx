@@ -10,7 +10,7 @@ import { HelpTip } from '../ui/HelpTip';
 import { CategorySettings } from './CategorySettings';
 import { ToolLegend, ToolLine } from './ToolLine';
 import { groupTools, type MCPToolCategory } from './toolGroups';
-import { errorMessage, notConnectedMessage, sharedNotConnected, type PolicyTool } from './toolPolicyShared';
+import { errorMessage, isShown, notConnectedMessage, sharedNotConnected, type PolicyTool } from './toolPolicyShared';
 
 type ToolPolicyModes = components['schemas']['ToolPolicyModes'];
 type ToolPolicyModesChanges = components['schemas']['ToolPolicyModesUpdate'];
@@ -129,7 +129,7 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
   categories,
 }) => {
   const queryClient = useQueryClient();
-  const groups = useMemo(() => groupTools(tools, categories), [tools, categories]);
+  const groups = useMemo(() => groupTools(tools.filter((tool) => isShown(tool)), categories), [tools, categories]);
   const mutation = useMutation({
     mutationFn: ({ toolId, changes }: { toolId: string; changes: ToolPolicyChanges }) =>
       mcpApi.setToolPolicy(toolId, changes),

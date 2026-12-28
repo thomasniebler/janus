@@ -8,6 +8,10 @@ export const loginResponseSchema = z.looseObject({
   csrf_token: z.string(),
 });
 
+export const signInOptionsSchema = z.looseObject({
+  google: z.boolean(),
+});
+
 export const setupStatusSchema = z.looseObject({
   needs_setup: z.boolean(),
 });

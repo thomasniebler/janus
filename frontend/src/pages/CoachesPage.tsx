@@ -28,7 +28,13 @@ const CoachesPage: React.FC = () => {
           {requestErrorMessage(error, 'Your coaches could not be loaded.')}
         </p>
       )}
-      {data && isCreating && <CoachCreateForm driveAllowed={data.drive_allowed} onClose={() => setIsCreating(false)} />}
+      {data && isCreating && (
+        <CoachCreateForm
+          googleConnected={data.google_connected}
+          driveAllowed={data.drive_allowed}
+          onClose={() => setIsCreating(false)}
+        />
+      )}
       {data && !isCreating && coaches.length === 0 && (
         <p className="text-lg">
           A coach follows your plan with you: it asks one short question in the evening, looks at your week on Sunday, and makes the next one easier when you

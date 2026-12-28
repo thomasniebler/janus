@@ -92,7 +92,7 @@ const coachSchema = z.looseObject({
   changes: z.array(changeSchema),
 });
 
-const overviewSchema = z.looseObject({ coaches: z.array(coachSchema), drive_allowed: z.boolean() });
+const overviewSchema = z.looseObject({ coaches: z.array(coachSchema), google_connected: z.boolean(), drive_allowed: z.boolean() });
 
 const columnsSchema = z.looseObject({
   header_row: z.number(),

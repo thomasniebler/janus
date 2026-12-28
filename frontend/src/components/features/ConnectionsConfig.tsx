@@ -208,6 +208,21 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
   );
 };
 
+/** A provider this server has no client for stays hidden, unless an old connection is still there to remove. */
+const isOffered = (status: ConnectionStatus) => status.configured || status.connected;
+
+/** For the operator: how a hidden provider is switched on. */
+const MissingProviders: React.FC<{ missing: ConnectionStatus[] }> = ({ missing }) => (
+  <>
+    {missing.map((status) => (
+      <p key={status.provider}>
+        To offer {PROVIDER_COPY[status.provider].title}, set <code>{status.config_keys.join(', ')}</code> in settings.toml
+        and register <code className="break-all">{status.redirect_uris.join(', ')}</code>.
+      </p>
+    ))}
+  </>
+);
+
 /** Settings -> Connections -> Calendar & tasks: one "Connect" button per provider and, once connected, its calendars. */
 export const ConnectionsConfig: React.FC = () => {
   const [feedback, setFeedback] = useState<{ status: 'success' | 'error'; message: string } | null>(null);
@@ -231,18 +246,32 @@ export const ConnectionsConfig: React.FC = () => {
     );
   }
 
+  const statuses = [overview.google, overview.microsoft];
+  const missing = statuses.filter((status) => !status.configured);
+  const offered = statuses.filter(isOffered).map((status) => PROVIDER_COPY[status.provider].title);
+
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="flex items-center gap-1">
         <h2 className="text-xl font-bold">Accounts</h2>
         <HelpTip label="Accounts">
-          Connect Google or Microsoft once. Then pick the calendars here and add mailboxes under Settings → Connections →
-          Mail.
+          {offered.length > 0 && (
+            <p>
+              Connect {offered.join(' or ')} once. Then pick the calendars here and add mailboxes under Settings →
+              Connections → Mail.
+            </p>
+          )}
+          <MissingProviders missing={missing} />
         </HelpTip>
       </div>
-      <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
+      {offered.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">No account can be connected on this server yet.</p>
+      )}
+      {isOffered(overview.google) && (
+        <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
+      )}
       {overview.google.connected && <ProviderCalendars provider="google" />}
-      <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />
+      {isOffered(overview.microsoft) && <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />}
       {overview.microsoft.connected && <ProviderCalendars provider="microsoft" />}
       {feedback && (
         <div

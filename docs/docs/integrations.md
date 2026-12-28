@@ -27,6 +27,13 @@ What a connected integration lets Janus *do* is governed by its toolboxes and th
 
 **Connect Google** gives Janus your Google Calendar, Google Tasks and Gmail. Calendars and tasks appear on the Day page; Gmail is added as a mailbox under Settings → Connections → Mail. The same OAuth client also enables **Sign in with Google** and linking a Google account to your Janus login.
 
+!!! note "What you see depends on what is available"
+    Janus leaves out what Google or Microsoft cannot do for you yet. A provider without a client on this
+    server has no card, no mailbox button and, for Google, no button on the login page; the question mark
+    beside **Accounts** in Settings → Connections → Calendar & tasks says how to set it up. A tool that needs
+    an account you have not connected is missing from the Tools page and from the tool lists of triggers and
+    other Janus instances. Its switches come back unchanged once you connect.
+
 An operator sets it up once:
 
 1. In Google Cloud, create an OAuth client of type **Web application**.

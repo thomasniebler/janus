@@ -66,14 +66,33 @@ describe('ConnectionsConfig', () => {
     expect(connectionsApi.getAuthUrl).toHaveBeenCalledTimes(1);
   });
 
-  it('tells the operator what to configure when a provider is not set up, and disables Connect', async () => {
+  it('hides a provider the server is not set up for, and explains it only behind the question mark', async () => {
     vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({}, { configured: false })));
+    const user = userEvent.setup();
     renderConfig();
 
-    expect(await screen.findByText('Microsoft is not set up on this server')).toBeInTheDocument();
-    expect(screen.getByText('microsoft_client_id')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Google' })).toBeInTheDocument();
+    expect(screen.queryByText(/Microsoft/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Help: Accounts' }));
+    expect(screen.getByText('microsoft_client_id, microsoft_tenant_id')).toBeInTheDocument();
     expect(screen.getByText('http://janus.test/api/connections/microsoft/callback')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect Microsoft' })).toBeDisabled();
+  });
+
+  it('says that nothing can be connected when neither provider is set up', async () => {
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({ configured: false }, { configured: false })));
+    renderConfig();
+
+    expect(await screen.findByText('No account can be connected on this server yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Connect/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps an old connection visible when its provider is no longer set up, so it can be removed', async () => {
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview({}, { configured: false, connected: true })));
+    renderConfig();
+
+    expect(await screen.findByRole('button', { name: 'Disconnect Microsoft' })).toBeEnabled();
+    expect(screen.getByText('Microsoft is not set up on this server')).toBeInTheDocument();
   });
 
   it('offers the calendars of connected providers only', async () => {

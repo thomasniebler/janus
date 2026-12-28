@@ -174,11 +174,6 @@ const Limits: React.FC<{ status: VacationStatus }> = ({ status }) => (
         It keeps trying, and the digest names what is missing.
       </Warning>
     )}
-    {!status.teams_available && (
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Teams messages are not collected: this needs the server&apos;s Microsoft sign-in and an administrator account.
-      </p>
-    )}
   </div>
 );
 

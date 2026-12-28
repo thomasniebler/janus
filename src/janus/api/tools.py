@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security, tool_catalog, tool_category_policy, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_policy_registry
-from janus.capability_profile import user_connected_capabilities
+from janus.capability_profile import unavailable_tool_ids, user_connected_capabilities
 from janus.schemas import mcp as mcp_schemas
 from janus.services import injection_classifier
 from janus.services.mcp_metadata import chat_policy
@@ -66,6 +66,7 @@ def get_registry(
         row["tool_id"]: row for row in tool_policy.describe_policies(db, user.id, DEFAULT_TOOL_REGISTRY.entries())
     }
     connected = user_connected_capabilities(db, user)
+    unavailable = unavailable_tool_ids(db, user, DEFAULT_TOOL_REGISTRY.entries(), connected)
     builtins = []
     for entry in DEFAULT_TOOL_REGISTRY.describe():
         placement = tool_catalog.placement_for(entry["id"], entry["display_name"])
@@ -74,6 +75,7 @@ def get_registry(
                 **entry,
                 **{key: value for key, value in policies[entry["id"]].items() if key not in {"tool_id", "overridden"}},
                 "connected": set(entry["required_capabilities"]) <= connected,
+                "available": entry["id"] not in unavailable,
                 "category": placement.category,
                 "service": placement.service,
                 "capability": placement.capability,

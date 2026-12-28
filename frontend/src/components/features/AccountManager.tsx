@@ -89,14 +89,13 @@ export const AccountManager: React.FC = () => {
   });
 
   const providerButton = (provider: ConnectionProvider, label: string, status?: ConnectionStatus) => {
-    const ready = Boolean(status?.connected && status.mail_ready);
+    if (!status?.configured || !status.mail_supported) return null;
+    const ready = status.connected && status.mail_ready;
     return (
       <Button
         variant="secondary"
         onClick={() => providerMutation.mutate(provider)}
         isLoading={providerMutation.isPending && providerMutation.variables === provider}
-        disabled={!status?.configured}
-        title={status?.configured ? undefined : `Set up ${label} in settings.toml first`}
         icon={<Link2 size={16} />}
       >
         {ready ? `Add ${label} mailbox` : `Connect ${label}`}
@@ -168,7 +167,7 @@ export const AccountManager: React.FC = () => {
         <h2 className="text-xl font-bold">Connected Accounts</h2>
         <div className="flex flex-wrap gap-2">
           {providerButton('google', 'Google', connections?.google)}
-          {connections?.microsoft?.mail_supported && providerButton('microsoft', 'Microsoft', connections.microsoft)}
+          {providerButton('microsoft', 'Microsoft', connections?.microsoft)}
           <Button onClick={openAddModal} icon={<Plus size={16} />}>Custom IMAP</Button>
         </div>
       </div>

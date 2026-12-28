@@ -123,6 +123,8 @@ class A2AShareableTool(BaseModel):
 
     id: str
     name: str
+    #: ``False`` for a Google or Microsoft tool without a connected account; the UI does not show it.
+    available: bool = True
 
 
 class A2ATokenRequest(BaseModel):

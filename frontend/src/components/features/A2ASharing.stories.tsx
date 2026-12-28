@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { AnswerTier } from '../../types';
 import { TierSelect, ToolPicker } from './A2ASharing';
 
-const TOOLS = [{ id: 'mail', name: 'Mail' }, { id: 'calendar', name: 'Calendar' }, { id: 'wiki', name: 'Wiki' }];
+const TOOLS = [{ id: 'mail', name: 'Mail', available: true }, { id: 'calendar', name: 'Calendar', available: true }, { id: 'wiki', name: 'Wiki', available: true }];
 
 const Sharing = ({ tools, tier }: { tools: string[]; tier: AnswerTier }) => {
   const [selected, setSelected] = useState(tools);

@@ -9,6 +9,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session, sessionmaker
 
 from janus import llm_service, models, tool_policy
+from janus.capability_profile import unavailable_tool_ids, user_connected_capabilities
 from janus.delegation_runtime import dispatch_delegation
 from janus.services import a2a_peer_service as peers
 
@@ -20,6 +21,13 @@ def shareable_tools() -> dict[str, str]:
     entries = DEFAULT_TOOL_REGISTRY.entries()
     ids = tool_policy.delegable_tool_ids(frozenset(entry.id for entry in entries), entries)
     return {entry.id: entry.display_name for entry in entries if entry.id in ids}
+
+
+def unavailable_tools(db: Session, user: models.User) -> frozenset[str]:
+    """Return the ids of Google and Microsoft tools that ``user`` has no connected account for."""
+    from janus.agent_tools import DEFAULT_TOOL_REGISTRY  # lazy: agent_tools imports every toolbox
+
+    return unavailable_tool_ids(db, user, DEFAULT_TOOL_REGISTRY.entries(), user_connected_capabilities(db, user))
 
 
 def start_task(
@@ -34,4 +42,4 @@ def start_task(
     return record
 
 
-__all__ = ["shareable_tools", "start_task"]
+__all__ = ["shareable_tools", "start_task", "unavailable_tools"]

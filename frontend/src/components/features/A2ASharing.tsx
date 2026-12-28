@@ -1,5 +1,6 @@
 import React from 'react';
 import type { A2AShareableTool, AnswerTier } from '../../types';
+import { isShown } from './toolPolicyShared';
 
 /** Answer tiers, lowest first, as the owner chooses them. */
 const TIER_OPTIONS: { value: AnswerTier; label: string; hint: string }[] = [
@@ -31,7 +32,7 @@ export const ToolPicker: React.FC<{ tools: A2AShareableTool[]; selected: string[
   <fieldset className="space-y-2">
     <legend className="ml-1 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{legend}</legend>
     <div className="grid gap-2 sm:grid-cols-2">
-      {tools.map((tool) => (
+      {tools.filter((tool) => isShown(tool, selected)).map((tool) => (
         <label key={tool.id} className="flex items-center gap-2 rounded-lg bg-black/10 px-3 py-2 text-sm">
           <input
             type="checkbox"
