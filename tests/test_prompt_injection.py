@@ -217,6 +217,7 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "mail",
         "whatsapp",
         "calendar",
+        "calendar.write",
         # Planner suggestion titles and reasons are derived from incoming mail.
         "reminders",
         "planner.suggestions",

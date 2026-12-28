@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, KeyRound, Link2, RefreshCw, Unlink } from 'lucide-react';
+import { AlertCircle, CalendarPlus, CheckCircle2, KeyRound, Link2, RefreshCw, Unlink } from 'lucide-react';
 import { authApi, connectionsApi } from '../../api';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -41,6 +41,43 @@ const DriveAccess: React.FC<{ isAllowed: boolean }> = ({ isAllowed }) => (
       : 'not allowed. Allow it to use a coach with a Google Sheet, or to ask about your files in chat.'}
   </p>
 );
+
+const CalendarWriteAccess: React.FC<{ isAllowed: boolean }> = ({ isAllowed }) => (
+  <p>
+    Calendar changes:{' '}
+    {isAllowed
+      ? 'allowed. Janus can create, change and delete events, and asks you before each one unless you switch that off.'
+      : 'not allowed. Janus only reads your calendar until you allow it.'}
+  </p>
+);
+
+/** What the connection may do beyond reading calendars, tasks and mail. */
+const OptionalAccess: React.FC<{ status: ConnectionStatus }> = ({ status }) => (
+  <>
+    {status.calendar_write_supported && <CalendarWriteAccess isAllowed={status.calendar_write_ready} />}
+    {status.files_supported && <DriveAccess isAllowed={status.files_ready} />}
+  </>
+);
+
+/** The buttons for optional access that is still missing. */
+const AllowButtons: React.FC<{ status: ConnectionStatus; onSignIn: () => void; isPending: boolean }> = ({
+  status,
+  onSignIn,
+  isPending,
+}) => {
+  if (!status.configured) return null;
+  return (
+    <>
+      {/* The ordinary sign-in asks for calendar changes too, so allowing them is a reconnect. */}
+      {status.calendar_write_supported && !status.calendar_write_ready && (
+        <Button onClick={onSignIn} isLoading={isPending} icon={<CalendarPlus size={16} />}>
+          Allow calendar changes
+        </Button>
+      )}
+      {status.files_supported && !status.files_ready && <AllowDriveButton />}
+    </>
+  );
+};
 
 const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFeedback }) => {
   const queryClient = useQueryClient();
@@ -96,7 +133,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
             </div>
             <p>{copy.uses}</p>
             {status.mail_supported && !status.mail_ready && <p>Mail access was not granted. Reconnect to add a mailbox.</p>}
-            {status.files_supported && <DriveAccess isAllowed={status.files_ready} />}
+            <OptionalAccess status={status} />
             {status.provider === 'google' && signInLinked !== undefined && (
               <p>Sign in with Google: {signInLinked ? 'linked' : 'not linked'}</p>
             )}
@@ -140,7 +177,11 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
               >
                 Reconnect
               </Button>
-              {status.files_supported && !status.files_ready && status.configured && <AllowDriveButton />}
+              <AllowButtons
+                status={status}
+                onSignIn={() => connectMutation.mutate()}
+                isPending={connectMutation.isPending}
+              />
               <Button
                 variant="danger"
                 onClick={() => disconnectMutation.mutate()}

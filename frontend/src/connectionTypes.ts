@@ -15,6 +15,10 @@ export interface ConnectionStatus {
   files_supported: boolean;
   /** The sign-in grants access to the files. */
   files_ready: boolean;
+  /** Janus can change this provider's calendar events at all. */
+  calendar_write_supported: boolean;
+  /** The sign-in allows it. */
+  calendar_write_ready: boolean;
   redirect_uris: string[];
   config_keys: string[];
 }

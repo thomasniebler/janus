@@ -6161,6 +6161,16 @@ export interface components {
              * @default false
              */
             files_ready: boolean;
+            /**
+             * Calendar Write Supported
+             * @default false
+             */
+            calendar_write_supported: boolean;
+            /**
+             * Calendar Write Ready
+             * @default false
+             */
+            calendar_write_ready: boolean;
             /** Redirect Uris */
             redirect_uris: string[];
             /** Config Keys */

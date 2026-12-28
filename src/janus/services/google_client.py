@@ -18,6 +18,8 @@ from janus.connectors import google_endpoints
 logger = logging.getLogger(__name__)
 
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+#: Create, change and delete events. Optional: a connection without it still reads the calendars.
+CALENDAR_WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.events"
 TASKS_SCOPE = "https://www.googleapis.com/auth/tasks.readonly"
 #: Full Gmail access over IMAP (XOAUTH2); Google offers no narrower IMAP scope.
 MAIL_SCOPE = "https://mail.google.com/"
@@ -25,7 +27,7 @@ MAIL_SCOPE = "https://mail.google.com/"
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
 #: Scopes a planner connection cannot work without; Google's consent screen lets users untick them.
 REQUIRED_SCOPES = (CALENDAR_SCOPE, TASKS_SCOPE)
-CONNECT_SCOPES = ["openid", "email", *REQUIRED_SCOPES, MAIL_SCOPE]
+CONNECT_SCOPES = ["openid", "email", *REQUIRED_SCOPES, CALENDAR_WRITE_SCOPE, MAIL_SCOPE]
 LOGIN_SCOPES = ["openid", "email", "profile"]
 
 

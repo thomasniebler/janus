@@ -27,7 +27,7 @@ from typing import cast
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import azure_auth_service, drive_service, microsoft_auth_service
+from janus.services import azure_auth_service, drive_service, google_calendar_service, microsoft_auth_service
 from janus.services.image_generation import is_image_generation_configured
 from janus.services.self_evolution_service import is_enabled as self_evolution_enabled
 from janus.services.web_search_service import is_web_search_configured
@@ -54,6 +54,11 @@ ALWAYS_GRANTED_CAPABILITIES = frozenset(
 
 def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
     return frozenset({"drive"}) if drive_service.is_allowed(db, cast(int, user.id)) else frozenset()
+
+
+def _calendar_write_capability(db: Session, user: models.User) -> frozenset[str]:
+    allowed = google_calendar_service.is_allowed(db, cast(int, user.id))
+    return frozenset({"calendar.write"}) if allowed else frozenset()
 
 
 def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str]:
@@ -97,7 +102,7 @@ def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str
     if has_tasks:
         capabilities.add("jira")
 
-    capabilities |= _drive_capability(db, user)
+    capabilities |= _drive_capability(db, user) | _calendar_write_capability(db, user)
 
     has_whatsapp = (
         db.query(models.WhatsAppAccount.id)

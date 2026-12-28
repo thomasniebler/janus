@@ -21,6 +21,10 @@ class ConnectionStatus(BaseModel):
     files_supported: bool = False
     #: The sign-in grants that access.
     files_ready: bool = False
+    #: Janus can change this provider's calendar events at all.
+    calendar_write_supported: bool = False
+    #: The sign-in allows it.
+    calendar_write_ready: bool = False
     #: Redirect URIs to register with the provider (shown while not configured or on a mismatch).
     redirect_uris: list[str]
     #: The settings.toml keys that configure the provider.

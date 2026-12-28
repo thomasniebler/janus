@@ -61,6 +61,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "microsoft.teams.send": _P("messaging", "Microsoft Teams", "Send"),
     # Planning
     "calendar": _P("planning", "Connected calendars", "Read events"),
+    "calendar.write": _P("planning", "Connected calendars", "Change Google events"),
     "microsoft.calendar": _P("planning", "Connected calendars", "Read Outlook events"),
     "planner.local": _P("planning", "Janus planner", "Read"),
     "planner.local.write": _P("planning", "Janus planner", "Change"),

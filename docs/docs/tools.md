@@ -297,7 +297,17 @@ alerts wait for the digest. To chat with Janus there, see
 ## Calendar tools
 
 `calendar` · never. Read events from your connected calendars and reminders
-Janus created. Needs a connected calendar.
+Janus created. Needs a connected calendar. While Janus may not change your
+Google Calendar, it tells you here how to allow it.
+
+## Change Google Calendar
+
+`calendar.write` · required, Unattended Off. `create_calendar_event`,
+`update_calendar_event` and `delete_calendar_event` work on the Google calendars
+you may edit; a new event goes into your main one unless you name another. Janus
+cannot invite guests, does not notify the guests an event already has, and does
+not create repeating events; of an existing series it changes one occurrence.
+Needs [calendar changes](integrations.md#calendar-changes) to be allowed.
 
 ## Microsoft Outlook mail
 

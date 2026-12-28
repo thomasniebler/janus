@@ -44,6 +44,8 @@ def _status(db: Session, user: models.User, request: Request, provider: ConnectP
         mail_ready=bool(connection and provider.mail_scope in (connection.scopes or [])),
         files_supported=provider.files_scope is not None,
         files_ready=bool(connection and provider.files_scope in (connection.scopes or [])),
+        calendar_write_supported=provider.calendar_write_scope is not None,
+        calendar_write_ready=bool(connection and provider.calendar_write_scope in (connection.scopes or [])),
         redirect_uris=[_callback_url(request, provider)],
         config_keys=list(provider.config_keys),
     )

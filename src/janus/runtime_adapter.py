@@ -82,6 +82,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "whatsapp",
             "whatsapp.send",  # JAN-360: confirmation="required", so each call is approved.
             "calendar",
+            "calendar.write",  # Google Calendar events; confirmation="required", so each call is approved.
             "jira",
             "planner.local",
             "planner.local.write",

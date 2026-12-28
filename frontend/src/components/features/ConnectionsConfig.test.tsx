@@ -23,6 +23,8 @@ const status = (overrides: Partial<ConnectionStatus>): ConnectionStatus => ({
   mail_ready: false,
   files_supported: false,
   files_ready: false,
+  calendar_write_supported: false,
+  calendar_write_ready: false,
   redirect_uris: ['http://janus.test/api/connections/google/callback'],
   config_keys: ['google_client_id', 'google_client_secret'],
   ...overrides,
@@ -109,5 +111,22 @@ describe('ConnectionsConfig', () => {
     renderConfig();
     expect(await screen.findByText('Connected as me@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Allow Google Drive' })).not.toBeInTheDocument();
+  });
+
+  it('asks Google again for calendar changes, until they are allowed', async () => {
+    const connected = { connected: true, account_email: 'me@example.com', calendar_write_supported: true };
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(response(overview(connected, {})));
+    const user = userEvent.setup();
+    const { unmount } = renderConfig();
+    await user.click(await screen.findByRole('button', { name: 'Allow calendar changes' }));
+    await waitFor(() => expect(connectionsApi.getAuthUrl).toHaveBeenCalledWith('google'));
+    unmount();
+
+    vi.mocked(connectionsApi.getOverview).mockResolvedValue(
+      response(overview({ ...connected, calendar_write_ready: true }, {}))
+    );
+    renderConfig();
+    expect(await screen.findByText(/Calendar changes: allowed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow calendar changes' })).not.toBeInTheDocument();
   });
 });

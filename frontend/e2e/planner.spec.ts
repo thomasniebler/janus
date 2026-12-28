@@ -237,6 +237,7 @@ const mockGoogleConsent = async (page: Page, code: string) => {
     expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
     expect(authorize.searchParams.get('code_challenge')).toBeTruthy();
     expect(authorize.searchParams.get('scope')).toContain('https://www.googleapis.com/auth/calendar.readonly');
+    expect(authorize.searchParams.get('scope')).toContain('https://www.googleapis.com/auth/calendar.events');
     expect(authorize.searchParams.get('access_type')).toBe('offline');
     seen.state = authorize.searchParams.get('state') ?? undefined;
     const callback = new URL(authorize.searchParams.get('redirect_uri')!);
@@ -288,6 +289,9 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     await expect.poll(() => new URL(page.url()).searchParams.has('connected')).toBe(false);
     await expect(page.getByText(`Connected as ${PRIMARY_CALENDAR}`)).toBeVisible();
     await expect(page.getByText('Sign in with Google: linked')).toBeVisible();
+    // The fake Google granted reading only, as when the user unticks the box, so the card offers to allow changes.
+    await expect(page.getByText(/Calendar changes: not allowed/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Allow calendar changes' })).toBeEnabled();
 
     // The backend exchanged the code with the PKCE verifier and the stored client secret.
     const exchange = upstream.requests.find((request) => request.url === '/google/token');

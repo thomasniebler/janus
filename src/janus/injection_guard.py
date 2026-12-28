@@ -79,7 +79,9 @@ RELAYING_TOOL_IDS: frozenset[str] = frozenset({"delegation"})
 RELAYED_RULE = "delegated_injection"
 #: Tools of an untrusted entry whose answer is Janus's own bookkeeping (ids,
 #: status notes), not outside text: their output is passed through unwrapped.
-OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset({"delegate_task", "wait_for_delegated_tasks", "start_thread"})
+OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset(
+    {"delegate_task", "wait_for_delegated_tasks", "start_thread", "calendar_change_permission"}
+)
 
 #: Pseudo tool id/name recorded in the turn trace when an unattended
 #: objective's embedded ``<event_data>``/``<email_content>``/``<prepared_context>`` blocks were scanned.

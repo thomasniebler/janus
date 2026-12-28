@@ -113,6 +113,7 @@ def test_default_registry_preserves_existing_toolbox_order():
         "whatsapp.notify_me",
         "telegram.notify",
         "calendar",
+        "calendar.write",
         "microsoft.mail",
         "microsoft.calendar",
         "microsoft.teams",

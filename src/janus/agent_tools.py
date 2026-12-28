@@ -11,7 +11,7 @@ from janus import models
 from janus.agent_toolboxes import azure as azure_toolbox
 from janus.agent_toolboxes import microsoft as microsoft_toolbox
 from janus.agent_toolboxes.automation_proposals import build_automation_proposal_tools
-from janus.agent_toolboxes.calendar import build_calendar_tools
+from janus.agent_toolboxes.calendar import CALENDAR_WRITE_ENTRY, build_calendar_tools
 from janus.agent_toolboxes.character import CHARACTER_ENTRIES
 from janus.agent_toolboxes.coaches import COACHES_ENTRY
 from janus.agent_toolboxes.coding_agents import CODING_AGENTS_ENTRY
@@ -194,7 +194,7 @@ def _build_default_registry() -> ToolRegistry:
                 id="calendar",
                 reads_untrusted_content=True,
                 display_name="Calendar tools",
-                description="Inspect connected calendar events.",
+                description="Read connected calendar events, and say what is missing when Janus may not change them.",
                 required_capabilities=("calendar",),
                 operation="read",
                 risk_level="low",
@@ -203,6 +203,7 @@ def _build_default_registry() -> ToolRegistry:
                 builder=lambda context: build_calendar_tools(context.tool_context),
                 enabled_when=lambda context: "calendar" in context.tool_context.connected_capabilities,
             ),
+            CALENDAR_WRITE_ENTRY,  # create, change and delete Google Calendar events
             *microsoft_toolbox.registry_entries(),
             *azure_toolbox.registry_entries(),
             ToolRegistryEntry(
