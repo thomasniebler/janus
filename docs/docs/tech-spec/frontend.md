@@ -135,6 +135,7 @@ The server side is described in [backend API](backend-api.md#web-push).
 - **Typed wrappers.** `src/api.ts` and the `lib/*Api.ts` modules wrap each endpoint. Types come from `src/generated/api.d.ts`, generated from the committed OpenAPI schema (`task openapi:generate`; `task openapi:check` in CI).
 - **Runtime validation.** Critical responses are parsed with zod schemas (`src/lib/schemas.ts`, `runtimeSchemas.ts`, `knowledgeSchemas.ts`, `opsSchemas.ts`) through `parseResponse` (`src/lib/apiValidation.ts`). A drifted response fails at the call as an `ApiValidationError` naming method, path and field paths, never values.
 - **Errors.** `src/lib/requestErrors.ts` turns backend errors into messages; `components/ui/ErrorBoundary.tsx` keeps a crash from blanking more than its subtree.
+- **Translated pages.** Safari and Chrome replace text nodes when they translate the page, which makes React's next change there throw. `src/lib/translatedPage.ts`, installed in `main.tsx`, tolerates that; a translated text can stay on screen until its view is drawn anew.
 
 ## In-app documentation reader
 
