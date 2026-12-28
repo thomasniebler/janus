@@ -10,8 +10,6 @@ from janus import trigger_definition_service as definitions
 from janus.services.local_planner_service import LocalPlannerService
 from janus.trigger_events import TriggerEvent
 
-TODAY = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-
 
 class _FakeConnector:
     """Answers like a provider: only the events overlapping the asked range."""
@@ -59,8 +57,13 @@ def planner(db, monkeypatch):
     return SimpleNamespace(fake=fake, account=account, user=user, sync=sync)
 
 
+def _today() -> datetime:
+    """Asked anew each time: a long test run can pass midnight."""
+    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def _event(key: str, days: float, calendar: str = "primary") -> dict:
-    start = TODAY + timedelta(days=days, hours=9)
+    start = _today() + timedelta(days=days, hours=9)
     return {
         "external_id": f"{calendar}:{key}",
         "summary": key,
@@ -107,7 +110,7 @@ def test_events_outside_the_window_and_of_other_sources_stay(db, planner):
     db.flush()
     rows = (("Last week", planner.account.id, -7), ("Other account", other.id, 1), ("Reminder", None, 1))
     for summary, account_id, days in rows:
-        start = (TODAY + timedelta(days=days)).replace(tzinfo=None)
+        start = (_today() + timedelta(days=days)).replace(tzinfo=None)
         db.add(
             models.CalendarEvent(
                 planner_account_id=account_id,

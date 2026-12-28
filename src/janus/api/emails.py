@@ -244,7 +244,7 @@ async def list_emails(
     return service.serialize_emails(emails, user=user)
 
 
-@router.get("/{email_id}", response_model=email_schemas.EmailRecord)
+@router.get("/{email_id:int}", response_model=email_schemas.EmailRecord)
 def get_email(
     email_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ):
