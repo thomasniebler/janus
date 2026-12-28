@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.31.1](https://github.com/thomasniebler/janus/compare/v1.31.0...v1.31.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **chat:** keep turn details behind one button and give the phone chat room ([#97](https://github.com/thomasniebler/janus/issues/97)) ([02fc373](https://github.com/thomasniebler/janus/commit/02fc3738d6eb6953931873759a62d176e27c6d69))
+* **planner:** explain a switched-off Google API instead of showing the raw error ([#96](https://github.com/thomasniebler/janus/issues/96)) ([ff10245](https://github.com/thomasniebler/janus/commit/ff1024551d8a07df19f0679bc960f15389f1655b))
+
 ## [1.31.0](https://github.com/thomasniebler/janus/compare/v1.30.0...v1.31.0) (2026-12-28)
 
 
