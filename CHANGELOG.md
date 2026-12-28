@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.35.1](https://github.com/thomasniebler/janus/compare/v1.35.0...v1.35.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **chat:** let every question be answered on its own and stop server freezes ([#111](https://github.com/thomasniebler/janus/issues/111)) ([e88eea2](https://github.com/thomasniebler/janus/commit/e88eea2619082d222cca7447b1673a986f48351a))
+* **ui:** keep Janus running when the browser translates the page ([#109](https://github.com/thomasniebler/janus/issues/109)) ([e4838bc](https://github.com/thomasniebler/janus/commit/e4838bcbf1fc2e443e58e9126d72aa427b6b7608))
+
 ## [1.35.0](https://github.com/thomasniebler/janus/compare/v1.34.0...v1.35.0) (2026-12-28)
 
 
