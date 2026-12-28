@@ -175,6 +175,8 @@ def build_calendar_write_tools(context: ToolContext) -> list[BaseTool]:
 
 CALENDAR_WRITE_ENTRY = ToolRegistryEntry(
     id="calendar.write",
+    # The answer is Google's current event: on a shared calendar others may have written its text.
+    reads_untrusted_content=True,
     display_name="Change Google Calendar",
     description="Create, change and delete events in the user's Google Calendar.",
     required_capabilities=("calendar.write",),

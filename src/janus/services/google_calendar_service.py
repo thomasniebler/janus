@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -84,11 +84,14 @@ def _start_and_end(start: date | datetime, end: date | datetime | None, length: 
     """The event's start and exclusive end, from an ``end`` that names the last day of an all-day event."""
     timed = isinstance(start, datetime)
     if end is None:
-        return start, start + (length or (_DEFAULT_LENGTH if timed else _ONE_DAY))
+        if not isinstance(start, datetime):
+            return start, start + (length or _ONE_DAY)
+        # Through UTC: adding to a local time would stretch or shrink an event across a clock change.
+        return start, (start.astimezone(UTC) + (length or _DEFAULT_LENGTH)).astimezone(start.tzinfo)
     if isinstance(end, datetime) != timed:
         raise GoogleCalendarWriteError("start and end must both be dates or both be times")
     exclusive = end if timed else end + _ONE_DAY
-    if exclusive <= start:
+    if (exclusive.astimezone(UTC) <= start.astimezone(UTC)) if timed else (exclusive <= start):
         raise GoogleCalendarWriteError("the end must be after the start")
     return start, exclusive
 

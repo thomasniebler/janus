@@ -138,6 +138,20 @@ def test_the_next_sync_does_not_report_janus_own_event_as_new(db, owner, google,
     assert db.query(models.CalendarEvent).count() == 1
 
 
+def test_an_event_across_the_clock_change_keeps_its_length(db, owner, google):
+    """One hour from 02:30 summer time ends at 02:30 winter time, not at 03:30."""
+    requests = google(CALENDARS, BERLIN, (200, _event()))
+    _tools(db, owner)["create_calendar_event"].invoke({"title": "Night shift", "start": "2027-10-31T02:30"})
+    sent = json.loads(requests[2][2])
+    assert sent["start"]["dateTime"] == "2027-10-31T02:30:00+02:00"
+    assert sent["end"]["dateTime"] == "2027-10-31T02:30:00+01:00"
+
+
+def test_googles_answer_is_treated_as_untrusted():
+    """On a shared calendar the returned event can carry text other people wrote."""
+    assert calendar_toolbox.CALENDAR_WRITE_ENTRY.reads_untrusted_content
+
+
 def test_all_day_events_name_their_last_day(db, owner, google):
     """Google's end is exclusive; the tool's end is the last day."""
     requests = google(CALENDARS, BERLIN, (200, _event(start="2027-03-05", end="2027-03-08")))
