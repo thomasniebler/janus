@@ -24,7 +24,7 @@ def shareable_tools() -> dict[str, str]:
 
 
 def unavailable_tools(db: Session, user: models.User) -> frozenset[str]:
-    """Return the ids of Google and Microsoft tools that ``user`` has no connected account for."""
+    """Return the ids of tools whose outside service ``user`` has not connected."""
     from janus.agent_tools import DEFAULT_TOOL_REGISTRY  # lazy: agent_tools imports every toolbox
 
     return unavailable_tool_ids(db, user, DEFAULT_TOOL_REGISTRY.entries(), user_connected_capabilities(db, user))

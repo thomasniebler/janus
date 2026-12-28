@@ -78,7 +78,7 @@ describe('ToolPermissions', () => {
     expect(within(memory).getByText('medium risk')).toHaveClass('text-amber-300');
   });
 
-  it('leaves out Google and Microsoft tools without an account, and the category that holds nothing else', () => {
+  it('leaves out tools whose service is not connected, and the category that holds nothing else', () => {
     renderTable(toolRegistrySample.builtins.map((tool) => (tool.id === 'calendar' ? { ...tool, available: false } : tool)));
 
     expect(screen.queryByRole('heading', { name: 'Connected calendars' })).not.toBeInTheDocument();

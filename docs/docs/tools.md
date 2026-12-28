@@ -53,9 +53,10 @@ instead.
   is offered only the Allowed ones. One that names an Off tool fails before
   anything runs.
 - Switching a writing toolbox to Allowed asks you to confirm first.
-- **Google and Microsoft:** their toolboxes appear only with the account they
-  need. A connected Google account without permission for Drive or for calendar
-  changes still shows them, marked as not connected.
+- **Outside services:** the toolboxes of Google, Microsoft, Jira, WhatsApp,
+  Telegram, GitHub and Linear appear only once that service is connected. A
+  connected Google account without permission for Drive or for calendar changes
+  still shows them, marked as not connected.
 
 `BLOCKED` also appears when the integration behind a tool is not connected,
 and after something Janus read in the same turn looked like a prompt

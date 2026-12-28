@@ -3,7 +3,7 @@ import type { MCPBuiltin as RegistryBuiltin } from '../../types';
 /** A registry row with what applies once the blanket modes (JAN-359) are taken into account. */
 export type PolicyTool = RegistryBuiltin & { effective_unattended_allowed?: boolean; effective_chat_asks?: boolean };
 
-/** A Google or Microsoft tool without a connected account is not shown, unless it is already picked somewhere. */
+/** A tool whose outside service is not connected is not shown, unless it is already picked somewhere. */
 export const isShown = (tool: { id: string; available?: boolean }, picked: string[] = []) =>
   tool.available !== false || picked.includes(tool.id);
 

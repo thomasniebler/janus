@@ -5,7 +5,7 @@ import { toolRegistrySample } from './triggers/triggerFixtures';
 const tool = (id: string) => toolRegistrySample.builtins.find((candidate) => candidate.id === id)!;
 
 describe('isOfferedToTriggers', () => {
-  it('leaves out a Google or Microsoft tool without an account, unless the trigger already uses it', () => {
+  it('leaves out a tool whose service is not connected, unless the trigger already uses it', () => {
     const calendar = { ...tool('calendar'), available: false };
 
     expect(isOfferedToTriggers(tool('calendar'), [])).toBe(true);

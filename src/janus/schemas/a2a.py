@@ -123,7 +123,7 @@ class A2AShareableTool(BaseModel):
 
     id: str
     name: str
-    #: ``False`` for a Google or Microsoft tool without a connected account; the UI does not show it.
+    #: ``False`` for a tool whose outside service is not connected; the UI does not show it.
     available: bool = True
 
 

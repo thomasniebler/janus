@@ -53,8 +53,8 @@ export const OffInChat: Story = {
   },
 };
 
-/** Without a Google or Microsoft account their tools are left out, here the connected calendars. */
-export const NoGoogleOrMicrosoft: Story = {
+/** The tools of a service that is not connected are left out, here the connected calendars. */
+export const ServiceNotConnected: Story = {
   args: {
     tools: toolRegistrySample.builtins.map((tool) => (tool.id === 'calendar' ? { ...tool, available: false } : tool)),
   },

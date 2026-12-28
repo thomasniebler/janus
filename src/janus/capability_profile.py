@@ -63,8 +63,8 @@ _ACCOUNT_TOOLS = {
     "drive": frozenset({"google"}),
 }
 
-#: Capabilities of the instance-wide Microsoft sign-ins. Only the operator can add them, on the host.
-_MICROSOFT_HOST_CAPABILITIES = frozenset({"microsoft", "azure"})
+#: Capabilities that each stand for one outside service; without it, the service's tools have nothing to work on.
+_SERVICE_CAPABILITIES = frozenset({"microsoft", "azure", "jira", "whatsapp", "telegram", "github", "linear"})
 
 
 def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
@@ -173,7 +173,7 @@ def user_connected_capabilities(db: Session, user: models.User) -> frozenset[str
 def unavailable_tool_ids(
     db: Session, user: models.User, entries: Iterable[ToolRegistryEntry], connected: frozenset[str]
 ) -> frozenset[str]:
-    """Return the Google and Microsoft tools that have no account behind them, which the UI leaves out.
+    """Return the tools of outside services that are not connected, which the UI leaves out.
 
     ``connected`` is the user's :func:`user_connected_capabilities`. A tool whose account is
     connected but still lacks a permission (Google Drive, calendar changes) is not in the result: the user
@@ -187,7 +187,7 @@ def unavailable_tool_ids(
             return False
         if entry.id in _ACCOUNT_TOOLS:
             return _ACCOUNT_TOOLS[entry.id].isdisjoint(providers)
-        return not _MICROSOFT_HOST_CAPABILITIES.isdisjoint(entry.required_capabilities)
+        return not _SERVICE_CAPABILITIES.isdisjoint(entry.required_capabilities)
 
     return frozenset(entry.id for entry in entries if is_unavailable(entry))
 
