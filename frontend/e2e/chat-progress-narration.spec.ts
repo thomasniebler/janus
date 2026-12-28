@@ -79,5 +79,5 @@ test('a multi-step turn shows its plan, progress line, and answer as separate pa
   await expect(chatPage.locator('p', { hasText: 'calendar.Found' })).toHaveCount(0);
   await expect(chatPage.locator('p', { hasText: PLAN }).filter({ hasText: ANSWER })).toHaveCount(0);
   // The turn's steps still show in the timeline, which UIv2 docks in its right sidebar beside the page.
-  await expect(page.getByRole('complementary', { name: 'Plan steps' }).getByTestId('turn-timeline-step')).toHaveCount(2);
+  await expect(page.getByRole('complementary', { name: 'Beside the chat' }).getByTestId('turn-timeline-step')).toHaveCount(2);
 });

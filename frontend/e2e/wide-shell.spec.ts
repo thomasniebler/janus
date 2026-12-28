@@ -26,8 +26,9 @@ test.describe('UIv2 wide layout', () => {
     await useTerminalShell(page, '/chat');
 
     await expect(page.getByRole('complementary', { name: 'Conversations' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Plan steps' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Beside the chat' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Chat with Janus' })).toHaveCount(0);
+    await expect(page.getByTestId('owl-band')).toHaveCount(1);
   });
 
   test('keeps the sidebars next to a content column that stops at 1800px', async ({ page }) => {

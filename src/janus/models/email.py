@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import relationship
 
@@ -68,6 +69,8 @@ class EmailRecord(database.Base):
     classification_confidence = Column(Enum(ConfidenceLevel), nullable=True)
     is_read = Column(Boolean, default=False)
     notified = Column(Boolean, default=False)
+    #: Janus found that someone waits for the user's answer; cleared by a sent reply or a skip (``mail_cards``).
+    needs_reply = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     account = relationship("EmailAccount", back_populates="emails")
 

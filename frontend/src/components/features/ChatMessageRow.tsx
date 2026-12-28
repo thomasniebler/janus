@@ -39,7 +39,7 @@ const RunningTools: React.FC<{ toolNames: string[] }> = ({ toolNames }) => (
 );
 
 const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ message, isActive }) => {
-  const { activeToolCalls, sendText, answerToolApproval, answerQuestion, isBusy } = useChatSession();
+  const { activeToolCalls, sendText, answerToolApproval, answerQuestion, answerMail, isBusy } = useChatSession();
   // A started thread has its card under the message.
   const toolCalls = message.toolCalls?.filter((call) => startedThreadId(call) === null);
   return (
@@ -51,7 +51,13 @@ const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ m
         <UIBlockList
           blocks={message.uiBlocks}
           onAction={sendText}
-          questions={{ answers: message.questionAnswers, onAnswer: answerQuestion, disabled: isBusy, said: message.content }}
+          questions={{
+            answers: message.questionAnswers,
+            onAnswer: answerQuestion,
+            onMail: answerMail,
+            disabled: isBusy,
+            said: message.content,
+          }}
         />
         {toolCalls && toolCalls.length > 0 && (
           <ToolCallInspector calls={toolCalls} onAnswerApproval={answerToolApproval} />

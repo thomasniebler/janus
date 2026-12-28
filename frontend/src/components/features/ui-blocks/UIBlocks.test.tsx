@@ -1,3 +1,4 @@
+import type React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,10 +11,12 @@ import {
   barChartBlock,
   cardBlock,
   checklistBlock,
+  doneMailBlock,
   imageBlock,
   invalidBlocks,
   keyValueBlock,
   lineChartBlock,
+  mailBlock,
   pieChartBlock,
   repliesBlock,
   tableBlock,
@@ -25,6 +28,8 @@ const renderBlock = (block: unknown, onAction?: (text: string) => boolean) =>
       <UIBlockView block={block} onAction={onAction} />
     </MemoryRouter>
   );
+
+const inRouter = (element: React.ReactElement) => <MemoryRouter>{element}</MemoryRouter>;
 
 const expectFallback = (block: unknown) => {
   const fallback = screen.getByRole('region', { name: 'Unrenderable block' });
@@ -137,6 +142,41 @@ describe('UI block catalog (JAN-252)', () => {
   it.each([['Paid', 'Paid'], [null, 'Skipped']])('shows a settled question without buttons (%s)', (answer, shown) => {
     render(<UIBlockView block={repliesBlock} questions={{ onAnswer: vi.fn(), answers: { [repliesBlock.id]: answer } }} />);
     expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows a mail with its draft, and sends the text as edited only on a press', async () => {
+    const onMail = vi.fn<(block: unknown, reply: string | null) => Promise<string | null>>(async () => 'The server refused it.');
+    render(inRouter(<UIBlockView block={mailBlock} questions={{ onAnswer: vi.fn(), onMail }} />));
+    const mail = within(screen.getByRole('region', { name: 'Mail: Your appointment on Monday' }));
+    expect(mail.getByText('Dr. White')).toBeInTheDocument();
+    expect(mail.getByText('My draft, to desk@white.example')).toBeInTheDocument();
+    expect(mail.getByRole('link', { name: 'Open mail' })).toHaveAttribute('href', '/emails?email=7');
+    await userEvent.click(mail.getByRole('button', { name: 'Edit' }));
+    const reply = mail.getByRole('textbox', { name: 'Your reply' });
+    await userEvent.clear(reply);
+    expect(mail.getByRole('button', { name: 'Send reply' })).toBeDisabled();
+    await userEvent.type(reply, 'Fine!');
+    expect(onMail).not.toHaveBeenCalled();
+    await userEvent.click(mail.getByRole('button', { name: 'Send reply' }));
+    expect(onMail).toHaveBeenCalledWith(mailBlock, 'Fine!');
+    expect(await mail.findByRole('alert')).toHaveTextContent('The server refused it.');
+    onMail.mockResolvedValue(null);
+    await userEvent.click(mail.getByRole('button', { name: 'Skip' }));
+    expect(onMail).toHaveBeenLastCalledWith(mailBlock, null);
+  });
+
+  it.each([['Fine!', 'Sent to desk@white.example'], [null, 'Skipped']])('shows a settled mail without its draft (%s)', (answer, shown) => {
+    render(inRouter(<UIBlockView block={mailBlock} questions={{ onAnswer: vi.fn(), answers: { [mailBlock.id]: answer } }} />));
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    if (answer) expect(screen.getByText(answer)).toBeInTheDocument();
+    expect(screen.queryByText(mailBlock.draft)).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows a mail that needs no answer with what Janus did', () => {
+    render(inRouter(<UIBlockView block={doneMailBlock} questions={{ onAnswer: vi.fn() }} />));
+    expect(screen.getByText(doneMailBlock.done)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

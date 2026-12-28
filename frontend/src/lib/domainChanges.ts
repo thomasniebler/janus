@@ -15,7 +15,7 @@ export const DOMAIN_QUERY_KEYS = {
   memory: [['memory-facts'], ['memory-compaction-latest'], ['year-review']],
   topics: [['topics'], ['topic-detail'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
-  emails: [['emails-list'], ['dashboard', 'important-emails'], ['year-review']],
+  emails: [['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
   planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
   skills: [['skills'], ['skill-suggestions']],

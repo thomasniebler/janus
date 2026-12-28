@@ -22,6 +22,13 @@ vi.mock('../../api', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
+// The owl's mood reads vacation mode. Under `isolate: false`, loading `useVacation` here with the
+// real client would leave it bound to that client and break Vacation.test.tsx.
+vi.mock('../../lib/vacationApi', async (importOriginal) => {
+  const { mockApiModule } = await import('../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
+
 const currentUser: User = {
   id: 1,
   username: 'janus-admin',
@@ -57,7 +64,7 @@ describe('LayoutV2 page sidebars', () => {
     const rail = screen.getByRole('complementary', { name: 'Settings sections' });
     expect(await within(rail).findByText('List in the rail')).toBeInTheDocument();
     expect(screen.queryByText('Inline list')).not.toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'Plan steps' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Beside the chat' })).not.toBeInTheDocument();
   });
 
   it('gives /chat a conversations sidebar on the left and the plan steps on the right', () => {
@@ -65,7 +72,7 @@ describe('LayoutV2 page sidebars', () => {
     renderLayout('/chat');
 
     expect(screen.getByRole('complementary', { name: 'Conversations' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Plan steps' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Beside the chat' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Chat with Janus' })).not.toBeInTheDocument();
   });
 

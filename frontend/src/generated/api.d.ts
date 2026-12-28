@@ -676,6 +676,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations/{conversation_id}/ui-blocks/{block_id}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Mail Card
+         * @description Sends the reply on a mail card to the mail's sender, or skips the mail. A card is settled once.
+         */
+        post: operations["answer_mail_card_api_conversations__conversation_id__ui_blocks__block_id__mail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations/{conversation_id}/skip": {
         parameters: {
             query?: never;
@@ -972,6 +992,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emails/relevant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Relevant Mail
+         * @description Returns the mail that waits for an answer, the important recent mail, and how much else came in.
+         */
+        get: operations["get_relevant_mail_api_emails_relevant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emails/{email_id}/needs-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Drop Needs Reply
+         * @description Takes a mail off the list of those that wait for an answer.
+         */
+        delete: operations["drop_needs_reply_api_emails__email_id__needs_reply_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emails/rules": {
         parameters: {
             query?: never;
@@ -1082,6 +1142,26 @@ export interface paths {
          *     Without ``priority`` SPAM is left out; ``priority=spam`` lists the spam folder.
          */
         get: operations["list_emails_api_emails__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emails/{email_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Email
+         * @description Returns one stored email of the current user, however old and in whatever folder.
+         */
+        get: operations["get_email_api_emails__email_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6545,6 +6625,11 @@ export interface components {
             received_at: string;
             /** Account Id */
             account_id: number;
+            /**
+             * Needs Reply
+             * @default false
+             */
+            needs_reply: boolean;
             /** Topics */
             topics?: components["schemas"]["EmailTopicBadge"][];
         };
@@ -7653,6 +7738,14 @@ export interface components {
             enabled: boolean;
         };
         /**
+         * MailCardAnswer
+         * @description What the user pressed on a mail card: the reply to send, as the card shows it, or ``None`` for Skip.
+         */
+        MailCardAnswer: {
+            /** Reply */
+            reply: string | null;
+        };
+        /**
          * MailDay
          * @description New mail received on one local calendar day, by priority.
          */
@@ -8504,6 +8597,18 @@ export interface components {
             date?: string | null;
             /** Groups */
             groups: components["schemas"]["ReleaseChangeGroup"][];
+        };
+        /**
+         * RelevantMail
+         * @description The mail beside the chat (``services/mail_cards.py``).
+         */
+        RelevantMail: {
+            /** Needs Answer */
+            needs_answer: components["schemas"]["EmailRecord"][];
+            /** Good To Know */
+            good_to_know: components["schemas"]["EmailRecord"][];
+            /** Other Count */
+            other_count: number;
         };
         /**
          * RemoteSkillSummary
@@ -13153,6 +13258,47 @@ export interface operations {
             };
         };
     };
+    answer_mail_card_api_conversations__conversation_id__ui_blocks__block_id__mail_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                block_id: string;
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailCardAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UIBlockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     skip_conversation_api_conversations__conversation_id__skip_post: {
         parameters: {
             query?: never;
@@ -13753,6 +13899,74 @@ export interface operations {
             };
         };
     };
+    get_relevant_mail_api_emails_relevant_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelevantMail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_needs_reply_api_emails__email_id__needs_reply_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                email_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_rules_api_emails_rules_get: {
         parameters: {
             query?: never;
@@ -14069,6 +14283,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_email_api_emails__email_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                email_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailRecord"];
                 };
             };
             /** @description Validation Error */

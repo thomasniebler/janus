@@ -6,7 +6,7 @@ import type { ConversationSummary, ThreadReport } from '../../types';
 import { JanusBubble } from './JanusBubble';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ThreadStateMarker } from './ThreadCard';
-import { useAnswerReport, useMarkThreadRead } from './chatThreads';
+import { useAnswerReport, useAnswerReportMail, useMarkThreadRead } from './chatThreads';
 import { UIBlockList } from './ui-blocks/UIBlockView';
 
 /** Calls `onSeen` once the element is on the screen of a visible tab, while `isWanted`. */
@@ -55,6 +55,7 @@ const BUSY_STATES = ['running', 'waiting', 'approval', 'interrupted'];
  */
 export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isOpen = false, onOpen }) => {
   const answerReport = useAnswerReport(thread.id);
+  const answerMail = useAnswerReportMail(thread.id);
   const { mutate: markRead, isPending, isError } = useMarkThreadRead();
   const isAskedBeside = isOpen && hasOpenQuestion(report.ui_blocks);
   const isBusy = BUSY_STATES.includes(thread.state ?? '');
@@ -98,6 +99,7 @@ export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isO
           questions={{
             answers: toQuestionAnswers(report.ui_blocks),
             onAnswer: answerReport,
+            onMail: answerMail,
             disabled: isBusy,
             said: `${title}\n${report.content}`,
           }}

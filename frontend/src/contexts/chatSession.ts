@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { PlanStepRecord } from '../lib/planSteps';
-import type { QuestionAnswers, RepliesUIBlock } from '../lib/uiBlocks';
+import type { MailUIBlock, QuestionAnswers, RepliesUIBlock } from '../lib/uiBlocks';
 import type { ToolCallRecord } from '../types';
 
 /** A chat approval answer; `always` also switches the tool to Always allow in chat (JAN-359). */
@@ -138,6 +138,8 @@ export interface ChatSessionValue {
    * which sends nothing. False when it did not work.
    */
   answerQuestion: (block: RepliesUIBlock, option: number | null) => Promise<boolean>;
+  /** Sends the reply on a mail card, or skips it with `null`; resolves to what went wrong, or null. */
+  answerMail: (block: MailUIBlock, reply: string | null) => Promise<string | null>;
 }
 
 export const ChatSessionContext = createContext<ChatSessionValue | null>(null);

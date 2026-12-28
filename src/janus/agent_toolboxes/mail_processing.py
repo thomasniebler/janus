@@ -46,12 +46,19 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         return record
 
     @tool("set_email_priority")
-    def set_email_priority(email_id: int, priority: str, reasoning: str, confidence: str = "medium") -> dict[str, Any]:
+    def set_email_priority(
+        email_id: int, priority: str, reasoning: str, confidence: str = "medium", needs_reply: bool = False
+    ) -> dict[str, Any]:
         """Classify a stored email as IMPORTANT, DIGEST, IGNORE, or SPAM and record why.
 
         Use this once per processed email. IMPORTANT emails trigger the user's
         immediate notification (subject to their notification filters). A new
         email classified as DIGEST is marked read on the mail server.
+
+        Set needs_reply when a person waits for the user's own written answer
+        (a question, a request, an invitation). It is false for newsletters,
+        notifications, receipts and no-reply senders. Such mail is listed
+        beside the chat until the user answers or skips it.
         """
         # Imported lazily: the processor and the email worker import the
         # runtime that builds this toolbox.
@@ -67,6 +74,7 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         record.priority = parsed
         record.reasoning = cleaned_reasoning[:1000]
         record.classification_confidence = _parse_confidence(confidence)
+        record.needs_reply = needs_reply and parsed not in (models.Priority.SPAM, models.Priority.IGNORE)
         notified_now = False
         if parsed == models.Priority.IMPORTANT and not record.notified:
             from janus.services import vacation_service

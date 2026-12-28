@@ -7,13 +7,30 @@ import { EmailList } from '../components/features/EmailList';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { emailPageItem } from '../hooks/pageContextSections';
 import { usePageContext } from '../hooks/usePageContext';
+import { relevantMailApi } from '../lib/relevantMailApi';
+import type { Email } from '../types';
 
 const PRIORITY_FILTERS = ['all', 'important', 'digest', 'spam'] as const;
 type PriorityFilter = (typeof PRIORITY_FILTERS)[number];
 
+/** The mail the URL names. A link (a mail card, the panel beside the chat) can name one the list is too short for. */
+const useSelectedEmail = (listed: Email[] | undefined, isLoadingList: boolean) => {
+  const [searchParams] = useSearchParams();
+  const parsed = Number.parseInt(searchParams.get('email') ?? '', 10);
+  const id = Number.isNaN(parsed) ? null : parsed;
+  const inList = listed?.find((email) => email.id === id);
+  const { data: linked, isLoading } = useQuery({
+    queryKey: ['emails-list', 'one', id],
+    queryFn: async () => (await relevantMailApi.open(id as number)).data as Email,
+    enabled: id !== null && !isLoadingList && !inList,
+    retry: false,
+  });
+  const email = id === null ? undefined : (inList ?? linked);
+  return { id, email, isMissing: id !== null && !email && !isLoadingList && !isLoading };
+};
+
 const Emails: React.FC = () => {
   const [filter, setFilter] = useState<PriorityFilter>('all');
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   // The inbox list never holds spam, so the spam filter reads its own folder (JAN-219).
@@ -29,12 +46,7 @@ const Emails: React.FC = () => {
     return e.priority === filter;
   });
 
-  const selectedEmailIdParam = searchParams.get('email');
-  const selectedEmailId = selectedEmailIdParam ? Number.parseInt(selectedEmailIdParam, 10) : null;
-  const isValidSelectedEmailId = selectedEmailId !== null && !Number.isNaN(selectedEmailId);
-  const selectedEmail = isValidSelectedEmailId
-    ? (emails || []).find((email) => email.id === selectedEmailId)
-    : undefined;
+  const { id: selectedEmailId, email: selectedEmail, isMissing } = useSelectedEmail(emails, isLoading);
 
   const openEmail = (emailId: number) => {
     navigate(`/emails?email=${emailId}`);
@@ -61,7 +73,7 @@ const Emails: React.FC = () => {
       items: {
         email: {
           open: (id) => {
-            const previous = isValidSelectedEmailId ? selectedEmailId : null;
+            const previous = selectedEmailId;
             openEmail(Number(id));
             return () => (previous === null ? closeEmail() : openEmail(previous));
           },
@@ -95,7 +107,7 @@ const Emails: React.FC = () => {
         <div className="space-y-4">
           {selectedEmail && <EmailDetailView email={selectedEmail} onClose={closeEmail} />}
 
-          {isValidSelectedEmailId && !selectedEmail && !isLoading && (
+          {isMissing && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-4 text-sm text-amber-700 dark:text-amber-300">
               The selected email is no longer available in the current list.
             </div>

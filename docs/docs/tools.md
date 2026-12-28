@@ -532,9 +532,10 @@ values, passwords or the chat panel. Chat only (locked), in the web UI.
 ## UI blocks
 
 `ui_blocks` · never. `render_ui` adds a card, table, chart, checklist, facts
-list, buttons, a question with its likely answers, or an image to a reply.
-Display only: a button just sends a chat message, and **Skip** under a question
-sends nothing. Chat only (locked), in the web UI.
+list, buttons, a question with its likely answers, an image, or one of your
+mails with a draft of the reply. Display only: a button just sends a chat
+message, **Skip** sends nothing, and a drafted reply leaves only when you press
+**Send reply**. Chat only (locked), in the web UI.
 
 ## Image generation
 

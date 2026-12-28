@@ -7,6 +7,7 @@ import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
 import { Button } from '../ui/Button';
 import { ChatTurnStatus } from './TurnTimeline';
 import { ChatPanel } from './ChatPanel';
+import { ShowPanelButton } from './side-panel/SidePanel';
 import { SubmitIdeaDialog } from './SubmitIdeaDialog';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -65,6 +66,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ title, isStartingThread, onNewT
           Submit Idea
         </Button>
       )}
+      <ShowPanelButton />
       <Button
         type="button"
         variant="ghost"

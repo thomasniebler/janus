@@ -70,9 +70,19 @@ class EmailRecord(BaseModel):
     classification_confidence: ConfidenceLevel | None = None
     received_at: datetime
     account_id: int
+    needs_reply: bool = False
     topics: list[EmailTopicBadge] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class RelevantMail(BaseModel):
+    """The mail beside the chat (``services/mail_cards.py``)."""
+
+    needs_answer: list[EmailRecord]
+    good_to_know: list[EmailRecord]
+    #: Mail of the last two days that is in neither list.
+    other_count: int
 
 
 class RuleBase(BaseModel):

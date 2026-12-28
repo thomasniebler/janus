@@ -14,6 +14,8 @@ interface AppTopNavProps {
   /** Omitted on the /chat page, where there is no drawer to toggle (JAN-248). */
   onToggleChat?: () => void;
   onLogout: () => void;
+  /** Stays under the bar with it, such as the owl's band. */
+  children?: React.ReactNode;
 }
 
 /** One primary-nav entry: an icon, plus the page name while it is the active page. */
@@ -64,7 +66,7 @@ const TopNavItem: React.FC<{ item: NavItem; isActive: boolean }> = ({
 
 /**
  * UIv2 chrome: a near-black "command bar" with icon-only navigation (the active page
- * also shows its name), a phosphor-lime active marker and a status readout strip.
+ * also shows its name), a phosphor-lime active marker.
  * Deliberately different from the classic shell's glass header plus left sidebar.
  */
 export const AppTopNav: React.FC<AppTopNavProps> = ({
@@ -74,9 +76,8 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
   isChatOpen,
   onToggleChat,
   onLogout,
+  children,
 }) => {
-  const activeItem = items.find((item) => isNavItemActive(item, pathname));
-
   return (
     <header className="sticky top-0 z-50 w-full border-b border-v2-border bg-[rgba(3,6,9,0.94)] backdrop-blur-[2px]">
       <div
@@ -171,20 +172,6 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
         </div>
       </div>
 
-      <div className="hidden items-center gap-3 border-t border-v2-border bg-black/50 px-4 py-1.5 uiv2-meta text-[10px] text-v2-text-muted sm:flex sm:px-6 lg:px-8">
-        <span aria-hidden="true" className="text-v2-accent">
-          &gt;_
-        </span>
-        <span className="truncate text-v2-text/80">janus{pathname}</span>
-        <span aria-hidden="true" className="text-v2-border-bright">
-          //
-        </span>
-        <span className="truncate">{activeItem?.name ?? "Overview"}</span>
-        <span className="ml-auto hidden shrink-0 text-v2-text-muted/70 lg:inline">
-          Local · Private · Passive
-        </span>
-      </div>
-
       <nav
         aria-label="Primary (compact)"
         className="flex items-center gap-1 overflow-x-auto border-t border-v2-border px-4 py-2 md:hidden"
@@ -209,6 +196,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
           );
         })}
       </nav>
+      {children}
     </header>
   );
 };

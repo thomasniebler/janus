@@ -82,7 +82,9 @@ Sorting happens in this order:
    LLM and records reminders, topics, and planner suggestions from it. If that
    fails too, the mail falls back to Digest.
 
-The **Mail processing** run sets the priority with its reasoning, and can add
+The **Mail processing** run sets the priority with its reasoning, notes whether
+the mail waits for your answer (see [Tasks and mail beside the
+chat](chat.md#tasks-and-mail-beside-the-chat)), and can add
 reminders, track topics, and propose planner items. You edit its objective,
 tools, payload filter, and rate limit like any other trigger in **Settings →
 Triggers**. See [Runtime triggers](runtime-triggers.md).

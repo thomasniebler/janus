@@ -7,6 +7,7 @@ import { authApi, statusApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { AppSidebar } from './AppSidebar';
 import { CompactNav } from './CompactNav';
+import { OwlBand } from './OwlBand';
 import { isChatRoute, useNavItems } from './useNavItems';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
@@ -142,6 +143,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
           </aside>
         )}
 
+        <OwlBand shell="v1" className={`lg:pl-60 ${rightOffset}`} />
         <main className={`flex-grow min-h-0 w-full px-3 py-6 sm:px-5 lg:px-6 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}>
           <div className="min-w-0">
             {children}

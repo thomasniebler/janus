@@ -129,6 +129,12 @@ test.describe.serial('Emails page with seeded mail', () => {
     await expect(page.getByRole('heading', { level: 2, name: subject })).toHaveCount(0);
   });
 
+  test('a link opens a mail the list does not hold', async ({ page }) => {
+    await page.goto(`/emails?email=${seeded.emails.prize}`);
+    await expect(detailView(page, 'E2E You won a prize').getByText('From:')).toBeVisible();
+    await expect(listedSubjects(page)).toHaveCount(3);
+  });
+
   test('re-classifies an email from its detail view and saves the correction as a rule', async ({ page }) => {
     await page.goto(`/emails?email=${seeded.emails.lunch}`);
     const detail = detailView(page, 'E2E Lunch on Friday');

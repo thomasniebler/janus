@@ -9,6 +9,7 @@ import { Card } from '../ui/Card';
 import { ChatInput } from './ChatInput';
 import { ChatTranscript } from './ChatTranscript';
 import { DelegatedTasksPanel } from './DelegatedTasksPanel';
+import { SidePanelFold, SidePanelOverlay } from './side-panel/SidePanel';
 import { InterruptedNotice, ThreadBar } from './ThreadBar';
 import { isThread, useContinueConversation, useSetThreadDone, useStartThread } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
@@ -74,12 +75,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ className, characterName, 
         </p>
       )}
       <DelegatedTasksPanel conversationId={activeConversationId} isChatting={isChatting} />
-      <ChatTranscript
-        label={onClosePane ? 'Thread messages' : 'Conversation history'}
-        conversation={conversation}
-        conversations={conversations}
-        onContinueInThread={(text) => startThread.mutate(text)}
-      />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <ChatTranscript
+          label={onClosePane ? 'Thread messages' : 'Conversation history'}
+          conversation={conversation}
+          conversations={conversations}
+          onContinueInThread={(text) => startThread.mutate(text)}
+        />
+        {!onClosePane && <SidePanelOverlay />}
+      </div>
+      {!onClosePane && <SidePanelFold />}
       <ChatInput characterName={characterName} />
     </Card>
   );
