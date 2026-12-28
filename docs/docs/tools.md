@@ -196,7 +196,7 @@ utility model (Settings → AI & Models) picks the toolboxes the request needs.
   is allowed to use.
 - *Core tools*, *Janus documentation* and *UI blocks* are always offered.
 - Saved triggers, built-ins included, always get exactly their own tool list.
-- In chat, *Tools picked for this message* shows the choice and why. If a tool
+- In chat, *Tools picked for this message*, behind the chat's **ⓘ** button, shows the choice and why. If a tool
   is missing, ask for it ("use the calendar"). Janus also adds
   missing ones itself with `request_tools` and goes on in the same reply.
 - An administrator can turn selection off with `tool_selection_enabled =

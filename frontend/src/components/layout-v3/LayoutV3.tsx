@@ -101,7 +101,7 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
         </main>
 
         <footer
-          className={`uiv3-plate mt-auto border-t-2 border-v3-border py-4 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
+          className={`uiv3-plate mt-auto border-t-2 border-v3-border py-4 ${onChatPage ? 'max-md:hidden' : ''} ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
         >
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 uiv3-stamp text-[9px] text-v3-text-muted sm:px-6 lg:px-8">
             <span aria-hidden="true" className="text-v3-accent-bright">

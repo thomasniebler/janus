@@ -99,9 +99,20 @@ export const SingleCall: Story = {
   args: { calls: [searchCall] },
 };
 
+/** Several calls fold into one line that also counts what went wrong. */
+export const Folded: Story = {
+  args: { calls: [searchCall, blockedCall, failedCall, runningCall] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('list', { name: 'Tool calls' })).toBeNull();
+  },
+};
+
 /** Every status: done, blocked by the tool policy, failed, and still running. */
 export const MixedStatuses: Story = {
-  args: { calls: [searchCall, blockedCall, failedCall, runningCall] },
+  args: Folded.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /tools used/ }));
+  },
 };
 
 /** A chip opened inline: redacted, pretty-printed arguments and the plain-text result. */
@@ -109,6 +120,7 @@ export const Expanded: Story = {
   args: { calls: [searchCall, blockedCall] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /tools used/ }));
     await userEvent.click(canvas.getByRole('button', { name: /search_emails/ }));
     await expect(canvas.getByRole('region', { name: 'Tool call search_emails' })).toBeInTheDocument();
   },
@@ -184,6 +196,7 @@ export const ApprovalDecisions: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId('tool-approval-card')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: /tools used/ }));
     await userEvent.click(canvas.getByRole('button', { name: /send_email, blocked, denied by you/ }));
   },
 };

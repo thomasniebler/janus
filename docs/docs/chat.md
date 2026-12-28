@@ -226,23 +226,28 @@ the sentence.
 
 ## Following a reply
 
-Above the transcript, Janus shows the status of the current turn:
+While Janus works, the line above the input says what it is doing. How it worked
+on the latest reply is behind the small **ⓘ** button at the top of the chat. The
+button appears once there is something to tell, and gets a red dot when a step
+failed. It opens over the chat; press it again, press Escape, or click elsewhere
+to close it. It shows:
 
+- **This turn**: the turn timeline. Each round in which Janus asked for tools
+  is a step (running, waiting for approval, completed, or failed), with its
+  tool calls as chips.
 - **Tools picked for this message**: when Janus narrowed its toolset for your
   message, which tools it kept and why.
 - **Tools unavailable this turn**: tools withheld for this message, with the
   reason.
-- **This turn**: the turn timeline. Each round in which Janus asked for tools
-  is a step (running, waiting for approval, completed, or failed), with its
-  tool calls as chips.
 
-It sits collapsed above the conversation and appears once a reply has steps. In
-the Terminal shell the wide Chat page shows it in the right sidebar instead
-(**Plan steps**). The timeline is live only: a reloaded conversation shows no
-steps.
+In the Terminal shell the wide Chat page shows the timeline in the right sidebar
+instead. The timeline is live only: a reloaded conversation shows no steps.
 
-Under each reply, the tool calls Janus made are listed with their arguments
-and results. While a tool runs, a **Running tool** line names it.
+Under each reply, one line counts the tools Janus used and says if any failed or
+were blocked, such as **7 tools used, 1 failed**. Click it to list the calls, and
+click a call for its arguments and results. A single call is listed right away,
+and so are actions on your page, which you can undo. While a tool runs, a
+**Running tool** line names it.
 
 For multi-step requests Janus also writes a short plan first and one line after
 each round. See [Tools](tools.md).

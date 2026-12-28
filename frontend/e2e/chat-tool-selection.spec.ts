@@ -55,6 +55,8 @@ test.describe('Brain-selected tools in chat (JAN-300)', () => {
     await expect(chat.getByText('You track two topics.')).toBeVisible();
 
     const note = chat.getByRole('note', { name: 'Tool selection' });
+    await expect(note).toHaveCount(0);
+    await chat.getByRole('button', { name: /This turn/ }).click();
     await expect(note).toContainText(/Tools picked for this message \(5 of \d+\): core, topics, docs, ui_blocks, threads/);
     await expect(note).toContainText('Why: The user asks about tracked topics.');
     // mail.send is not available to this account (no mailbox), so the selection cannot add it.
@@ -78,6 +80,9 @@ test.describe('Brain-selected tools in chat (JAN-300)', () => {
     await input.fill('Anything new?');
     await input.press('Enter');
     await expect(chat.getByText('Nothing new.')).toBeVisible();
+    // The turn still tells which tools were unavailable, but no selection.
+    await chat.getByRole('button', { name: /This turn/ }).click();
+    await expect(chat.getByRole('region', { name: 'About this turn' })).toBeVisible();
     await expect(chat.getByRole('note', { name: 'Tool selection' })).toHaveCount(0);
     const chatRequest = stub.requests.find((request) => sentByUser(request, 'Anything new?'));
     expect(chatRequest?.toolNames).toEqual(expect.arrayContaining(['list_topics', 'add_memory_fact', 'list_docs']));

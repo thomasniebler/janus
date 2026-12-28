@@ -11,6 +11,7 @@ import { ChatTranscript } from './ChatTranscript';
 import { DelegatedTasksPanel } from './DelegatedTasksPanel';
 import { SidePanelFold, SidePanelOverlay } from './side-panel/SidePanel';
 import { InterruptedNotice, ThreadBar } from './ThreadBar';
+import { TurnDetails } from './TurnDetails';
 import { isThread, useContinueConversation, useSetThreadDone, useStartThread } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
 
@@ -47,6 +48,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ className, characterName, 
           onLeave={onClosePane ?? (() => main && openConversation(main))}
           onSetDone={(done) => setDone.mutate({ id: conversation.id, done })}
           isSaving={setDone.isPending}
+          details={onClosePane && <TurnDetails />}
         />
       )}
       {connectionError && (

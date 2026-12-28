@@ -138,7 +138,7 @@ const SendButtons: React.FC<SendButtonsProps> = ({ isBusy, isStopping, canSend, 
         aria-label="Stop reply"
         title="Stop the reply"
         icon={<Square size={16} fill="currentColor" />}
-        className="h-10"
+        className="h-10 max-sm:px-3"
       />
     )}
     <Button
@@ -147,7 +147,7 @@ const SendButtons: React.FC<SendButtonsProps> = ({ isBusy, isStopping, canSend, 
       aria-label={isBusy ? 'Queue message' : 'Send message'}
       title={isBusy ? 'Queue: sent when the current reply ends' : 'Send'}
       icon={<Send size={18} />}
-      className="h-10"
+      className="h-10 max-sm:px-3"
     />
   </>
 );
@@ -155,7 +155,8 @@ const SendButtons: React.FC<SendButtonsProps> = ({ isBusy, isStopping, canSend, 
 /**
  * The chat input. It never locks: while Janus works on a reply, a sent message queues
  * (and can be edited, removed, or sent into the running reply), Stop ends the reply, and
- * the line above the input says what Janus is doing. Enter sends, Shift+Enter breaks.
+ * the line above the input says what Janus is doing. The text is 16px on touch screens, because iOS
+ * zooms the page into a smaller field. Enter sends, Shift+Enter breaks.
  */
 export const ChatComposerView: React.FC<ChatComposerViewProps> = ({
   draft,
@@ -218,10 +219,10 @@ export const ChatComposerView: React.FC<ChatComposerViewProps> = ({
           readOnly={dictation.listening}
           placeholder="Ask a question..."
           aria-label="Message"
-          className="min-h-10 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm leading-6 focus:outline-none focus:ring-2 focus:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg"
+          className="min-h-10 min-w-0 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm leading-6 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap [@media(pointer:coarse)]:text-base focus:outline-none focus:ring-2 focus:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg"
         />
         {onStartTalk && (
-          <button type="button" onClick={onStartTalk} aria-label="Talk to Janus" title="Talk to Janus" className={ICON_BUTTON}>
+          <button type="button" onClick={onStartTalk} aria-label="Talk to Janus" title="Talk to Janus" className={`${ICON_BUTTON} ${isBusy ? 'max-sm:hidden' : ''}`}>
             <AudioLines size={18} />
           </button>
         )}
