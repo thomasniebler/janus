@@ -478,24 +478,31 @@ test.describe('Settings page: per-user settings', () => {
     const headings = await tools.getByRole('heading', { level: 3 }).allTextContents();
     expect(headings.slice(0, 2)).toEqual(['Messaging', 'Planning']);
 
-    // Read, send and the other WhatsApp capabilities are lines of one card, each with its own switches.
-    const whatsapp = tools.getByRole('heading', { level: 4, name: 'WhatsApp' }).locator('xpath=ancestor::li[1]');
-    await expect(whatsapp.getByRole('heading', { level: 5 })).toHaveText(['Read', 'Send', 'Alerts to me']);
-    await expect(whatsapp.getByRole('combobox', { name: 'Unattended: Send WhatsApp' })).toHaveValue('off');
-    await expect(whatsapp.getByRole('combobox', { name: 'In chat: Send WhatsApp' })).toHaveValue('ask');
-    await expect(whatsapp.getByText('write', { exact: true }).first()).toBeVisible();
-    await expect(whatsapp.getByText('high risk')).toBeVisible();
+    // Read, send and the other mailbox capabilities are lines of one card, each with its own switches.
+    const mailbox = tools.getByRole('heading', { level: 4, name: 'Mailbox' }).locator('xpath=ancestor::li[1]');
+    await expect(mailbox.getByRole('heading', { level: 5 })).toHaveText(['Read', 'Relabel', 'Send', 'Process incoming mail']);
+    await expect(mailbox.getByRole('combobox', { name: 'Unattended: Send mail' })).toHaveValue('off');
+    await expect(mailbox.getByRole('combobox', { name: 'In chat: Send mail' })).toHaveValue('ask');
+    await expect(mailbox.getByText('write', { exact: true }).first()).toBeVisible();
+    await expect(mailbox.getByText('high risk')).toBeVisible();
 
     // Collapsing a category hides its cards and opening it brings them back.
     const messaging = tools.getByRole('group').filter({ has: page.getByRole('heading', { level: 3, name: 'Messaging' }) });
     await tools.getByRole('heading', { level: 3, name: 'Messaging' }).click();
-    await expect(whatsapp).toBeHidden();
+    await expect(mailbox).toBeHidden();
     await tools.getByRole('heading', { level: 3, name: 'Messaging' }).click();
-    await expect(whatsapp).toBeVisible();
+    await expect(mailbox).toBeVisible();
     await expect(messaging).toHaveCount(1);
   });
 
   test('a category setting applies to its tools, a tool setting beats it, and Inherit clears it', async ({ page }) => {
+    // The page lists WhatsApp only once it is connected; the second writing tool of the category is needed here.
+    await page.route('**/api/tools/registry', async (route) => {
+      const response = await route.fetch();
+      const registry = await response.json();
+      const builtins = registry.builtins.map((tool: { id: string }) => (tool.id === 'whatsapp.send' ? { ...tool, available: true } : tool));
+      await route.fulfill({ response, json: { ...registry, builtins } });
+    });
     await page.goto('/settings?tab=tools');
     const tools = page.getByRole('list', { name: 'Built-in tool permissions' });
     const card = tools.getByLabel('Messaging general settings');

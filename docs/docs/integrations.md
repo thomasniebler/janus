@@ -30,9 +30,9 @@ What a connected integration lets Janus *do* is governed by its toolboxes and th
 !!! note "What you see depends on what is available"
     Janus leaves out what Google or Microsoft cannot do for you yet. A provider without a client on this
     server has no card, no mailbox button and, for Google, no button on the login page; the question mark
-    beside **Accounts** in Settings → Connections → Calendar & tasks says how to set it up. A tool that needs
-    an account you have not connected is missing from the Tools page and from the tool lists of triggers and
-    other Janus instances. Its switches come back unchanged once you connect.
+    beside **Accounts** in Settings → Connections → Calendar & tasks says how to set it up. A tool of a
+    service you have not connected (also Jira, WhatsApp, Telegram, GitHub and Linear) is missing from the
+    Tools page and from the tool lists of triggers and other Janus instances. Its switches come back unchanged once you connect.
 
 An operator sets it up once:
 

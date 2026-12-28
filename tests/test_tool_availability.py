@@ -1,4 +1,4 @@
-"""Google and Microsoft tools are reported unavailable without an account, so the UI leaves them out."""
+"""Tools of outside services are reported unavailable until the service is connected, so the UI leaves them out."""
 
 from __future__ import annotations
 
@@ -14,6 +14,15 @@ MICROSOFT_HOST_TOOLS = {
     "microsoft.calendar",
     "microsoft.teams",
     "microsoft.teams.send",
+}
+OTHER_SERVICE_TOOLS = {
+    "jira",
+    "whatsapp",
+    "whatsapp.send",
+    "whatsapp.notify_me",
+    "telegram.notify",
+    "github",
+    "linear",
 }
 ACCOUNT_TOOLS = {"calendar", "calendar.write", "drive"}
 
@@ -40,9 +49,9 @@ def _unavailable(client):
     return {tool["id"] for tool in client.get("/api/tools/registry").json()["builtins"] if not tool["available"]}
 
 
-def test_every_google_and_microsoft_tool_is_unavailable_without_an_account(client, owner):
-    """Only their tools are left out: another integration that is not connected stays listed."""
-    assert _unavailable(client) == ACCOUNT_TOOLS | MICROSOFT_HOST_TOOLS | {"azure.resources"}
+def test_every_tool_of_an_outside_service_is_unavailable_until_it_is_connected(client, owner):
+    """Mail, web search and images are Janus features that stay listed while they are not set up."""
+    assert _unavailable(client) == ACCOUNT_TOOLS | MICROSOFT_HOST_TOOLS | OTHER_SERVICE_TOOLS | {"azure.resources"}
     assert {e.id for e in DEFAULT_TOOL_REGISTRY.entries() if e.id.startswith("microsoft.")} == MICROSOFT_HOST_TOOLS
 
 
@@ -50,14 +59,16 @@ def test_a_google_account_brings_its_tools_even_before_the_extra_permissions(cli
     """Drive and calendar changes stay listed as not connected, because the user can allow them."""
     _connect(db, owner, "google")
 
-    assert _unavailable(client) == MICROSOFT_HOST_TOOLS | {"azure.resources"}
+    assert _unavailable(client) == MICROSOFT_HOST_TOOLS | OTHER_SERVICE_TOOLS | {"azure.resources"}
 
 
 def test_a_microsoft_account_brings_the_calendar_but_no_google_tool(client, db, owner):
     """A per-user Microsoft account backs the shared calendar tool only."""
     _connect(db, owner, "microsoft")
 
-    assert _unavailable(client) == {"calendar.write", "drive", "azure.resources"} | MICROSOFT_HOST_TOOLS
+    assert _unavailable(client) == (
+        {"calendar.write", "drive", "azure.resources"} | MICROSOFT_HOST_TOOLS | OTHER_SERVICE_TOOLS
+    )
 
 
 def test_the_host_sign_ins_bring_the_microsoft_tools(client, owner, monkeypatch):
@@ -65,7 +76,22 @@ def test_the_host_sign_ins_bring_the_microsoft_tools(client, owner, monkeypatch)
     monkeypatch.setattr(microsoft_auth_service, "is_connected", lambda settings=None: True)
     monkeypatch.setattr(azure_auth_service, "is_enabled", lambda *args: True)
 
-    assert _unavailable(client) == ACCOUNT_TOOLS
+    assert _unavailable(client) == ACCOUNT_TOOLS | OTHER_SERVICE_TOOLS
+
+
+def test_connecting_the_other_services_brings_their_tools(client, db, owner):
+    """Each service brings its own tools as soon as its account or key is there."""
+    db.add_all(
+        [
+            models.Settings(github_token="x", linear_api_key="x"),
+            models.WhatsAppAccount(user_id=owner.id, display_name="Phone", is_enabled=True),
+            models.TelegramBot(user_id=owner.id, enabled=True, chat_id="1", encrypted_token="x", bot_username="b"),
+            models.PlannerAccount(user_id=owner.id, name="Jira", provider=models.Provider.JIRA, is_active=True),
+        ]
+    )
+    db.commit()
+
+    assert OTHER_SERVICE_TOOLS.isdisjoint(_unavailable(client))
 
 
 def test_tools_shareable_with_a_peer_say_the_same(client, owner):
