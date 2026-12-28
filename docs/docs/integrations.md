@@ -36,6 +36,12 @@ An operator sets it up once:
 
 Then each user clicks **Connect** on the Google card in Settings → Connections → Calendar & tasks. Janus asks for Calendar, Tasks and full Gmail access (IMAP over XOAUTH2 has no narrower scope). After connecting, add the Gmail mailbox under Settings → Connections → Mail; Janus starts reading it right away. The same access lets Janus send from the mailbox, over Gmail's SMTP server, after you approve the mail.
 
+### Calendar changes
+
+**Connect Google** also asks for permission to change calendar events. It is optional: without it Janus only reads. The Google card in Settings → Connections → Calendar & tasks says whether changes are allowed; if not, press **Allow calendar changes** and leave the calendar boxes ticked on Google's page. If the operator's consent screen lists its scopes, it needs `https://www.googleapis.com/auth/calendar.events` as well.
+
+Janus then creates, changes and deletes events when you ask for it in chat, after you approve each one. See [Change Google Calendar](tools.md#change-google-calendar) for the limits.
+
 ### Google Drive
 
 Drive is asked for separately, because it is a wide permission. It lets you use a [coach](coaches.md) whose plan is in a Google Sheet, and lets you ask about your files in chat.

@@ -14,6 +14,8 @@ const google: ConnectionStatus = {
   mail_ready: false,
   files_supported: true,
   files_ready: false,
+  calendar_write_supported: true,
+  calendar_write_ready: false,
   redirect_uris: ['http://localhost:8090/api/connections/google/callback'],
   config_keys: ['google_client_id', 'google_client_secret'],
 };
@@ -21,6 +23,8 @@ const google: ConnectionStatus = {
 const microsoft: ConnectionStatus = {
   ...google,
   provider: 'microsoft',
+  files_supported: false,
+  calendar_write_supported: false,
   redirect_uris: ['http://localhost:8090/api/connections/microsoft/callback'],
   config_keys: ['microsoft_client_id', 'microsoft_tenant_id'],
 };
@@ -52,7 +56,7 @@ export const BothConnected: Story = {
   decorators: [
     withQueryData(
       seed({
-        google: { ...google, connected: true, account_email: 'me@gmail.com', mail_ready: true },
+        google: { ...google, connected: true, account_email: 'me@gmail.com', mail_ready: true, calendar_write_ready: true },
         microsoft: { ...microsoft, connected: true, account_email: 'me@outlook.com', mail_ready: true },
       }),
     ),
@@ -61,6 +65,12 @@ export const BothConnected: Story = {
 
 export const NotConfigured: Story = {
   decorators: [withQueryData(seed({ google: { ...google, configured: false }, microsoft: { ...microsoft, configured: false } }))],
+};
+
+export const CalendarChangesNotAllowed: Story = {
+  decorators: [
+    withQueryData(seed({ google: { ...google, connected: true, account_email: 'me@gmail.com', mail_ready: true }, microsoft })),
+  ],
 };
 
 export const MailAccessMissing: Story = {

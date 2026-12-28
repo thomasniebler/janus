@@ -58,7 +58,7 @@ Janus works with a local model through Ollama, or with OpenAI, OpenRouter, Gemin
 
 ## Connectors
 
-Connectors bring outside data in and, where you allow it, act on it: IMAP and Outlook mail, Google and Microsoft calendars, Google Tasks, Jira, WhatsApp, Telegram, GitHub, Linear, web search, remote MCP servers, remote agents and signed webhooks. Imported calendars and tasks are read-only; Janus keeps its own writable task list. See [Integrations](integrations.md).
+Connectors bring outside data in and, where you allow it, act on it: IMAP and Outlook mail, Google and Microsoft calendars, Google Tasks, Jira, WhatsApp, Telegram, GitHub, Linear, web search, remote MCP servers, remote agents and signed webhooks. Imported calendars and tasks are read-only, except Google Calendar events once you allow changes; Janus keeps its own writable task list. See [Integrations](integrations.md).
 
 ## Deployment
 

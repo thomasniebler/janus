@@ -409,6 +409,7 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
         # self_evolution follows its own opt-in switch, off by default (JAN-320).
         {
             "mail.send",
+            "calendar.write",
             # Sending as the user over Microsoft Graph always needs a human OK, so it is off unattended.
             "microsoft.mail.send",
             "microsoft.teams.send",

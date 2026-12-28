@@ -30374,6 +30374,16 @@
             "title": "Files Ready",
             "default": false
           },
+          "calendar_write_supported": {
+            "type": "boolean",
+            "title": "Calendar Write Supported",
+            "default": false
+          },
+          "calendar_write_ready": {
+            "type": "boolean",
+            "title": "Calendar Write Ready",
+            "default": false
+          },
           "redirect_uris": {
             "items": {
               "type": "string"
