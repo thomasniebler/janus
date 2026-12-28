@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.31.0](https://github.com/thomasniebler/janus/compare/v1.30.0...v1.31.0) (2026-12-28)
+
+
+### Features
+
+* **chat:** show mails and tasks in the chat and the owl in every look ([#94](https://github.com/thomasniebler/janus/issues/94)) ([40892aa](https://github.com/thomasniebler/janus/commit/40892aaa807e525e069a6057d77a27b89e264ea4))
+
 ## [1.30.0](https://github.com/thomasniebler/janus/compare/v1.29.0...v1.30.0) (2026-12-27)
 
 
