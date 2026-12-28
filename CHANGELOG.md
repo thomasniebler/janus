@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.33.0](https://github.com/thomasniebler/janus/compare/v1.32.0...v1.33.0) (2026-12-28)
+
+
+### Features
+
+* **ui:** shorter help texts behind a question mark and compact pages on a phone ([#100](https://github.com/thomasniebler/janus/issues/100)) ([3b126b3](https://github.com/thomasniebler/janus/commit/3b126b358aa0244fe4a64cbdf79a2cbef63f72ab))
+
+
+### Bug Fixes
+
+* **database:** stop a burst of requests from hanging the server ([#103](https://github.com/thomasniebler/janus/issues/103)) ([625d617](https://github.com/thomasniebler/janus/commit/625d6178144d8b8918dee02c11837841c2c8215f))
+
 ## [1.32.0](https://github.com/thomasniebler/janus/compare/v1.31.1...v1.32.0) (2026-12-28)
 
 
