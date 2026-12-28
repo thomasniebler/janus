@@ -58,7 +58,7 @@ A Web Push subscription lets the server send notifications to one browser throug
 
 ## Public surface
 
-Closed by default: `/openapi.json`, `/apidocs` and `/apiredoc` exist only with `JANUS_PUBLIC_API_DOCS_ENABLED`; browser setup only with `JANUS_PUBLIC_SETUP_ENABLED`; `/api/docs/*` requires a login. Intentionally public routes: login, setup (when enabled), OAuth callbacks, `GET /api/status/health`, and `POST /api/webhooks/in/{key}`. Release validation checks that the docs and setup surfaces stay closed in production.
+Closed by default: `/openapi.json`, `/apidocs` and `/apiredoc` exist only with `JANUS_PUBLIC_API_DOCS_ENABLED`; browser setup only with `JANUS_PUBLIC_SETUP_ENABLED`; `/api/docs/*` requires a login. Intentionally public routes: login, the login page's sign-in options (`/api/connections/sign-in-options`), setup (when enabled), OAuth callbacks, `GET /api/status/health`, and `POST /api/webhooks/in/{key}`. Release validation checks that the docs and setup surfaces stay closed in production.
 
 ## Inbound webhooks
 
