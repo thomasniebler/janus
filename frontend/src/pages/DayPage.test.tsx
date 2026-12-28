@@ -36,6 +36,7 @@ const renderPage = () =>
 
 describe('DayPage', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.mocked(plannerApi.getEvents).mockResolvedValue(response([event(1, 'Dentist', at(1, 10), at(1, 11))]));
     vi.mocked(plannerApi.getTasks).mockResolvedValue(
       response([task(3, 'Slides', at(1, 14), { status: 'In Progress' }), task(4, 'Winter tyres', null), task(5, 'Jira bug', at(0, 23), { read_only: true, source_label: 'Jira' })])
@@ -139,14 +140,33 @@ describe('DayPage', () => {
     expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument();
   });
 
-  it('names only the connected provider, and reports a failed sync', async () => {
+  it('names only the connected provider, and hides a sync problem until it is news again', async () => {
+    const calendar = { id: 1, name: 'Google Calendar', provider: 'google_calendar', is_active: true, last_sync_at: null };
+    const tasks = { id: 2, name: 'Google Tasks', provider: 'google_tasks', is_active: true, last_sync_at: null, last_sync_error: 'token expired' };
     vi.mocked(connectionsApi.getOverview).mockResolvedValue(connected(true));
-    vi.mocked(plannerApi.syncNow).mockResolvedValue(response({ synced_accounts: 0, errors: ['token expired'] } as never));
-    renderPage();
+    vi.mocked(plannerApi.getAccounts).mockResolvedValue(response([calendar, tasks]));
+    vi.mocked(plannerApi.syncNow).mockResolvedValue(response({ synced_accounts: 2, errors: ['Google Tasks: token expired'] } as never));
+    const user = userEvent.setup();
+    const problem = 'Google Tasks: token expired';
+    const page = renderPage();
     expect(await screen.findByText('Google, not synced yet')).toBeInTheDocument();
     expect(screen.queryByText(/Outlook/)).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sync now' }));
-    expect(await screen.findByText('Sync error: token expired')).toBeInTheDocument();
+    expect(screen.getByText(problem)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide the problem with Google Tasks' }));
+    expect(screen.queryByText(problem)).not.toBeInTheDocument();
+    page.unmount();
+    const again = renderPage();
+    expect(await screen.findByText('Google, not synced yet')).toBeInTheDocument();
+    expect(screen.queryByText(problem)).not.toBeInTheDocument();
+
+    // It synced in between and failed again: that is a new problem.
+    again.unmount();
+    vi.mocked(plannerApi.getAccounts).mockResolvedValue(response([calendar, { ...tasks, last_sync_at: '2027-01-02T10:00:00' }]));
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Hide the problem with Google Tasks' }));
+    await user.click(screen.getByRole('button', { name: 'Sync now' }));
+    expect(await screen.findByText(problem)).toBeInTheDocument();
   });
 
   it('says so when the plan cannot be loaded', async () => {

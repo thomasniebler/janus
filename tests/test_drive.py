@@ -100,8 +100,8 @@ def test_cells_come_back_in_order_with_empty_ones(google):
 @pytest.mark.parametrize(
     ("status", "body", "message"),
     [
-        (403, {"error": {"errors": [{"reason": "accessNotConfigured"}]}}, "is not enabled in the Google Cloud project"),
-        (403, {"error": {"details": [{"reason": "SERVICE_DISABLED"}]}}, "is not enabled in the Google Cloud project"),
+        (403, {"error": {"errors": [{"reason": "accessNotConfigured"}]}}, "API .*is not enabled"),
+        (403, {"error": {"details": [{"reason": "SERVICE_DISABLED"}]}}, "API .*is not enabled"),
         (403, {"error": {"errors": [{"reason": "insufficientPermissions"}]}}, "Allow it again"),
         (403, {"error": {"status": "PERMISSION_DENIED"}}, "does not allow this"),
         (404, {"error": {}}, "was not found"),

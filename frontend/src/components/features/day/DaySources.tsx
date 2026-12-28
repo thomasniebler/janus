@@ -6,7 +6,9 @@ import { Link } from 'react-router-dom';
 import { connectionsApi, plannerApi } from '../../../api';
 import { formatServerDateTime } from '../../../lib/serverTime';
 import type { PlannerAccount } from '../../../types';
+import { SyncProblem } from '../SyncProblem';
 import { PLAN_QUERY_KEYS } from './dayQueries';
+import { problemKey, readHiddenProblems, writeHiddenProblems } from './hiddenSyncProblems';
 
 const SOURCES_PATH = '/settings?tab=connections&sub=calendar';
 const linkClass = 'underline underline-offset-2 hover:text-primary';
@@ -19,7 +21,12 @@ const lastSync = (accounts: PlannerAccount[]): string | null => {
 /** One quiet line: which calendars feed the page, when they last synced, and what went wrong. */
 export const DaySources: React.FC = () => {
   const queryClient = useQueryClient();
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [requestFailed, setRequestFailed] = useState(false);
+  const [hidden, setHidden] = useState(readHiddenProblems);
+  const hide = (keys: string[]) => {
+    writeHiddenProblems(keys);
+    setHidden(keys);
+  };
   const { data: accounts } = useQuery({
     queryKey: ['planner-accounts'],
     queryFn: async () => (await plannerApi.getAccounts()).data,
@@ -30,14 +37,17 @@ export const DaySources: React.FC = () => {
   });
   const sync = useMutation({
     mutationFn: async () => (await plannerApi.syncNow()).data,
-    onMutate: () => setSyncError(null),
-    onSuccess: async (result) => {
-      if (result.errors.length > 0) setSyncError(result.errors.join(' '));
+    // Whoever asks for a sync wants to know how it went, so hidden problems show again.
+    onMutate: () => {
+      setRequestFailed(false);
+      hide([]);
+    },
+    onSuccess: async () => {
       await Promise.all(
         [...PLAN_QUERY_KEYS, ['planner-accounts']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
       );
     },
-    onError: () => setSyncError('The sync failed. Check the server log.'),
+    onError: () => setRequestFailed(true),
   });
 
   if (!accounts || !overview) return null;
@@ -53,7 +63,7 @@ export const DaySources: React.FC = () => {
     );
   }
   const synced = lastSync(accounts);
-  const error = syncError ?? accounts.find((account) => account.last_sync_error)?.last_sync_error;
+  const problems = accounts.filter((account) => account.last_sync_error && !hidden.includes(problemKey(account)));
   return (
     <div className="space-y-1 px-2 text-[13px] text-gray-500 dark:text-gray-400">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -67,7 +77,15 @@ export const DaySources: React.FC = () => {
         </button>
         <Link to={SOURCES_PATH} className={linkClass}>Sources</Link>
       </p>
-      {error && <p role="alert" className="text-red-600 dark:text-red-400">Sync error: {error}</p>}
+      {requestFailed && <SyncProblem message="The sync failed. Check the server log." />}
+      {problems.map((account) => (
+        <SyncProblem
+          key={account.id}
+          source={account.name}
+          message={account.last_sync_error ?? ''}
+          onDismiss={() => hide([...hidden, problemKey(account)])}
+        />
+      ))}
     </div>
   );
 };

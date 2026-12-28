@@ -37,6 +37,24 @@ db.commit()
 print(json.dumps(suggestion.id))
 `;
 
+/** Google sources of which one failed, as a sync leaves them while the Tasks API is switched off. */
+const ENABLE_PAGE = 'https://console.cloud.google.com/apis/api/tasks.googleapis.com/overview?project=123456789012';
+const SEED_DISABLED_API = `
+import json
+from datetime import UTC, datetime
+
+for name, provider, error in (
+    ("Google Calendar", models.Provider.GOOGLE_CALENDAR, None),
+    ("Google Tasks", models.Provider.GOOGLE_TASKS, "The Google Tasks API is not enabled. Enable it, then try again: " + args[0]),
+):
+    db.add(models.PlannerAccount(
+        name=name, provider=provider, user_id=user.id, token="x", is_active=True, last_sync_error=error,
+        last_sync_at=None if error else datetime.now(UTC),
+    ))
+db.commit()
+print(json.dumps(True))
+`;
+
 test.describe('Day', () => {
   test.use({ asThrowawayUser: true, timezoneId: 'UTC' });
 
@@ -75,6 +93,18 @@ test.describe('Day', () => {
     await expect(page.getByText('E2E lunch')).toBeVisible();
     await page.reload();
     await expect(page.getByText('E2E lunch')).toBeVisible();
+  });
+
+  test('names a switched-off Google API with a link to enable it, and stays quiet once hidden', async ({ page, account }) => {
+    lastJsonLine<boolean>(await runBackendPython(SEED_DISABLED_API, [ENABLE_PAGE], { as: account.username }));
+    await page.goto('/day');
+    await expect(page.getByText('The Google Tasks API is not enabled. Enable it, then try again.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Enable at Google' })).toHaveAttribute('href', ENABLE_PAGE);
+
+    await page.getByRole('button', { name: 'Hide the problem with Google Tasks' }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible();
+    await expect(page.getByText(/API is not enabled/)).toHaveCount(0);
   });
 
   test('moves an event when the change suggested under it is accepted', async ({ page, account }) => {

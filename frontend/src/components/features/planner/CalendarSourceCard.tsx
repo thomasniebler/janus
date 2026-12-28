@@ -6,6 +6,7 @@ import { formatServerDateTime } from '../../../lib/serverTime';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
+import { SyncProblem } from '../SyncProblem';
 import type { GoogleCalendarOption, PlannerAccount } from '../../../types';
 
 interface CalendarSourceCardProps {
@@ -59,9 +60,8 @@ const CalendarChecklist: React.FC<CalendarChecklistProps> = ({ calendars, idPref
   );
 };
 
-/** The last sync time and the most recent sync error of a provider's planner sources. */
+/** The last sync time and the sync errors of a provider's planner sources. */
 const SyncStatus: React.FC<{ accounts: PlannerAccount[] }> = ({ accounts }) => {
-  const syncError = accounts.find((account) => account.last_sync_error)?.last_sync_error;
   const lastSync = accounts
     .map((account) => account.last_sync_at)
     .filter((value): value is string => Boolean(value))
@@ -72,10 +72,9 @@ const SyncStatus: React.FC<{ accounts: PlannerAccount[] }> = ({ accounts }) => {
       {lastSync && (
         <p className="text-xs text-gray-500 dark:text-gray-400">Last synced {formatServerDateTime(lastSync)}</p>
       )}
-      {syncError && (
-        <p role="alert" className="flex items-center gap-1 text-red-600 dark:text-red-400">
-          <AlertCircle size={14} /> Sync error: {syncError}
-        </p>
+      {accounts.map(
+        (account) =>
+          account.last_sync_error && <SyncProblem key={account.id} source={account.name} message={account.last_sync_error} />
       )}
     </>
   );
@@ -127,9 +126,7 @@ export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
       <CardContent className="space-y-3 text-sm">
         {isLoading && <RefreshCw size={16} className="animate-spin text-primary" />}
         {error && (
-          <p role="alert" className="text-red-600 dark:text-red-400">
-            {requestErrorMessage(error, 'Could not load the calendars.')}
-          </p>
+          <SyncProblem message={requestErrorMessage(error, 'Could not load the calendars.')} />
         )}
         {calendars && (
           <CalendarChecklist

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.connectors import google as google_connector
-from janus.connectors import microsoft_calendar
+from janus.connectors import google_errors, microsoft_calendar
 from janus.planner_service import PlannerService
 from janus.schemas import connections as connection_schemas
 from janus.schemas import planner as planner_schemas
@@ -91,7 +91,8 @@ def _list_calendars(source: CalendarSource, connector) -> list[dict]:
     try:
         return connector.list_calendars()
     except Exception as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Failed to list {source.label} calendars: {exc}") from exc
+        detail = f"Failed to list {source.label} calendars: {google_errors.explain(exc)}"
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail) from exc
 
 
 @router.get("/{provider}/calendars", response_model=list[planner_schemas.GoogleCalendarOption])
