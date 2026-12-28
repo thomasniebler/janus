@@ -62,7 +62,7 @@ export const SurfaceModelConfig: React.FC = () => {
           </HelpTip>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <ModelChoiceFields
           label="Chat"
           provider={currentChat.provider}

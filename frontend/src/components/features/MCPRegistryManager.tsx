@@ -125,7 +125,7 @@ export const MCPRegistryManager: React.FC = () => {
   if (isError || !data) return <Card><CardContent><p className="text-sm text-red-400">The tool registry is unavailable. Apply the backend migration and release before using this panel.</p></CardContent></Card>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-4">

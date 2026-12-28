@@ -56,10 +56,10 @@ const ExtractionCard: React.FC = () => {
     },
   });
 
-  if (isLoading) return <Card className="p-6 text-sm text-gray-500">Loading extraction settings…</Card>;
+  if (isLoading) return <Card className="p-4 md:p-6 text-sm text-gray-500">Loading extraction settings…</Card>;
   if (isError || !status) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-2" role="alert">
           <AlertCircle size={16} />
           Could not load the extraction settings.
@@ -87,7 +87,7 @@ const ExtractionCard: React.FC = () => {
   const share = status.monthly_token_budget > 0 ? Math.min(1, status.tokens_used / status.monthly_token_budget) : 1;
 
   return (
-    <Card className="p-6 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-1">
@@ -192,7 +192,7 @@ const MergeQueue: React.FC = () => {
 
   if (isError) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load the merge suggestions.
         </p>
@@ -201,7 +201,7 @@ const MergeQueue: React.FC = () => {
   }
   if (suggestions.length === 0) return null;
   return (
-    <Card className="p-6 space-y-3">
+    <Card className="p-4 md:p-6 space-y-3">
       <div className="flex items-center gap-1">
         <h3 className="text-lg font-bold">Possible duplicates</h3>
         <HelpTip label="Possible duplicates">Janus merges only exact name matches by itself. You decide about these.</HelpTip>
@@ -251,7 +251,7 @@ const EntityList: React.FC<{ onSelectEntity: (entityId: number) => void }> = ({ 
   });
 
   return (
-    <Card className="p-6 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <h3 className="text-lg font-bold">Entities</h3>
         <div className="flex gap-2 items-end">
@@ -318,7 +318,7 @@ const EntityList: React.FC<{ onSelectEntity: (entityId: number) => void }> = ({ 
 export const KnowledgeGraphManager: React.FC = () => {
   const [selectedEntity, setSelectedEntity] = useState<number | null>(null);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
         <div className="flex items-center gap-1">
           <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">

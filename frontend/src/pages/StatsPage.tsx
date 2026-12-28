@@ -69,7 +69,7 @@ const StatsPage: React.FC = () => {
   });
 
   return (
-    <div className="stats-viz space-y-6">
+    <div className="stats-viz space-y-4 md:space-y-6">
       <style>{VIZ_STYLE}</style>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

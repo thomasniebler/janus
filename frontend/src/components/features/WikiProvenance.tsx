@@ -193,7 +193,7 @@ export const WikiProvenance: React.FC<Props> = ({ pageId, focus = null, onOpenPa
       return next;
     });
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <p className="text-sm text-gray-500 dark:text-gray-400">
         About the {data.subject.type} “{data.subject.title}”{data.subject.available ? '' : ' (no longer tracked)'}.
       </p>

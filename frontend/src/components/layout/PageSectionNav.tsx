@@ -1,5 +1,6 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { NavBadge } from './NavBadge';
 
 export interface PageSectionNavItem {
@@ -23,13 +24,20 @@ interface PageSectionNavProps {
   activeId: string;
   onSelect: (id: string) => void;
   ariaLabel: string;
-  /** `rail` stacks the entries vertically for a sidebar; `bar` (default) wraps them in a card. */
+  /** `rail` stacks the entries vertically for a sidebar; `bar` (default) wraps them in a card, folded into one button on a phone. */
   variant?: 'bar' | 'rail';
 }
 
 export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, activeId, onSelect, ariaLabel, variant = 'bar' }) => {
   const isRail = variant === 'rail';
   const items = React.useMemo(() => sections.flatMap((section) => section.items), [sections]);
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const isFoldable = !isRail && isPhone;
+  const [isOpen, setIsOpen] = React.useState(false);
+  const listId = React.useId();
+  const active = items.find((item) => item.id === activeId);
+  // What waits behind the closed button, so a badge on another page is not lost.
+  const waiting = items.reduce((sum, item) => sum + (item.badge ?? 0), 0);
   const itemRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
 
   const moveFocus = (nextIndex: number) => {
@@ -71,8 +79,10 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
     }
   };
 
-  return (
+  const list = (
     <nav
+      id={listId}
+      hidden={isFoldable && !isOpen}
       className={
         isRail
           ? undefined
@@ -103,7 +113,10 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
                 ref={(node) => {
                   itemRefs.current[item.id] = node;
                 }}
-                onClick={() => onSelect(item.id)}
+                onClick={() => {
+                  onSelect(item.id);
+                  setIsOpen(false);
+                }}
                 onKeyDown={(event) => handleKeyDown(event, item.id)}
                 id={item.tabId}
                 role="tab"
@@ -125,5 +138,24 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
         </div>
       ))}
     </nav>
+  );
+  if (!isFoldable) return list;
+  const ActiveIcon = active?.icon;
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={listId}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-gray-200 bg-white/80 px-3 text-sm font-bold dark:border-gray-800 dark:bg-dark-card/80 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-surface uiv2:font-terminal uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-surface uiv3:font-typewriter uiv4:rounded-full uiv4:border-0 uiv4:bg-v4-surface uiv4:px-4"
+      >
+        {ActiveIcon && <ActiveIcon size={18} aria-hidden="true" className="text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright" />}
+        <span className="sr-only">{ariaLabel}:</span> {active?.name}
+        {!isOpen && <NavBadge count={waiting} label={`${waiting} waiting`} />}
+        <ChevronDown size={18} aria-hidden="true" className={`ml-auto transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {list}
+    </div>
   );
 };

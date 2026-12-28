@@ -90,7 +90,7 @@ export const AppearanceSettings: React.FC = () => {
   });
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 md:p-6">
       <div className="mb-4 flex items-center gap-2">
         <Palette size={18} className="text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright" />
         <h2 className="text-lg font-semibold">Appearance</h2>

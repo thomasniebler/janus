@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mcpApi } from '../../api';
 import type { components } from '../../generated/api';
 import type { ToolPolicyChanges } from '../../types';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { HelpTip } from '../ui/HelpTip';
 import { CategorySettings } from './CategorySettings';
@@ -51,7 +52,7 @@ const PolicyModes: React.FC = () => {
   };
 
   return (
-    <div className="mb-4 space-y-2 rounded-xl border border-white/10 p-4" aria-label="Permission modes">
+    <div className="mb-4 space-y-2 rounded-xl border border-white/10 p-3 md:p-4" aria-label="Permission modes">
       <div className="flex items-center gap-1">
         <p className="text-sm font-semibold">All tools at once</p>
         <HelpTip label="All tools at once">
@@ -63,12 +64,12 @@ const PolicyModes: React.FC = () => {
         </HelpTip>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="w-28 text-xs text-gray-400" htmlFor="mode-unattended">
+        <label className="w-20 text-xs md:w-28 text-gray-400" htmlFor="mode-unattended">
           Unattended
         </label>
         <select
           id="mode-unattended"
-          className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm"
+          className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm max-md:max-w-52"
           value={data.unattended_mode}
           disabled={mutation.isPending}
           onChange={(event) => select('unattended_mode', event.target.value)}
@@ -81,12 +82,12 @@ const PolicyModes: React.FC = () => {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="w-28 text-xs text-gray-400" htmlFor="mode-chat">
+        <label className="w-20 text-xs md:w-28 text-gray-400" htmlFor="mode-chat">
           In chat
         </label>
         <select
           id="mode-chat"
-          className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm"
+          className="rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-sm max-md:max-w-52"
           value={data.chat_mode}
           disabled={mutation.isPending}
           onChange={(event) => select('chat_mode', event.target.value)}
@@ -135,6 +136,9 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mcp-registry'] }),
   });
 
+  // The full list is some twenty screens long on a phone, so its categories start folded there.
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+
   // A non-read tool waiting for the user to confirm unattended use (JAN-275).
   const [pendingTool, setPendingTool] = useState<PolicyTool | null>(null);
 
@@ -174,14 +178,14 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
         </p>
       )}
       <ToolLegend />
-      <ul className="space-y-6" aria-label="Built-in tool permissions">
+      <ul className="space-y-2.5 md:space-y-6" aria-label="Built-in tool permissions">
         {groups.map(({ category, services }) => (
           <li key={category.id}>
-            <details open className="group">
+            <details key={String(isPhone)} open={!isPhone} className="group">
               <summary className="flex cursor-pointer list-none items-baseline gap-2 border-b border-white/10 pb-1.5 [&::-webkit-details-marker]:hidden">
-                <ChevronDown size={14} className="self-center text-gray-400 transition-transform group-not-open:-rotate-90" aria-hidden="true" />
-                <h3 className="text-base font-semibold">{category.name}</h3>
-                <span className="text-xs text-gray-400">{category.description}</span>
+                <ChevronDown size={14} className="shrink-0 self-center text-gray-400 transition-transform group-not-open:-rotate-90" aria-hidden="true" />
+                <h3 className="shrink-0 text-base font-semibold">{category.name}</h3>
+                <span className="min-w-0 text-xs text-gray-400 max-md:truncate">{category.description}</span>
               </summary>
               <CategorySettings category={category} tools={services.flatMap((service) => service.tools)} />
               <ul className="mt-3 space-y-3">
@@ -189,7 +193,7 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
                   const shared = sharedNotConnected(service.tools);
                   return (
                   <li key={service.name} className="overflow-hidden rounded-xl border border-white/10">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/[0.03] px-4 py-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/[0.03] px-3 py-2 md:px-4 md:py-3">
                       <h4 className="text-sm font-semibold">{service.name}</h4>
                       {shared && <span className="text-xs text-amber-400">{notConnectedMessage(shared)}</span>}
                     </div>

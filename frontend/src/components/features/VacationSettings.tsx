@@ -255,7 +255,7 @@ export const VacationSettings: React.FC = () => {
   return (
     <Card>
       {header}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         {proposals.length > 0 && <Proposals vacation={vacation} proposals={proposals} />}
         {current && <CurrentPeriod current={current} held={status.held} />}
         {current?.phase !== 'preparing_digest' && <DatesForm vacation={vacation} current={current} />}

@@ -51,7 +51,7 @@ export const RuntimeTriggerManager: React.FC = () => {
     refetchInterval: 15000,
   });
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
         <div className="flex items-center gap-1">
           <h2 className="text-xl font-bold flex items-center gap-2"><Activity size={22} className="text-primary" /> Triggers</h2>

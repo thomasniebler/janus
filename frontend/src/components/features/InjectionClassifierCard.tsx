@@ -86,7 +86,7 @@ export const InjectionClassifierCard: React.FC = () => {
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck size={17} />
+              <ShieldCheck size={17} className="shrink-0" />
               <h2 className="text-lg font-bold">Model-based prompt-injection check</h2>
               <HelpTip label="Model-based prompt-injection check">
                 Built-in rules check all outside text. With this on, {status.model} also looks at borderline text. It can add a warning, never remove one.

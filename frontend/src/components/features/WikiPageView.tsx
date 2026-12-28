@@ -295,10 +295,10 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
     },
   });
 
-  if (isLoading) return <Card className="p-6 text-sm text-gray-500">Loading page…</Card>;
+  if (isLoading) return <Card className="p-4 md:p-6 text-sm text-gray-500">Loading page…</Card>;
   if (isError || !page) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load this page.
         </p>
@@ -308,7 +308,7 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
   const showSources = tab.id === 'sources' && draft === null;
 
   return (
-    <Card className="p-6 space-y-4" aria-label="Wiki page">
+    <Card className="p-4 md:p-6 space-y-4" aria-label="Wiki page">
       <WikiBreadcrumb page={page} onOpenPage={onOpenPage} />
       <PageHeader
         page={page}

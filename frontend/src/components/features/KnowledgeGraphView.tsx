@@ -208,10 +208,10 @@ export const KnowledgeGraphView: React.FC<{ onOpenPage?: (pageId: number) => voi
     queryFn: async () => (await knowledgeStackApi.getGraph()).data,
   });
   const byId = useMemo(() => new Map((graph?.nodes ?? []).map((node) => [node.id, node])), [graph]);
-  if (isLoading) return <Card className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading the graph…</Card>;
+  if (isLoading) return <Card className="p-4 md:p-6 text-sm text-gray-500 dark:text-gray-400">Loading the graph…</Card>;
   if (isError || !graph) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load the knowledge graph.
         </p>
@@ -220,7 +220,7 @@ export const KnowledgeGraphView: React.FC<{ onOpenPage?: (pageId: number) => voi
   }
   if (graph.nodes.length === 0) {
     return (
-      <Card className="p-6 text-sm text-gray-500 dark:text-gray-400">
+      <Card className="p-4 md:p-6 text-sm text-gray-500 dark:text-gray-400">
         Nothing to show yet. Topics appear once they are active or pinned; entities once knowledge extraction has
         found them in your sources.
       </Card>
@@ -228,7 +228,7 @@ export const KnowledgeGraphView: React.FC<{ onOpenPage?: (pageId: number) => voi
   }
   const current = selected ? byId.get(selected) : undefined;
   return (
-    <Card className="p-6 space-y-4 stats-viz" aria-label="Knowledge graph view">
+    <Card className="p-4 md:p-6 space-y-4 stats-viz" aria-label="Knowledge graph view">
       <style>{VIZ_STYLE}</style>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300" aria-label="Legend">

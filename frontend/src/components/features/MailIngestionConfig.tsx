@@ -94,7 +94,7 @@ export const MailIngestionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
     <Card>
       {header}
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
           <Input
             label="Initial Sync Email Limit"

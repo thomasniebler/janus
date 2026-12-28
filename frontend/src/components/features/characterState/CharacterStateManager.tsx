@@ -77,7 +77,7 @@ export const CharacterStateManager: React.FC = () => {
   const pending = (proposals: typeof proposalsQuery.data) => (proposals ?? []).filter((item) => item.status === 'proposed');
 
   return (
-    <section className="space-y-6" aria-labelledby="character-state-heading">
+    <section className="space-y-4 md:space-y-6" aria-labelledby="character-state-heading">
       <div>
         <div className="flex items-center gap-1">
           <h2 id="character-state-heading" className="text-xl font-bold">

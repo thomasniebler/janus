@@ -162,7 +162,7 @@ export const SelfEvolutionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <label className="flex items-center gap-3 text-sm font-medium">
           <input
             type="checkbox"

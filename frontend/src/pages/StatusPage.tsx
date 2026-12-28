@@ -126,9 +126,9 @@ const IncidentRow: React.FC<{ incident: StatusIncident }> = ({ incident }) => (
 );
 
 const LoadingState: React.FC = () => (
-  <div className="space-y-6 animate-pulse">
+  <div className="space-y-4 md:space-y-6 animate-pulse">
     <div className="h-28 rounded-2xl bg-gray-100 dark:bg-gray-800" />
-    <div className="grid gap-6">
+    <div className="grid gap-4 md:gap-6">
       <div className="h-64 rounded-2xl bg-gray-100 dark:bg-gray-800" />
       <div className="h-64 rounded-2xl bg-gray-100 dark:bg-gray-800" />
     </div>
@@ -148,17 +148,17 @@ const StatusPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-4 md:p-6 text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
         Failed to load system status.
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-5 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 text-2xl md:text-3xl font-bold tracking-tight">
             <Activity size={28} className="text-primary" />
             System Status
           </h1>
@@ -190,7 +190,7 @@ const StatusPage: React.FC = () => {
         </CardHeader>
       </Card>
 
-      <div className="grid gap-6">
+      <div className="grid gap-4 md:gap-6">
         {data.services.map((service) => (
           <ServiceCard key={service.id} service={service} />
         ))}

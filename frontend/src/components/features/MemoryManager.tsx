@@ -187,11 +187,11 @@ export const MemoryManager: React.FC = () => {
   const isCompacting = latestRun?.status === 'queued' || latestRun?.status === 'running' || compactMutation.isPending;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1">
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-3">
               <Brain className="text-primary" />
               All facts
             </h1>
@@ -213,7 +213,7 @@ export const MemoryManager: React.FC = () => {
         </Button>
       </div>
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 md:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Plus size={18} className="text-primary" />
           <h2 className="text-lg font-bold">Add memory fact</h2>
@@ -250,7 +250,7 @@ export const MemoryManager: React.FC = () => {
         </div>
       </Card>
 
-      <Card className="p-6 space-y-3">
+      <Card className="p-4 md:p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Sparkles size={18} className="text-primary" />
           <h2 className="text-lg font-bold">Compaction status</h2>
@@ -279,7 +279,7 @@ export const MemoryManager: React.FC = () => {
         )}
       </Card>
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 md:p-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
           <div className="flex items-center gap-2">
             <Search size={18} className="text-primary" />
@@ -310,7 +310,7 @@ export const MemoryManager: React.FC = () => {
             <RefreshCw className="animate-spin text-primary" />
           </div>
         ) : rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">
             No memory facts match the current filter.
           </div>
         ) : (

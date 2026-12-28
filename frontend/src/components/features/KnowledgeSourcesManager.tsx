@@ -74,7 +74,7 @@ export const KnowledgeSourcesManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1">
@@ -117,7 +117,7 @@ export const KnowledgeSourcesManager: React.FC = () => {
         </div>
       )}
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 md:p-6 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h3 className="text-lg font-bold">Sources</h3>
           <label className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2">

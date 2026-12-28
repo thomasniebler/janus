@@ -250,7 +250,7 @@ export const PushNotificationsSettings: React.FC<Props> = ({ browser = browserPu
   return (
     <Card>
       {header}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <SupportNotice support={support} />
 
         {subscriptions.length === 0 ? (

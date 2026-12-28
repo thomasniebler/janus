@@ -45,7 +45,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
   return (
     <Card className={className} data-collapsed={collapsed ? 'true' : 'false'} {...props}>
       <div
-        className={cn('flex items-center justify-between gap-3 px-5', collapsed ? 'py-3' : 'py-4 border-b')}
+        className={cn('flex items-center justify-between gap-3 px-4 md:px-5', collapsed ? 'py-2 md:py-3' : 'py-2 md:py-4 border-b')}
         style={collapsed ? undefined : { borderBottomColor: 'var(--janus-card-border)' }}
       >
         <div className="flex items-center gap-2 min-w-0">

@@ -70,7 +70,7 @@ const Panel: React.FC<{ id: TabId; active: boolean; children: React.ReactNode }>
     hidden={!active}
     tabIndex={active ? 0 : -1}
   >
-    {active && <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">{children}</div>}
+    {active && <div className="space-y-4 md:space-y-6 animate-in slide-in-from-right-4 duration-300">{children}</div>}
   </section>
 );
 
@@ -86,7 +86,7 @@ const SubPanel: React.FC<{ page: TabId; id: string; active: boolean; children: R
     role="tabpanel"
     aria-labelledby={`settings-${page}-tab-${id}`}
     hidden={!active}
-    className="space-y-6"
+    className="space-y-4 md:space-y-6"
   >
     {active && children}
   </div>
@@ -213,7 +213,7 @@ const Settings: React.FC = () => {
   const subTabs = SETTINGS_SUB_TABS[activeTab];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       {/* Global toast */}
       {toast && (
         <div
@@ -229,14 +229,14 @@ const Settings: React.FC = () => {
       )}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">Configure your integrations, AI behavior, and system monitoring.</p>
+        <div className="max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1 max-md:hidden">Configure your integrations, AI behavior, and system monitoring.</p>
           <VersionLabel className="mt-1 inline-block text-xs text-gray-400 hover:underline dark:text-gray-500" />
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <ShellRail
           side="left"
           fallback={
@@ -257,7 +257,7 @@ const Settings: React.FC = () => {
           />
         </ShellRail>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-4 md:space-y-6">
           {subTabs && activeSub && (
             <SubTabs
               tabs={subTabs}

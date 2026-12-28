@@ -33,7 +33,7 @@ const SynthesisCard: React.FC = () => {
   });
   if (isError) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load the wiki settings.
         </p>
@@ -42,7 +42,7 @@ const SynthesisCard: React.FC = () => {
   }
   if (!status) return null;
   return (
-    <Card className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <Card className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div className="flex items-center gap-1">
           <h3 className="text-lg font-bold">Wiki synthesis</h3>
@@ -176,7 +176,7 @@ export const WikiManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
         <div className="flex items-center gap-1">
           <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
@@ -201,12 +201,12 @@ export const WikiManager: React.FC = () => {
       {graph ? (
         <KnowledgeGraphView onOpenPage={openPage} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-[18rem_1fr]">
           <PageList query={wiki.query} onQueryChange={wiki.setQuery} current={current} onPick={wiki.pick} />
           {current !== null ? (
             <WikiPageView key={current} pageId={current} onOpenPage={openPage} />
           ) : (
-            <Card className="p-6 text-sm text-gray-500 dark:text-gray-400">Choose a page.</Card>
+            <Card className="p-4 md:p-6 text-sm text-gray-500 dark:text-gray-400">Choose a page.</Card>
           )}
         </div>
       )}

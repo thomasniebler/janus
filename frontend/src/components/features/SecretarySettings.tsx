@@ -170,7 +170,7 @@ export const SecretarySettings: React.FC = () => {
   return (
     <Card>
       {secretaryHeader}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <HourFields settings={settings} change={change} />
 
         <div className="space-y-3">

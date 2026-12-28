@@ -394,7 +394,7 @@ const Dashboard: React.FC = () => {
       key: 'briefing' as const,
       title: 'Briefing',
       icon: <Clock size={20} />,
-      className: 'min-h-[360px]',
+      className: 'md:min-h-[360px]',
       contentClassName: 'p-0',
       children: <BriefingWidget variant="compact" className="shadow-none border-0 rounded-none" />,
     },
@@ -403,7 +403,7 @@ const Dashboard: React.FC = () => {
       title: 'Topic Focus',
       icon: <Tags size={20} />,
       badge: <Badge variant="secondary">{topicsQuery.data?.length ?? 0} Active</Badge>,
-      className: 'min-h-[360px]',
+      className: 'md:min-h-[360px]',
       contentClassName: 'h-[360px] overflow-y-auto',
       children: topicsQuery.isLoading ? (
         <WidgetMessage tone="loading" message="Loading topic focus…" />
@@ -421,7 +421,7 @@ const Dashboard: React.FC = () => {
       title: 'Important Emails',
       icon: <Mail size={20} />,
       badge: <Badge variant="primary">{importantEmailsQuery.data?.length ?? 0} New</Badge>,
-      className: 'min-h-[360px]',
+      className: 'md:min-h-[360px]',
       contentClassName: 'h-[360px] overflow-y-auto',
       children:
         importantEmailsQuery.isLoading ? (
@@ -480,7 +480,7 @@ const Dashboard: React.FC = () => {
       title: 'WhatsApp',
       icon: <MessageSquare size={20} />,
       badge: <Badge variant="secondary">{whatsappMessagesQuery.data?.length ?? 0} Recent</Badge>,
-      className: 'min-h-[320px]',
+      className: 'md:min-h-[320px]',
       contentClassName: 'h-[320px] overflow-y-auto',
       children:
         whatsappMessagesQuery.isLoading ? (
@@ -533,7 +533,7 @@ const Dashboard: React.FC = () => {
       key: 'schedule' as const,
       title: 'Schedule',
       icon: <Calendar size={20} />,
-      className: 'min-h-[320px]',
+      className: 'md:min-h-[320px]',
       contentClassName: 'h-[320px] overflow-y-auto',
       children:
         scheduleQuery.isLoading ? (
@@ -572,7 +572,7 @@ const Dashboard: React.FC = () => {
               isPending={createEvent.isPending}
               onSubmit={() => createEvent.mutate()}
             />
-            <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+            <div className="p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">
               Nothing on your calendar today.
             </div>
           </div>
@@ -582,7 +582,7 @@ const Dashboard: React.FC = () => {
       key: 'tasks' as const,
       title: 'Active Tasks',
       icon: <CheckSquare size={20} />,
-      className: 'min-h-[320px]',
+      className: 'md:min-h-[320px]',
       contentClassName: 'h-[320px] overflow-y-auto',
       children:
         tasksQuery.isLoading ? (
@@ -618,7 +618,7 @@ const Dashboard: React.FC = () => {
               isPending={createTask.isPending}
               onSubmit={() => createTask.mutate()}
             />
-            <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">All caught up!</div>
+            <div className="p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">All caught up!</div>
           </div>
         )
     },
@@ -629,7 +629,7 @@ const Dashboard: React.FC = () => {
   useDashboardPageContext(visibleWidgetCards, widgetPreferencesByKey, { importantEmailsQuery, topicsQuery, whatsappMessagesQuery, scheduleQuery, tasksQuery });
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-5 md:space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <DashboardWidgetMenu
@@ -639,8 +639,8 @@ const Dashboard: React.FC = () => {
           />
 
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-            <p className="text-gray-500 dark:text-gray-400 mt-1">Here&apos;s what&apos;s happening today.</p>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Dashboard</h1>
+            <p className="text-gray-500 dark:text-gray-400 mt-1 max-md:hidden">Here&apos;s what&apos;s happening today.</p>
           </div>
         </div>
         <Card className="px-4 py-2 flex items-center gap-2 text-sm font-medium">
@@ -661,14 +661,14 @@ const Dashboard: React.FC = () => {
         // Rendering the defaults first would flash widgets the user hid (JAN-225).
         <WidgetMessage tone="loading" message="Loading dashboard widgets…" />
       ) : visibleWidgetCards.length === 0 ? (
-        <Card className="p-10 text-center">
+        <Card className="p-6 md:p-10 text-center">
           <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">No dashboard widgets selected</p>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
             Open the widget menu to bring widgets back onto the dashboard.
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 items-start">
           {visibleWidgetCards.map((widget) => {
             const preference = widgetPreferencesByKey.get(widget.key);
             const isCollapsed = preference?.is_collapsed ?? false;
@@ -692,7 +692,7 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      <Card className="min-h-[240px] p-4">
+      <Card className="p-4 md:min-h-[240px]">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Clock size={20} />
@@ -711,7 +711,7 @@ const Dashboard: React.FC = () => {
             )}
           />
         ) : (plannerSuggestionsQuery.data?.length ?? 0) === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">
             No pending planner suggestions.
           </div>
         ) : (

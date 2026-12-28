@@ -191,7 +191,7 @@ export const ConnectionsConfig: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex items-center gap-1">
         <h2 className="text-xl font-bold">Accounts</h2>
         <HelpTip label="Accounts">

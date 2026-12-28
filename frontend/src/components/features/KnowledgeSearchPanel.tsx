@@ -37,7 +37,7 @@ export const KnowledgeSearchPanel: React.FC<KnowledgeSearchPanelProps> = ({ onSe
   });
 
   return (
-    <Card className="p-6 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <h3 className="text-lg font-bold">Search your knowledge</h3>
       <form
         className="flex items-end gap-2"

@@ -165,7 +165,7 @@ export const DeviceAccessSettings: React.FC = () => {
   return (
     <Card>
       {deviceAccessHeader}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         {created && (
           <div
             role="status"

@@ -110,7 +110,7 @@ export const BriefingSettings: React.FC = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
 
         <div className="space-y-2">
           <div className="flex items-center">

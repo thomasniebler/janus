@@ -86,7 +86,7 @@ const DayPage: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-in fade-in duration-500">
-      <h1 className="text-3xl font-bold tracking-tight">Day</h1>
+      <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Day</h1>
       <DayAddForm />
       {feedback}
       <Feedback

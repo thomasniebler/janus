@@ -217,7 +217,7 @@ export const LLMConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </h2>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {PROVIDERS.map((provider) => (
             <button

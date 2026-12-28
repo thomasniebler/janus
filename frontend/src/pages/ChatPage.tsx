@@ -25,7 +25,7 @@ import { useHasShellRail } from '../components/layout-v2/shellRailsContext';
 // footer). On a phone the shells hide their footer on this page and the page eats most of the
 // `<main>` padding, so the transcript gets the room. Update these offsets when a shell's header, padding or footer changes.
 const CHAT_PAGE_HEIGHT_CLASS = [
-  'flex min-h-[22rem] flex-col gap-4 md:min-h-[32rem] max-md:-my-3 max-md:uiv2:-my-5 max-md:uiv3:-my-5 max-md:uiv4:mb-0',
+  'flex min-h-[22rem] flex-col gap-4 md:min-h-[32rem] max-md:-my-1 max-md:uiv4:-mt-3 max-md:uiv4:mb-0',
   'h-[calc(100dvh-12.25rem)] md:h-[calc(100dvh-20rem)] lg:h-[calc(100dvh-15.25rem)]',
   'uiv2:h-[calc(100dvh-12.125rem)] md:uiv2:h-[calc(100dvh-16.25rem)]',
   'uiv3:h-[calc(100dvh-12.75rem)] md:uiv3:h-[calc(100dvh-16.875rem)]',

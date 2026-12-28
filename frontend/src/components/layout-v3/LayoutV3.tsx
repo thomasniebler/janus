@@ -85,7 +85,7 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
         )}
 
         <main
-          className={`w-full flex-grow px-4 py-8 sm:px-6 lg:px-8 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
+          className={`w-full flex-grow px-3 py-4 sm:px-6 md:py-8 lg:px-8 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
         >
           <div className="mx-auto min-w-0 max-w-[1280px]">
             {children}

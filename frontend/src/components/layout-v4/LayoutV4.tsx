@@ -118,7 +118,7 @@ const LayoutV4: React.FC<LayoutV4Props> = ({ children, currentUser }) => {
           className={
             isHome
               ? 'mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:pb-28'
-              : `relative w-full flex-1 rounded-t-[36px] bg-v4-sheet px-4 pt-5 sm:px-6 lg:mx-auto lg:max-w-[1440px] lg:px-10 ${onChatPage ? 'pb-24' : 'pb-40 lg:pb-32'}`
+              : `relative w-full flex-1 rounded-t-[36px] bg-v4-sheet px-3 pt-5 sm:px-6 lg:mx-auto lg:max-w-[1440px] lg:px-10 ${onChatPage ? 'pb-24' : 'pb-40 lg:pb-32'}`
           }
         >
           {children}

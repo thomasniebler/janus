@@ -250,7 +250,7 @@ export const WebSearchConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <ProviderFields
           provider={provider}
           draft={draft}

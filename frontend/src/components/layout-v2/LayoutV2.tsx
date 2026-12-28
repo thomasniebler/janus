@@ -97,7 +97,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
               />
             )}
 
-            <main className={`min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8 ${CONTENT_MAX}`}>
+            <main className={`min-w-0 flex-1 px-3 py-4 sm:px-6 md:py-8 lg:px-8 ${CONTENT_MAX}`}>
               <div className="min-w-0">
                 {children}
 

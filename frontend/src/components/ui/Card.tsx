@@ -40,7 +40,7 @@ export const Card: React.FC<CardProps> = ({ children, className, style, ...props
 export const CardHeader: React.FC<CardProps> = ({ children, className, style, ...props }) => {
   return (
     <div
-      className={cn("p-6 border-b", className)}
+      className={cn("px-(--janus-card-pad) py-(--janus-card-head-pad) border-b", className)}
       style={{ borderBottomColor: 'var(--janus-card-border)', ...style }}
       {...props}
     >
@@ -51,7 +51,7 @@ export const CardHeader: React.FC<CardProps> = ({ children, className, style, ..
 
 export const CardContent: React.FC<CardProps> = ({ children, className, ...props }) => {
   return (
-    <div className={cn("p-6", className)} {...props}>
+    <div className={cn("p-(--janus-card-pad)", className)} {...props}>
       {children}
     </div>
   );
@@ -60,7 +60,7 @@ export const CardContent: React.FC<CardProps> = ({ children, className, ...props
 export const CardFooter: React.FC<CardProps> = ({ children, className, style, ...props }) => {
   return (
     <div
-      className={cn("p-6 border-t", className)}
+      className={cn("p-(--janus-card-pad) border-t", className)}
       style={{ borderTopColor: 'var(--janus-card-border)', background: 'var(--janus-card-footer-bg)', ...style }}
       {...props}
     >

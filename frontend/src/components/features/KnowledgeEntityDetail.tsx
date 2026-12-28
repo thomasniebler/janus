@@ -24,7 +24,7 @@ export const KnowledgeEntityDetail: React.FC<KnowledgeEntityDetailProps> = ({ en
   });
 
   return (
-    <Card className="p-6 space-y-4" aria-label="Entity detail">
+    <Card className="p-4 md:p-6 space-y-4" aria-label="Entity detail">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <h3 className="text-lg font-bold">{data?.name ?? 'Entity'}</h3>

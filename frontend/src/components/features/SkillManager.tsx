@@ -279,7 +279,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
           </table>
         </Card>
       ) : (
-        <Card className="p-8 text-center">
+        <Card className="p-5 md:p-8 text-center">
           <Code2 size={32} className="mx-auto mb-3 text-gray-300 dark:text-gray-600" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {isAdmin ? 'No skills yet. Create one to give Janus reusable instructions.' : 'No skills yet.'}

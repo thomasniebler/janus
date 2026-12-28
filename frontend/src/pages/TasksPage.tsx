@@ -27,16 +27,16 @@ const TasksPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <div>
         <div className="flex items-center gap-1">
-          <h1 className="text-3xl font-bold tracking-tight">Agent Tasks</h1>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Agent Tasks</h1>
           <HelpTip label="Agent Tasks">
             What Janus ran without you watching. Steps of live chats are in <Link to="/chat">Chat</Link>; automations are in <Link to="/settings?tab=runtime">Settings → Triggers</Link>.
           </HelpTip>
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <ErrorBoundary title="The task list crashed">
           <TaskList selected={selected} />
         </ErrorBoundary>

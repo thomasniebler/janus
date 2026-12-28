@@ -116,7 +116,7 @@ export const GitHubConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
 
         {/* Input fields */}
         <div className="grid gap-4">

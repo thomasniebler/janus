@@ -85,11 +85,11 @@ const Emails: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1">
-            <h1 className="text-3xl font-bold tracking-tight">All mail</h1>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">All mail</h1>
             <HelpTip label="All mail">
               Every mail Janus sorted. Mailboxes are under <Link to="/settings?tab=connections&sub=mail">Settings → Connections → Mail</Link>.
             </HelpTip>
