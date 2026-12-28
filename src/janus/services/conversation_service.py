@@ -205,12 +205,13 @@ class ConversationService(BaseService):
             self.db.refresh(conversation)
 
     def count_janus_conversations_since(self, user_id: int, since: datetime) -> int:
-        """Counts the conversations unattended runs started for ``user_id`` since ``since``."""
+        """Counts the conversations unattended runs started for ``user_id`` since ``since``; digests are not theirs."""
         return (
             self.db.query(models.Conversation)
             .filter(
                 models.Conversation.user_id == user_id,
                 models.Conversation.origin == models.ConversationOrigin.JANUS.value,
+                models.Conversation.origin_trigger_id.is_not(None),
                 models.Conversation.created_at >= _naive_utc(since),
             )
             .count()

@@ -148,6 +148,15 @@ def test_one_run_says_one_thing_and_a_day_has_a_limit(db, owner):
         _say(db, owner, _secretary_run(db, owner, "eleventh"))
 
 
+def test_delivered_notes_leave_room_for_what_is_urgent(db, owner, notifications):
+    """Each note is a conversation, but not one of the five a day that runs may start."""
+    for index in range(6):
+        _say(db, owner, _secretary_run(db, owner, f"n{index}"), title=f"Note {index}")
+    assert janus_notes.deliver_due(db, EVENING) == 1
+    _say(db, owner, _secretary_run(db, owner, "urgent"), title="Train cancelled", urgent=True)
+    assert _titles(db) == [*(f"Note {index}" for index in range(6)), "Train cancelled"]
+
+
 def test_a_note_follows_the_content_rules_of_a_conversation(db, owner):
     """Collected or not, no message links or loads anything outside."""
     with pytest.raises(ValueError, match="links"):

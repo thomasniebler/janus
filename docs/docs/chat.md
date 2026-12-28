@@ -141,8 +141,8 @@ each as a thread with its own question, at 17:00 unless you pick another hour in
 once and also goes to your [Telegram chat](integrations.md#telegram), if you
 linked one.
 
-Reply in it like in any other chat. Janus starts at most five such
-conversations a day. Unread ones are also listed in the
+Reply in it like in any other chat. Besides the collected notes, Janus starts at
+most five such conversations a day. Unread ones are also listed in the
 [action inbox](inbox.md#the-action-inbox).
 
 ## The briefing

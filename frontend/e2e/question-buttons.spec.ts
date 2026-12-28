@@ -131,6 +131,10 @@ janus_notes._deliver(db, user.id, datetime.now(UTC), models.utcnow())
 
     await asked('Bill paid?').getByRole('button', { name: 'Yes' }).click();
     await asked('Dentist moved?').getByRole('button', { name: 'No' }).click();
+    // The question already shows the answer, so what waits cannot be taken back.
+    const waiting = chat.getByRole('list', { name: 'Queued messages' });
+    await expect(waiting).toContainText('Dentist moved? No');
+    await expect(waiting.getByRole('button')).toHaveText(['Send now']);
     gate.release();
     await expect(chat.getByText('Bill noted.')).toBeVisible();
     await expect(chat.getByText('Dentist noted.')).toBeVisible();

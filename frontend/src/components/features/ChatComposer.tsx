@@ -57,22 +57,26 @@ const QueuedMessageList: React.FC<QueuedMessageListProps> = ({ items, isBusy, on
                     Send now
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onEdit(item.id)}
-                  aria-label={`Edit queued message: ${item.text}`}
-                  className="rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                >
-                  <Pencil size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemove(item.id)}
-                  aria-label={`Remove queued message: ${item.text}`}
-                  className="rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                >
-                  <X size={13} />
-                </button>
+                {!item.isAnswer && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onEdit(item.id)}
+                      aria-label={`Edit queued message: ${item.text}`}
+                      className="rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(item.id)}
+                      aria-label={`Remove queued message: ${item.text}`}
+                      className="rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    >
+                      <X size={13} />
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </li>

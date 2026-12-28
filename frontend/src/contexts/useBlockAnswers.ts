@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { errorDetail } from '../lib/errorDetail';
 import { questionApi } from '../lib/questionApi';
 import { replyMessage, type MailUIBlock, type RepliesUIBlock } from '../lib/uiBlocks';
-import type { ChatMessage } from './chatSession';
+import type { ChatMessage, SendOptions } from './chatSession';
 
 const hasBlock = (message: ChatMessage, blockId: string) =>
   message.uiBlocks?.some((block) => (block as { id?: unknown } | null)?.id === blockId) ?? false;
@@ -19,7 +19,7 @@ const withAnswer = (blockId: string, answer: string | null) => (previous: ChatMe
 /** Answers or skips a question of the shown conversation and shows it as settled. */
 const useQuestionAnswer = (
   conversationId: number | null,
-  sendText: (text: string) => boolean,
+  sendText: (text: string, options?: SendOptions) => boolean,
   setMessages: SetMessages
 ) =>
   useCallback(
@@ -33,7 +33,7 @@ const useQuestionAnswer = (
           return false;
         }
       } else {
-        if (!sendText(replyMessage(block, option))) return false;
+        if (!sendText(replyMessage(block, option), { isAnswer: true })) return false;
         // The message is the answer; that the button keeps it as well is a courtesy to the next reload.
         keep().catch(() => undefined);
       }
@@ -62,7 +62,7 @@ const useMailAnswer = (conversationId: number | null, setMessages: SetMessages) 
 /** What the buttons of questions and mail cards in the shown conversation do. */
 export const useBlockAnswers = (
   conversationId: number | null,
-  sendText: (text: string) => boolean,
+  sendText: (text: string, options?: SendOptions) => boolean,
   setMessages: SetMessages
 ) => {
   const answerQuestion = useQuestionAnswer(conversationId, sendText, setMessages);

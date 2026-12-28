@@ -80,7 +80,7 @@ export const useOutbox = ({
       if (!text) return false;
       if (!isBusy && queueRef.current.length === 0 && transmit(text, options)) return true;
       if (queueRef.current.length >= MAX_QUEUED_MESSAGES) return false;
-      update((queue) => [...queue, { id: newId(), text, status: 'queued', inputMode: options?.inputMode }]);
+      update((queue) => [...queue, { id: newId(), text, status: 'queued', inputMode: options?.inputMode, isAnswer: options?.isAnswer }]);
       return true;
     },
     [isBusy, transmit, update]
