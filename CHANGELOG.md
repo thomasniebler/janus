@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.35.0](https://github.com/thomasniebler/janus/compare/v1.34.0...v1.35.0) (2026-12-28)
+
+
+### Features
+
+* **ui:** hide the tools of every service that is not connected ([#107](https://github.com/thomasniebler/janus/issues/107)) ([9cc857f](https://github.com/thomasniebler/janus/commit/9cc857ffe923a1720c5fda22786767673b85ba51))
+
 ## [1.34.0](https://github.com/thomasniebler/janus/compare/v1.33.0...v1.34.0) (2026-12-28)
 
 
