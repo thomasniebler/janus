@@ -73,3 +73,9 @@ def test_concurrent_writers_do_not_hit_database_is_locked(on_disk_engine):
     assert errors == []
     with on_disk_engine.connect() as conn:
         assert conn.execute(text("SELECT COUNT(*) FROM hits")).scalar() == writers * writes_each
+
+
+@pytest.mark.parametrize("url", ["sqlite:///{tmp}/pool.db", "postgresql://user@localhost/janus"])
+def test_the_pool_never_makes_a_caller_wait(url, tmp_path):
+    """A capped pool can hang the server: see ``database._engine_kwargs``."""
+    assert database._engine_kwargs(url.format(tmp=tmp_path))["max_overflow"] == -1
