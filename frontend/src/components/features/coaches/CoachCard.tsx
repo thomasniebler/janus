@@ -6,6 +6,7 @@ import { coachesApi, type Coach } from '../../../lib/coachesApi';
 import { formatServerDateTime } from '../../../lib/serverTime';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
+import { SyncProblem } from '../SyncProblem';
 import { CoachQuestionForm } from './CoachQuestionForm';
 import { CoachReviews } from './CoachReviews';
 import { CoachSettings } from './CoachSettings';
@@ -48,9 +49,7 @@ const OwnReport: React.FC<{ coach: Coach; actions: CoachActions }> = ({ coach, a
 const Sheet: React.FC<{ coach: Coach; actions: CoachActions }> = ({ coach, actions }) => (
   <div className="space-y-2 text-sm">
     {coach.sync_error && (
-      <p role="alert" className="font-medium text-red-600 dark:text-red-400">
-        {coach.sync_error}
-      </p>
+      <SyncProblem message={coach.sync_error} />
     )}
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-500 dark:text-gray-400">
       {coach.sheet_url && (

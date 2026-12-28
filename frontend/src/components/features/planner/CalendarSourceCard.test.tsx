@@ -41,6 +41,6 @@ describe('CalendarSourceCard', () => {
       accounts: [{ id: 1, name: 'Outlook Calendar', provider: 'microsoft_calendar', is_active: true, last_sync_error: 'token expired' }],
     });
 
-    expect(await screen.findByText(/Sync error: token expired/)).toBeInTheDocument();
+    expect(await screen.findByText('Outlook Calendar: token expired')).toBeInTheDocument();
   });
 });

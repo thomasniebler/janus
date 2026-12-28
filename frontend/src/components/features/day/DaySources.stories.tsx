@@ -28,4 +28,18 @@ export const Synced: Story = { decorators: [withQueryData(seed(true, [google]))]
 export const SyncError: Story = {
   decorators: [withQueryData(seed(true, [{ ...google, last_sync_error: 'Google sign-in expired. Reconnect Google in Settings.' }]))],
 };
+export const ApiDisabled: Story = {
+  decorators: [
+    withQueryData(
+      seed(true, [
+        google,
+        {
+          ...google, id: 2, name: 'Google Tasks', provider: 'google_tasks', last_sync_at: null,
+          last_sync_error:
+            'The Google Tasks API is not enabled. Enable it, wait a few minutes, then try again: https://console.cloud.google.com/apis/api/tasks.googleapis.com/overview?project=123456789012',
+        },
+      ])
+    ),
+  ],
+};
 export const NothingConnected: Story = { decorators: [withQueryData(seed(false, []))] };

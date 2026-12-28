@@ -10,7 +10,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from janus import models, security
-from janus.connectors import base, google_endpoints
+from janus.connectors import base, google_endpoints, google_errors
 
 
 def _parse_google_datetime(value: str | None) -> datetime | None:
@@ -155,7 +155,7 @@ class GoogleCalendarConnector(base.Connector):
             service.calendars().get(calendarId="primary").execute()
             return True, "Successfully connected to Google Calendar."
         except Exception as e:
-            return False, f"Google Calendar connection failed: {e}"
+            return False, f"Google Calendar connection failed: {google_errors.explain(e)}"
 
 
 #: The largest page Google Tasks serves; its default is 20.
@@ -218,4 +218,4 @@ class GoogleTasksConnector(GoogleCalendarConnector):
             service.tasklists().list(maxResults=1).execute()
             return True, "Successfully connected to Google Tasks."
         except Exception as e:
-            return False, f"Google Tasks connection failed: {e}"
+            return False, f"Google Tasks connection failed: {google_errors.explain(e)}"

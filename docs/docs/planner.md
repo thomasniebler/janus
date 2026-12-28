@@ -44,8 +44,10 @@ tasks and the calendar events of today and the next six weeks.
 
 Janus mirrors the source: an event you cancel there, and a task you complete,
 delete or hand over there, disappears from Janus with the next sync. Past
-events stay. When a source cannot be reached, nothing is removed and the
-error shows on the source.
+events stay. When a source cannot be reached, nothing is removed, the
+error shows on the source, and the other sources sync as usual. If a Google
+API is switched off in the Google Cloud project, the message names it and
+**Enable at Google** opens the page to switch it on.
 
 Changes found by a sync emit the `planner.task_created`,
 `planner.task_changed`, `planner.calendar_event_created`, and
@@ -73,7 +75,9 @@ The **Day** page (`/day`) shows the next two weeks on one page.
 - **Mail that matters.** The newest important mails. **All mail** opens the full
   list.
 - **Sources.** One line names your connected calendars and the last sync.
-  **Sync now** syncs right away instead of waiting for the next cycle.
+  **Sync now** syncs right away instead of waiting for the next cycle. A source
+  that fails adds one line; **×** hides it until the source has worked and
+  fails again, or you press **Sync now**.
 
 ## Choose calendars
 

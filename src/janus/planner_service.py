@@ -4,7 +4,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from janus import database, event_logger, models, planner_trigger_events, reminder_service, status_service
-from janus.connectors import google, jira, microsoft_calendar
+from janus.connectors import google, google_errors, jira, microsoft_calendar
 from janus.planner_trigger_events import CALENDAR_EVENT_FIELDS, TASK_FIELDS, PendingPlannerEvent
 from janus.services import microsoft_connect_service, oauth_connection_service, topic_service
 from janus.services.local_planner_service import LocalPlannerService
@@ -249,7 +249,8 @@ class PlannerService:
                     )
                 except Exception as e:
                     self.db.rollback()
-                    error_message = str(e)
+                    error_message = google_errors.explain(e)
+                    logger.warning("Planner sync failed for account %s: %s", account.id, e)
                     account.last_sync_error = error_message
                     try:  # noqa: SIM105
                         self.db.commit()
@@ -270,7 +271,9 @@ class PlannerService:
                             message=new_message,
                         )
                     event_logger.log(
-                        models.EventType.ERROR, "PlannerService", f"Failed to sync planner account {account.name}: {e}"
+                        models.EventType.ERROR,
+                        "PlannerService",
+                        f"Failed to sync planner account {account.name}: {error_message}",
                     )
 
     def get_briefing_payload(  # noqa: C901

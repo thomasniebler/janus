@@ -8,7 +8,6 @@ create a file, and :meth:`GoogleDrive.write_cells` is only called for the spread
 from __future__ import annotations
 
 import io
-import json
 import logging
 from typing import Any
 
@@ -18,6 +17,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaIoBaseDownload
 
+from janus.connectors import google_errors
 from janus.connectors.google import build_service
 
 logger = logging.getLogger(__name__)
@@ -32,25 +32,14 @@ class GoogleDriveError(RuntimeError):
     """Google refused or could not be reached; the message is safe to show the owner."""
 
 
-def _reasons(error: HttpError) -> str:
-    """The machine-readable reasons of a Google error, joined; its free text is not used."""
-    try:
-        body = json.loads(error.content.decode("utf-8")).get("error", {})
-        found = [entry.get("reason", "") for key in ("errors", "details") for entry in body.get(key, [])]
-        return " ".join([*found, str(body.get("status", ""))])
-    except (ValueError, AttributeError, TypeError):
-        return ""
-
-
 def _explain(error: Exception) -> str:
     if not isinstance(error, HttpError):
         return "Google could not be reached."
+    disabled = google_errors.disabled_api(error)
+    if disabled:
+        return disabled
     status = int(error.resp.status)
-    reasons = _reasons(error)
-    if "accessNotConfigured" in reasons or "SERVICE_DISABLED" in reasons:
-        return (
-            "The Google Drive API or Google Sheets API is not enabled in the Google Cloud project Janus signs in with."
-        )
+    reasons = google_errors.reasons(error)
     if status == 401 or "insufficientPermissions" in reasons or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in reasons:
         return "Google Drive access is missing. Allow it again under Settings → Connections."
     if status == 403:
