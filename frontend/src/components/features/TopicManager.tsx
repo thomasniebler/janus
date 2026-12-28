@@ -9,6 +9,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { useTopicsPageContext } from '../../hooks/pageContextSections';
 
@@ -221,27 +222,25 @@ export const TopicManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-            <Tags className="text-primary" />
-            Topics
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Structured recurring threads Janus is tracking across incoming mail.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-3">
+              <Tags className="text-primary" />
+              Topics
+            </h2>
+            <HelpTip label="Topics">Recurring threads Janus tracks across your mail.</HelpTip>
+          </div>
         </div>
       </div>
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 md:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Plus size={18} className="text-primary" />
           <h3 className="text-lg font-bold">Add manual topic</h3>
+          <HelpTip label="Add manual topic">Describe the topic and add keywords that matching mail contains.</HelpTip>
         </div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Seed a topic yourself with a short description and marker keywords that should match incoming mail.
-        </p>
         <Input
           label="Title"
           aria-label="Manual topic title"
@@ -281,7 +280,7 @@ export const TopicManager: React.FC = () => {
       </Card>
 
       {hasSelectedTopic && (
-        <Card className="p-6 space-y-4 border-primary/20">
+        <Card className="p-4 md:p-6 space-y-4 border-primary/20">
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Selected topic</p>
@@ -410,7 +409,7 @@ export const TopicManager: React.FC = () => {
         </Card>
       )}
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 md:p-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
           <div className="flex items-center gap-2">
             <Search size={18} className="text-primary" />
@@ -445,7 +444,7 @@ export const TopicManager: React.FC = () => {
             <RefreshCw className="animate-spin text-primary" />
           </div>
         ) : topics.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">
             No tracked topics match the current filter yet.
           </div>
         ) : (

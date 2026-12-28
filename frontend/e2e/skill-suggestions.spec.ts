@@ -105,7 +105,7 @@ test('a non-admin reads the skill library without write controls or suggestions'
   await page.goto('/settings?tab=skills');
 
   await expect(page.getByRole('heading', { name: 'Skills' })).toBeVisible();
-  await expect(page.getByText(/only admins can change it/)).toBeVisible();
+  await expect(page.getByText(/only admins can change them/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'New Skill' })).toHaveCount(0);
   await expect(page.getByText('Import from GitHub community catalog')).toHaveCount(0);
   await expect(page.getByTestId('skill-suggestions')).toHaveCount(0);

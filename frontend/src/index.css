@@ -90,6 +90,16 @@
   --janus-card-border: rgba(99, 160, 255, 0.14);
   --janus-card-blur: blur(14px);
   --janus-card-footer-bg: rgba(59, 130, 246, 0.04);
+  /* Tighter cards on a phone; the full padding from Tailwind's `md`. */
+  --janus-card-pad: 1rem;
+  --janus-card-head-pad: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --janus-card-pad: 1.5rem;
+    --janus-card-head-pad: 1.5rem;
+  }
 }
 
 .ui-v2 {

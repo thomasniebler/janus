@@ -4,7 +4,7 @@ import { BriefingWidget } from '../components/features/BriefingWidget';
 
 const MorningBriefing: React.FC = () => {
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in zoom-in duration-500 pb-20">
+    <div className="max-w-4xl mx-auto space-y-5 md:space-y-8 animate-in fade-in zoom-in duration-500 pb-20">
       <div className="text-center space-y-2">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 text-primary mb-4">
           <Sparkles size={32} />

@@ -23,4 +23,5 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 - Chat session and socket: `../contexts/ChatSessionContext.tsx` (turn state `useTurnState.ts`, queue `useOutbox.ts`, leaving and rejoining a chat `useQueueHandover.ts` + `useResume.ts`); where a chat opens: `../contexts/chatNavigation.ts`, `../hooks/useThreadPane.ts`; frame parsing in `../lib/`
 - Voice: `../lib/speech/` (engines: browser, server), `features/SpeechConfig.tsx`, `../hooks/useSpeech.ts`, `../hooks/useTalkMode.ts`, `../hooks/useDictation.ts`
 - Brand mark (owl) on login, setup and the classic header: `ui/JanusMark.tsx`
+- Explanations behind a question mark: `ui/HelpTip.tsx`, or `help` on `ui/Input.tsx`
 - Confirm prompts: `ui/ConfirmDialog.tsx` via `../hooks/useConfirmDialog.tsx`

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { mcpApi } from '../../api';
 import type { components } from '../../generated/api';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { HelpTip } from '../ui/HelpTip';
 import type { MCPToolCategory } from './toolGroups';
 import { errorMessage, type PolicyTool } from './toolPolicyShared';
 
@@ -32,22 +33,25 @@ export const CategorySettings: React.FC<{ category: MCPToolCategory; tools: Poli
 
   return (
     <div
-      className="mt-3 space-y-2 rounded-xl border border-dashed border-white/20 p-4"
+      className="mt-3 space-y-2 rounded-xl border border-dashed border-white/20 p-3 md:p-4"
       aria-label={`${category.name} general settings`}
     >
-      <p className="text-sm font-semibold">
-        {category.name}: general settings{' '}
-        <span className="text-xs font-normal text-gray-400">for every tool below that has no setting of its own</span>
-      </p>
+      <div className="flex items-center gap-1">
+        <p className="text-sm font-semibold">{category.name}: general settings</p>
+        <HelpTip label={`${category.name} general settings`}>
+          For every tool below without a setting of its own. <em>Inherit</em> uses the mode above and the tool&apos;s
+          default. <em>In chat</em> only affects tools that ask before every call.
+        </HelpTip>
+      </div>
       {scopes.map((scope) => {
         const stored = category[scope];
         const label = `${category.name} ${SCOPE_LABELS[scope].toLowerCase()}`;
         const unattended = stored.unattended_allowed == null ? '' : stored.unattended_allowed ? 'allowed' : 'off';
         return (
-          <div key={scope} className="flex flex-wrap items-center justify-between gap-2">
+          <div key={scope} className="flex flex-wrap items-center justify-between gap-1 md:gap-2">
             <span className="text-sm">{SCOPE_LABELS[scope]}</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2 text-xs text-gray-400">
+            <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:items-center md:gap-4">
+              <label className="flex flex-col gap-1 text-xs text-gray-400 md:flex-row md:items-center md:gap-2">
                 In chat
                 <select
                   aria-label={`In chat: ${label}`}
@@ -64,7 +68,7 @@ export const CategorySettings: React.FC<{ category: MCPToolCategory; tools: Poli
                   <option value="off">Off in chat</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 text-xs text-gray-400">
+              <label className="flex flex-col gap-1 text-xs text-gray-400 md:flex-row md:items-center md:gap-2">
                 Unattended
                 <select
                   aria-label={`Unattended: ${label}`}
@@ -89,10 +93,6 @@ export const CategorySettings: React.FC<{ category: MCPToolCategory; tools: Poli
           </div>
         );
       })}
-      <p className="text-xs text-gray-500">
-        <em>Inherit</em> leaves it to the mode above and each tool&apos;s default. A tool&apos;s own setting always wins.
-        In chat only reaches tools that ask before every call.
-      </p>
       {mutation.isError && (
         <p className="text-sm text-red-400" role="alert">
           {errorMessage(mutation.error)}

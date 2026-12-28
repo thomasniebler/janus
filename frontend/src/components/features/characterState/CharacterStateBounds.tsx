@@ -4,6 +4,7 @@ import { CHARACTER_PROACTIVITY, CHARACTER_TONES, CHARACTER_VERBOSITY } from '../
 import type { CharacterStateDimension, CharacterStateEnvelope } from '../../../lib/characterState';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
+import { HelpTip } from '../../ui/HelpTip';
 import { DIMENSIONS, selectClass } from './characterStateShared';
 
 const OPTIONS: Record<CharacterStateDimension, readonly string[]> = {
@@ -44,14 +45,13 @@ export const CharacterStateBounds: React.FC<CharacterStateBoundsProps> = ({ enve
   return (
     <Card>
       <CardHeader>
-        <h3 className="font-bold flex items-center gap-2">
-          <SlidersHorizontal size={16} className="text-primary" />
-          Bounds and defaults
-        </h3>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Janus's state always stays inside these bounds; proposals outside them are refused. Narrowing them moves the
-          current state back to the defaults where needed.
-        </p>
+        <div className="flex items-center gap-1">
+          <h3 className="font-bold flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-primary" />
+            Bounds and defaults
+          </h3>
+          <HelpTip label="Bounds and defaults">Janus cannot go beyond these bounds. Narrowing them resets values that no longer fit.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent>
         <form onSubmit={save} className="space-y-4" aria-label="Bounds and defaults">

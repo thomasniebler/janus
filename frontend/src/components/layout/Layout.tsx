@@ -144,7 +144,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
         )}
 
         <OwlBand shell="v1" className={`lg:pl-60 ${rightOffset}`} />
-        <main className={`flex-grow min-h-0 w-full px-3 py-6 sm:px-5 lg:px-6 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}>
+        <main className={`flex-grow min-h-0 w-full px-3 py-4 sm:px-5 md:py-6 lg:px-6 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}>
           <div className="min-w-0">
             {children}
 

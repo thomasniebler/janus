@@ -7,6 +7,7 @@ import type { A2AAgent, AnswerTier } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { formatServerDateTime } from '../../lib/serverTime';
 import { TierSelect, ToolPicker } from './A2ASharing';
 
@@ -39,6 +40,7 @@ const CredentialFields: React.FC<{ group: string; value: Credential; tokenOption
         </div>
       </fieldset>
       <Input
+        help={pairing ? 'Janus tests the secret now, trades it for short-lived tokens and renews them by itself.' : undefined}
         label={pairing ? 'Pairing secret' : `Bearer token${tokenOptional ? ' (optional)' : ''}`}
         type="password"
         autoComplete="off"
@@ -47,7 +49,6 @@ const CredentialFields: React.FC<{ group: string; value: Credential; tokenOption
         value={value.secret}
         onChange={(event) => onChange({ ...value, secret: event.target.value })}
       />
-      {pairing && <p className="text-xs text-gray-400">Janus tests the secret now, trades it for short-lived tokens and renews them by itself.</p>}
     </>
   );
 };
@@ -90,9 +91,12 @@ const InboundForm: React.FC<{ agent: A2AAgent; onSaved: () => void; onCancel: ()
   });
   return (
     <form className="space-y-3 rounded-lg bg-black/10 p-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-      <p className="text-xs text-gray-400">
-        This Janus keeps a connection open to {agent.name} and collects its questions there, so it works without a public address. Questions only read, at most 30 a day.
-      </p>
+      <div className="flex items-center gap-1">
+        <p className="text-sm font-medium">Questions from {agent.name}</p>
+        <HelpTip label={`Questions from ${agent.name}`}>
+          This Janus collects the questions itself, so it needs no public address. They only read, at most 30 a day.
+        </HelpTip>
+      </div>
       {tools.isError && <p className="text-sm text-red-400">The tools to share are unavailable.</p>}
       <ToolPicker tools={tools.data ?? []} selected={selected} onChange={setSelected} legend={`What ${agent.name} may read`} />
       <TierSelect id={`a2a-inbound-tier-${agent.id}`} value={tier} onChange={setTier} />
@@ -139,8 +143,10 @@ const ConnectedAgentRow: React.FC<{ agent: A2AAgent; onChanged: () => void }> = 
     <li className="space-y-2 rounded-lg border border-white/10 p-3" data-testid={`a2a-agent-${agent.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">{agent.name}</p>
-          <p className="text-xs text-gray-500">Paired Janus that connects by itself. Its owner decides what it answers.</p>
+          <div className="flex items-center gap-1">
+            <p className="font-medium">{agent.name}</p>
+            <HelpTip label={agent.name}>A paired Janus that connects by itself. Its owner decides what it answers.</HelpTip>
+          </div>
           <ConnectionStatus agent={agent} />
           {!agent.connected && <p className="text-xs text-gray-400">Questions wait up to eight days until it is back.</p>}
         </div>
@@ -267,10 +273,12 @@ export const A2AAgentManager: React.FC = () => {
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold"><Bot size={18} /> Remote agents</h2>
-            <p className="mt-1 text-sm text-gray-400">
-              Agents outside Janus that speak the Agent2Agent (A2A) protocol. Once switched on, Janus can ask them for help in chat; you approve every prompt before it is sent.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 className="flex items-center gap-2 text-lg font-bold"><Bot size={18} /> Remote agents</h2>
+              <HelpTip label="Remote agents">
+                Other agents (A2A protocol) Janus can ask for help in chat. You approve every prompt before it is sent.
+              </HelpTip>
+            </div>
           </div>
           <Button size="sm" icon={<Plus size={15} />} onClick={() => setShowForm((current) => !current)}>Add remote agent</Button>
         </div>

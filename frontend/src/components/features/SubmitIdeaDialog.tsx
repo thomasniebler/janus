@@ -6,6 +6,7 @@ import { linearApi } from '../../api';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { HelpTip } from '../ui/HelpTip';
 
 interface SubmitIdeaDialogProps {
   /** What the description starts with: Janus's last reply. */
@@ -48,10 +49,6 @@ export const SubmitIdeaDialog: React.FC<SubmitIdeaDialogProps> = ({ initialBody,
       onClose={onClose}
     >
       <div className="space-y-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          This will create a new Linear issue in the configured team. The body is pre-filled
-          with the last assistant message — edit as needed.
-        </p>
 
         <Input
           label="Issue title"
@@ -62,9 +59,12 @@ export const SubmitIdeaDialog: React.FC<SubmitIdeaDialogProps> = ({ initialBody,
         />
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Issue description
-          </label>
+          <div className="flex items-center">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Issue description
+            </label>
+            <HelpTip label="Issue description">Starts with Janus&apos;s last message. Edit it as you like.</HelpTip>
+          </div>
           <textarea
             value={issueBody}
             onChange={(e) => setIssueBody(e.target.value)}

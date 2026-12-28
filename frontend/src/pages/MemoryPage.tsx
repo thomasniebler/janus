@@ -10,8 +10,8 @@ import { MemoryManager } from '../components/features/MemoryManager';
 import { TopicManager } from '../components/features/TopicManager';
 import { YearInReview } from '../components/features/YearInReview';
 import { RuleManager } from '../components/features/RuleManager';
-import { Card } from '../components/ui/Card';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { HelpTip } from '../components/ui/HelpTip';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 
 type TabId = 'about' | 'facts' | 'topics' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
@@ -77,17 +77,17 @@ const MemoryPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Memory</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            What Janus knows about you, where it comes from, and how to correct it.
-          </p>
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Memory</h1>
+            <HelpTip label="Memory">What Janus knows about you, where it comes from, and how to correct it.</HelpTip>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <PageSectionNav
           sections={[{ items: tabs }]}
           activeId={activeTab}
@@ -139,13 +139,7 @@ const MemoryPage: React.FC = () => {
           </TabPanel>
 
           <TabPanel id="rules" activeTab={activeTab}>
-            <div className="space-y-6">
-              <Card className="p-5">
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  These rules are part of Janus knowledge and shape how incoming mail is prioritized. You can ask Janus
-                  using the chat sidebar to help draft or refine a rule, then manage it here.
-                </p>
-              </Card>
+            <div className="space-y-4 md:space-y-6">
               <ErrorBoundary title="Rule management crashed">
                 <RuleManager />
               </ErrorBoundary>

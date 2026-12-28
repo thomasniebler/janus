@@ -5,6 +5,7 @@ import { AlertCircle, Check, Layers } from 'lucide-react';
 import { plannerApi } from '../../api';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 import { ModelChoiceFields } from './ModelChoiceFields';
 
 type Choice = { provider: string | null; model: string | null };
@@ -51,16 +52,17 @@ export const SurfaceModelConfig: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <Layers size={22} className="text-primary" />
-          Models per surface
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Chat and Janus&apos;s small helper calls can use a different model than the default. Each trigger picks its own model
-          on Settings → Triggers.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Layers size={22} className="text-primary" />
+            Models per surface
+          </h2>
+          <HelpTip label="Models per surface">
+            Chat and small helper calls can use their own model. Utility writes chat titles and tidies memory; a small, cheap model is enough. Triggers pick theirs under Settings → Triggers.
+          </HelpTip>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <ModelChoiceFields
           label="Chat"
           provider={currentChat.provider}
@@ -81,10 +83,6 @@ export const SurfaceModelConfig: React.FC = () => {
           }}
           dataDescription="chats (for titles and the nightly memory review) and memory facts (for compaction)"
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          The utility model writes conversation titles, decides which chat facts to remember, and compacts memory. A small,
-          cheap model is usually enough.
-        </p>
         <Button onClick={() => saveMutation.mutate({ chat: currentChat, utility: currentUtility })} isLoading={saveMutation.isPending}>
           Save model choices
         </Button>

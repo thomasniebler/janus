@@ -50,8 +50,8 @@ export const TopicFocusWidget: React.FC<TopicFocusWidgetProps> = ({ topics }) =>
 
   if (sortedTopics.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-50 text-gray-300 dark:bg-gray-800 dark:text-gray-600">
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-4 md:gap-4 md:p-8 text-center">
+        <div className="hidden h-16 w-16 items-center justify-center rounded-full bg-gray-50 text-gray-300 md:flex dark:bg-gray-800 dark:text-gray-600">
           <Tags size={28} />
         </div>
         <div className="space-y-2">

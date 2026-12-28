@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
+import { HelpTip } from '../ui/HelpTip';
 
 const ACTION_LABELS: Record<string, string> = {
   issue_filed: 'Issues filed',
@@ -147,12 +148,13 @@ export const SelfEvolutionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            {header}
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Let Janus file issues about its own gaps, start Claude Code implementation jobs, merge the resulting pull
-              requests and releases, and verify production — without asking first. Only code-enforced gates (green
-              CI, a scope fence, daily caps) stand in the way; every action is listed below and in the event log.
-            </p>
+            <div className="flex items-center gap-1">
+              {header}
+              <HelpTip label="Self-evolution">
+                Janus files issues about its own gaps, starts Claude Code jobs, merges and releases the results and checks
+                production, without asking first. Only green CI, protected files and daily caps limit it.
+              </HelpTip>
+            </div>
           </div>
           <Badge variant={settings.enabled ? 'warning' : 'gray'} className="shrink-0">
             {settings.enabled ? 'On' : 'Off'}
@@ -160,7 +162,7 @@ export const SelfEvolutionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         <label className="flex items-center gap-3 text-sm font-medium">
           <input
             type="checkbox"
@@ -173,11 +175,7 @@ export const SelfEvolutionConfig: React.FC<{ isAdmin: boolean }> = ({ isAdmin })
 
         <div className="grid gap-4">
           <Input label="Claude Code Routine trigger id" value={field('routine_trigger_id')} disabled={!isAdmin} onChange={(e) => updateDraft({ routine_trigger_id: e.target.value })} placeholder="trig_…" />
-          <Input label="Routine API token" type="password" value={draft.routine_token ?? ''} disabled={!isAdmin} onChange={(e) => updateDraft({ routine_token: e.target.value })} placeholder={settings.routine_token_configured ? 'Token configured — paste to replace' : 'sk-ant-oat01-…'} />
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            From the routine's API trigger on claude.ai (the token is shown once there). Janus sends each job's
-            instructions as the fire payload, so the routine's own prompt must tell it to act on that payload.
-          </p>
+          <Input label="Routine API token" help="From the routine&apos;s API trigger on claude.ai, shown once there. The routine&apos;s own prompt must tell it to act on the payload Janus sends." type="password" value={draft.routine_token ?? ''} disabled={!isAdmin} onChange={(e) => updateDraft({ routine_token: e.target.value })} placeholder={settings.routine_token_configured ? 'Token configured — paste to replace' : 'sk-ant-oat01-…'} />
           <Input label="GitHub repository (owner/name; empty uses the GitHub default)" value={field('github_repo')} disabled={!isAdmin} onChange={(e) => updateDraft({ github_repo: e.target.value })} />
           <Input label="Production base URL for self-checks" value={field('production_base_url')} disabled={!isAdmin} onChange={(e) => updateDraft({ production_base_url: e.target.value })} placeholder="https://janus.example.org" />
         </div>

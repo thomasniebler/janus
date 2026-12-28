@@ -16,6 +16,7 @@ import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { Modal } from '../../ui/Modal';
+import { HelpTip } from '../../ui/HelpTip';
 import { ModelChoiceFields } from '../ModelChoiceFields';
 import { useTriggerDefinitionsPageContext } from '../../../hooks/pageContextSections';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
@@ -166,7 +167,10 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
     <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); onSave(eventOptions.apply(draft)); }}>
       <Input label="Name" value={draft.name} onChange={(event) => update('name', event.target.value)} required />
       <div className="space-y-1.5">
-        <label className={labelClass} htmlFor="trigger-definition-objective">Objective (prompt)</label>
+        <div className="flex items-center">
+          <label className={labelClass} htmlFor="trigger-definition-objective">Objective (prompt)</label>
+          <HelpTip label="Objective">Say what to do. Your Character and skills apply by themselves.</HelpTip>
+        </div>
         <textarea
           id="trigger-definition-objective"
           value={draft.objective}
@@ -175,9 +179,6 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
           required
           className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y"
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Janus always runs this as your Character with the full skill library; this text says what to do.
-        </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
@@ -261,14 +262,14 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
           required
         />
       )}
-      <fieldset>
-        <legend className={labelClass}>Tools this trigger may use</legend>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Only the selected tools are offered to Janus.{' '}
-          {userAuthored
-            ? 'On a trigger you create, picking a tool that is off for unattended runs allows it for this trigger.'
-            : 'Tools that are off for unattended runs (Settings → Tools & Safety) stay refused here.'}
-        </p>
+      <fieldset aria-labelledby="trigger-tools-legend">
+        <legend className="flex items-center">
+          <span id="trigger-tools-legend" className={labelClass}>Tools this trigger may use</span>
+          <HelpTip label="Tools this trigger may use">
+            Janus gets only these.{' '}
+            {userAuthored ? 'Picking one that is off for unattended runs allows it here.' : 'Ones that are off for unattended runs stay refused.'}
+          </HelpTip>
+        </legend>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {selectableTools.map((tool) => (
             <label key={tool.id} className="flex min-w-0 items-start gap-2 rounded-lg border border-gray-200 dark:border-gray-800 p-2 text-sm">
@@ -380,10 +381,10 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="font-bold">Trigger definitions</h3>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Everything Janus does outside chat runs from here: an objective, the tools it may use, and when it runs.
-            </p>
+            <div className="flex items-center gap-1">
+              <h3 className="font-bold">Trigger definitions</h3>
+              <HelpTip label="Trigger definitions">Each says what to do, with which tools, and when.</HelpTip>
+            </div>
           </div>
           <Button size="sm" icon={<Plus size={15} />} onClick={() => { setError(null); setEditing({ id: null, builtin: false, userAuthored: true, draft: emptyDraft() }); }}>
             New trigger

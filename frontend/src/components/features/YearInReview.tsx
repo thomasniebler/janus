@@ -9,6 +9,7 @@ import { monthName, plural } from '../../lib/yearReviewFormat';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 import { VIZ_STYLE } from './stats/DailyBarChart';
 import { StatTile } from './stats/StatTile';
 import { browserTimezone } from './triggers/triggerDefinitionQueries';
@@ -53,10 +54,10 @@ const ThemeOverview: React.FC<OverviewProps> = ({ themes, selected, onSelect }) 
   return (
     <Card>
       <CardHeader>
-        <h3 className="font-bold">Topics through the year</h3>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Emails, finished tasks and events per month. Select a topic to see its timeline.
-        </p>
+        <div className="flex items-center gap-1">
+          <h3 className="font-bold">Topics through the year</h3>
+          <HelpTip label="Topics through the year">Emails, finished tasks and events per month. Select a topic for its timeline.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3 px-4">
         <div className="overflow-x-auto">
@@ -146,7 +147,7 @@ const ThemeTimeline: React.FC<{ theme: YearReviewTheme }> = ({ theme }) => (
       )}
     </CardHeader>
     <CardContent>
-      <ol className="space-y-6 border-l-2 border-gray-200 pl-5 dark:border-gray-700" aria-label={`${themeTitle(theme)} timeline`}>
+      <ol className="space-y-4 md:space-y-6 border-l-2 border-gray-200 pl-5 dark:border-gray-700" aria-label={`${themeTitle(theme)} timeline`}>
         {theme.months
           .filter((month) => month.count > 0)
           .map(({ month, count, moments }) => (
@@ -207,16 +208,13 @@ export const YearInReview: React.FC = () => {
   const theme = themes.find((candidate) => themeKey(candidate) === selected) ?? themes[0];
 
   return (
-    <div className="stats-viz space-y-6">
+    <div className="stats-viz space-y-4 md:space-y-6">
       <style>{VIZ_STYLE}</style>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold">
             <History size={22} className="text-primary" /> {year} in review
           </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Your year grouped by topic, from data Janus already has.
-          </p>
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Year">
           {isFetching && <RefreshCw size={14} className="animate-spin text-primary" aria-label="Refreshing" />}
@@ -257,7 +255,7 @@ export const YearInReview: React.FC = () => {
           <ThemeTimeline theme={theme} />
         </>
       ) : (
-        <Card className="p-6">
+        <Card className="p-4 md:p-6">
           <p className="text-sm text-gray-600 dark:text-gray-300">
             Nothing to show for {year} yet. The timeline fills up as Janus links your mail to topics and you finish
             planner tasks.

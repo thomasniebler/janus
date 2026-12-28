@@ -74,6 +74,7 @@ describe('BriefingSettings', () => {
 
     await screen.findByLabelText(/additional instructions/i);
     expect(screen.queryByRole('combobox', { name: /briefing agent/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/voice of your Character settings/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Help: Daily Briefing' }));
+    expect(screen.getByText(/today's planner summary/i)).toBeInTheDocument();
   });
 });

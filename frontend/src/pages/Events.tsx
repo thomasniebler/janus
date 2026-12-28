@@ -84,9 +84,9 @@ const Events: React.FC = () => {
   const lastShown = data ? data.offset + data.items.length : 0;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-3">
           <Activity className="text-primary" />
           System Events
         </h1>
@@ -151,7 +151,7 @@ const Events: React.FC = () => {
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : error ? (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 md:p-6 text-center">
           <p className="text-red-600 dark:text-red-400 font-medium">Failed to load system events.</p>
         </div>
       ) : (

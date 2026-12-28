@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
+import { AlertCircle, KeyRound } from 'lucide-react';
 import { authApi } from '../../api';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
@@ -94,20 +94,12 @@ export const PasswordChangeCard: React.FC<PasswordChangeCardProps> = ({ initialF
             Password & Session Security
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Confirm your current password, then enter the new password twice. Saving will invalidate your current
-            session, and you will sign in again with the new password.
+            Saving signs you out everywhere, on this device too.
           </p>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-5">
-        <div className="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-4 text-sm text-gray-600 dark:text-gray-300">
-          <div className="flex items-center gap-2 font-bold mb-2">
-            <CheckCircle2 size={16} className="text-primary" />
-            What happens after saving
-          </div>
-          <p>Your active browser session and any other existing sessions will be invalidated immediately.</p>
-        </div>
 
         {validationMessage && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-200">

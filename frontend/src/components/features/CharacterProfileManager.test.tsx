@@ -46,7 +46,8 @@ describe('CharacterProfileManager', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { name: /character constitution/i })).toBeInTheDocument();
-    expect(screen.getByText(/authorization, safety, and user controls above adaptation/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Help: Character constitution' }));
+    expect(screen.getByText(/permissions, safety and your controls always come first/i)).toBeInTheDocument();
 
     const nameInput = screen.getByDisplayValue('Janus');
     await user.clear(nameInput);

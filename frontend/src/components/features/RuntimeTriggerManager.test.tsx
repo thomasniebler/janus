@@ -131,20 +131,14 @@ describe('RuntimeTriggerManager', () => {
     expect(await screen.findByText(/could not load the trigger worker status/i)).toHaveAttribute('data-worker-state', 'unknown');
   });
 
-  it('keeps runtime trigger help collapsed until requested and links to the user guide', async () => {
+  it('keeps the help behind the question mark, with a link to the user guide', async () => {
     renderManager();
     const user = userEvent.setup();
+    expect(screen.queryByRole('link', { name: /read the documentation/i })).not.toBeInTheDocument();
 
-    const help = await screen.findByRole('heading', { name: 'Help and examples' });
-    expect(help.closest('[data-collapsed]')).toHaveAttribute('data-collapsed', 'true');
+    await user.click(await screen.findByRole('button', { name: 'Help: Triggers' }));
 
-    await user.click(screen.getByRole('button', { name: 'Expand Help and examples' }));
-
-    expect(screen.getByText(/on demand, on a recurring schedule, or when an event/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /read the runtime trigger documentation/i })).toHaveAttribute(
-      'href',
-      '/docs/runtime-triggers',
-    );
+    expect(screen.getByRole('link', { name: /read the documentation/i })).toHaveAttribute('href', '/docs/runtime-triggers');
   });
 
   it('lists trigger definitions with their activation and tools', async () => {

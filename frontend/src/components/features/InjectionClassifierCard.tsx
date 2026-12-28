@@ -7,6 +7,7 @@ import type { InjectionClassifierStatus } from '../../lib/injectionClassifier';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 
 const QUERY_KEY = ['injection-classifier'];
@@ -85,15 +86,12 @@ export const InjectionClassifierCard: React.FC = () => {
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck size={17} />
+              <ShieldCheck size={17} className="shrink-0" />
               <h2 className="text-lg font-bold">Model-based prompt-injection check</h2>
+              <HelpTip label="Model-based prompt-injection check">
+                Built-in rules check all outside text. With this on, {status.model} also looks at borderline text. It can add a warning, never remove one.
+              </HelpTip>
             </div>
-            <p className="mt-1 text-sm text-gray-400">
-              Janus always checks outside text (mail, web pages, chats, tickets) with built-in rules. With this on,
-              text the rules find clean but that looks borderline also gets a second look from {status.model}. It
-              can only add a warning, never remove one, and when the model fails Janus keeps the rules' result.
-              Each text is checked once.
-            </p>
           </div>
           <label className="flex items-center gap-2 text-sm font-medium shrink-0">
             <input

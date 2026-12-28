@@ -3,6 +3,7 @@ import { Check, Sparkles, X } from 'lucide-react';
 import type { CharacterStateProposal } from '../../../lib/characterState';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
+import { HelpTip } from '../../ui/HelpTip';
 import { describeValues } from './characterStateShared';
 
 interface CharacterStateProposalsProps {
@@ -16,13 +17,15 @@ interface CharacterStateProposalsProps {
 export const CharacterStateProposals: React.FC<CharacterStateProposalsProps> = ({ proposals, busyId, onApprove, onReject }) => (
   <Card>
     <CardHeader>
-      <h3 className="font-bold flex items-center gap-2">
-        <Sparkles size={16} className="text-primary" />
-        Proposed by Janus
-      </h3>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        Janus proposes changes from chat; they apply only when you approve them, and only within your bounds.
-      </p>
+      <div className="flex items-center gap-1">
+        <h3 className="font-bold flex items-center gap-2">
+          <Sparkles size={16} className="text-primary" />
+          Proposed by Janus
+        </h3>
+        <HelpTip label="Proposed by Janus">
+          Changes Janus suggested in chat. They apply only once you approve them, and only within your bounds.
+        </HelpTip>
+      </div>
     </CardHeader>
     <CardContent className="space-y-3">
       {proposals.length === 0 ? (

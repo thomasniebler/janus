@@ -6,6 +6,7 @@ import { authApi } from '../../api';
 import { UI_VERSIONS, useUIVersion, type UIVersion } from '../../contexts/uiVersion';
 import { loadAppShell } from '../appShells';
 import { Card } from '../ui/Card';
+import { HelpTip } from '../ui/HelpTip';
 import type { User } from '../../types';
 
 interface ShellOption {
@@ -89,15 +90,12 @@ export const AppearanceSettings: React.FC = () => {
   });
 
   return (
-    <Card className="p-6">
-      <div className="mb-1 flex items-center gap-2">
+    <Card className="p-4 md:p-6">
+      <div className="mb-4 flex items-center gap-2">
         <Palette size={18} className="text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright" />
         <h2 className="text-lg font-semibold">Appearance</h2>
+        <HelpTip label="Appearance">Every look shows the same pages and data. You can switch back at any time.</HelpTip>
       </div>
-      <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
-        Choose which app shell Janus renders. Every option shows exactly the same pages and data —
-        only the chrome around them changes, and you can switch back at any time.
-      </p>
 
       <div role="radiogroup" aria-label="App shell" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {SHELL_OPTIONS.map((option) => {

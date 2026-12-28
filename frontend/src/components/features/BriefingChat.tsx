@@ -10,7 +10,7 @@ import { ChatPanel } from './ChatPanel';
 import { ShowPanelButton } from './side-panel/SidePanel';
 import { SubmitIdeaDialog } from './SubmitIdeaDialog';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useConversations } from './janusConversations';
 import { ConversationList } from './ConversationList';
 import { isDone, isThread, useStartThread } from './chatThreads';
@@ -28,9 +28,6 @@ const COMPACT_SIDEBAR_PANEL_CLASS = 'flex-1 min-h-[10rem]';
 // transcript below scrolls instead of growing the page (JAN-273). The floor only
 // applies where the parent is unbounded (the inline chat below page content).
 const FULL_PAGE_PANEL_CLASS = 'h-full min-h-[18rem]';
-
-/** Tailwind's `md` breakpoint as an upper bound: there the chat page shows the list or the chat, not both. */
-const PHONE_MEDIA_QUERY = '(max-width: 767.98px)';
 
 interface ChatHeaderProps {
   title: string;

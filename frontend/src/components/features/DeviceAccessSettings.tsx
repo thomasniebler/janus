@@ -6,6 +6,7 @@ import { inboxApi, type DeviceToken, type DeviceTokenCreated, type DeviceTokenSc
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const tokensQueryKey = ['inbox', 'tokens'] as const;
 
@@ -34,15 +35,15 @@ const formatWhen = (value: string | null): string => (value ? new Date(value).to
 const deviceAccessHeader = (
   <CardHeader>
     <div className="space-y-2">
-      <h2 className="text-xl font-bold flex items-center gap-2">
-        <KeyRound size={24} className="text-primary" />
-        Desktop and device access
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        A device token lets a script or device do one thing: read your action inbox, or add tasks. It cannot reach
-        anything else in Janus, and approvals stay in the web app. Create one token per device, so a lost device is one
-        revocation.
-      </p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <KeyRound size={24} className="text-primary" />
+          Desktop and device access
+        </h2>
+        <HelpTip label="Desktop and device access">
+          A token lets one script or device read your action inbox or add tasks, nothing else. Use one per device, so you can revoke a lost one.
+        </HelpTip>
+      </div>
     </div>
   </CardHeader>
 );
@@ -164,7 +165,7 @@ export const DeviceAccessSettings: React.FC = () => {
   return (
     <Card>
       {deviceAccessHeader}
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 md:space-y-6">
         {created && (
           <div
             role="status"

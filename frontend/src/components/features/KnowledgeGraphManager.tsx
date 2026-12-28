@@ -13,6 +13,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { KnowledgeEntityDetail } from './KnowledgeEntityDetail';
 import { KnowledgeSearchPanel } from './KnowledgeSearchPanel';
@@ -55,10 +56,10 @@ const ExtractionCard: React.FC = () => {
     },
   });
 
-  if (isLoading) return <Card className="p-6 text-sm text-gray-500">Loading extraction settings…</Card>;
+  if (isLoading) return <Card className="p-4 md:p-6 text-sm text-gray-500">Loading extraction settings…</Card>;
   if (isError || !status) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-2" role="alert">
           <AlertCircle size={16} />
           Could not load the extraction settings.
@@ -86,14 +87,15 @@ const ExtractionCard: React.FC = () => {
   const share = status.monthly_token_budget > 0 ? Math.min(1, status.tokens_used / status.monthly_token_budget) : 1;
 
   return (
-    <Card className="p-6 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold">Knowledge extraction</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Every 30 minutes, {status.model} reads newly ingested text and records the people, organizations,
-            projects, places, products, and concepts in it, and how they relate.
-          </p>
+          <div className="flex items-center gap-1">
+            <h3 className="text-lg font-bold">Knowledge extraction</h3>
+            <HelpTip label="Knowledge extraction">
+              Every 30 minutes, {status.model} reads new text and records people, organizations, projects and places, and how they relate.
+            </HelpTip>
+          </div>
         </div>
         <label className="flex items-center gap-2 text-sm font-medium shrink-0">
           <input
@@ -190,7 +192,7 @@ const MergeQueue: React.FC = () => {
 
   if (isError) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load the merge suggestions.
         </p>
@@ -199,11 +201,11 @@ const MergeQueue: React.FC = () => {
   }
   if (suggestions.length === 0) return null;
   return (
-    <Card className="p-6 space-y-3">
-      <h3 className="text-lg font-bold">Possible duplicates</h3>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        Janus only merges names that match exactly. These look alike; merge them or keep them apart.
-      </p>
+    <Card className="p-4 md:p-6 space-y-3">
+      <div className="flex items-center gap-1">
+        <h3 className="text-lg font-bold">Possible duplicates</h3>
+        <HelpTip label="Possible duplicates">Janus merges only exact name matches by itself. You decide about these.</HelpTip>
+      </div>
       <ul className="divide-y divide-gray-100 dark:divide-gray-800" aria-label="Merge suggestions">
         {suggestions.map((suggestion) => (
           <li key={suggestion.id} className="py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -249,7 +251,7 @@ const EntityList: React.FC<{ onSelectEntity: (entityId: number) => void }> = ({ 
   });
 
   return (
-    <Card className="p-6 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <h3 className="text-lg font-bold">Entities</h3>
         <div className="flex gap-2 items-end">
@@ -316,15 +318,15 @@ const EntityList: React.FC<{ onSelectEntity: (entityId: number) => void }> = ({ 
 export const KnowledgeGraphManager: React.FC = () => {
   const [selectedEntity, setSelectedEntity] = useState<number | null>(null);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
-          <Network className="text-primary" />
-          Knowledge
-        </h2>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">
-          The people, organizations, projects, and places in your mail, chats, and documents, and how they connect.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
+            <Network className="text-primary" />
+            Knowledge
+          </h2>
+          <HelpTip label="Knowledge">People, organizations, projects and places from your mail, chats and documents, and how they connect.</HelpTip>
+        </div>
       </div>
       <ExtractionCard />
       <KnowledgeSearchPanel onSelectEntity={setSelectedEntity} />

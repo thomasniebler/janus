@@ -11,6 +11,7 @@ import { percent } from '../components/features/stats/format';
 import { StatTile } from '../components/features/stats/StatTile';
 import { Badge } from '../components/ui/Badge';
 import { Card, CardContent, CardHeader } from '../components/ui/Card';
+import { HelpTip } from '../components/ui/HelpTip';
 import type { StatsRangeDays, StatsSummary } from '../types';
 
 const RANGES: StatsRangeDays[] = [7, 30, 90];
@@ -68,14 +69,14 @@ const StatsPage: React.FC = () => {
   });
 
   return (
-    <div className="stats-viz space-y-6">
+    <div className="stats-viz space-y-4 md:space-y-6">
       <style>{VIZ_STYLE}</style>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold"><BarChart3 size={22} className="text-primary" /> Stats</h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Your mail, triggers, approvals, memory and messages per day ({timezone}). Only your own data is counted.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="flex items-center gap-2 text-xl font-bold"><BarChart3 size={22} className="text-primary" /> Stats</h2>
+            <HelpTip label="Stats">Your own mail, triggers, approvals, memory and messages per day ({timezone}).</HelpTip>
+          </div>
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Range">
           {isFetching && !isLoading && <RefreshCw size={14} className="animate-spin text-primary" aria-label="Refreshing" />}

@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Mail, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, Check, RefreshCw, Sparkles } from 'lucide-react';
 import { dashboardApi } from '../../api';
 import type { BriefingEmailWindow, DashboardWidgetPreference } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const dashboardWidgetQueryKey = ['dashboard', 'widgets'] as const;
 
@@ -96,34 +97,28 @@ export const BriefingSettings: React.FC = () => {
     <Card>
       <CardHeader>
         <div className="space-y-2">
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Sparkles size={24} className="text-primary" />
-            Daily Briefing
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            The briefing is the built-in <strong>Morning briefing</strong> trigger (Settings → Triggers), where you edit its
-            main prompt, tools, and schedule. These settings add emphasis and optional email context on top.
-          </p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <Sparkles size={24} className="text-primary" />
+              Daily Briefing
+            </h2>
+            <HelpTip label="Daily Briefing">
+              <p>The briefing is the built-in <strong>Morning briefing</strong> trigger. Its prompt, tools and schedule are under Settings → Triggers.</p>
+              <p>Each run gets today&apos;s planner summary, your extra instructions and, if you pick a window, emails from it.</p>
+            </HelpTip>
+          </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-4 text-sm text-gray-600 dark:text-gray-300">
-          <div className="flex items-center gap-2 font-bold mb-2">
-            <Mail size={16} className="text-primary" />
-            How this works
-          </div>
-          <p>
-            Janus writes the briefing in the voice of your Character settings. Each run gets today&apos;s planner summary
-            as context; the extra instructions below are appended to it. If you choose an email window, the run also
-            sees a bounded list of emails from that window.
-          </p>
-        </div>
+      <CardContent className="space-y-4 md:space-y-6">
 
         <div className="space-y-2">
-          <label htmlFor="briefing-prompt" className="block text-xs font-bold uppercase tracking-wider text-gray-400 ml-1">
-            Additional instructions
-          </label>
+          <div className="flex items-center">
+            <label htmlFor="briefing-prompt" className="block text-xs font-bold uppercase tracking-wider text-gray-400 ml-1">
+              Additional instructions
+            </label>
+            <HelpTip label="Additional instructions">Added to the briefing prompt. Leave empty to use only the default prompt.</HelpTip>
+          </div>
           <textarea
             id="briefing-prompt"
             value={promptDraft}
@@ -138,9 +133,6 @@ export const BriefingSettings: React.FC = () => {
             className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-dark-bg dark:text-gray-100"
             placeholder="Example: Lead with blockers, then highlight important follow-ups."
           />
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Leave this blank to use only Janus&apos;s default briefing prompt.
-          </p>
         </div>
 
         <div className="space-y-3">

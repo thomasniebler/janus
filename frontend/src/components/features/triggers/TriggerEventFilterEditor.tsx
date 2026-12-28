@@ -5,6 +5,7 @@ import { whatsappApi } from '../../../api';
 import type { TriggerDefinition, TriggerEventSpec } from '../../../types';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
+import { HelpTip } from '../../ui/HelpTip';
 import { formatTimestamp } from './triggerPresentation';
 import {
   conversationSuggestions,
@@ -164,12 +165,14 @@ export const TriggerEventFilterEditor: React.FC<TriggerEventFilterEditorProps> =
 
   return (
     <div className="space-y-4" data-testid="trigger-event-options">
-      <fieldset className="space-y-2">
-        <legend className={labelClass}>Only when</legend>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          No conditions: every event starts a run. Otherwise all conditions must match; comparisons ignore case.
-          Add each value on its own.
-        </p>
+      <fieldset className="space-y-2" aria-labelledby="trigger-filter-legend">
+        <legend className="flex items-center">
+          <span id="trigger-filter-legend" className={labelClass}>Only when</span>
+          <HelpTip label="Only when">
+            Without conditions, every event starts a run. Otherwise all must match; upper and lower case do not matter. Add
+            each value on its own.
+          </HelpTip>
+        </legend>
         {conditions.map((condition, index) => {
           const n = index + 1;
           const suggestions = isWhatsApp ? conversationSuggestions(eventType, condition.field, conversations) : [];
@@ -241,6 +244,7 @@ export const TriggerEventFilterEditor: React.FC<TriggerEventFilterEditorProps> =
       <div className="space-y-1">
         <Input
           label="Max runs per hour"
+          help="Empty means no limit. Events over it start no run and are counted on the trigger card."
           type="number"
           min={1}
           max={1000}
@@ -249,9 +253,6 @@ export const TriggerEventFilterEditor: React.FC<TriggerEventFilterEditorProps> =
           value={maxRuns}
           onChange={(changeEvent) => onMaxRunsChange(changeEvent.target.value)}
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Empty means no limit. Events over the limit start no run and are counted on the trigger card.
-        </p>
       </div>
     </div>
   );

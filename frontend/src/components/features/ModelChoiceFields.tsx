@@ -2,6 +2,7 @@ import React from 'react';
 import { Cloud } from 'lucide-react';
 import type { LLMProviderId } from '../../types';
 import { LLMModelSelect } from './LLMModelSelect';
+import { HelpTip } from '../ui/HelpTip';
 
 const PROVIDER_LABELS: Record<LLMProviderId, string> = {
   ollama: 'Ollama',
@@ -39,9 +40,12 @@ export const ModelChoiceFields: React.FC<ModelChoiceFieldsProps> = ({ label, pro
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider ml-1" htmlFor={selectId}>
-          {label} model
-        </label>
+        <div className="flex items-center">
+          <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider ml-1" htmlFor={selectId}>
+            {label} model
+          </label>
+          <HelpTip label={`${label} model`}>If the model you pick cannot be used, the run fails. It does not fall back to the default model.</HelpTip>
+        </div>
         <select
           id={selectId}
           value={chosen ?? ''}
@@ -73,12 +77,6 @@ export const ModelChoiceFields: React.FC<ModelChoiceFieldsProps> = ({ label, pro
         <p className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400" data-testid={`${selectId}-cloud-hint`}>
           <Cloud size={14} className="mt-0.5 shrink-0" />
           Cloud model: {dataDescription} will be sent to {PROVIDER_LABELS[chosen]}.
-        </p>
-      )}
-      {chosen && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          If this model cannot be used (for example, no API key is stored for {PROVIDER_LABELS[chosen]}), the run fails with an
-          error instead of falling back to the default model.
         </p>
       )}
     </div>

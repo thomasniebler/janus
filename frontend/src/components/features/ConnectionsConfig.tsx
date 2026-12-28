@@ -6,6 +6,7 @@ import { authApi, connectionsApi } from '../../api';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { HelpTip } from '../ui/HelpTip';
 import { ProviderCalendars } from './planner/ProviderCalendars';
 import { AllowDriveButton } from './coaches/AllowDriveButton';
 import type { ConnectionProvider, ConnectionStatus } from '../../types';
@@ -231,11 +232,14 @@ export const ConnectionsConfig: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        Connect your Google or Microsoft account once. Then pick the calendars to sync here and add mailboxes under
-        Settings → Connections → Mail.
-      </p>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex items-center gap-1">
+        <h2 className="text-xl font-bold">Accounts</h2>
+        <HelpTip label="Accounts">
+          Connect Google or Microsoft once. Then pick the calendars here and add mailboxes under Settings → Connections →
+          Mail.
+        </HelpTip>
+      </div>
       <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
       {overview.google.connected && <ProviderCalendars provider="google" />}
       <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />

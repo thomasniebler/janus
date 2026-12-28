@@ -7,6 +7,7 @@ import type { WikiPageSummary, WikiSynthesisStatus } from '../../types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { KnowledgeGraphView } from './KnowledgeGraphView';
 import { WikiGroupForm } from './WikiGroupForm';
@@ -32,7 +33,7 @@ const SynthesisCard: React.FC = () => {
   });
   if (isError) {
     return (
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           Could not load the wiki settings.
         </p>
@@ -41,13 +42,17 @@ const SynthesisCard: React.FC = () => {
   }
   if (!status) return null;
   return (
-    <Card className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <Card className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h3 className="text-lg font-bold">Wiki synthesis</h3>
+        <div className="flex items-center gap-1">
+          <h3 className="text-lg font-bold">Wiki synthesis</h3>
+          <HelpTip label="Wiki synthesis">
+            Every hour, {status.model} updates pages whose sources changed. Pages you edited get proposals instead.
+          </HelpTip>
+        </div>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Every hour, {status.model} updates the pages whose sources changed, within the monthly knowledge budget (
-          {status.tokens_used.toLocaleString('en-US')} of {status.monthly_token_budget.toLocaleString('en-US')} tokens
-          used in {status.period}). Pages you edited get proposals instead of rewrites.
+          {status.tokens_used.toLocaleString('en-US')} of {status.monthly_token_budget.toLocaleString('en-US')} tokens used
+          in {status.period}
         </p>
         {status.is_cloud && (
           <p className="mt-2 text-xs rounded-xl p-3 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
@@ -171,16 +176,15 @@ export const WikiManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
-          <BookOpen className="text-primary" />
-          Wiki
-        </h2>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">
-          A page for each tracked topic and each person, organization, or project that comes up often, written from
-          your sources with citations.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
+            <BookOpen className="text-primary" />
+            Wiki
+          </h2>
+          <HelpTip label="Wiki">Pages about your topics and the people, organizations and projects that come up often, with sources.</HelpTip>
+        </div>
       </div>
       <SynthesisCard />
       <ViewSwitch graph={graph} onChange={setGraph} />
@@ -197,12 +201,12 @@ export const WikiManager: React.FC = () => {
       {graph ? (
         <KnowledgeGraphView onOpenPage={openPage} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-[18rem_1fr]">
           <PageList query={wiki.query} onQueryChange={wiki.setQuery} current={current} onPick={wiki.pick} />
           {current !== null ? (
             <WikiPageView key={current} pageId={current} onOpenPage={openPage} />
           ) : (
-            <Card className="p-6 text-sm text-gray-500 dark:text-gray-400">Choose a page.</Card>
+            <Card className="p-4 md:p-6 text-sm text-gray-500 dark:text-gray-400">Choose a page.</Card>
           )}
         </div>
       )}

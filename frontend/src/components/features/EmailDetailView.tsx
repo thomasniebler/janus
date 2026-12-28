@@ -16,7 +16,7 @@ interface EmailDetailViewProps {
 
 export const EmailDetailView: React.FC<EmailDetailViewProps> = ({ email, onClose }) => {
   return (
-    <Card className="p-6 space-y-4 border-primary/20">
+    <Card className="p-4 md:p-6 space-y-4 border-primary/20">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">

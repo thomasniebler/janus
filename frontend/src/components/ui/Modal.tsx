@@ -54,7 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
           className
         )}
       >
-        <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+        <div className="p-4 md:p-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
           <h3 id={titleId} className="text-xl font-bold">{title}</h3>
           <button
             type="button"
@@ -65,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
             <X size={20} />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto">
+        <div className="p-4 md:p-6 overflow-y-auto">
           {children}
         </div>
       </div>

@@ -195,6 +195,10 @@ Everything below is stored in the database. Instance-wide cards are editable by 
 
 The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Tools & Safety), **Assistant** (Character, Skills), **Automation** (Triggers, Daily Briefing), **Account** (Security, Appearance) and **Monitoring**. AI & Models and Connections have sub-tabs.
 
+**Explanations are behind the question marks.** Press the question mark beside a heading or field to read what it does or how to set it up; press it again, press elsewhere or use Escape to close it. Warnings, for example about costs or data that leaves your machine, are always visible. Other pages, such as memory, mail and tasks, use the same question marks.
+
+**On a phone**, the navigation is one button at the top that names the open tab; tap it to switch. Under **Tools & Safety** the tool categories start folded; tap one to open it.
+
 | Tab | Sub-tab | What you set there | Scope |
 |---|---|---|---|
 | AI & Models | Models | **AI Configuration** (provider, model, keys), **Models per surface** | Admin |

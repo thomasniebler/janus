@@ -8,6 +8,7 @@ import type { RuntimeTriggerKind, RuntimeTriggerQuery, RuntimeTriggerStatus } fr
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Input } from '../../ui/Input';
+import { HelpTip } from '../../ui/HelpTip';
 import { usePageActions } from '../../../hooks/useUIActions';
 import { useTriggerDefinitions } from './triggerDefinitionQueries';
 import { KIND_PRESENTATION, RUNTIME_TRIGGER_KINDS, RUNTIME_TRIGGER_STATUSES, STATUS_PRESENTATION } from './triggerPresentation';
@@ -116,10 +117,10 @@ export const TriggerRunHistory: React.FC<TriggerRunHistoryProps> = ({ onSelectDe
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-bold">Recent runs</h3>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              All of your trigger runs, newest first. Click a run's name to jump to its definition.
-            </p>
+            <div className="flex items-center gap-1">
+              <h3 className="font-bold">Recent runs</h3>
+              <HelpTip label="Recent runs">Newest first. Click a name to jump to its definition.</HelpTip>
+            </div>
           </div>
           {isFetching && !isLoading && <RefreshCw size={14} className="animate-spin text-primary" aria-label="Refreshing" />}
         </div>

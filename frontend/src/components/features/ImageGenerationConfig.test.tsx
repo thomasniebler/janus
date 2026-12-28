@@ -60,8 +60,9 @@ describe('ImageGenerationConfig', () => {
     expect(screen.getByRole('option', { name: 'Anthropic (cannot generate images)' })).toBeDisabled();
     await user.selectOptions(select, 'openai');
     expect(screen.getByLabelText('Image model')).toHaveAttribute('placeholder', 'gpt-image-1');
-    expect(screen.getByTestId('image-cloud-hint')).toHaveTextContent('sent to OpenAI');
-    expect(screen.getByText(/up to 200 MB of images/)).toBeInTheDocument();
+    expect(screen.getByTestId('image-cloud-hint')).toHaveTextContent('sent to OpenAI. Each image costs money there.');
+    await user.click(screen.getByRole('button', { name: 'Help: Image model' }));
+    expect(screen.getByText(/up to 200 MB per user/)).toBeInTheDocument();
     expect(screen.queryByTestId('image-key-missing')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save image generation' }));

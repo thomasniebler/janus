@@ -5,6 +5,7 @@ import { emailApi } from '../api';
 import { EmailDetailView } from '../components/features/EmailDetailView';
 import { EmailList } from '../components/features/EmailList';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { HelpTip } from '../components/ui/HelpTip';
 import { emailPageItem } from '../hooks/pageContextSections';
 import { usePageContext } from '../hooks/usePageContext';
 import { relevantMailApi } from '../lib/relevantMailApi';
@@ -84,11 +85,15 @@ const Emails: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">All mail</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">Every mail Janus sorted. Mailboxes are set up under <Link to="/settings?tab=connections&sub=mail" className="underline underline-offset-2">Settings → Connections → Mail</Link>.</p>
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">All mail</h1>
+            <HelpTip label="All mail">
+              Every mail Janus sorted. Mailboxes are under <Link to="/settings?tab=connections&sub=mail">Settings → Connections → Mail</Link>.
+            </HelpTip>
+          </div>
         </div>
         <div className="flex bg-white dark:bg-dark-card p-1 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm uiv2:border-v2-border uiv2:bg-v2-surface uiv2:p-0 uiv3:border-v3-border uiv3:bg-v3-surface uiv3:p-0">
           {PRIORITY_FILTERS.map((f) => (

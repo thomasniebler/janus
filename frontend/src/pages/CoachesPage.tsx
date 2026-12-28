@@ -13,9 +13,9 @@ const CoachesPage: React.FC = () => {
   const coaches = data?.coaches ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4 md:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Coaches</h1>
+        <h1 className="text-2xl md:text-3xl font-bold">Coaches</h1>
         {data && !isCreating && (
           <Button icon={<Plus size={16} aria-hidden />} onClick={() => setIsCreating(true)}>
             New coach

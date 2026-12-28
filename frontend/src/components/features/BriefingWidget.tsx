@@ -154,7 +154,7 @@ export const BriefingWidget: React.FC<BriefingWidgetProps> = ({ variant = 'compa
 
         <div
           className={`text-gray-700 dark:text-gray-300 font-medium whitespace-pre-wrap ${
-            isCompact ? 'h-[260px] overflow-y-auto text-sm leading-6' : 'min-h-[220px] text-lg leading-relaxed'
+            isCompact ? 'h-[260px] overflow-y-auto text-sm leading-6' : 'text-base md:min-h-[220px] md:text-lg leading-relaxed'
           }`}
         >
           {briefing ? (

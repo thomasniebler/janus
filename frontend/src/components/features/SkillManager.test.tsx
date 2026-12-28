@@ -65,7 +65,7 @@ describe('SkillManager', () => {
   it('shows non-admins the library read-only', async () => {
     renderIt(false);
     expect(await screen.findByText('incident-response')).toBeInTheDocument();
-    expect(screen.getByText(/only admins can change it/)).toBeInTheDocument();
+    expect(screen.getByText(/only admins can change them/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New Skill' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit incident-response' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete incident-response' })).not.toBeInTheDocument();

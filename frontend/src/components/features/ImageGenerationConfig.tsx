@@ -9,6 +9,7 @@ import type { PlannerSettings } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input, Select } from '../ui/Input';
+import { HelpTip } from '../ui/HelpTip';
 
 const PROVIDER_LABELS: Record<ImageProviderId, string> = {
   openai: 'OpenAI',
@@ -65,14 +66,13 @@ export const ImageGenerationConfig: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <ImageIcon size={22} className="text-primary" />
-          Image generation
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Lets Janus draw pictures in chat when you ask for one. Images are made by a cloud model; the providers marked
-          below cannot generate images.
-        </p>
+        <div className="flex items-center gap-1">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <ImageIcon size={22} className="text-primary" />
+            Image generation
+          </h2>
+          <HelpTip label="Image generation">Janus draws pictures in chat when you ask for one. This needs a cloud model.</HelpTip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <Select
@@ -96,18 +96,14 @@ export const ImageGenerationConfig: React.FC = () => {
           <>
             <Input
               label="Image model"
+              help={<>Uses your {PROVIDER_LABELS[current.provider]} key from the Models tab. Images stay until you delete their conversation, up to {settings.image_storage_limit_mb ?? 200} MB per user.</>}
               value={current.model}
               placeholder={settings.image_default_models?.[current.provider] ?? ''}
               onChange={(event) => update({ model: event.target.value })}
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Uses the {PROVIDER_LABELS[current.provider]} key stored on the Models tab. Each image costs money on that account and
-              is kept with its conversation until you delete the conversation; each user may store up to{' '}
-              {settings.image_storage_limit_mb ?? 200} MB of images.
-            </p>
             <p className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400" data-testid="image-cloud-hint">
               <Cloud size={14} className="mt-0.5 shrink-0" />
-              Cloud model: the prompt Janus writes for each image is sent to {PROVIDER_LABELS[current.provider]}.
+              Cloud model: the prompt Janus writes for each image is sent to {PROVIDER_LABELS[current.provider]}. Each image costs money there.
             </p>
             {keyMissing && (
               <p className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400" data-testid="image-key-missing">
