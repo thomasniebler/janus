@@ -7,7 +7,7 @@
 - **Persistent paths.** Database, Fernet key, logs, images and the lock live outside the install directory. Defaults: database `$XDG_DATA_HOME/janus/janus.db`, key `<data dir>/.janus_key`, the Web Push key `.janus_vapid_key` beside it, images `<data dir>/images`, log `$XDG_STATE_HOME/janus/janus.log`. All are configurable.
 - **Server mode.** `JANUS_SERVER_MODE` (or `--server-mode`) turns off desktop integrations: no tray icon, no desktop notifications.
 - **Behind a proxy.** Set `JANUS_TRUSTED_PROXY_HOPS`, `JANUS_ALLOWED_HOSTS` and `JANUS_BASE_URL` to the public origin (the `base_url` origin is always an allowed browser origin; `ALLOWED_ORIGINS` adds others), so cookies, redirects and OAuth callbacks use the HTTPS URL. The web app uses same-origin API and WebSocket URLs.
-- **Optional extras.** `whatsapp` (Neonize, needs glibc ≥ 2.34), `desktop` (pystray, Pillow), `documents` (markitdown; its onnxruntime needs glibc ≥ 2.27), `postgres` (psycopg2). Production on Uberspace installs none: no WhatsApp, no tray, and only TXT, Markdown and CSV documents are ingested. Without `whatsapp`, the WhatsApp service reports "not installed" instead of failing.
+- **Optional extras.** `whatsapp` (Neonize, needs glibc ≥ 2.34), `desktop` (pystray, Pillow), `documents` (markitdown; its onnxruntime needs glibc ≥ 2.27), `postgres` (psycopg2). The production deploy installs `whatsapp` and `documents`; the host has no tray. Without `whatsapp`, the WhatsApp service reports "not installed" instead of failing; without `documents`, only TXT, Markdown and CSV documents are ingested.
 - **Hardening defaults.** API docs and browser setup stay closed (`JANUS_PUBLIC_API_DOCS_ENABLED`, `JANUS_PUBLIC_SETUP_ENABLED` false); the first admin is created over SSH with `janus user bootstrap-admin`.
 
 ## Configuration
@@ -50,9 +50,9 @@ Release Please (`.github/workflows/release-please.yml`, manifest mode) maintains
 
 1. records the start time and resolves the ref, commit and expected version (`pyproject.toml` at the ref; a tag that disagrees stops the deploy);
 2. checks out the deploy tooling separately (`.deploy-tools/`), so a rollback to an older tag still deploys with current scripts;
-3. builds the frontend and Storybook on the runner and verifies the backend imports and that its locked dependencies install on glibc 2.17, a floor below the host's;
+3. builds the frontend and Storybook on the runner and verifies the backend imports and that its locked dependencies install on glibc 2.34, a floor below the host's;
 4. rsyncs the tree to the host (no `.git`, no `.env`, key or database);
-5. runs `uv sync --frozen --no-dev` on the host, takes the [pre-release snapshot](#pre-release-snapshot), runs `alembic upgrade head` and `janus config doctor` (with `uv run --no-sync`, so nothing is re-synced);
+5. runs `uv sync --frozen --no-dev --extra whatsapp --extra documents` on the host, takes the [pre-release snapshot](#pre-release-snapshot), runs `alembic upgrade head` and `janus config doctor` (with `uv run --no-sync`, so nothing is re-synced);
 6. restarts the systemd user service and waits for the health endpoint to report the expected version. If the restart or that check fails, the job prints the service status and the last 100 journal messages.
 
 The production deploy has no `.git`, so it never updates itself. All deploy jobs share the non-cancelling `deploy-uberspace-production` concurrency group.
@@ -91,6 +91,10 @@ WantedBy=default.target
 ```
 
 `systemctl --user daemon-reload && systemctl --user enable --now janus` installs it, and `uberspace web backend add <domain> PORT <port> --force` routes the domain to it. Standard output goes to the user journal (`journalctl --user -u janus`); the Janus log file is the one under [persistent paths](#runtime-requirements). A session without `XDG_RUNTIME_DIR` needs `XDG_RUNTIME_DIR=/run/user/$(id -u)` for `systemctl --user`.
+
+### Checking a host for headless Chromium
+
+`scripts/browser_host_check.sh` tells whether a host can run headless Chromium. Run it on that host as the user Janus runs as. It needs no root, works in one temporary directory that it removes, and reports the system, the memory limit, missing libraries, and whether Chromium starts with and without its sandbox (exit code 0, 1 when only without, 2 when not at all).
 
 ## Pre-release snapshot
 
@@ -162,7 +166,12 @@ A checkout or tool install updates itself; the hosted instance does not. `servic
 | `sqlite-fts5` | no | ranked keyword search; without it, substring matching |
 | `sqlite-load-extension` | yes | `sqlite3` must support `enable_load_extension` for sqlite-vec |
 | `sqlite-vec` | yes | sqlite-vec loads and answers a nearest-neighbour query |
+| `glibc` | yes | 2.34 or newer, for the native code in the `whatsapp` and `documents` extras |
+| `libmagic` | yes | Neonize recognizes media types with it |
 | `disk-space` | no | free space and user quota |
+| `memory` | no | the account's memory limit and current use |
+| `chromium-libraries` | no | the shared libraries headless Chromium needs |
+| `user-namespaces` | no | Chromium's sandbox needs unprivileged user namespaces |
 
 Rules for adding checks:
 

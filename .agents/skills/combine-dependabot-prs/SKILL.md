@@ -20,7 +20,7 @@ This is the standard procedure for Janus dependency bumps. Dependabot (`.github/
   - The same check is red on the base commit the PR was built on, and the fix has since landed on `main`.
   - The job never started (0 steps, no log, a "job was not started" / billing / runner annotation). That bump is **untested**. Your local run is its only test, so say that in the PR body.
 - **Out:** any bump that its own change breaks. Read the failing job log. Write down the root cause with the key error line, for example a new lint rule in a major ESLint config bump. A red CI run is never "a flake" without evidence. If the bump needs a code fix, the fix goes in a separate PR (see Rules). Do not fold it into the combined PR, unless the user asks.
-- **Ask before including:** a bump that is green but touches a constraint documented in `.github/dependabot.yml` or `pyproject.toml`, for example the Uberspace glibc 2.17 wheel problem (JAN-191: google-re2, greenlet, lxml major; pillow is no longer installed on the host since it moved to the optional `whatsapp`/`desktop` extras) or the `bcrypt<4` pin for passlib. Green CI does not prove the bump installs on the production host.
+- **Ask before including:** a bump that is green but touches a constraint documented in `.github/dependabot.yml` or `pyproject.toml`, for example the `bcrypt<4` pin for passlib. Green CI does not prove the bump installs on the production host.
 - When a bump is left out for a structural reason that will come back every week, propose a `dependabot.yml` ignore rule. Write the rule with a comment in the existing style. Do not add the rule silently.
 
 ## 3. Build the combined branch

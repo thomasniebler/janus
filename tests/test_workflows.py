@@ -270,3 +270,19 @@ def test_structural_review_is_read_only_and_needs_no_secret():
     # The dispatch input reaches the script only through the environment.
     assert "${{ inputs.base }}" not in runs
     assert any(step.get("env", {}).get("BASE") == "${{ inputs.base }}" for step in job["steps"])
+
+
+def test_production_installs_whatsapp_and_document_support():
+    """The host installs the extras, and both dry-run checks cover the same set before anything is synced."""
+    extras = "--extra whatsapp --extra documents"
+    deploy = _load("deploy-uberspace.yml")["jobs"]["deploy"]
+    assert f"uv sync --frozen --no-dev {extras}" in _step(deploy, "Sync dependencies on the host")["run"]
+    checks = [
+        _step(deploy, "Verify backend installs and imports")["run"],
+        _step(
+            _load("ci.yml")["jobs"]["backend-quality"], "Check production dependencies install on the Uberspace host"
+        )["run"],
+    ]
+    for run in checks:
+        assert f"uv export --frozen {extras}" in run
+        assert "x86_64-manylinux_2_34" in run

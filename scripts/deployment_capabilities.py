@@ -11,6 +11,7 @@ the same change as the feature that needs the capability, and document it in the
 Checks must be read-only: they may inspect the host but never change it.
 """
 
+import ctypes
 import importlib
 import platform
 import shutil
@@ -23,6 +24,34 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MIN_PYTHON = (3, 12)
+# Neonize's native library (the `whatsapp` extra); onnxruntime (`documents`) needs only 2.27.
+MIN_GLIBC = (2, 34)
+# What Chromium's headless shell links against, apart from glibc itself.
+CHROMIUM_LIBRARIES = (
+    "libasound.so.2",
+    "libatk-1.0.so.0",
+    "libatk-bridge-2.0.so.0",
+    "libatspi.so.0",
+    "libdbus-1.so.3",
+    "libexpat.so.1",
+    "libgbm.so.1",
+    "libgio-2.0.so.0",
+    "libglib-2.0.so.0",
+    "libgobject-2.0.so.0",
+    "libnspr4.so",
+    "libnss3.so",
+    "libnssutil3.so",
+    "libudev.so.1",
+    "libX11.so.6",
+    "libxcb.so.1",
+    "libXcomposite.so.1",
+    "libXdamage.so.1",
+    "libXext.so.6",
+    "libXfixes.so.3",
+    "libxkbcommon.so.0",
+    "libXrandr.so.2",
+)
+CGROUP_ROOT = Path("/sys/fs/cgroup")
 
 
 @dataclass
@@ -99,6 +128,75 @@ def check_sqlite_vec() -> tuple[bool, str]:
         conn.close()
 
 
+def check_glibc() -> tuple[bool, str]:
+    """The deploy installs the ``whatsapp`` and ``documents`` extras, whose native code needs a recent glibc."""
+    name, version = platform.libc_ver()
+    parts = tuple(int(part) for part in version.split(".")[:2] if part.isdigit())
+    return name == "glibc" and parts >= MIN_GLIBC, f"{name or 'unknown libc'} {version}".strip()
+
+
+def missing_libraries(names: tuple[str, ...]) -> list[str]:
+    """Return the shared libraries among ``names`` that the dynamic loader cannot load."""
+    missing = []
+    for name in names:
+        try:
+            ctypes.CDLL(name)
+        except OSError:
+            missing.append(name)
+    return missing
+
+
+def check_libmagic() -> tuple[bool, str]:
+    """Neonize recognizes media types with the system's libmagic."""
+    missing = missing_libraries(("libmagic.so.1",))
+    return not missing, "libmagic.so.1 " + ("not found" if missing else "found")
+
+
+def memory_limit(root: Path, group: str) -> tuple[int, int] | None:
+    """Return (limit, current use) in bytes of the closest control group above ``group`` that sets a limit."""
+    directory = root / group.lstrip("/")
+    while directory != root and root in directory.parents:
+        try:
+            limit = (directory / "memory.max").read_text().strip()
+            if limit != "max":
+                return int(limit), int((directory / "memory.current").read_text())
+        except (OSError, ValueError):
+            pass
+        directory = directory.parent
+    return None
+
+
+def check_memory() -> tuple[bool, str]:
+    """Report the account's memory limit; a headless browser needs a few hundred MiB next to Janus."""
+    groups = [line[3:] for line in Path("/proc/self/cgroup").read_text().splitlines() if line.startswith("0::")]
+    found = memory_limit(CGROUP_ROOT, groups[0]) if groups else None
+    if found is None:
+        return False, "no memory limit found"
+    limit, current = found
+    return True, f"{current / 2**20:.0f} MiB of {limit / 2**20:.0f} MiB in use"
+
+
+def check_chromium_libraries() -> tuple[bool, str]:
+    """The system has the shared libraries headless Chromium needs."""
+    missing = missing_libraries(CHROMIUM_LIBRARIES)
+    return not missing, f"missing: {', '.join(missing)}" if missing else "all found"
+
+
+def check_user_namespaces() -> tuple[bool, str]:
+    """Chromium's sandbox needs unprivileged user namespaces; the probe enters one and exits."""
+    unshare = shutil.which("unshare")
+    if not unshare:
+        return False, "unshare is not installed"
+    result = subprocess.run(
+        [unshare, "--user", "--map-root-user", "--pid", "--fork", "true"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    return result.returncode == 0, "available" if result.returncode == 0 else result.stderr.strip()
+
+
 def check_disk_space() -> tuple[bool, str]:
     """Report free space and the user quota; deploys have failed on a full quota before."""
     usage = shutil.disk_usage(Path.home())
@@ -120,7 +218,12 @@ CHECKS: list[tuple[str, bool, Callable[[], tuple[bool, str]]]] = [
     ("sqlite-fts5", False, check_sqlite_fts5),
     ("sqlite-load-extension", True, check_sqlite_load_extension),
     ("sqlite-vec", True, check_sqlite_vec),
+    ("glibc", True, check_glibc),
+    ("libmagic", True, check_libmagic),
     ("disk-space", False, check_disk_space),
+    ("memory", False, check_memory),
+    ("chromium-libraries", False, check_chromium_libraries),
+    ("user-namespaces", False, check_user_namespaces),
 ]
 
 

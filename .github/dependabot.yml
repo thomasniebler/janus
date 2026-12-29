@@ -20,47 +20,6 @@ updates:
     directory: "/"
     multi-ecosystem-group: "weekly-dependencies"
     patterns: ["*"]
-    ignore:
-      # Pillow used to be ignored here too (JAN-191: newer releases drop the
-      # glibc 2.17 wheels). It is no longer installed on the production host:
-      # only the optional `whatsapp` and `desktop` extras pull it in, and the
-      # deploy installs no extras, so Pillow updates flow normally again.
-      # The production host (Uberspace) runs glibc 2.17 / gcc 4.8.5
-      # (JAN-191): every google-re2 release after the plain "1.1" (starting
-      # with 1.1.20240501) dropped manylinux2014/manylinux_2_17 wheels
-      # entirely, so any bump away from
-      # "1.1" forces a source build that fails outright on Uberspace's
-      # ancient g++ 4.8.2 (no C++11 support). This is not a version-specific
-      # regression to bump past -- it is the project's current publishing
-      # policy, so ignore every update type rather than re-hitting this on
-      # the next dated release too.
-      - dependency-name: "google-re2"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
-          - "version-update:semver-patch"
-      # Same class of problem (JAN-191, after google-re2 above): greenlet
-      # dropped its manylinux2014/manylinux_2_17 wheel after 3.2.5 -- every
-      # release from 3.3.0 onward only ships manylinux_2_24/2_28, forcing a
-      # source build that fails outright on
-      # Uberspace's ancient g++ (dependent C headers/toolchain too old).
-      - dependency-name: "greenlet"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
-          - "version-update:semver-patch"
-      # Proactive, not yet hit (JAN-191 follow-up audit): lxml's 6.x line
-      # still ships manylinux2014/manylinux_2_17 wheels, but the 7.0.0
-      # prereleases already dropped them for x86_64/aarch64 -- 7.0.0a3 still
-      # has the glibc-2.17-tagged wheel, 7.0.0b1 only ships
-      # manylinux_2_26/2_28, exactly the wheel-availability regression that
-      # broke pillow, google-re2 and greenlet. Once 7.0.0 leaves prerelease,
-      # a bump would force a source build that fails on Uberspace's ancient
-      # toolchain. Only the major bump is blocked -- 6.x minor/patch releases
-      # have kept the compatible wheel tags so far.
-      - dependency-name: "lxml"
-        update-types:
-          - "version-update:semver-major"
 
   - package-ecosystem: "npm"
     directory: "/"

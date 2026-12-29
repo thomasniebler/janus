@@ -132,14 +132,14 @@ jobs:
       - name: Verify backend installs and imports
         run: |
           set -euo pipefail
-          uv sync --frozen --no-dev
-          uv run --no-dev python -c "import janus.main"
+          uv sync --frozen --no-dev --extra whatsapp --extra documents
+          uv run --no-sync python -c "import janus.main, neonize, markitdown"
           # Fail before syncing anything if a dependency cannot be installed on
-          # glibc 2.17 (same check as CI's backend-quality job). It
+          # glibc 2.34 (same check as CI's backend-quality job). It
           # includes the dev group, which a plain `uv run` on the host would sync.
-          uv export --frozen --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/prod-requirements.txt"
+          uv export --frozen --extra whatsapp --extra documents --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/prod-requirements.txt"
           uv pip install --dry-run --no-deps --python-version 3.12 \
-            --python-platform x86_64-manylinux_2_17 \
+            --python-platform x86_64-manylinux_2_34 \
             --target "$RUNNER_TEMP/prod-platform-check" \
             -r "$RUNNER_TEMP/prod-requirements.txt"
 
@@ -188,7 +188,7 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.local/bin:/usr/bin:/bin"
           cd "$1"
-          uv sync --frozen --no-dev
+          uv sync --frozen --no-dev --extra whatsapp --extra documents
           EOF
 
       # One snapshot of the database as it was before this release's migrations, overwritten by
