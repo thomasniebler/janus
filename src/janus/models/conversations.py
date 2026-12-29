@@ -51,6 +51,8 @@ class Conversation(database.Base):
             sqlite_where=text("is_main = 1"),
             postgresql_where=text("is_main"),
         ),
+        # A task belongs to one thread at most.
+        Index("uq_conversations_planner_task_id", "planner_task_id", unique=True),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -81,8 +83,14 @@ class Conversation(database.Base):
     brief = Column(Text, nullable=True)
     #: The thread's message the main chat shows: what Janus opened it with, or its newest reply nobody watched.
     reported_message_id = Column(Integer, nullable=True)
-    #: When the user marked the thread as done; a new message in it reopens it.
+    #: When the thread was marked as done; a new message in it reopens it.
     done_at = Column(DateTime, nullable=True)
+    #: Whether Janus closed it by itself, so the main chat says so and offers Undo.
+    done_by_janus = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: The user's local task this thread works on; both close together (``services/thread_todos.py``).
+    planner_task_id = Column(Integer, nullable=True)
+    #: The task was ticked off while the thread still worked: the user is asked whether to stop it.
+    close_asked = Column(Boolean, nullable=False, default=False, server_default="0")
     #: The condensed older part of a main chat, up to and including message ``summary_until_id``.
     summary = Column(Text, nullable=True)
     summary_until_id = Column(Integer, nullable=True)
@@ -97,6 +105,7 @@ class Conversation(database.Base):
     # record, so deleting the conversation only nulls the back-link (the ORM's
     # default one-to-many behavior) instead of erasing the child's history.
     delegations = relationship("RuntimeDelegation", back_populates="conversation")
+    handovers = relationship("ChatHandover", back_populates="thread", cascade="all, delete-orphan")
     user = relationship("User")
 
 
@@ -176,6 +185,27 @@ class ConversationUIBlock(database.Base):
     created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
 
     message = relationship("ConversationMessage", back_populates="ui_blocks")
+
+
+class ChatHandover(database.Base):
+    """A part of a main chat message that Janus passed on to a thread (``services/thread_handovers.py``)."""
+
+    __tablename__ = "chat_handovers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    thread_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: The user's own words, exactly as they stood in the main chat.
+    text = Column(Text, nullable=False)
+    #: Whether the thread was already working when it got them: then they joined that reply.
+    joined = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: Whether they reopened a thread that was done.
+    reopened = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: When the user took them out of this thread again.
+    moved_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+    thread = relationship("Conversation", back_populates="handovers")
 
 
 class JanusNote(database.Base):

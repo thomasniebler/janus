@@ -1,4 +1,4 @@
-import type { Task } from '../../../types';
+import type { ConversationSummary, Task } from '../../../types';
 import { formatServerDate, formatServerTime } from '../../../lib/serverTime';
 import { startOfDay, taskDate } from '../day/dayPlan';
 
@@ -99,6 +99,23 @@ export const compareTasks = (before: readonly Task[], after: readonly Task[], no
   const finished = [...old.values()];
   for (const task of finished) changes.set(task.id, { label: 'Done', before: task });
   return { changes, finished };
+};
+
+/**
+ * Ticked-off tasks that left the list while their thread still works, so that the panel can ask about it:
+ * `known` as they were when they were ticked here, `unknown` with nothing but their title.
+ */
+export const tasksInQuestion = (conversations: ConversationSummary[], listed: readonly Task[], ticked: Task[]) => {
+  const todos = conversations.flatMap(({ close_asked: isAsked, todo }) =>
+    isAsked && todo && !listed.some((task) => !task.read_only && task.id === todo.id) ? [todo] : []
+  );
+  const known = ticked.filter((task) => todos.some((todo) => todo.id === task.id));
+  const unknown = todos
+    .filter((todo) => !known.some((task) => task.id === todo.id))
+    .map((todo): Task => ({
+      id: todo.id, kind: 'task', source: 'manual', source_label: 'Janus', read_only: false, title: todo.title, status: 'Done', due_at: null, scheduled_for: null,
+    }));
+  return { known, unknown };
 };
 
 /** What to save to put a task back as it was. */

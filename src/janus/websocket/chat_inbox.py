@@ -29,6 +29,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -47,6 +48,9 @@ logger = logging.getLogger("janus")
 
 #: User messages a client may queue while a turn is running; one more ends the session.
 MAX_QUEUED_MESSAGES = 8
+
+#: How long a worker thread waits for the event loop to take its message.
+_POST_SECONDS = 10.0
 
 RESUME_PREFIX = "__RESUME__:"
 USER_MESSAGE_PREFIX = "__USER_MESSAGE__:"
@@ -115,7 +119,8 @@ class ChatInbox:
         self._loop = asyncio.get_running_loop()
         self._clients = [client]
         self._joining = 0
-        self._queue: deque[tuple[str, ChatClient]] = deque()
+        #: Waiting frames with who sent them; ``None`` for one from outside a socket.
+        self._queue: deque[tuple[str, ChatClient | None]] = deque()
         self._wake = asyncio.Event()
         self._broker: ToolApprovalBroker | None = None
         self._control: TurnControl | None = None
@@ -183,6 +188,21 @@ class ChatInbox:
         if self._control is not None:
             with contextlib.suppress(RuntimeError):  # the session's loop is gone
                 self._loop.call_soon_threadsafe(self._control.request_stop)
+
+    def post(self, text: str) -> bool:
+        """Take a message of the user from outside a socket (``live_chats.LiveChat.post``)."""
+        return asyncio.run_coroutine_threadsafe(self._post(text), self._loop).result(_POST_SECONDS)
+
+    async def _post(self, text: str) -> bool:
+        if self.ended:
+            return False
+        message = {"id": uuid.uuid4().hex, "text": text}
+        if self._control is not None and self._control.handle_frame(json.dumps({"type": "steer", **message})):
+            return True
+        self._queue.append((json.dumps({"type": "message", **message}), None))
+        self.idle.clear()
+        self._wake.set()
+        return True
 
     def _announce(self) -> None:
         if self.key is not None:

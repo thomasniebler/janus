@@ -1,18 +1,62 @@
 import React, { useState } from 'react';
-import { Plus, Undo2 } from 'lucide-react';
+import { Hand, MessagesSquare, Plus, RefreshCw, Undo2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { plannerApi } from '../../../api';
-import type { Task } from '../../../types';
+import { useChatNavigation } from '../../../contexts/chatNavigation';
+import type { ConversationSummary, Task } from '../../../types';
+import { ThreadCloseQuestion } from '../ThreadCloseQuestion';
+import { isDone as isThreadDone } from '../chatThreads';
+import { conversationsQueryKey, useConversations } from '../janusConversations';
 import { PLAN_QUERY_KEYS } from '../day/dayQueries';
-import { groupTasks, taskWhen, undoPatch, type TaskChange } from './panelTasks';
+import { groupTasks, tasksInQuestion, taskWhen, undoPatch, type TaskChange } from './panelTasks';
 import { MUTED_CLASS } from './panelStyles';
 import type { SidePanelValue } from './sidePanel';
 
 const CHANGED_CLASS = 'bg-primary/10 uiv2:bg-v2-accent-soft uiv3:bg-v3-accent-soft uiv4:bg-[#ffe7b5]';
 
+/** The thread that works on a task: the way there, and the question whether it should stop. */
+const LinkedThread: React.FC<{ thread: ConversationSummary }> = ({ thread }) => {
+  const { openConversation } = useChatNavigation();
+  const needsApproval = thread.state === 'approval';
+  const isWorking = thread.state === 'running' || thread.state === 'waiting';
+  const Icon = needsApproval ? Hand : isWorking ? RefreshCw : MessagesSquare;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => openConversation(thread)}
+        className={`flex min-h-7 items-center gap-1.5 hover:underline ${needsApproval ? 'text-[13px] text-amber-700 dark:text-amber-300' : MUTED_CLASS}`}
+      >
+        <Icon size={12} aria-hidden="true" />
+        {needsApproval ? 'Thread needs your approval' : isWorking ? 'Thread is working' : 'Thread'}
+      </button>
+      <ThreadCloseQuestion thread={thread} className="py-1" />
+    </>
+  );
+};
+
+/** What Janus changed about a task, and the way back. */
+const ChangeNote: React.FC<{ title: string; label: string; onUndo: () => void }> = ({ title, label, onUndo }) => (
+  <p className="flex flex-wrap items-center gap-x-3 text-[13px]">
+    <span className="min-w-0 break-words font-semibold text-primary dark:text-gray-100 uiv2:text-v2-accent uiv3:text-v3-ember uiv4:text-v4-ink">
+      {label}
+    </span>
+    <button
+      type="button"
+      aria-label={`Undo: ${title}`}
+      onClick={onUndo}
+      className={`inline-flex min-h-8 items-center gap-1 hover:underline ${MUTED_CLASS}`}
+    >
+      <Undo2 size={13} aria-hidden="true" /> Undo
+    </button>
+  </p>
+);
+
 interface TaskRowProps {
   task: Task;
+  /** The thread linked to it. */
+  thread?: ConversationSummary;
   now: Date;
   isSubtask: boolean;
   change?: TaskChange;
@@ -20,12 +64,14 @@ interface TaskRowProps {
   onUndo: () => void;
 }
 
-const TaskRow: React.FC<TaskRowProps> = ({ task, now, isSubtask, change, onDone, onUndo }) => {
-  const isDone = change?.label === 'Done';
+const TaskRow: React.FC<TaskRowProps> = ({ task, thread, now, isSubtask, change, onDone, onUndo }) => {
+  const isAsked = thread?.close_asked === true;
+  const isDone = isAsked || change?.label === 'Done';
+  const hasClosedThread = isDone && thread != null && isThreadDone(thread);
   return (
     <li
       data-ui-item={`task:${task.id}`}
-      className={`-mx-2 flex gap-3 rounded-lg px-2 py-1.5 uiv2:rounded-none uiv4:rounded-xl ${isSubtask ? 'pl-8' : ''} ${change ? CHANGED_CLASS : ''}`}
+      className={`-mx-2 flex gap-3 rounded-lg px-2 py-1.5 uiv2:rounded-none uiv4:rounded-xl ${isSubtask ? 'pl-8' : ''} ${change || isAsked ? CHANGED_CLASS : ''}`}
     >
       {task.read_only ? (
         <span aria-hidden="true" className="mx-1.5 mt-2 h-2 w-2 shrink-0 rounded-full bg-gray-400" />
@@ -44,21 +90,8 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, now, isSubtask, change, onDone,
           <span className={`min-w-0 break-words text-[15px] ${isDone ? 'line-through' : ''}`}>{task.title}</span>
           <span className={`shrink-0 ${MUTED_CLASS}`}>{taskWhen(task, now)}</span>
         </div>
-        {change && (
-          <p className="flex flex-wrap items-center gap-x-3 text-[13px]">
-            <span className="min-w-0 break-words font-semibold text-primary dark:text-gray-100 uiv2:text-v2-accent uiv3:text-v3-ember uiv4:text-v4-ink">
-              {change.label}
-            </span>
-            <button
-              type="button"
-              aria-label={`Undo: ${task.title}`}
-              onClick={onUndo}
-              className={`inline-flex min-h-8 items-center gap-1 hover:underline ${MUTED_CLASS}`}
-            >
-              <Undo2 size={13} aria-hidden="true" /> Undo
-            </button>
-          </p>
-        )}
+        {thread && !hasClosedThread && <LinkedThread thread={thread} />}
+        {change && <ChangeNote title={task.title} label={hasClosedThread ? 'Done with its thread' : change.label} onUndo={onUndo} />}
       </div>
     </li>
   );
@@ -103,10 +136,17 @@ const AddTask: React.FC<{ onAdd: (title: string) => Promise<unknown>; isAdding: 
 export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
   const { tasks, tasksState, changes, adopt } = panel;
   const queryClient = useQueryClient();
-  const refresh = () => Promise.all(PLAN_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  const { data: conversations = [] } = useConversations();
+  const [ticked, setTicked] = useState<Task[]>([]);
+  // A task takes its thread along, or asks about it.
+  const refreshThreads = () => queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+  const refresh = () =>
+    Promise.all([refreshThreads(), ...PLAN_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey }))]);
   const finish = useMutation({
     mutationFn: (task: Task) => plannerApi.updateLocalTask(task.id, { status: 'Done' }),
-    onSuccess: (_response, task) => {
+    onSuccess: async (_response, task) => {
+      setTicked((before) => [...before.filter((other) => other.id !== task.id), task]);
+      await refreshThreads();
       adopt(task.id, null);
       return refresh();
     },
@@ -128,13 +168,15 @@ export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
   });
 
   const now = new Date();
-  const groups = groupTasks(tasks, now);
+  const threadOf = (task: Task) => (task.read_only ? undefined : conversations.find((thread) => thread.todo?.id === task.id));
+  const asked = tasksInQuestion(conversations, tasks, ticked);
+  const groups = [...(asked.unknown.length > 0 ? [{ label: 'Ticked off', tasks: asked.unknown }] : []), ...groupTasks([...tasks, ...asked.known], now)];
   const hasFailed = finish.isError || undo.isError || add.isError;
   return (
     <>
       {tasksState === 'loading' && <p className={MUTED_CLASS}>Loading your tasks…</p>}
       {tasksState === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400">Your tasks could not be loaded.</p>}
-      {tasksState === 'ready' && tasks.length === 0 && <p className={MUTED_CLASS}>No open tasks.</p>}
+      {tasksState === 'ready' && groups.length === 0 && <p className={MUTED_CLASS}>No open tasks.</p>}
       {hasFailed && <p role="alert" className="text-sm text-red-600 dark:text-red-400">That could not be saved. Please try again.</p>}
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label} className="mb-3">
@@ -144,6 +186,7 @@ export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
               <TaskRow
                 key={`${task.source}-${task.id}`}
                 task={task}
+                thread={threadOf(task)}
                 now={now}
                 isSubtask={!task.read_only && group.tasks.some((other) => !other.read_only && other.id === task.parent_task_id)}
                 change={task.read_only ? undefined : changes.get(task.id)}

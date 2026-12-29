@@ -5,8 +5,9 @@ import type { AxiosResponse } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { connectionsApi, dashboardApi, plannerApi } from '../api';
+import { connectionsApi, conversationApi, dashboardApi, plannerApi } from '../api';
 import { suggestion } from '../components/features/day/dayFixtures';
+import { chatThread } from '../test/chatFixtures';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import DayPage from './DayPage';
 
@@ -68,6 +69,16 @@ describe('DayPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(plannerApi.updateLocalTask).toHaveBeenLastCalledWith(3, { status: 'In Progress' }));
     await waitFor(() => expect(screen.queryByText('Done: Slides')).not.toBeInTheDocument());
+  });
+
+  it('asks about the thread of a task that was ticked off while the thread works', async () => {
+    vi.mocked(conversationApi.list).mockResolvedValue(
+      response([chatThread({ state: 'running', close_asked: true, todo: { id: 3, title: 'Slides', done: true } })])
+    );
+    renderPage();
+    expect(await screen.findByText('“Slides” is ticked off. The thread is still working on it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close both' })).toBeInTheDocument();
+    vi.mocked(conversationApi.list).mockReset();
   });
 
   it('keeps imported tasks read-only and lists undated ones apart', async () => {

@@ -6,7 +6,10 @@ import type { ConversationSummary, ThreadReport } from '../../types';
 import { JanusBubble } from './JanusBubble';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ThreadStateMarker } from './ThreadCard';
+import { ThreadCloseQuestion } from './ThreadCloseQuestion';
+import { ThreadDoneNote } from './ThreadDoneNote';
 import { useAnswerReport, useAnswerReportMail, useMarkThreadRead } from './chatThreads';
+import { isJanusStarted } from './janusConversations';
 import { UIBlockList } from './ui-blocks/UIBlockView';
 
 /** Calls `onSeen` once the element is on the screen of a visible tab, while `isWanted`. */
@@ -104,7 +107,10 @@ export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isO
             said: `${title}\n${report.content}`,
           }}
         />
+        <ThreadDoneNote thread={thread} title={title} />
         {isBusy && <ThreadStateMarker thread={thread} className="mt-2" />}
+        {/* A thread with a card is asked about there. */}
+        {isJanusStarted(thread) && <ThreadCloseQuestion thread={thread} showTask className="mt-2" />}
       </JanusBubble>
     </div>
   );

@@ -45,6 +45,13 @@ class LiveChat(Protocol):
         """Stop the running reply; safe from any thread."""
         ...
 
+    def post(self, text: str) -> bool:
+        """Take a message of the user from outside a socket; ``False`` when the session has ended.
+
+        It joins the running reply, or runs next. For worker threads only: it waits for the session's event loop.
+        """
+        ...
+
 
 _lock = threading.Lock()
 _sessions: dict[tuple[int, int], LiveChat] = {}

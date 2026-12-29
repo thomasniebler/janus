@@ -8,9 +8,12 @@ import { Button } from '../ui/Button';
 import { ChatMessageRow } from './ChatMessageRow';
 import { JanusPost } from './JanusPost';
 import { JanusStartedNote } from './JanusConversationMarkers';
+import { MessageHandovers } from './MessageHandovers';
 import { ThreadCard } from './ThreadCard';
+import { ThreadCloseQuestion } from './ThreadCloseQuestion';
 import { isThread, placeThreads, type PlacedThread } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
+import { placeHandovers, useHandovers } from './handovers';
 
 interface ChatTranscriptProps {
   /** Its name for assistive technology. */
@@ -98,7 +101,10 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
     () => (isMain ? placeThreads(messages, conversations.filter(isThread), hasEarlier) : new Map<number, PlacedThread[]>()),
     [conversations, hasEarlier, isMain, messages]
   );
-  const scroll = useTranscriptScroll(messages, threads);
+  const known = useHandovers(isMain);
+  const handovers = useMemo(() => placeHandovers(messages, known), [known, messages]);
+  const cards = useMemo(() => [threads, handovers], [handovers, threads]);
+  const scroll = useTranscriptScroll(messages, cards);
 
   const threadsAt = (index: number) =>
     threads.get(index)?.map(({ kind, thread }) => {
@@ -116,6 +122,7 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
       ) : (
         <div key={`card-${thread.id}`} className="ml-[2.625rem] max-w-xl">
           <ThreadCard thread={thread} title={title} isOpen={thread.id === paneThreadId} onOpen={onOpen} />
+          <ThreadCloseQuestion thread={thread} showTask className="mt-2" />
         </div>
       );
     });
@@ -158,6 +165,7 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
             message={message}
             isActive={message.role === 'assistant' && isChatting && index === messages.length - 1}
             onContinueInThread={isMain ? onContinueInThread : undefined}
+            handovers={handovers.has(index) && <MessageHandovers handovers={handovers.get(index) ?? []} conversations={conversations} />}
           />
           {threadsAt(index)}
         </Fragment>

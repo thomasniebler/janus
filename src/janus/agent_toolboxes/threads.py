@@ -1,11 +1,18 @@
-"""Threads of the main chat: start one for a task, and read what was said in one.
+"""Threads of the main chat: start one for a task, pass the user's words on to one, read one, finish one.
 
-The entry exists only in the user's main chat, so a thread cannot start threads and an unattended run gets
-neither tool. ``start_thread`` creates a chat of the user's own and hands Janus's task to it; the thread works with
-the same tools and asks for the same approvals as any chat. It is in
-``injection_guard.INJECTION_ESCALATED_TOOL_NAMES``: after a suspected prompt injection it starts nothing, because
-the thread would carry the injected task on with a clean trace. ``read_thread`` returns outside text (a thread may
-quote mail or web pages), so its answer is scanned and marked like any untrusted read.
+The entry exists only in the user's main chat and its threads, so an unattended run gets none of the tools. A thread
+gets only those about itself (``finish_thread``, ``link_todo``), so it cannot start or steer threads.
+
+* ``start_thread`` creates a chat of the user's own and hands Janus's task to it; the thread works with the same tools
+  and asks for the same approvals as any chat.
+* ``send_to_thread`` passes on only whole sentences the user just wrote (``services/thread_handovers.py``), and never
+  answers an approval.
+* ``finish_thread`` takes effect when the reply is stored (``services/thread_todos.py``).
+* ``read_thread`` returns outside text (a thread may quote mail or web pages), so its answer is scanned and marked
+  like any untrusted read.
+
+All but ``read_thread`` are in ``injection_guard.INJECTION_ESCALATED_TOOL_NAMES``: after a suspected prompt injection
+they do nothing, because a thread would carry the injected task on with a clean trace.
 """
 
 from __future__ import annotations
@@ -13,30 +20,44 @@ from __future__ import annotations
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
+from sqlalchemy.orm import Session
 
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import ToolContext, run_isolated_tool_mutation
+from janus.services import chat_threads, live_chats, thread_handovers, thread_todos
 from janus.services.chat_threads import MAX_THREADS_PER_TURN, ChatThreadService
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
-THREADS_TOOL_ID = "threads"
+THREADS_TOOL_ID = chat_threads.TOOL_ID
 START_THREAD_TOOL_NAME = "start_thread"
 READ_THREAD_TOOL_NAME = "read_thread"
+SEND_TO_THREAD_TOOL_NAME = "send_to_thread"
+FINISH_THREAD_TOOL_NAME = "finish_thread"
+LINK_TODO_TOOL_NAME = "link_todo"
 _LOG_SOURCE = "ChatThreads"
 
 
 def build_thread_tools(context: ToolContext) -> list[BaseTool]:
-    """Build the thread tools for one message in the main chat ``context.conversation_id``."""
+    """Build the thread tools for one message in the main chat or in a thread (``context.conversation_id``)."""
+    chat = _conversation(context)
+    if chat is not None and chat.parent_id is not None:
+        return _build_own_tools(context, chat.id)
+    return _build_main_tools(context)
+
+
+def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
     user_id, main_id = context.user.id, context.conversation_id
     started: list[int] = []
+    passed_on: list[int] = []
 
     @tool(START_THREAD_TOOL_NAME)
-    def start_thread(title: str, task: str) -> dict[str, Any]:
+    def start_thread(title: str, task: str, todo_id: int | None = None) -> dict[str, Any]:
         """Start a thread that works on one task by itself while this chat stays free.
 
         The thread knows nothing of this chat: write in ``task`` everything it needs (goal, dates, names, wishes,
         what the result should look like; at most 4000 characters), in the user's language. ``title`` is a short
-        line for the thread's card. It starts working at once; the user sees its card here. At most four per message.
+        line for the thread's card. ``todo_id`` links it to the user's open local task it is about, if there is one:
+        both close together. It starts working at once; the user sees its card here. At most four per message.
         """
         if main_id is None:
             raise PermissionError("threads can only be started from the main chat")
@@ -45,7 +66,7 @@ def build_thread_tools(context: ToolContext) -> list[BaseTool]:
         thread = run_isolated_tool_mutation(
             context,
             ChatThreadService,
-            lambda service: service.start_by_janus(user_id, main_id, title=title, brief=task),
+            lambda service: service.start_by_janus(user_id, main_id, title=title, brief=task, todo_id=todo_id),
         )
         started.append(thread.id)
         event_logger.log(
@@ -62,20 +83,86 @@ def build_thread_tools(context: ToolContext) -> list[BaseTool]:
         """Read the newest messages of one of the user's threads, by its ``thread_id``."""
         return ChatThreadService(context.db).read(user_id, thread_id)
 
-    return [start_thread, read_thread]
+    @tool(SEND_TO_THREAD_TOOL_NAME)
+    def send_to_thread(thread_id: int, words: str) -> dict[str, Any]:
+        """Pass a part of the user's newest message on to the thread it is about; the thread answers it.
+
+        ``words`` are whole sentences of that message, copied exactly: no summary, no words of yours. If the thread
+        does not understand them without this chat, answer here instead or ask the user. A done thread opens again.
+        ``waits_for_approval`` means the thread reads them only after the user decided on its approval card.
+        """
+        if main_id is None:
+            raise PermissionError("only the main chat passes messages on")
+        if len(passed_on) >= thread_handovers.MAX_PER_TURN:
+            raise ValueError(f"at most {thread_handovers.MAX_PER_TURN} parts can be passed on per message")
+        waits = live_chats.activities(user_id).get(thread_id) == "approval"
+        row_id = run_isolated_tool_mutation(
+            context,
+            lambda db: db,
+            lambda db: thread_handovers.hand_over(db, user_id, main_id, thread_id, words).id,
+        )
+        passed_on.append(row_id)
+        status = "waits_for_approval" if waits else "passed_on"
+        return {"handover_id": row_id, "thread_id": thread_id, "status": status}
+
+    @tool(LINK_TODO_TOOL_NAME)
+    def link_todo(thread_id: int, todo_id: int) -> dict[str, Any]:
+        """Link a thread to the user's open local task it is about; both then close together."""
+        return _link(context, thread_id, todo_id)
+
+    return [start_thread, read_thread, send_to_thread, link_todo]
 
 
-def _in_main_chat(context: ToolBuildContext) -> bool:
-    tool_context = context.tool_context
-    if context.task_mode != "chat" or tool_context.conversation_id is None:
-        return False
-    return ChatThreadService(tool_context.db).is_main_chat(tool_context.user.id, tool_context.conversation_id)
+def _build_own_tools(context: ToolContext, thread_id: int) -> list[BaseTool]:
+    """The tools a thread has about itself."""
+
+    @tool(FINISH_THREAD_TOOL_NAME)
+    def finish_thread(todo_done: bool = False) -> dict[str, Any]:
+        """Mark this thread as done with the reply you are writing: nothing is left to do, to ask or to decide here.
+
+        ``todo_done``: the linked task itself is achieved; it is ticked off too. A reply that shows a question or a
+        mail card keeps the thread open.
+        """
+        thread = thread_handovers.owned_thread(context.db, context.user.id, thread_id)
+        thread_todos.check_can_finish(context.db, thread, todo_done=todo_done)
+        return {"status": "done_after_this_reply"}
+
+    @tool(LINK_TODO_TOOL_NAME)
+    def link_todo(todo_id: int) -> dict[str, Any]:
+        """Link this thread to the user's open local task it is about; both then close together."""
+        return _link(context, thread_id, todo_id)
+
+    return [finish_thread, link_todo]
+
+
+def _link(context: ToolContext, thread_id: int, todo_id: int) -> dict[str, Any]:
+    def link(db: Session) -> None:
+        thread_todos.link(db, thread_handovers.owned_thread(db, context.user.id, thread_id), todo_id)
+
+    run_isolated_tool_mutation(context, lambda db: db, link)
+    return {"thread_id": thread_id, "todo_id": todo_id, "status": "linked"}
+
+
+def _conversation(context: ToolContext) -> models.Conversation | None:
+    if context.conversation_id is None:
+        return None
+    conversation = models.Conversation
+    return (
+        context.db.query(conversation)
+        .filter(conversation.id == context.conversation_id, conversation.user_id == context.user.id)
+        .first()
+    )
+
+
+def _in_main_chat_or_thread(context: ToolBuildContext) -> bool:
+    chat = _conversation(context.tool_context) if context.task_mode == "chat" else None
+    return chat is not None and (chat.is_main or chat.parent_id is not None)
 
 
 THREADS_ENTRY = ToolRegistryEntry(
     id=THREADS_TOOL_ID,
     display_name="Threads",
-    description="Start threads from your main chat for longer tasks, and read what was said in them.",
+    description="Start threads from your main chat for longer tasks, pass what you say on to them, and finish them.",
     required_capabilities=(),
     # Creates a chat of the user's own; what the thread then does asks for its own approvals.
     operation="write",
@@ -83,12 +170,15 @@ THREADS_ENTRY = ToolRegistryEntry(
     confirmation="recommended",
     docs_ref="tools.md#threads",
     builder=lambda context: build_thread_tools(context.tool_context),
-    enabled_when=_in_main_chat,
+    enabled_when=_in_main_chat_or_thread,
     reads_untrusted_content=True,
 )
 
 __all__ = [
+    "FINISH_THREAD_TOOL_NAME",
+    "LINK_TODO_TOOL_NAME",
     "READ_THREAD_TOOL_NAME",
+    "SEND_TO_THREAD_TOOL_NAME",
     "START_THREAD_TOOL_NAME",
     "THREADS_ENTRY",
     "THREADS_TOOL_ID",

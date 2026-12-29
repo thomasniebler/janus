@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { conversationApi } from '../../api';
 import { questionApi } from '../../lib/questionApi';
 import { chatThread, questionRow, threadReport } from '../../test/chatFixtures';
 import type { ConversationSummary } from '../../types';
@@ -114,5 +115,20 @@ describe('JanusPost', () => {
     expect(screen.getByRole('button', { name: 'Yes, paid' })).toBeDisabled();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Read the rest in the thread' }));
     expect(onOpen).toHaveBeenCalled();
+  });
+
+  it('says that Janus closed the thread by itself, and takes it back', async () => {
+    const setDone = vi.spyOn(conversationApi, 'setDone').mockResolvedValue({ data: undefined } as never);
+    const { thread } = await renderPost({
+      state: 'done',
+      done_by_janus: true,
+      todo: { id: 1, title: 'Pay the bill', done: true },
+      report: threadReport(),
+    });
+    expect(screen.getByText('Thread done, task ticked off')).toBeInTheDocument();
+    listed = [{ ...thread, state: 'open', done_by_janus: false }];
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Undo: Electricity bill is done' }));
+    expect(setDone).toHaveBeenCalledWith(7, false);
+    await waitFor(() => expect(screen.queryByText(/^Thread done/)).not.toBeInTheDocument());
   });
 });

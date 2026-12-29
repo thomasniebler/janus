@@ -9,6 +9,8 @@ import { DaySources } from '../components/features/day/DaySources';
 import { SuggestionRow } from '../components/features/day/SuggestionRow';
 import { planDays, splitSuggestions } from '../components/features/day/dayPlan';
 import { PLAN_QUERY_KEYS, useDayEvents, useDayMail, useDaySuggestions, useDayTasks } from '../components/features/day/dayQueries';
+import { ThreadCloseQuestion } from '../components/features/ThreadCloseQuestion';
+import { conversationsQueryKey, useConversations } from '../components/features/janusConversations';
 import { Card } from '../components/ui/Card';
 import { useDayPageContext } from '../hooks/pageContextSections';
 import { usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
@@ -53,7 +55,9 @@ const DayPage: React.FC = () => {
   const mail = useDayMail();
   const [done, setDone] = useState<Task | null>(null);
 
-  const refresh = () => Promise.all(PLAN_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  const { data: conversations = [] } = useConversations();
+  // A ticked task takes its thread along, or asks about it.
+  const refresh = () => Promise.all([conversationsQueryKey, ...PLAN_QUERY_KEYS].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   const setStatus = useMutation({
     mutationFn: ({ task, status }: { task: Task; status: string }) => plannerApi.updateLocalTask(task.id, { status }),
     onSuccess: (_response, { task, status }) => {
@@ -94,6 +98,9 @@ const DayPage: React.FC = () => {
         done={done}
         onUndo={(task) => setStatus.mutate({ task, status: task.status })}
       />
+      {conversations.map((thread) => (
+        <ThreadCloseQuestion key={thread.id} thread={thread} showTask />
+      ))}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">

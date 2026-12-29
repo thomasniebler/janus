@@ -7,6 +7,7 @@ import { JanusBubble } from './JanusBubble';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ToolCallInspector } from './ToolCallInspector';
 import { startedThreadId } from './chatThreads';
+import { handoverIdOf } from './handovers';
 import { TypingDots } from './TypingDots';
 import { UIBlockList } from './ui-blocks/UIBlockView';
 
@@ -40,8 +41,8 @@ const RunningTools: React.FC<{ toolNames: string[] }> = ({ toolNames }) => (
 
 const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ message, isActive }) => {
   const { activeToolCalls, sendText, answerToolApproval, answerQuestion, answerMail, isBusy } = useChatSession();
-  // A started thread has its card under the message.
-  const toolCalls = message.toolCalls?.filter((call) => startedThreadId(call) === null);
+  // A started thread has its card under the message, what was passed on a line under the user's.
+  const toolCalls = message.toolCalls?.filter((call) => startedThreadId(call) === null && handoverIdOf(call) === null);
   return (
     <JanusBubble isActive={isActive}>
         <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-0 prose-p:leading-snug prose-pre:my-2 prose-ul:my-2 prose-ol:my-2">
@@ -68,10 +69,17 @@ const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ m
   );
 };
 
-const UserMessage: React.FC<{ message: ChatMessage; onContinueInThread?: (text: string) => void }> = ({
-  message,
-  onContinueInThread,
-}) => (
+interface ChatMessageRowProps {
+  message: ChatMessage;
+  /** Whether this is the reply Janus is writing. */
+  isActive: boolean;
+  /** Moves a message of the user into a thread of its own (main chat only). */
+  onContinueInThread?: (text: string) => void;
+  /** Where Janus passed a message of the user on to. */
+  handovers?: React.ReactNode;
+}
+
+const UserMessage: React.FC<Omit<ChatMessageRowProps, 'isActive'>> = ({ message, onContinueInThread, handovers }) => (
   <div className="group/message flex flex-row-reverse gap-2.5">
     <div
       className={`${AVATAR_CLASS} bg-primary text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]`}
@@ -82,7 +90,8 @@ const UserMessage: React.FC<{ message: ChatMessage; onContinueInThread?: (text: 
       <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
         <span className="whitespace-pre-wrap">{message.content}</span>
       </div>
-      {onContinueInThread && (
+      {handovers}
+      {onContinueInThread && !handovers && (
         <button
           type="button"
           onClick={() => onContinueInThread(message.content)}
@@ -96,18 +105,10 @@ const UserMessage: React.FC<{ message: ChatMessage; onContinueInThread?: (text: 
   </div>
 );
 
-interface ChatMessageRowProps {
-  message: ChatMessage;
-  /** Whether this is the reply Janus is writing. */
-  isActive: boolean;
-  /** Moves a message of the user into a thread of its own (main chat only). */
-  onContinueInThread?: (text: string) => void;
-}
-
 /** One message of the transcript; Janus's with its tool calls and UI blocks. */
-export const ChatMessageRow: React.FC<ChatMessageRowProps> = ({ message, isActive, onContinueInThread }) =>
+export const ChatMessageRow: React.FC<ChatMessageRowProps> = ({ message, isActive, onContinueInThread, handovers }) =>
   message.role === 'user' ? (
-    <UserMessage message={message} onContinueInThread={onContinueInThread} />
+    <UserMessage message={message} onContinueInThread={onContinueInThread} handovers={handovers} />
   ) : (
     <JanusMessage message={message} isActive={isActive} />
   );

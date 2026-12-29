@@ -27,6 +27,12 @@ export interface ConversationSummary {
   /** The task Janus wrote for a thread it started; null when the user started it. */
   brief?: string | null;
   done_at?: string | null;
+  /** Whether Janus marked the thread as done by itself. */
+  done_by_janus?: boolean;
+  /** The local task a thread is linked to; both close together. */
+  todo?: { id: number; title: string; done: boolean } | null;
+  /** The task was ticked off while the thread worked: the user chooses whether it stops. */
+  close_asked?: boolean;
   /** What a thread (or the main chat) is doing; null for a chat outside the main chat. */
   state?: ThreadState | null;
   /** The start of a thread's newest reply, as plain text. */

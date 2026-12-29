@@ -7,6 +7,7 @@ from typing import Any
 
 from janus import llm_service, models, time_utils
 from janus.services import planner_suggestion_review as review
+from janus.services import thread_todos
 from janus.services.base import BaseService
 from janus.services.email_service import EmailService
 from janus.services.topic_service import TopicService
@@ -450,7 +451,9 @@ class LocalPlannerService(BaseService):
         if "scheduled_for" in payload:
             task.scheduled_for = _utc_naive(payload.get("scheduled_for"))
         if "status" in payload and payload["status"] is not None:
+            was_done = task.status == models.TaskStatus.DONE
             task.status = payload["status"]
+            thread_todos.follow_task(self.db, task, was_done=was_done)
             if task.status == models.TaskStatus.DONE:
                 task.completed_at = _utc_naive(payload.get("completed_at")) or task.completed_at or self._now()
             else:
@@ -468,11 +471,7 @@ class LocalPlannerService(BaseService):
 
     def complete_task(self, user_id: int, task_id: int) -> dict[str, Any] | None:
         """Complete exactly one local task; children remain unchanged."""
-        return self.update_task(
-            user_id,
-            task_id,
-            {"status": models.TaskStatus.DONE, "completed_at": self._now()},
-        )
+        return self.update_task(user_id, task_id, {"status": models.TaskStatus.DONE, "completed_at": self._now()})
 
     def move_task(
         self,

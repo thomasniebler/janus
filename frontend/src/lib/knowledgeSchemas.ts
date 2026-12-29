@@ -101,6 +101,10 @@ export const conversationSummarySchema = z.looseObject({
   parent_id: z.number().int().nullable().optional(),
   brief: z.string().nullable().optional(),
   done_at: z.string().nullable().optional(),
+  done_by_janus: z.boolean().optional(),
+  // The local task a thread closes together with.
+  todo: z.looseObject({ id: z.number().int(), title: z.string(), done: z.boolean() }).nullable().optional(),
+  close_asked: z.boolean().optional(),
   state: z.enum(['empty', 'waiting', 'running', 'approval', 'interrupted', 'open', 'done']).nullable().optional(),
   preview: z.string().nullable().optional(),
   // What a thread has to say in the main chat.

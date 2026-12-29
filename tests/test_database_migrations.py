@@ -3208,3 +3208,33 @@ def test_janus_chats_migration_moves_what_janus_started_under_the_main_chat(tmp_
             assert conn.execute(text("SELECT count(*) FROM conversations WHERE parent_id IS NOT NULL")).scalar() == 0
     finally:
         engine.dispose()
+
+
+def test_thread_todos_migration_keeps_existing_threads_as_they_are(tmp_path):
+    """They are linked to no task and closed by nobody but the user, and survive a downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'thread-todos.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config("alembic.ini")
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    now = "2026-12-20 10:00:00"
+    try:
+        command.upgrade(alembic_config, "a4d9c2e6f713")
+        with engine.begin() as conn:
+            for chat_id in (1, 2):
+                conn.execute(
+                    text(
+                        "INSERT INTO conversations (id, user_id, title, done_at, created_at, updated_at) "
+                        f"VALUES (:id, 1, 'Trip', '{now}', '{now}', '{now}')"
+                    ),
+                    {"id": chat_id},
+                )
+        command.upgrade(alembic_config, "c3e8a1f5d702")
+        with engine.connect() as conn:
+            rows = conn.execute(text("SELECT done_by_janus, close_asked, planner_task_id FROM conversations")).all()
+            assert [tuple(row) for row in rows] == [(0, 0, None)] * 2
+            assert conn.execute(text("SELECT count(*) FROM chat_handovers")).scalar() == 0
+        command.downgrade(alembic_config, "a4d9c2e6f713")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM conversations WHERE done_at IS NOT NULL")).scalar() == 2
+    finally:
+        engine.dispose()
