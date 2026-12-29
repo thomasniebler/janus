@@ -239,18 +239,6 @@ jobs:
             --expected "$EXPECTED_VERSION" --attempts 12 --delay 10 \
             --step-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
 
-      # `systemctl restart` returns once the process is spawned, so a release that crashes on
-      # start-up shows up in the version check: this covers both steps.
-      - name: Show the service log of a failed restart
-        if: ${{ failure() && steps.restart-time.outcome == 'success' }}
-        run: |
-          ssh "$DEPLOY_SSH_TARGET" bash -s -- "$DEPLOY_SERVICE" <<'EOF'
-          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-          systemctl --user status "$1" --no-pager --lines=0 || true
-          # -o cat: messages only, so the host name stays out of the public log.
-          journalctl --user -u "$1" -n 100 --no-pager -o cat || true
-          EOF
-
   # Post-release validation: the release is live, at the right version and schema, and healthy.
   # docs/docs/tech-spec/deployment-operations.md#post-release-validation
   validate:
