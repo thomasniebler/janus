@@ -365,7 +365,7 @@ def test_growing_conversation_keeps_unchanged_chunks(db):
     ks.run_tick(db)
     after = [(chunk.id, chunk.content_hash) for chunk in _chunks(db, source)]
     assert after[: len(before) - 1] == before[:-1]
-    assert "assistant: ok" in _chunks(db, source)[-1].text
+    assert "Janus: ok" in _chunks(db, source)[-1].text
 
 
 def test_whatsapp_planner_and_calendar_sources(db):
