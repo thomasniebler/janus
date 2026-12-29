@@ -15,6 +15,8 @@ set -uo pipefail
 work="$(mktemp -d "${TMPDIR:-/tmp}/janus-browser-check.XXXXXX")" || exit 2
 trap 'rm -rf "$work"' EXIT
 export PLAYWRIGHT_BROWSERS_PATH="$work/browsers"
+# Keep the installers' caches, and a Python uv may download, inside the directory removed at the end.
+export UV_CACHE_DIR="$work/uv-cache" UV_PYTHON_INSTALL_DIR="$work/python" PIP_CACHE_DIR="$work/pip-cache"
 
 # The memory limit of the innermost control group that sets one, in MiB.
 memory_limit() {
@@ -71,7 +73,7 @@ def memory_mib(executable: str) -> int:
     total = 0
     for process in Path("/proc").glob("[0-9]*"):
         try:
-            if executable.encode() not in (process / "cmdline").read_bytes():
+            if not (process / "cmdline").read_bytes().startswith(executable.encode()):
                 continue
             rollup = (process / "smaps_rollup").read_text()
         except OSError:
