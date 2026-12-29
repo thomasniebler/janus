@@ -5,7 +5,7 @@ import type { AxiosResponse } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { connectionsApi, conversationApi, dashboardApi, plannerApi } from '../api';
+import { connectionsApi, dashboardApi, plannerApi } from '../api';
 import { suggestion } from '../components/features/day/dayFixtures';
 import { chatThread } from '../test/chatFixtures';
 import { email, event, task } from '../components/features/now/nowFixtures';
@@ -27,9 +27,9 @@ const at = (days: number, hour: number) => {
 const connected = (google: boolean, configured = true) =>
   response({ google: { configured, connected: google }, microsoft: { configured: false, connected: false } } as never);
 
-const renderPage = () =>
+const renderPage = (queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <DayPage />
       </MemoryRouter>
@@ -72,13 +72,15 @@ describe('DayPage', () => {
   });
 
   it('asks about the thread of a task that was ticked off while the thread works', async () => {
-    vi.mocked(conversationApi.list).mockResolvedValue(
-      response([chatThread({ state: 'running', close_asked: true, todo: { id: 3, title: 'Slides', done: true } })])
-    );
-    renderPage();
+    // In the cache, not through the API: the module that lists the threads may be loaded without the mock.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryDefaults(['conversations'], { enabled: false });
+    queryClient.setQueryData(['conversations'], [
+      chatThread({ state: 'running', close_asked: true, todo: { id: 3, title: 'Slides', done: true } }),
+    ]);
+    renderPage(queryClient);
     expect(await screen.findByText('“Slides” is ticked off. The thread is still working on it.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close both' })).toBeInTheDocument();
-    vi.mocked(conversationApi.list).mockReset();
   });
 
   it('keeps imported tasks read-only and lists undated ones apart', async () => {

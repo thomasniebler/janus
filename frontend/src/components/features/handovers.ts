@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMessage } from '../../contexts/chatSession';
-import { handoverApi, type Handover, type MoveTarget } from '../../lib/handoverApi';
+import { threadApi, type Handover, type MoveTarget } from '../../lib/threadApi';
 import type { ToolCallRecord } from '../../types';
 import { PLAN_QUERY_KEYS } from './day/dayQueries';
 import { conversationsQueryKey } from './janusConversations';
@@ -40,7 +40,7 @@ export const placeHandovers = (messages: ChatMessage[], handovers: Handover[]): 
 export const useHandovers = (isWanted: boolean): Handover[] =>
   useQuery({
     queryKey: handoversQueryKey,
-    queryFn: async () => (await handoverApi.list()).data,
+    queryFn: async () => (await threadApi.list()).data,
     enabled: isWanted,
   }).data ?? NONE;
 
@@ -48,7 +48,7 @@ export const useHandovers = (isWanted: boolean): Handover[] =>
 export const useMoveHandover = (onTakenBack: (text: string) => void) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ handover, target }: { handover: Handover; target: MoveTarget }) => handoverApi.move(handover.id, target),
+    mutationFn: ({ handover, target }: { handover: Handover; target: MoveTarget }) => threadApi.move(handover.id, target),
     onSuccess: (_, { handover, target }) => {
       if (target === 'mainChat') onTakenBack(handover.text);
     },
@@ -60,7 +60,7 @@ export const useMoveHandover = (onTakenBack: (text: string) => void) => {
 export const useAnswerClose = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ threadId, close }: { threadId: number; close: boolean }) => handoverApi.answerClose(threadId, close),
+    mutationFn: ({ threadId, close }: { threadId: number; close: boolean }) => threadApi.answerClose(threadId, close),
     onSettled: () =>
       Promise.all([conversationsQueryKey, ...PLAN_QUERY_KEYS].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });

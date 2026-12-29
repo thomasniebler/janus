@@ -3,12 +3,18 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { conversationApi } from '../../api';
 import { questionApi } from '../../lib/questionApi';
+import { threadApi } from '../../lib/threadApi';
 import { chatThread, questionRow, threadReport } from '../../test/chatFixtures';
 import type { ConversationSummary } from '../../types';
 import { JanusPost } from './JanusPost';
 import { conversationsQueryKey } from './janusConversations';
+
+// The test files share their modules (`isolate: false`): the first to load the API must load the shared mock.
+vi.mock('../../api', async (importOriginal) => {
+  const { mockApiModule } = await import('../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
 
 let appear: () => void;
 /** The server's conversation list. */
@@ -118,7 +124,7 @@ describe('JanusPost', () => {
   });
 
   it('says that Janus closed the thread by itself, and takes it back', async () => {
-    const setDone = vi.spyOn(conversationApi, 'setDone').mockResolvedValue({ data: undefined } as never);
+    const setDone = vi.spyOn(threadApi, 'setDone').mockResolvedValue({ data: undefined } as never);
     const { thread } = await renderPost({
       state: 'done',
       done_by_janus: true,

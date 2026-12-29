@@ -428,7 +428,6 @@ export const conversationApi = {
   main: (): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.get('/api/conversations/main')),
   /** A new thread; with `text` Janus answers it at once. */
   startThread: (text?: string): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.post('/api/conversations/main/threads', { text: text ?? null })),
-  setDone: (id: number, done: boolean): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.patch(`/api/conversations/${id}`, { done })),
   /** Answers the message or task a restart or an error left without a reply. */
   continue: (id: number) => api.post(`/api/conversations/${id}/continue`),
 };

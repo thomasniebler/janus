@@ -2,7 +2,7 @@ import React from 'react';
 
 import { useChatNavigation } from '../../contexts/chatNavigation';
 import { useChatSession } from '../../contexts/chatSession';
-import type { Handover } from '../../lib/handoverApi';
+import type { Handover } from '../../lib/threadApi';
 import type { ConversationSummary } from '../../types';
 import { HandoverLine } from './HandoverLine';
 import { isDone, isThread } from './chatThreads';

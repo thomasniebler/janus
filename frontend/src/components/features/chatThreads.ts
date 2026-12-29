@@ -7,6 +7,7 @@ import type { ChatMessage } from '../../contexts/chatSession';
 import { errorDetail } from '../../lib/errorDetail';
 import { questionApi } from '../../lib/questionApi';
 import { parseServerDate } from '../../lib/serverTime';
+import { threadApi } from '../../lib/threadApi';
 import type { MailUIBlock, RepliesUIBlock, UIBlockRow } from '../../lib/uiBlocks';
 import type { ConversationSummary, ToolCallRecord } from '../../types';
 import { conversationsQueryKey, isJanusStarted } from './janusConversations';
@@ -116,7 +117,7 @@ export const useStartThread = () => {
 export const useSetThreadDone = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => conversationApi.setDone(id, done),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) => threadApi.setDone(id, done),
     onSettled: () => queryClient.invalidateQueries({ queryKey: conversationsQueryKey }),
   });
 };

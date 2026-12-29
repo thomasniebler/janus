@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { conversationApi, plannerApi } from '../../../api';
+import { plannerApi } from '../../../api';
 import { ChatSessionContext, type ChatSessionValue } from '../../../contexts/chatSession';
 import { relevantMailApi } from '../../../lib/relevantMailApi';
 import { chatSession, chatThread } from '../../../test/chatFixtures';
@@ -115,11 +115,11 @@ describe('tasks and mail beside the chat', () => {
   describe('a task with a thread', () => {
     const linked = (overrides: Parameters<typeof chatThread>[0] = {}) =>
       chatThread({ state: 'approval', todo: { id: tasks[0].id, title: tasks[0].title, done: false }, ...overrides });
-    const listThreads = (...threads: ReturnType<typeof chatThread>[]) =>
-      vi.mocked(conversationApi.list).mockResolvedValue({ data: threads } as never);
-    afterEach(() => {
-      vi.mocked(conversationApi.list).mockReset();
-    });
+    /** What the server lists; written into the cache, because the module that asks for it may be loaded without the mock. */
+    const listThreads = (...threads: ReturnType<typeof chatThread>[]) => {
+      queryClient.setQueryDefaults(['conversations'], { enabled: false });
+      queryClient.setQueryData(['conversations'], threads);
+    };
 
     it('leads to the thread, and asks about it when the task is ticked off while the thread waits', async () => {
       listThreads(linked());
@@ -152,8 +152,7 @@ describe('tasks and mail beside the chat', () => {
       listThreads(linked({ state: 'running' }));
       const [first] = tasks;
       await renderPanel();
-      listThreads(linked({ state: 'done', done_at: '2026-12-26T10:00:00Z', todo: { id: first.id, title: first.title, done: true } }));
-      await act(() => queryClient.invalidateQueries({ queryKey: ['conversations'] }));
+      act(() => listThreads(linked({ state: 'done', done_at: '2026-12-26T10:00:00Z', todo: { id: first.id, title: first.title, done: true } })));
       await janusChanges(tasks.slice(1));
       expect(await screen.findByText('Done with its thread')).toBeInTheDocument();
     });

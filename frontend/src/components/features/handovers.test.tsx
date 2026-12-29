@@ -5,12 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatNavigationContext } from '../../contexts/chatNavigation';
 import { ChatSessionContext, type ChatMessage, type ChatSessionValue } from '../../contexts/chatSession';
-import { handoverApi } from '../../lib/handoverApi';
+import { threadApi } from '../../lib/threadApi';
 import { chatSession, chatThread, mainChat, passedOn } from '../../test/chatFixtures';
 import type { ConversationSummary } from '../../types';
 import { MessageHandovers } from './MessageHandovers';
 import { ThreadCloseQuestion } from './ThreadCloseQuestion';
 import { placeHandovers } from './handovers';
+
+// The test files share their modules (`isolate: false`): the first to load the API must load the shared mock.
+vi.mock('../../api', async (importOriginal) => {
+  const { mockApiModule } = await import('../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
 
 const hotel = { id: 11, thread_id: 2, text: 'Take the hotel with breakfast.' };
 const receipt = { id: 12, thread_id: 3, text: 'The receipt is in my mail.' };
@@ -54,7 +60,7 @@ describe('MessageHandovers', () => {
   const line = <MessageHandovers handovers={[hotel]} conversations={conversations} />;
 
   beforeEach(() => {
-    vi.spyOn(handoverApi, 'move').mockResolvedValue({ data: undefined } as never);
+    vi.spyOn(threadApi, 'move').mockResolvedValue({ data: undefined } as never);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -68,7 +74,7 @@ describe('MessageHandovers', () => {
     const choices = screen.getByRole('list', { name: 'Move to' }).textContent;
     expect(choices).toBe('Tax papersNew threadKeep in the main chat');
     await user.click(screen.getByRole('button', { name: 'Tax papers' }));
-    expect(handoverApi.move).toHaveBeenCalledWith(11, { threadId: 3 });
+    expect(threadApi.move).toHaveBeenCalledWith(11, { threadId: 3 });
     expect(screen.queryByRole('list', { name: 'Move to' })).not.toBeInTheDocument();
   });
 
@@ -78,7 +84,7 @@ describe('MessageHandovers', () => {
     await user.click(screen.getByRole('button', { name: 'Move from Weekend in Vienna' }));
     await user.click(screen.getByRole('button', { name: 'Keep in the main chat' }));
     await waitFor(() => expect(sendText).toHaveBeenCalledWith(hotel.text));
-    expect(handoverApi.move).toHaveBeenCalledWith(11, 'mainChat');
+    expect(threadApi.move).toHaveBeenCalledWith(11, 'mainChat');
   });
 
   it('keeps words in the message field that could not be sent', async () => {
@@ -90,7 +96,7 @@ describe('MessageHandovers', () => {
   });
 
   it('says when moving failed, and sends nothing then', async () => {
-    vi.mocked(handoverApi.move).mockRejectedValue(new Error('409'));
+    vi.mocked(threadApi.move).mockRejectedValue(new Error('409'));
     const sendText = vi.fn(() => true);
     const { user } = show(line, { sendText });
     await user.click(screen.getByRole('button', { name: 'Move from Weekend in Vienna' }));
@@ -110,7 +116,7 @@ describe('ThreadCloseQuestion', () => {
     ['Close both', true],
     ['Keep running', false],
   ])('%s', async (label, close) => {
-    const answer = vi.spyOn(handoverApi, 'answerClose').mockResolvedValue({ data: undefined } as never);
+    const answer = vi.spyOn(threadApi, 'answerClose').mockResolvedValue({ data: undefined } as never);
     const { user } = show(<ThreadCloseQuestion thread={asked} showTask />);
     expect(screen.getByText('“Book Vienna” is ticked off. The thread still waits for your approval.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: label }));
@@ -118,7 +124,7 @@ describe('ThreadCloseQuestion', () => {
   });
 
   it('stays, with a word, when the answer did not get through', async () => {
-    vi.spyOn(handoverApi, 'answerClose').mockRejectedValue(new Error('offline'));
+    vi.spyOn(threadApi, 'answerClose').mockRejectedValue(new Error('offline'));
     const { user } = show(<ThreadCloseQuestion thread={asked} />);
     await user.click(screen.getByRole('button', { name: 'Close both' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();

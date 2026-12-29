@@ -2,7 +2,7 @@ import React, { useCallback, useId, useRef, useState } from 'react';
 import { CornerDownRight } from 'lucide-react';
 
 import { useDismiss } from '../../hooks/useDismiss';
-import type { MoveTarget } from '../../lib/handoverApi';
+import type { MoveTarget } from '../../lib/threadApi';
 import type { ConversationSummary } from '../../types';
 import { conversationTitle } from './conversationTitle';
 
