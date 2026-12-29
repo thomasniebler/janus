@@ -1,0 +1,42 @@
+# Both sign-ins for one Janus. Copy this folder into your own setup and delete the module you do not need.
+name: janus-cloud
+description: The Google and Microsoft side of a Janus installation.
+runtime: yaml
+
+# From another repository, replace the path by
+#   git::https://github.com/thomasniebler/janus.git//infra/modules/google?ref=<release tag>
+packages:
+  google:
+    source: hcl
+    version: 0.21.2
+    parameters: [module, ../../modules/google]
+  microsoft:
+    source: hcl
+    version: 0.21.2
+    parameters: [module, ../../modules/microsoft]
+
+config:
+  baseUrl:
+    type: string
+  googleProject:
+    type: string
+
+resources:
+  google:
+    type: google:index:Module
+    properties:
+      projectId: ${googleProject}
+      baseUrl: ${baseUrl}
+  microsoft:
+    type: microsoft:index:Module
+    properties:
+      baseUrl: ${baseUrl}
+
+outputs:
+  googleNextStep:
+    createClientAt: ${google.clientConsoleUrl}
+    redirectUri: ${google.redirectUri}
+    scopes: ${google.scopes}
+  janusEnvironment:
+    JANUS_MICROSOFT_CLIENT_ID: ${microsoft.clientId}
+    JANUS_MICROSOFT_TENANT_ID: ${microsoft.tenantId}

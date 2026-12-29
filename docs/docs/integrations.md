@@ -34,7 +34,7 @@ What a connected integration lets Janus *do* is governed by its toolboxes and th
     service you have not connected (also Jira, WhatsApp, Telegram, GitHub and Linear) is missing from the
     Tools page and from the tool lists of triggers and other Janus instances. Its switches come back unchanged once you connect.
 
-An operator sets it up once:
+An operator sets it up once (parts of it can be done [by command or as code](cloud-setup.md)):
 
 1. In Google Cloud, create an OAuth client of type **Web application**.
 2. In the same project, enable the **Google Calendar API** and the **Google Tasks API** (APIs & Services → Library). Gmail is read over IMAP, so the Gmail API is not needed.
@@ -60,7 +60,7 @@ Google then grants access to your whole Drive. What Janus does with it is narrow
 
 ## Microsoft
 
-Janus talks to Microsoft in two separate ways. Both use the same Entra ID app registration: set `JANUS_MICROSOFT_CLIENT_ID` and `JANUS_MICROSOFT_TENANT_ID` (a tenant id, or `common`).
+Janus talks to Microsoft in two separate ways. Both use the same Entra ID app registration: set `JANUS_MICROSOFT_CLIENT_ID` and `JANUS_MICROSOFT_TENANT_ID` (a tenant id, or `common`). The registration can also be created [as code](cloud-setup.md).
 
 ### Connect Microsoft (per user)
 
