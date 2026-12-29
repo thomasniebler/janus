@@ -1,6 +1,7 @@
 """The owner's Google Drive as Janus reads it: search files and read one as text.
 
-Read-only by construction. The only writes to Drive are a coach's own cells (``services/coach_sheet.py``).
+Read-only by construction. Writes are a coach's own cells (``services/coach_sheet.py``) and the changes the owner
+approves in chat (``services/drive_write_service.py``).
 """
 
 from __future__ import annotations
@@ -17,12 +18,18 @@ from janus.connectors.google_drive import GoogleDrive, GoogleDriveError
 from janus.services import google_client, knowledge_parsing
 from janus.services import oauth_connection_service as connections
 
-#: Rows and columns read from one tab, and characters returned from one file.
+#: Rows and columns of a coach's tab, of a tab read as text, and characters returned from one file.
 SHEET_AREA = "A1:AZ400"
+TEXT_AREA = "A1:AZ2000"
 MAX_CHARS = 40_000
 
 _EXPORTS = {google_drive.DOCUMENT_MIME: "text/markdown", google_drive.PRESENTATION_MIME: "text/plain"}
 _FILE_ID = re.compile(r"[A-Za-z0-9_-]{20,200}")
+NOT_ALLOWED = (
+    "Janus may not use Google Drive yet. The user can allow it once: "
+    "Settings → Connections → Calendar & tasks (/settings?tab=connections&sub=calendar), "
+    "button “Allow Google Drive”. Then ask again."
+)
 _LINK_ID = re.compile(r"/d/([A-Za-z0-9_-]{20,200})")
 
 
@@ -30,6 +37,12 @@ def is_allowed(db: Session, user_id: int) -> bool:
     """Whether the owner's Google connection includes Drive."""
     connection = connections.get_connection(db, user_id, connections.GOOGLE)
     return bool(connection and google_client.DRIVE_SCOPE in (connection.scopes or []))
+
+
+def needs_permission(db: Session, user_id: int) -> bool:
+    """Whether Google is connected, but without Drive."""
+    connection = connections.get_connection(db, user_id, connections.GOOGLE)
+    return connection is not None and not is_allowed(db, user_id)
 
 
 def open_drive(db: Session, user_id: int) -> GoogleDrive:
@@ -62,9 +75,10 @@ def file_id_of(link_or_id: str) -> str:
     raise GoogleDriveError("This is not a link to a Google file.")
 
 
-def search(db: Session, user_id: int, text: str, limit: int = 10, *, sheets_only: bool = False) -> list[dict[str, Any]]:
+def search(
+    db: Session, user_id: int, text: str, limit: int = 10, *, mime_type: str | None = None
+) -> list[dict[str, Any]]:
     """The owner's files matching ``text``, last changed first; without a text, the latest ones."""
-    mime_type = google_drive.SPREADSHEET_MIME if sheets_only else None
     files = open_drive(db, user_id).search(text, max(1, min(limit, 50)), mime_type)
     return [
         {
@@ -87,7 +101,7 @@ def _read_spreadsheet(drive: GoogleDrive, file_id: str, tab: str | None) -> tupl
         return "", tabs
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerows(drive.values(file_id, f"{google_drive.quote_tab(chosen)}!{SHEET_AREA}"))
+    writer.writerows(drive.values(file_id, f"{google_drive.quote_tab(chosen)}!{TEXT_AREA}"))
     return f"[tab: {chosen}]\n{buffer.getvalue()}", tabs
 
 

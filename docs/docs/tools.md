@@ -385,6 +385,13 @@ Three toolboxes:
 week and the next one, the weekly verdicts and what was shortened. Janus cannot
 change a coach from chat. Plan text is untrusted content.
 
+## Start coaches
+
+`coaches.start` · required, chat only. `start_coach` starts a
+[coach](coaches.md#start-a-coach) on a Google Sheet or with a number of times a
+week. One approval starts it; from then on it follows its fixed rules and writes
+into its sheet without asking.
+
 ## Dashboard tools
 
 `dashboard` · recommended. Read the briefing and dashboard widgets, change
@@ -441,9 +448,21 @@ people, organizations and projects with their relations.
 `drive` · required, starts on *Always allow* in chat, Unattended Off.
 `search_drive` finds files by name and content, `read_drive_file` reads one as
 text: Google Docs, Sheets and Slides, PDFs and text files, up to 40,000
-characters. Nothing in this toolbox writes. Needs
-[Google Drive](integrations.md#google-drive) to be allowed. File content is
-untrusted.
+characters. `check_plan_sheet` says whether a sheet holds a plan a
+[coach](coaches.md#what-a-sheet-needs) can follow. Nothing in this toolbox
+writes. Needs [Google Drive](integrations.md#google-drive) to be allowed; until
+then Janus tells you in chat how to allow it. File content is untrusted.
+
+## Change Google Docs and Sheets
+
+`drive.write` · required, Unattended Off. `create_google_doc` and
+`create_google_sheet` put a new file into your Drive. `change_google_doc` adds
+text at the end or replaces one passage; `change_google_sheet` writes cells or
+adds rows. Each change shows its approval card with the file's name, and is
+refused when the file has another name. Janus never overwrites a cell with a
+formula, writes no formulas, and cannot delete, move or share a file. The version
+history in Google keeps the earlier text. Needs
+[Google Drive](integrations.md#google-drive) to be allowed.
 
 ## Read the wiki
 

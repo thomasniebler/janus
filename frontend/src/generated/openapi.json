@@ -35094,6 +35094,26 @@
         "title": "PasswordChangeRequest",
         "description": "Schema for changing the current user's password."
       },
+      "PlannedDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "amount"
+        ],
+        "title": "PlannedDay",
+        "description": "One planned day of a sheet."
+      },
       "PlannerAccount": {
         "properties": {
           "name": {
@@ -39220,6 +39240,37 @@
             "type": "integer",
             "title": "Weeks",
             "default": 0
+          },
+          "first_week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Week"
+          },
+          "last_week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Week"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedDay"
+            },
+            "type": "array",
+            "title": "Sample"
           },
           "error": {
             "anyOf": [

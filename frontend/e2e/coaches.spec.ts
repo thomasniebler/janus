@@ -8,6 +8,7 @@ test.use({ asThrowawayUser: true });
 
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
 const SHEET_ID = 'e2e-sheet-000000000000000000000000';
+const NOTES_ID = 'e2e-notes-000000000000000000000000';
 const DAY_MS = 86_400_000;
 const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
 
@@ -33,7 +34,7 @@ let askedScopes = '';
 const position = (cell: string): [number, number] => [Number(cell.slice(1)) - 1, cell.charCodeAt(0) - 65];
 const cellOf = (range: string) => range.split('!')[1];
 
-/** The fake Google: sign-in, one spreadsheet found by any search, and its cells. */
+/** The fake Google: sign-in, two spreadsheets found by any search, one of them with a plan, and its cells. */
 const fakeGoogle: FakeHandler = (request) => {
   const url = new URL(request.url, E2E_FAKE_UPSTREAM_URL);
   const path = decodeURIComponent(url.pathname);
@@ -41,11 +42,21 @@ const fakeGoogle: FakeHandler = (request) => {
     return { json: { access_token: 'e2e-access', refresh_token: 'e2e-refresh', expires_in: 3599, token_type: 'Bearer', scope: askedScopes } };
   }
   if (path === '/google/oauth2/v3/userinfo') return { json: { sub: 'e2e-coach-subject', email: 'coach-owner@example.com' } };
-  if (path === '/google/drive/v3/files') return { json: { files: [{ id: SHEET_ID, name: 'E2E training plan', modifiedTime: '2026-01-02T10:00:00Z' }] } };
+  if (path === '/google/drive/v3/files') {
+    const files = [
+      { id: NOTES_ID, name: 'E2E shopping', modifiedTime: '2026-01-03T10:00:00Z' },
+      { id: SHEET_ID, name: 'E2E training plan', modifiedTime: '2026-01-02T10:00:00Z' },
+    ];
+    return { json: { files } };
+  }
+  const notes = path.split(`/v4/spreadsheets/${NOTES_ID}`)[1];
+  if (notes === '') return { json: { properties: { title: 'E2E shopping' }, sheets: [{ properties: { title: 'List' } }] } };
+  if (notes) return { json: { valueRanges: [{ values: [['Bread'], ['Milk']] }] } };
   const sheet = path.split(`/v4/spreadsheets/${SHEET_ID}`)[1];
   if (sheet === '') return { json: { properties: { title: 'E2E training plan' }, sheets: [{ properties: { title: 'Year' } }] } };
   if (sheet === '/values:batchGet') {
     const found = url.searchParams.getAll('ranges').map((range) => {
+      if (cellOf(range).includes(':')) return { range, values: rows };
       const [row, column] = position(cellOf(range));
       return { range, values: [[rows[row]?.[column] ?? '']] };
     });
@@ -120,9 +131,9 @@ test('a coach on a Google sheet asks in the evening, writes the report down and 
 
   await page.goto('/coaches');
   await page.getByRole('button', { name: 'New coach' }).click();
-  await page.getByLabel('Name or link of the sheet').fill('training');
-  await page.getByRole('button', { name: 'Find' }).click();
-  await page.getByRole('button', { name: /E2E training plan/ }).click();
+  // The latest sheets are there at once, and the one with a plan says so.
+  await expect(page.getByRole('button', { name: /E2E shopping No weekly plan found/ })).toBeVisible();
+  await page.getByRole('button', { name: /E2E training plan Plan found: 2 weeks/ }).click();
   await expect(page.getByText(/I found 2 weeks/)).toBeVisible();
   await page.getByLabel('What is the coach for?').fill('E2E Running');
   await page.getByRole('button', { name: 'Start coach' }).click();

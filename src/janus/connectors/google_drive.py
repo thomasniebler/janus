@@ -1,8 +1,9 @@
-"""Google Drive and Sheets: find files, read them, and write single cells of a spreadsheet.
+"""Google Drive, Docs and Sheets: find files, read them, create a document or spreadsheet, and change one.
 
-Janus may be allowed to use the whole Drive, so this client is the limit: it has no way to delete, move, share or
-create a file, and :meth:`GoogleDrive.write_cells` is only called for the spreadsheet a coach was set up with
-(``services/coach_sheet.py``). Errors carry a message that is safe to show the owner.
+Janus may be allowed to use the whole Drive, so this client is the limit: it has no way to delete, move or share a
+file. :meth:`GoogleDrive.write_cells` is only called for the spreadsheet a coach was set up with
+(``services/coach_sheet.py``); every other change comes from a tool call the owner approved
+(``services/drive_write_service.py``). Errors carry a message that is safe to show the owner.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import httplib2
 from google.auth.exceptions import GoogleAuthError
 from google.oauth2.credentials import Credentials
 from googleapiclient.errors import HttpError
-from googleapiclient.http import MediaIoBaseDownload
+from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
 
 from janus.connectors import google_errors
 from janus.connectors.google import build_service
@@ -120,6 +121,36 @@ class GoogleDrive:
             raise GoogleDriveError(_explain(error)) from error
         return buffer.getvalue()
 
+    def create_document(self, name: str, markdown: str) -> dict[str, Any]:
+        """A new Google Doc in the owner's My Drive, converted from Markdown."""
+        media = MediaIoBaseUpload(io.BytesIO(markdown.encode("utf-8")), mimetype="text/markdown")
+        body = {"name": name, "mimeType": DOCUMENT_MIME}
+        return self._run(self._drive().create(body=body, media_body=media, fields=_FILE_FIELDS))
+
+    def plain_text(self, file_id: str) -> str:
+        """The text of a Google Doc without any markup."""
+        return self.export(file_id, "text/plain").decode("utf-8-sig", errors="replace").replace("\r\n", "\n")
+
+    def _change_document(self, file_id: str, change: dict[str, Any]) -> dict[str, Any]:
+        documents = build_service("docs", "v1", self._credentials).documents()
+        answer = self._run(documents.batchUpdate(documentId=file_id, body={"requests": [change]}))
+        return (answer.get("replies") or [{}])[0]
+
+    def append_text(self, file_id: str, text: str) -> None:
+        """Add plain text at the end of a Google Doc."""
+        self._change_document(file_id, {"insertText": {"endOfSegmentLocation": {}, "text": text}})
+
+    def replace_text(self, file_id: str, old: str, new: str) -> int:
+        """Replace every occurrence of ``old`` in a Google Doc; returns how many there were."""
+        change = {"replaceAllText": {"containsText": {"text": old, "matchCase": True}, "replaceText": new}}
+        return int(self._change_document(file_id, change).get("replaceAllText", {}).get("occurrencesChanged", 0))
+
+    def create_spreadsheet(self, name: str, tab: str, rows: int, columns: int) -> dict[str, Any]:
+        """A new, empty Google Sheet in the owner's My Drive, with one tab of at least the given size."""
+        grid = {"rowCount": max(rows, 1000), "columnCount": max(columns, 26)}
+        body = {"properties": {"title": name}, "sheets": [{"properties": {"title": tab, "gridProperties": grid}}]}
+        return self._run(self._sheets().create(body=body, fields="spreadsheetId,spreadsheetUrl"))
+
     def spreadsheet(self, file_id: str) -> tuple[str, list[str]]:
         """A spreadsheet's title and the names of its tabs."""
         data = self._run(self._sheets().get(spreadsheetId=file_id, fields="properties.title,sheets.properties.title"))
@@ -138,6 +169,42 @@ class GoogleDrive:
             )
         )
         return data.get("values", [])
+
+    def tab_tops(self, file_id: str, tabs: list[str], area: str) -> list[list[list[Any]]]:
+        """The cells of ``area`` in each of ``tabs``, with one request."""
+        if not tabs:
+            return []
+        data = self._run(
+            self._sheets()
+            .values()
+            .batchGet(
+                spreadsheetId=file_id,
+                ranges=[f"{quote_tab(tab)}!{area}" for tab in tabs],
+                valueRenderOption="UNFORMATTED_VALUE",
+                dateTimeRenderOption="SERIAL_NUMBER",
+            )
+        )
+        return [entry.get("values", []) for entry in data.get("valueRanges", [])]
+
+    def write_area(self, file_id: str, area: str, rows: list[list[Any]]) -> None:
+        """Write a block of cells exactly as given: text never becomes a formula, ``None`` leaves a cell alone."""
+        values = self._sheets().values()
+        self._run(values.update(spreadsheetId=file_id, range=area, valueInputOption="RAW", body={"values": rows}))
+
+    def append_rows(self, file_id: str, tab: str, rows: list[list[Any]]) -> str:
+        """Add rows below the table of a tab, as given; returns the area they went into."""
+        request = (
+            self._sheets()
+            .values()
+            .append(
+                spreadsheetId=file_id,
+                range=f"{quote_tab(tab)}!A1",
+                valueInputOption="RAW",
+                insertDataOption="INSERT_ROWS",
+                body={"values": rows},
+            )
+        )
+        return str(self._run(request).get("updates", {}).get("updatedRange", ""))
 
     def cells(self, file_id: str, tab: str, cells: list[str]) -> list[Any]:
         """The current content of single cells, formulas as text; empty cells are ``None``."""

@@ -245,7 +245,9 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "coding_agents",
         # Files in the owner's Drive can come from anyone; a coach's plan is text from such a file.
         "drive",
+        "drive.write",
         "coaches",
+        "coaches.start",
         # A thread's messages can quote mail and web pages.
         "threads",
         # A delegated child's result summarizes what it read and names its detections.

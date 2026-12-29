@@ -4,7 +4,7 @@ A coach keeps one plan with its owner: it asks short questions, judges each week
 
 Two rules hold everywhere:
 
-1. **No model call.** Questions, verdicts and changes are plain code. The text of a plan is shown, never interpreted by a model.
+1. **No model call.** Questions, verdicts and changes are plain code. Only the setup may happen in chat, where the model fills in the settings and the owner approves them. The text of a plan is shown, never interpreted by a model.
 2. **Only ever less.** `coach_rules.shortened()` and `fewer_units()` never return more than they are given.
 
 ## Modules
@@ -15,11 +15,12 @@ Two rules hold everywhere:
 | `services/coach_rules.py` | Traffic light, limits and their ranges, shortening; pure |
 | `services/coach_sheet.py` | Reads the spreadsheet, finds cells again, writes with a check |
 | `services/coach_service.py` | Coach files, their weeks and clock |
+| `services/coach_setup.py` | Starts a coach for the chat tool: detected columns, the owner's timezone |
 | `services/coach_changes.py` | Everything a coach writes, with the value before it: reports, a shorter week, undo |
 | `services/coach_rhythm.py` | Questions, answers, hold, weekly verdict, retry; entry `run_due` |
 | `services/coach_questions.py` | Open questions for the inbox |
 | `services/coach_status.py` | The coach as the API and the tool return it |
-| `services/drive_service.py`, `connectors/google_drive.py` | Google Drive and Sheets |
+| `services/drive_service.py`, `connectors/google_drive.py` | Google Drive, Docs and Sheets |
 
 ## Plan sources
 
@@ -42,7 +43,7 @@ Two rules hold everywhere:
 
 Janus may hold access to the whole Drive, so code sets the limits:
 
-- `GoogleDrive` can search, read, export and download files, and write cells. It has no method that creates, deletes, moves or shares a file.
+- `GoogleDrive` has no method that deletes, moves or shares a file.
 - `write_cells` is called only from `coach_sheet.py`, only with the coach's own `sheet_id` and tab.
 - Before each write the header row is located again and its labels compared; a changed layout stops all writing. Rows are found by the date of their week, never by a stored number.
 - A cell is written only while it holds the expected value. Otherwise the change becomes `overruled`, and the owner's value stays.
@@ -56,7 +57,7 @@ Everything is owner-scoped; a foreign id is `404`, a refusal `409`, a Google fai
 | Route | Does |
 | --- | --- |
 | `GET`, `POST /api/coaches` | List (with `drive_allowed`), create |
-| `GET /api/coaches/sheets`, `/sheets/preview` | Search spreadsheets, read one and detect its plan |
+| `GET /api/coaches/sheets`, `/sheets/preview` | Search spreadsheets; read one, detect its plan and show a sample week |
 | `PATCH`, `DELETE /api/coaches/{id}` | Settings, pause; delete |
 | `POST /{id}/refresh` | Read the plan again |
 | `PUT /{id}/days/{day}` | Report a day |
@@ -65,6 +66,13 @@ Everything is owner-scoped; a foreign id is `404`, a refusal `409`, a Google fai
 
 A change publishes the `coaches` domain, so open pages refresh. The open question is the inbox kind `coach_question` (`dismiss` skips it).
 
+## Choosing the sheet
+
+The page lists the latest spreadsheets and runs the preview on the first five, so a sheet with a plan is marked before it is opened. A preview takes two requests to Google (tabs, first rows of up to ten tabs) and a third one when a plan is found, because Google limits requests per minute. Its answers are cached in the browser for five minutes.
+
 ## Agent access
 
-`coaches` (`list_coaches`) is read-only and `drive` only reads files; both return untrusted content. See [Google Drive in agent runs](llm-agent-safety.md#google-drive).
+- `coaches` (`list_coaches`) is read-only. `check_plan_sheet` in the `drive` toolbox is the preview.
+- `coaches.start` (`start_coach`) is `required` and locked for unattended runs, because the coach then writes into the sheet without asking. The model passes the sheet's id, its name and its tab; the name must match, so the owner recognises the sheet on the card. Columns are detected by code, never passed by the model. The timezone comes from the owner's last coach, else from the morning briefing.
+
+All of them return untrusted content. See [Google Drive in agent runs](llm-agent-safety.md#google-drive).

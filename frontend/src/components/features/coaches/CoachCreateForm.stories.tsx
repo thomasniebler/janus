@@ -1,11 +1,26 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { withQueryData } from '../../../test/storybookQueryClient';
+import { MemoryRouter } from 'react-router-dom';
+import { sheetFiles, sheetPreview } from '../../../test/coachFixtures';
+import { withChatSession } from '../../../test/storybookChatSession';
+import { withFakeWebSocket, withQueryData } from '../../../test/storybookQueryClient';
 import { CoachCreateForm } from './CoachCreateForm';
 
 const meta = {
   title: 'Features/Coaches/CoachCreateForm',
   component: CoachCreateForm,
-  decorators: [withQueryData()],
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+    withChatSession(),
+    withFakeWebSocket(),
+    withQueryData((client) => {
+      client.setQueryData(['coach-sheets', ''], sheetFiles);
+      client.setQueryData(['coach-sheet', 'example', null], sheetPreview);
+    }),
+  ],
   args: { googleConnected: true, driveAllowed: true, onClose: () => {} },
 } satisfies Meta<typeof CoachCreateForm>;
 

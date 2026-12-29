@@ -2,27 +2,43 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AxiosResponse } from 'axios';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectionsApi } from '../connectionsApi';
+import { ChatSessionContext } from '../contexts/chatSession';
 import { coachesApi, type Coach } from '../lib/coachesApi';
-import { coachOverview, guitarCoach, runningCoach, shortenedCoach, sheetPreview } from '../test/coachFixtures';
+import { chatSession } from '../test/chatFixtures';
+import { coachOverview, emptyPreview, guitarCoach, runningCoach, sheetFiles, shortenedCoach, sheetPreview } from '../test/coachFixtures';
 import CoachesPage from './CoachesPage';
 
 const response = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
 
-const show = (coaches: Coach[], driveAllowed = true, googleConnected = true) => {
-  vi.spyOn(coachesApi, 'list').mockResolvedValue(response({ coaches, google_connected: googleConnected, drive_allowed: driveAllowed }));
+const sendText = vi.fn<(text: string) => boolean>();
+
+const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CoachesPage />
+      <ChatSessionContext.Provider value={chatSession({ sendText })}>
+        <MemoryRouter initialEntries={['/coaches']}>
+          <Routes>
+            <Route path="/coaches" element={<CoachesPage />} />
+            <Route path="/chat" element={<p>The chat</p>} />
+          </Routes>
+        </MemoryRouter>
+      </ChatSessionContext.Provider>
     </QueryClientProvider>
   );
+
+const show = (coaches: Coach[], driveAllowed = true, googleConnected = true) => {
+  vi.spyOn(coachesApi, 'list').mockResolvedValue(response({ coaches, google_connected: googleConnected, drive_allowed: driveAllowed }));
+  renderPage();
   return userEvent.setup();
 };
 
 describe('CoachesPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    sendText.mockReset().mockReturnValue(true);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -142,22 +158,25 @@ describe('CoachesPage', () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith(2));
   });
 
-  it('starts a coach on a sheet found by name', async () => {
-    const search = vi.spyOn(coachesApi, 'searchSheets').mockResolvedValue(response([{ id: 'example', name: 'Running 2027', modified_at: null }]));
-    const previewSheet = vi.spyOn(coachesApi, 'previewSheet').mockResolvedValue(response(sheetPreview));
+  it('lists the latest sheets at once, says which hold a plan, and starts a coach on one', async () => {
+    const search = vi.spyOn(coachesApi, 'searchSheets').mockResolvedValue(response(sheetFiles));
+    const previewSheet = vi.spyOn(coachesApi, 'previewSheet').mockImplementation(async (file) => response(file === 'example' ? sheetPreview : emptyPreview));
     const create = vi.spyOn(coachesApi, 'create').mockResolvedValue(response(runningCoach));
     const user = show([]);
 
     await user.click(await screen.findByRole('button', { name: 'New coach' }));
     expect(screen.queryByRole('button', { name: 'Start coach' })).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Name or link of the sheet'), 'running{Enter}');
-    await user.click(await screen.findByRole('button', { name: /Running 2027/ }));
-    expect(search).toHaveBeenCalledWith('running');
-    expect(previewSheet).toHaveBeenCalledWith('example', undefined);
+    expect(await screen.findByRole('button', { name: /Household budget\s*No weekly plan found/ })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /Running 2027\s*Plan found: 53 weeks/ }));
+    expect(search).toHaveBeenCalledWith('');
 
-    expect(await screen.findByText(/I found 53 weeks/)).toBeInTheDocument();
+    expect(await screen.findByText(/I found 53 weeks/)).toHaveTextContent('I will write your reports into “Actual (min)” and “Feedback”.');
+    expect(screen.getByRole('list', { name: 'One week of your plan' })).toHaveTextContent('80');
+    // What the list already read is not asked for again.
+    expect(previewSheet).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByText('Change the columns'));
     await user.selectOptions(screen.getByLabelText('Write feedback into'), 'No column');
-    await user.type(screen.getByLabelText('What is the coach for?'), 'Running');
+    await user.click(screen.getByRole('button', { name: 'Running' }));
     await user.click(screen.getByRole('button', { name: 'Start coach' }));
 
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -165,15 +184,53 @@ describe('CoachesPage', () => {
     expect(create.mock.calls[0][0].weekly_units).toBeUndefined();
   });
 
-  it('opens a pasted link directly and says why a tab holds no plan', async () => {
-    const previewSheet = vi.spyOn(coachesApi, 'previewSheet').mockResolvedValue(response({ ...sheetPreview, columns: null, error: 'No plan here.' }));
+  it('narrows the list while typing and says when nothing fits', async () => {
+    const search = vi.spyOn(coachesApi, 'searchSheets').mockImplementation(async (text) => response(text ? [] : sheetFiles));
+    vi.spyOn(coachesApi, 'previewSheet').mockRejectedValue(new Error('busy'));
     const user = show([]);
     await user.click(await screen.findByRole('button', { name: 'New coach' }));
-    await user.type(screen.getByLabelText('Name or link of the sheet'), 'https://docs.google.com/spreadsheets/d/abc/edit');
-    await user.click(screen.getByRole('button', { name: 'Find' }));
+    // A sheet that could not be looked into is still offered.
+    expect(await screen.findByRole('button', { name: /Household budget/ })).toBeEnabled();
+    await user.type(screen.getByLabelText('Choose your sheet'), 'swim');
+    expect(await screen.findByText('No sheet found for “swim”.')).toBeInTheDocument();
+    expect(search.mock.calls.map(([text]) => text)).toEqual(['', 'swim']);
+  });
+
+  it('says when the sheets could not be loaded', async () => {
+    vi.spyOn(coachesApi, 'searchSheets').mockRejectedValue(new Error('down'));
+    const user = show([]);
+    await user.click(await screen.findByRole('button', { name: 'New coach' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your sheets could not be loaded.');
+  });
+
+  it('opens a pasted link directly, says why a tab holds no plan, and goes back to the list', async () => {
+    vi.spyOn(coachesApi, 'searchSheets').mockResolvedValue(response([]));
+    const previewSheet = vi.spyOn(coachesApi, 'previewSheet').mockResolvedValue(response({ ...emptyPreview, error: 'No plan here.' }));
+    const user = show([]);
+    await user.click(await screen.findByRole('button', { name: 'New coach' }));
+    expect(await screen.findByText('There is no Google Sheet in your Drive yet.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Choose your sheet'), 'https://docs.google.com/spreadsheets/d/abc/edit');
+    await user.click(screen.getByRole('button', { name: 'Open this link' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No plan here.');
     expect(previewSheet).toHaveBeenCalledWith('https://docs.google.com/spreadsheets/d/abc/edit', undefined);
     expect(screen.queryByRole('button', { name: 'Start coach' })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Tab'), 'Year');
+    expect(previewSheet).toHaveBeenLastCalledWith('budget', 'Year');
+    await user.click(screen.getByRole('button', { name: 'Other sheet' }));
+    expect(screen.getByLabelText('Choose your sheet')).toBeInTheDocument();
+  });
+
+  it('hands the setup to Janus in chat, with what is already typed', async () => {
+    const user = show([], false, false);
+    await user.click(await screen.findByRole('button', { name: 'New coach' }));
+    await user.type(screen.getByLabelText('What is the coach for?'), 'Laufen');
+    await user.type(screen.getByLabelText('Goal (optional)'), '10 km im Mai');
+    sendText.mockReturnValueOnce(false);
+    await user.click(screen.getByRole('button', { name: 'Set it up with Janus' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many messages are waiting');
+    await user.click(screen.getByRole('button', { name: 'Set it up with Janus' }));
+    expect(sendText).toHaveBeenLastCalledWith('Start a coach for me: Laufen, 10 km im Mai');
+    expect(await screen.findByText('The chat')).toBeInTheDocument();
   });
 
   it('asks for Google Drive first, while a coach without a sheet needs nothing', async () => {
@@ -185,7 +242,7 @@ describe('CoachesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not ask Google for access to Drive.');
     expect(allow).toHaveBeenCalledWith('google');
 
-    await user.click(screen.getByRole('radio', { name: 'So many times a week' }));
+    await user.click(screen.getByRole('radio', { name: 'A number of times a week' }));
     await user.type(screen.getByLabelText('What is the coach for?'), 'Guitar');
     await user.click(screen.getByRole('button', { name: 'Start coach' }));
     await waitFor(() => expect(create.mock.calls[0][0]).toMatchObject({ source: 'weekly', weekly_units: 3, unit_amount: 20 }));
@@ -207,11 +264,7 @@ describe('CoachesPage', () => {
   it('says when the coaches could not be loaded', async () => {
     show(coachOverview.coaches);
     vi.spyOn(coachesApi, 'list').mockRejectedValue(new Error('down'));
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <CoachesPage />
-      </QueryClientProvider>
-    );
+    renderPage();
     expect(await screen.findByRole('alert')).toHaveTextContent('Your coaches could not be loaded.');
   });
 });

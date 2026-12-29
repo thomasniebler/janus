@@ -61,6 +61,7 @@ _ACCOUNT_TOOLS = {
     "calendar": frozenset({"google", "microsoft"}),
     "calendar.write": frozenset({"google"}),
     "drive": frozenset({"google"}),
+    "drive.write": frozenset({"google"}),
 }
 
 #: Capabilities that each stand for one outside service; without it, the service's tools have nothing to work on.

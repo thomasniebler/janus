@@ -40,6 +40,13 @@ class SheetFile(BaseModel):
     modified_at: datetime | None = None
 
 
+class PlannedDay(BaseModel):
+    """One planned day of a sheet."""
+
+    day: date
+    amount: float
+
+
 class SheetPreview(BaseModel):
     """What a coach found in a spreadsheet. ``error`` says why ``columns`` is missing."""
 
@@ -51,6 +58,11 @@ class SheetPreview(BaseModel):
     #: The headings by column letter, for changing a column by its name.
     labels: dict[str, str] = Field(default_factory=dict)
     weeks: int = 0
+    #: The first day of the first and of the last week.
+    first_week: date | None = None
+    last_week: date | None = None
+    #: The planned days of this week, or of the nearest one, to recognise the plan by.
+    sample: list[PlannedDay] = Field(default_factory=list)
     error: str | None = None
 
 

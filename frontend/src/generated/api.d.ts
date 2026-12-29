@@ -8070,6 +8070,19 @@ export interface components {
             new_password: string;
         };
         /**
+         * PlannedDay
+         * @description One planned day of a sheet.
+         */
+        PlannedDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+        };
+        /**
          * PlannerAccount
          * @description Schema for a planner account.
          */
@@ -9488,6 +9501,12 @@ export interface components {
              * @default 0
              */
             weeks: number;
+            /** First Week */
+            first_week?: string | null;
+            /** Last Week */
+            last_week?: string | null;
+            /** Sample */
+            sample?: components["schemas"]["PlannedDay"][];
             /** Error */
             error?: string | null;
         };

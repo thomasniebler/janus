@@ -58,6 +58,12 @@ class FakeDrive:
             return [list(row) for row in rows]
         return [[100 if str(value).startswith("=") else value for value in row] for row in rows]
 
+    def tab_tops(self, file_id, tabs, area):
+        """The first rows of several tabs, as the real client does it."""
+        self._check()
+        last = int(area.rsplit("AZ", 1)[1])
+        return [self.values(file_id, f"'{tab}'!{area}")[:last] for tab in tabs]
+
     def _position(self, cell):
         letters = cell.rstrip("0123456789")
         return int(cell[len(letters) :]) - 1, coach_plan.column_index(letters)

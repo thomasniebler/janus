@@ -97,7 +97,7 @@ The guardrails apply in chat and in every unattended run. They never scan or blo
 
 Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` child) uses one per-user, per-toolbox switch: **Unattended: Allowed / Off**.
 
-- **Defaults.** *Off* for `confirmation="required"` entries (`mail.send`, `calendar.write`, `planner.local.write`, `rules.write`, `wiki.propose`, `github`, `linear`, `web_fetch`, `whatsapp.send`, the Microsoft sends, `skills`, `shell`, `coding_agents`); *Allowed* for the rest. `self_evolution` follows its own feature switch.
+- **Defaults.** *Off* for `confirmation="required"` entries (`mail.send`, `calendar.write`, `drive.write`, `planner.local.write`, `rules.write`, `wiki.propose`, `github`, `linear`, `web_fetch`, `whatsapp.send`, the Microsoft sends, `skills`, `shell`, `coding_agents`); *Allowed* for the rest. `self_evolution` follows its own feature switch.
 - **Off is visible.** An *Off* tool is still offered, answers `BLOCKED: <tool> was not run because the user has switched it off ...`, logs a `WARNING`, and is listed under "Refused tool calls". A tool that raises is listed under "Failed tool calls". Run guidance tells the model to report both plainly.
 - **User-authored definitions are consent.** The tools a user selects on a definition they wrote (`origin="user"`) run even when *Off*. A Janus-drafted definition gets the same only while its approval is valid (below). Built-ins, ad-hoc API triggers and Janus follow-ups never get this exception; editing a built-in's tools does not confirm them.
 - **Withheld names.** Ad-hoc `trigger` runs never get `delete_fact`, `set_dashboard_widget_prompt` or `clear_dashboard_widget_prompt`.
@@ -115,6 +115,7 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 | `images` | each image costs money and sends the prompt out (lifted by *Allow everything*) |
 | `ui_introspection` | the page outline must not leave a watched chat turn |
 | `character.propose` | character changes are proposed only while the user chats |
+| `coaches.start` | A coach changes its owner's spreadsheet from then on |
 | `mcp.*`, `a2a.*` | remote tools are chat-only (lifted by *Allow everything*) |
 
 **Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. `planner.local.write` defaults to *Always allow*, because its writes stay in Janus and delete nothing. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
@@ -200,7 +201,11 @@ The event log carries mail-derived text, so who may read a row is what keeps it 
 
 ## Google Drive
 
-`drive` reads the owner's whole Google Drive, which holds more private text than any other toolbox. It is `required` with *Always allow* as its chat default: no card for a question the owner just asked, but Off for unattended runs, and never part of a delegated child's tools. File text is untrusted, capped at 40,000 characters and wrapped like other outside text. The client has no method that creates, deletes, moves or shares a file. Cells are written only by [coaches](coaches.md#writing-into-the-owners-spreadsheet), from code and without a model.
+`drive` reads the owner's whole Google Drive, which holds more private text than any other toolbox. It is `required` with *Always allow* as its chat default: no card for a question the owner just asked, but Off for unattended runs, and never part of a delegated child's tools. File text is untrusted, capped at 40,000 characters and wrapped like other outside text. The client has no method that deletes, moves or shares a file.
+
+`drive.write` creates and changes Google Docs and Sheets: `required`, so a card per call in chat and *Off* unattended. A change names the file next to its id, and a name that does not match is refused, so the owner sees on the card which file is meant. Cells are sent as `RAW`: text never becomes a formula, which could send data out. A cell that holds a formula is never overwritten. A passage of a document is replaced only when it occurs once. [Coaches](coaches.md#writing-into-the-owners-spreadsheet) write cells too, from code and without a model.
+
+While Google is connected without Drive, the core tools offer `google_drive_permission`, which answers with the steps to allow it.
 
 ## Shell and coding agents
 

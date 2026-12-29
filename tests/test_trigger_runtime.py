@@ -401,6 +401,7 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
         "images",
         "ui_introspection",
         "character.propose",
+        "coaches.start",
         "threads",
     }
     assert set(tool_policy.LOCKED_UNATTENDED) == locked
@@ -410,6 +411,7 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
         {
             "mail.send",
             "calendar.write",
+            "drive.write",
             # Sending as the user over Microsoft Graph always needs a human OK, so it is off unattended.
             "microsoft.mail.send",
             "microsoft.teams.send",

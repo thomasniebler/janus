@@ -98,16 +98,22 @@ def column_letter(index: int) -> str:
     return letters
 
 
+def letters_index(letters: str) -> int:
+    """The inverse of :func:`column_letter`, for letters already known to be a column."""
+    index = 0
+    for char in letters:
+        index = index * 26 + ord(char) - ord("A") + 1
+    return index - 1
+
+
 def column_index(letter: str) -> int:
-    """The inverse of :func:`column_letter`; refuses anything that is not one or two letters."""
+    """The index of a column a coach may read; refuses anything that is not one or two letters."""
     if not isinstance(letter, str) or not _COLUMN.fullmatch(letter):
         raise PlanError(f"{letter!r} is not a column.")
-    index = 0
-    for char in letter:
-        index = index * 26 + ord(char) - ord("A") + 1
-    if index > MAX_COLUMNS:
+    index = letters_index(letter)
+    if index >= MAX_COLUMNS:
         raise PlanError(f"Column {letter} is outside the part of the sheet a coach reads.")
-    return index - 1
+    return index
 
 
 def _at(grid: Grid, row: int, column: int) -> Any:

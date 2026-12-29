@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
-from janus.connectors.google_drive import GoogleDriveError
+from janus.connectors.google_drive import SPREADSHEET_MIME, GoogleDriveError
 from janus.schemas import coaches as schemas
 from janus.services import coach_changes, coach_rhythm, coach_service, coach_sheet, coach_status, drive_service
 from janus.services.coach_plan import PlanError
@@ -60,7 +60,7 @@ def search_sheets(
     user: models.User = Depends(security.get_current_user),
 ):
     """The owner's spreadsheets matching ``q``, last changed first."""
-    return _run(db, lambda: drive_service.search(db, user.id, q, 20, sheets_only=True))
+    return _run(db, lambda: drive_service.search(db, user.id, q, 20, mime_type=SPREADSHEET_MIME))
 
 
 @router.get("/sheets/preview", response_model=schemas.SheetPreview)
