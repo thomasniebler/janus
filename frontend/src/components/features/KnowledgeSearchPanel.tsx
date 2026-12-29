@@ -3,21 +3,12 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { knowledgeApi } from '../../api';
+import { SOURCE_LABELS } from '../../lib/knowledgeSourceLabels';
 import type { KnowledgeSearchResult } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
-
-const SOURCE_LABELS: Record<string, string> = {
-  email: 'Email',
-  email_attachment: 'Attachment',
-  conversation: 'Chat',
-  whatsapp_conversation: 'WhatsApp',
-  calendar_event: 'Calendar',
-  planner_task: 'Task',
-  upload: 'Upload',
-};
 
 const formatDate = (value?: string | null) => formatServerDate(value) ?? '';
 

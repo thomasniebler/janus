@@ -9,7 +9,7 @@ You find coaches on the **Coaches** page. A coach costs no model calls: its ques
 | Plan | Where it lives | Good for |
 | --- | --- | --- |
 | **In a Google Sheet** | Your own sheet stays the valid plan. The coach reads it before every question and writes into a few cells | A training plan with fixed days |
-| **So many times a week** | In Janus: a number of units per week and how long one is | A habit without fixed days |
+| **A number of times a week** | In Janus: a number of units per week and how long one is | A habit without fixed days |
 
 ### What a sheet needs
 
@@ -22,10 +22,14 @@ Janus finds the columns itself and shows them to you before the coach starts.
 
 ## Start a coach
 
-1. Open **Coaches** and press **New coach**.
-2. Choose where the plan is. A Google Sheet is offered only with a connected Google account; without one, the plan is a weekly number. For a Google Sheet, press **Allow Google Drive** once (see [Integrations](integrations.md#google-drive)), then search for the sheet by name or paste its link.
-3. Give the coach a name and, if you like, a goal and its date.
-4. Choose when it asks, and press **Start coach**.
+Open **Coaches**, press **New coach** and say what it is for. Then there are two ways:
+
+- **Set it up with Janus** opens the chat. Janus asks for what is missing, looks through your Google Sheets for the plan, and starts the coach after you approve it. If there is no plan yet, it can write one with you and create the sheet. You can also just ask in chat: "Start a coach for my guitar practice".
+- **Or set it up here:**
+    1. Choose where the plan is. A Google Sheet is offered only with a connected Google account; without one, the plan is a number of times a week. For a Google Sheet, press **Allow Google Drive** once (see [Integrations](integrations.md#google-drive)).
+    2. Pick the sheet. Your latest ones are listed, and a sheet with a plan says **Plan found**. Type a part of the name to find an older one, or paste its link. Janus then shows one week of the plan and the columns it writes into.
+    3. If you like, add a goal and its date. **More settings** holds the time of the evening question and whether the coach may shorten a week on its own.
+    4. Press **Start coach**.
 
 You can have up to ten coaches.
 
@@ -67,4 +71,4 @@ A coach is not a doctor. It only makes a plan smaller after what you report.
 
 **Pause** stops the questions until you press **Go on**. **Delete coach** removes the coach and everything you reported to it from Janus. Your Google Sheet stays as it is, including shortened amounts.
 
-In chat you can ask about your coaches ("How was my week?"); Janus reads them but cannot change them. See [Read coaches](tools.md#read-coaches).
+In chat you can ask about your coaches ("How was my week?"); Janus reads them and can start a new one, but does not change one. See [Read coaches](tools.md#read-coaches) and [Start coaches](tools.md#start-coaches).

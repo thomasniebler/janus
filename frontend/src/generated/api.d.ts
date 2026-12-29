@@ -3817,6 +3817,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/flagged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Flagged Passages
+         * @description The caller's passages that look like a prompt injection, for the caller to read; one batch per request.
+         */
+        get: operations["list_flagged_passages_api_knowledge_flagged_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/graph": {
         parameters: {
             query?: never;
@@ -7154,6 +7174,40 @@ export interface components {
             monthly_token_budget?: number | null;
         };
         /**
+         * KnowledgeFlaggedPage
+         * @description The flagged passages among one batch of checked passages, newest first.
+         */
+        KnowledgeFlaggedPage: {
+            /** Passages */
+            passages: components["schemas"]["KnowledgeFlaggedPassage"][];
+            /** Checked */
+            checked: number;
+            /** Total */
+            total: number;
+            /** Next Before */
+            next_before?: number | null;
+        };
+        /**
+         * KnowledgeFlaggedPassage
+         * @description A passage the prompt-injection detector flags, split around the words that match.
+         *
+         *     Invisible characters are spelled out (``‹U+200B›``). ``match`` is empty when
+         *     the text only matches after decoding, or only its source's title matches.
+         */
+        KnowledgeFlaggedPassage: {
+            /** Chunk Id */
+            chunk_id: number;
+            source: components["schemas"]["KnowledgeSourceRef"];
+            /** Rules */
+            rules: string[];
+            /** Before */
+            before: string;
+            /** Match */
+            match: string;
+            /** After */
+            after: string;
+        };
+        /**
          * KnowledgeGraph
          * @description The caller's active topics, their most connected entities, and the links between them.
          */
@@ -8175,6 +8229,19 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PlannedDay
+         * @description One planned day of a sheet.
+         */
+        PlannedDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
         };
         /**
          * PlannerAccount
@@ -9595,6 +9662,12 @@ export interface components {
              * @default 0
              */
             weeks: number;
+            /** First Week */
+            first_week?: string | null;
+            /** Last Week */
+            last_week?: string | null;
+            /** Sample */
+            sample?: components["schemas"]["PlannedDay"][];
             /** Error */
             error?: string | null;
         };
@@ -20215,6 +20288,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeSearchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_flagged_passages_api_knowledge_flagged_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeFlaggedPage"];
                 };
             };
             /** @description Validation Error */

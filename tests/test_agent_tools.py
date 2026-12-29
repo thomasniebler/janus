@@ -127,6 +127,7 @@ def test_build_tool_set_gates_on_real_connections(db):
         "restore_planner_suggestions",
         "propose_planner_item",
         "list_coaches",
+        "start_coach",
     }
 
 

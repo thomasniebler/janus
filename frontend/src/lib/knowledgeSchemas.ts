@@ -233,6 +233,22 @@ export const knowledgeSearchResultSchema = z.looseObject({
   entities: z.array(knowledgeEntityRefSchema),
 });
 
+export const knowledgeFlaggedPageSchema = z.looseObject({
+  passages: z.array(
+    z.looseObject({
+      chunk_id: z.number().int(),
+      source: knowledgeSourceRefSchema,
+      rules: z.array(z.string()),
+      before: z.string(),
+      match: z.string(),
+      after: z.string(),
+    })
+  ),
+  checked: z.number().int(),
+  total: z.number().int(),
+  next_before: z.number().int().nullable().optional(),
+});
+
 export const knowledgeEntityDetailSchema = knowledgeEntityRefSchema.extend({
   aliases: z.array(z.string()),
   description: z.string().nullable().optional(),

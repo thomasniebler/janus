@@ -4,7 +4,7 @@
 * ``chat_handovers``: which words of the user went from the main chat into which thread.
 
 Revision ID: c3e8a1f5d702
-Revises: a4d9c2e6f713
+Revises: b7e3f0a92c58
 Create Date: 2026-12-29 08:00:00.000000
 """
 
@@ -16,7 +16,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3e8a1f5d702"
-down_revision: str | Sequence[str] | None = "a4d9c2e6f713"
+down_revision: str | Sequence[str] | None = "b7e3f0a92c58"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

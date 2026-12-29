@@ -70,6 +70,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "planner.suggestions.review": _P("planning", "Janus planner", "Dismiss suggestions"),
     "planner.suggest": _P("planning", "Janus planner", "Suggest items"),
     "coaches": _P("planning", "Coaches", "Read"),
+    "coaches.start": _P("planning", "Coaches", "Start one"),
     "jira": _P("planning", "Jira", "Read tasks"),
     "linear": _P("planning", "Linear", "Read and write"),
     # Knowledge & memory
@@ -77,6 +78,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "topics": _P("knowledge", "Topics", "Read and write"),
     "knowledge": _P("knowledge", "Knowledge search", "Search"),
     "drive": _P("knowledge", "Google Drive", "Search and read"),
+    "drive.write": _P("knowledge", "Google Drive", "Change Docs and Sheets"),
     "wiki": _P("knowledge", "Wiki", "Read"),
     "wiki.propose": _P("knowledge", "Wiki", "Propose edits"),
     "docs": _P("knowledge", "Janus documentation", "Read"),

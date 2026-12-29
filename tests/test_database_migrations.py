@@ -3218,7 +3218,7 @@ def test_thread_todos_migration_keeps_existing_threads_as_they_are(tmp_path):
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     now = "2026-12-20 10:00:00"
     try:
-        command.upgrade(alembic_config, "a4d9c2e6f713")
+        command.upgrade(alembic_config, "b7e3f0a92c58")
         with engine.begin() as conn:
             for chat_id in (1, 2):
                 conn.execute(
@@ -3233,7 +3233,7 @@ def test_thread_todos_migration_keeps_existing_threads_as_they_are(tmp_path):
             rows = conn.execute(text("SELECT done_by_janus, close_asked, planner_task_id FROM conversations")).all()
             assert [tuple(row) for row in rows] == [(0, 0, None)] * 2
             assert conn.execute(text("SELECT count(*) FROM chat_handovers")).scalar() == 0
-        command.downgrade(alembic_config, "a4d9c2e6f713")
+        command.downgrade(alembic_config, "b7e3f0a92c58")
         with engine.connect() as conn:
             assert conn.execute(text("SELECT count(*) FROM conversations WHERE done_at IS NOT NULL")).scalar() == 2
     finally:

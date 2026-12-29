@@ -13,6 +13,7 @@ _API_NAMES = {
     "tasks.googleapis.com": "Google Tasks API",
     "drive.googleapis.com": "Google Drive API",
     "sheets.googleapis.com": "Google Sheets API",
+    "docs.googleapis.com": "Google Docs API",
 }
 #: The page to enable an API, as Google names it in its error; service and project are all that is taken from it.
 _ENABLE_PAGE = re.compile(r"/apis/api/([a-z0-9-]+\.googleapis\.com)/overview\?project=([a-z0-9:.-]{1,64})")

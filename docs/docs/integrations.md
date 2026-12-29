@@ -51,12 +51,12 @@ Janus then creates, changes and deletes events when you ask for it in chat, afte
 
 ### Google Drive
 
-Drive is asked for separately, because it is a wide permission. It lets you use a [coach](coaches.md) whose plan is in a Google Sheet, and lets you ask about your files in chat.
+Drive is asked for separately, because it is a wide permission. It lets you use a [coach](coaches.md) whose plan is in a Google Sheet, and lets Janus search, read, create and change your Google Docs and Sheets in chat.
 
-1. The operator enables the **Google Drive API** and the **Google Sheets API** in the same Google Cloud project. If the consent screen lists its scopes, add `https://www.googleapis.com/auth/drive`.
+1. The operator enables the **Google Drive API**, the **Google Sheets API** and the **Google Docs API** in the same Google Cloud project. If the consent screen lists its scopes, add `https://www.googleapis.com/auth/drive`.
 2. Each user presses **Allow Google Drive** on the Google card in Settings → Connections → Calendar & tasks, or when starting a coach.
 
-Google then grants access to your whole Drive. What Janus does with it is narrower: it searches and reads files, and it writes only into the sheet you chose for a coach. It has no function to create, delete, move or share a file. A trigger or automation cannot read Drive unless you allow [Read Google Drive](tools.md#read-google-drive) for unattended runs. Disconnecting Google ends the access.
+Google then grants access to your whole Drive. What Janus does with it is narrower: it searches and reads files, and it creates or changes a Google Doc or Sheet only after you approve that change in chat. A coach writes into the sheet you chose for it. Janus has no function to delete, move or share a file. A trigger or automation cannot use Drive unless you allow [Read Google Drive](tools.md#read-google-drive) or [Change Google Docs and Sheets](tools.md#change-google-docs-and-sheets) for unattended runs. Disconnecting Google ends the access.
 
 ## Microsoft
 

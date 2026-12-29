@@ -24,7 +24,7 @@ OTHER_SERVICE_TOOLS = {
     "github",
     "linear",
 }
-ACCOUNT_TOOLS = {"calendar", "calendar.write", "drive"}
+ACCOUNT_TOOLS = {"calendar", "calendar.write", "drive", "drive.write"}
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ def test_a_microsoft_account_brings_the_calendar_but_no_google_tool(client, db, 
     _connect(db, owner, "microsoft")
 
     assert _unavailable(client) == (
-        {"calendar.write", "drive", "azure.resources"} | MICROSOFT_HOST_TOOLS | OTHER_SERVICE_TOOLS
+        {"calendar.write", "drive", "drive.write", "azure.resources"} | MICROSOFT_HOST_TOOLS | OTHER_SERVICE_TOOLS
     )
 
 
