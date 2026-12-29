@@ -105,6 +105,16 @@ def test_a_sheet_is_created_with_its_rows(call):
     assert json.loads(requests[1][2])["values"] == rows
 
 
+@pytest.mark.parametrize(
+    ("rows", "grid"), [([list(range(30))], (1000, 30)), ([[1]] * 1500, (1500, 26)), ([[1]], (1000, 26))]
+)
+def test_a_new_sheet_is_large_enough_for_its_rows(call, rows, grid):
+    """Google refuses cells outside a tab, and a new tab has 1,000 rows and 26 columns unless told otherwise."""
+    _answer, requests = call("create_google_sheet", {"name": "Plan", "rows": rows}, {"spreadsheetId": FILE_ID}, {})
+    sent = json.loads(requests[0][2])["sheets"][0]["properties"]["gridProperties"]
+    assert (sent["rowCount"], sent["columnCount"]) == grid
+
+
 def test_a_sheet_that_stayed_empty_is_reported_with_its_link(call, monkeypatch):
     """The file exists by then, so the user must hear of it."""
 

@@ -74,7 +74,7 @@ def create_spreadsheet(db: Session, user_id: int, name: str, rows: Rows) -> dict
     """Create a Google Sheet whose first tab holds ``rows``."""
     title, cells = _name(name), _checked_rows(rows)
     drive = drive_service.open_drive(db, user_id)
-    file = drive.create_spreadsheet(title, FIRST_TAB)
+    file = drive.create_spreadsheet(title, FIRST_TAB, len(cells), max(len(row) for row in cells))
     result = {"id": file["spreadsheetId"], "name": title, "link": file.get("spreadsheetUrl"), "tab": FIRST_TAB}
     try:
         drive.write_area(file["spreadsheetId"], f"{quote_tab(FIRST_TAB)}!A1", cells)

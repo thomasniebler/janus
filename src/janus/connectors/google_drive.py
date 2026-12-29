@@ -145,9 +145,10 @@ class GoogleDrive:
         change = {"replaceAllText": {"containsText": {"text": old, "matchCase": True}, "replaceText": new}}
         return int(self._change_document(file_id, change).get("replaceAllText", {}).get("occurrencesChanged", 0))
 
-    def create_spreadsheet(self, name: str, tab: str) -> dict[str, Any]:
-        """A new, empty Google Sheet with one tab in the owner's My Drive."""
-        body = {"properties": {"title": name}, "sheets": [{"properties": {"title": tab}}]}
+    def create_spreadsheet(self, name: str, tab: str, rows: int, columns: int) -> dict[str, Any]:
+        """A new, empty Google Sheet in the owner's My Drive, with one tab of at least the given size."""
+        grid = {"rowCount": max(rows, 1000), "columnCount": max(columns, 26)}
+        body = {"properties": {"title": name}, "sheets": [{"properties": {"title": tab, "gridProperties": grid}}]}
         return self._run(self._sheets().create(body=body, fields="spreadsheetId,spreadsheetUrl"))
 
     def spreadsheet(self, file_id: str) -> tuple[str, list[str]]:
