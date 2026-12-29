@@ -7,7 +7,9 @@ No check reaches the network.
 
 import importlib.util
 import json
+import os
 import sqlite3
+import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -206,28 +208,42 @@ def test_report_fails_only_on_required_checks(capsys):
 # --- release_host_checks.py ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("line", "seconds"),
-    [
-        ("janus                            RUNNING   pid 4242, uptime 0:05:12", 312),
-        ("janus RUNNING pid 1, uptime 2 days, 3:04:05", 2 * 86400 + 3 * 3600 + 4 * 60 + 5),
-        ("janus STOPPED Oct 04 03:00 PM", None),
-    ],
-)
-def test_parse_uptime(line, seconds):
-    """Reads supervisor's uptime in both its short and its multi-day form."""
-    assert host.parse_uptime(line) == seconds
+def _service_state(started: float, active: str = "active", sub: str = "running") -> str:
+    values = {"NRestarts": 0, "ExecMainStartTimestampMonotonic": int(started * 1_000_000)}
+    values |= {"ActiveState": active, "SubState": sub}
+    return "\n".join(f"{key}={value}" for key, value in values.items())
 
 
-def test_supervisor_status_requires_a_process_restarted_by_this_deploy():
-    """RUNNING is not enough: an uptime older than the deploy means the old process survived."""
-    now = 10_000.0
-    fresh = "janus RUNNING pid 4242, uptime 0:01:00"
-    stale = "janus RUNNING pid 17, uptime 3 days, 0:00:00"
+def test_service_check_requires_a_process_restarted_by_this_deploy():
+    """Running is not enough: a process started before the deploy means the old one survived."""
+    now, monotonic = 10_000.0, 500_000.0
 
-    assert host.evaluate_supervisor_status(fresh, deployed_at=now - 90, now=now)[0]
-    assert not host.evaluate_supervisor_status(stale, deployed_at=now - 90, now=now)[0]
-    assert not host.evaluate_supervisor_status("janus FATAL Exited too quickly", deployed_at=now - 90, now=now)[0]
+    def judge(output):
+        return host.evaluate_service_state(output, deployed_at=now - 90, now=now, monotonic_now=monotonic)
+
+    assert judge(_service_state(started=monotonic - 60))[0]
+    assert not judge(_service_state(started=monotonic - 3 * 86400))[0]
+    assert not judge(_service_state(started=monotonic - 5, active="activating", sub="auto-restart"))[0]
+    assert not judge(_service_state(started=0))[0]
+    assert not judge("Failed to connect to bus")[0]
+    assert not judge("")[0]
+
+
+def test_service_check_reaches_the_user_manager_without_a_login_session(monkeypatch):
+    """A non-interactive SSH session may lack XDG_RUNTIME_DIR, which ``systemctl --user`` needs."""
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append((command, kwargs["env"]))
+        return subprocess.CompletedProcess(command, 0, stdout=_service_state(host.time.monotonic()), stderr="")
+
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setattr(host.subprocess, "run", run)
+
+    assert host.check_service(host.time.time() - 30)[0]
+    command, env = calls[0]
+    assert command[:4] == ["systemctl", "--user", "show", "janus"]
+    assert env["XDG_RUNTIME_DIR"] == f"/run/user/{os.getuid()}"
 
 
 def test_scan_log_counts_only_records_since_the_restart():

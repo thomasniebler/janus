@@ -1,6 +1,6 @@
 ---
 name: janus-deployment-admin
-description: Administer a live Janus deployment over SSH — reset passwords, create users, link Google accounts, check logs, apply migrations, and manage the supervisor service. Always ask the user for the SSH host alias before connecting; never commit host details to the repository.
+description: Administer a live Janus deployment over SSH — reset passwords, create users, link Google accounts, check logs, apply migrations, and manage the systemd user service. Always ask the user for the SSH host alias before connecting; never commit host details to the repository.
 ---
 
 # Janus Deployment Administration
@@ -38,10 +38,10 @@ Check user-scoped memory for a stored deployment SSH alias (key: `janus_deploy_s
 ### Step 1 — Determine the Janus port
 
 The Janus server may run on a non-default port (the default CLI assumes 8080).
-Check by inspecting the supervisor config:
+Check by inspecting the service unit:
 
 ```bash
-ssh <host> 'cat ~/etc/services.d/janus.ini | grep port'
+ssh <host> 'grep ExecStart ~/.config/systemd/user/janus.service'
 ```
 
 Extract the `--port <N>` value and use `--url http://localhost:<N>` for all CLI calls.
@@ -91,8 +91,8 @@ Replace `<USER>` with the Unix user on the server (e.g. `janus`).
 After the user completes a Google login attempt (which will fail with `google_user_not_linked`), find their `google_id` from the server logs, then call the admin API:
 
 ```bash
-# Find google_id from supervisor logs
-ssh <host> 'supervisorctl tail janus | grep google_id'
+# Find google_id in the service journal
+ssh <host> 'journalctl --user -u janus -n 500 --no-pager | grep google_id'
 
 # Link via admin API (requires an active admin session cookie — easier via curl with login)
 TOKEN=$(curl -s -c /tmp/janus_cookies.txt -X POST http://localhost:<PORT>/api/auth/login \
@@ -121,17 +121,20 @@ ssh <host> 'cd ~/janus && uv run alembic current'
 
 ### Step 6 — Restart the service
 
-Janus runs under `supervisord` on Uberspace:
+Janus runs as a systemd user service on Uberspace 8:
 
 ```bash
-ssh <host> 'supervisorctl restart janus'
-ssh <host> 'supervisorctl status janus'
+ssh <host> 'systemctl --user restart janus'
+ssh <host> 'systemctl --user status janus --no-pager'
 ```
 
-Tail logs:
+If `systemctl --user` cannot connect to the bus, prefix the remote command with
+`export XDG_RUNTIME_DIR=/run/user/$(id -u);`.
+
+Tail logs (Janus's own log file is `~/.local/state/janus/janus.log`):
 
 ```bash
-ssh <host> 'supervisorctl tail -f janus'
+ssh <host> 'journalctl --user -u janus -f'
 ```
 
 ### Step 7 — Verify the deployment
@@ -149,12 +152,13 @@ ssh <host> 'sqlite3 ~/.local/share/janus/janus.db "SELECT id, username, is_admin
 
 ## Uberspace-specific notes
 
-- The supervisor config lives at `~/etc/services.d/janus.ini`.
+- The service unit is `~/.config/systemd/user/janus.service`; after editing it run `systemctl --user daemon-reload`.
 - The data directory is `~/.local/share/janus/` (SQLite DB + `.janus_key` Fernet key).
 - The `janus.db` in `~/janus/` is a **zero-byte placeholder** — the real DB is in the data dir above.
-- Restart with `supervisorctl restart janus` (no `sudo` needed on Uberspace).
-- The `uv` binary is at `~/.local/bin/uv`; all Python tasks run inside the project venv via `uv run`.
-- The server port is defined in `~/etc/services.d/janus.ini` — check it with `grep port ~/etc/services.d/janus.ini`.
+- Restart with `systemctl --user restart janus` (no `sudo`).
+- The `uv` binary is `/usr/bin/uv`; all Python tasks run inside the project venv via `uv run`.
+- The server port is the `--port` argument in the service unit.
+- Web routing: `uberspace web backend list`; set it with `uberspace web backend add <domain> PORT <port> --force`.
 
 ## Example triggers
 
