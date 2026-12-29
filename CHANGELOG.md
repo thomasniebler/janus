@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.36.0](https://github.com/thomasniebler/janus/compare/v1.35.1...v1.36.0) (2026-12-29)
+
+
+### Features
+
+* **chat:** pass messages on to threads and close them with their tasks ([#113](https://github.com/thomasniebler/janus/issues/113)) ([78869b5](https://github.com/thomasniebler/janus/commit/78869b59841404eecb631b23e6cbb842283e7a67))
+* **drive:** work with Google Docs and Sheets in chat, and set up a coach with Janus ([#112](https://github.com/thomasniebler/janus/issues/112)) ([cde8182](https://github.com/thomasniebler/janus/commit/cde8182909eacc0d3930004e202c3acfa7a2d72a))
+* **infra:** add optional Terraform modules for the Google and Microsoft setup ([#116](https://github.com/thomasniebler/janus/issues/116)) ([abd1af8](https://github.com/thomasniebler/janus/commit/abd1af85028f545b7bd94cd534af93a35356af66))
+* **ops:** install WhatsApp and document support on the production host ([#117](https://github.com/thomasniebler/janus/issues/117)) ([26e6156](https://github.com/thomasniebler/janus/commit/26e6156e847a2b49e7c5146160d5deffa15a88ae))
+
+
+### Bug Fixes
+
+* **knowledge:** stop flagging Janus's own chats and show flagged passages ([#114](https://github.com/thomasniebler/janus/issues/114)) ([80166f1](https://github.com/thomasniebler/janus/commit/80166f16ee8d7253c2c281de040af5b3dd7c8fd3))
+
 ## [1.35.1](https://github.com/thomasniebler/janus/compare/v1.35.0...v1.35.1) (2026-12-28)
 
 
