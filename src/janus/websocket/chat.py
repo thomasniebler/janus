@@ -37,7 +37,6 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -63,6 +62,7 @@ from janus import (
 )
 from janus.agent_toolboxes.remote_mcp import chat_allowed_tool_ids
 from janus.agent_toolboxes.shared import TurnToolCall
+from janus.agent_toolboxes.threads import FINISH_THREAD_TOOL_NAME
 from janus.agent_tools import build_managed_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.offered_tools import OfferedTools
@@ -79,6 +79,8 @@ from janus.services import (
     memory_curation,
     page_context,
     plan_step_events,
+    thread_handovers,
+    thread_todos,
     tool_call_events,
     toolset_store,
     ui_blocks,
@@ -413,14 +415,28 @@ def _trusted_text(
 
 
 def _note_reply(
-    db: Session, conversation: models.Conversation, reply: models.ConversationMessage, *, watched: bool
+    db: Session,
+    conversation: models.Conversation,
+    reply: models.ConversationMessage,
+    prepared: PreparedStep,
+    *,
+    watched: bool,
+    is_last: bool,
 ) -> None:
-    """A reply nobody watched marks its conversation as new; the main chat shows that of a thread."""
+    """A reply nobody watched marks its conversation as new; the main chat shows that of a thread.
+
+    ``is_last``: nothing stopped the reply and no message waits, so a thread may be finished with it.
+    """
+    db.flush()  # gives the reply its id
+    db.refresh(conversation, ["done_at", "planner_task_id"])  # the user may have closed it during the reply
     conversation.updated_at = datetime.now(UTC)
-    conversation.unread = not watched
+    conversation.unread = not watched and conversation.done_at is None
     if conversation.unread and conversation.parent_id is not None:
-        db.flush()  # gives the reply its id
         conversation.reported_message_id = reply.id
+    if is_last:
+        finished = any(call.tool_name == FINISH_THREAD_TOOL_NAME for call in prepared.trace.calls)
+        blocks = {block.block_type for block in reply.ui_blocks}
+        thread_todos.after_reply(db, conversation, finished=finished, block_types=blocks)
 
 
 async def _store_steers(db: Session, send, control: TurnControl, conversation_id: int) -> None:
@@ -551,8 +567,7 @@ async def ws_chat(  # noqa: C901
         inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
         is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
         message_index = len(history)
-        # Steers a turn did not reach, as message frames; they run before anything else is read.
-        carried_over: deque[str] = deque()
+        carried_over = turn_control.carried_over
 
         while True:
             # End the session's transaction before waiting for the next message, so
@@ -681,6 +696,7 @@ async def ws_chat(  # noqa: C901
             llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
             llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
             llm_user_msg = mail_cards.with_outcomes(db, conversation_id, llm_user_msg)
+            llm_user_msg = thread_handovers.with_moved(db, conversation, llm_user_msg)
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
@@ -713,7 +729,7 @@ async def ws_chat(  # noqa: C901
             )
             # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
             agent_system_prompt = _build_janus_system_prompt(
-                db, user, conversation, can_start_threads="start_thread" in prepared.tool_ids_by_name
+                db, user, conversation, can_start_threads=chat_threads.TOOL_ID in prepared.tool_ids_by_name.values()
             )
             reply_stream = llm.stream_agent_chat(
                 agent_system_prompt,
@@ -778,7 +794,9 @@ async def ws_chat(  # noqa: C901
             db.add(assistant_record)
             # Images generate_image stored this turn now belong to this reply (JAN-253).
             image_store.attach_turn_images(db, block_turn.blocks(), assistant_record, user.id)
-            _note_reply(db, conversation, assistant_record, watched=inbox.watched)
+            _require_conversation(db, conversation_id, user.id)
+            is_last = not (turn_control.stopped or carried_over)
+            _note_reply(db, conversation, assistant_record, prepared, watched=inbox.watched, is_last=is_last)
             # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
             # that reloads the conversation right after the turn sees them; the
             # title below is best-effort and commits later.

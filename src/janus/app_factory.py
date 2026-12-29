@@ -20,6 +20,7 @@ from janus.api import (
     auth,
     capture,
     character,
+    chat_handovers,
     chat_questions,
     coaches,
     connections,
@@ -168,6 +169,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(auth.router, dependencies=csrf_dependencies)
     api.include_router(character.router, dependencies=csrf_dependencies)
     api.include_router(conversations.router, dependencies=csrf_dependencies)
+    api.include_router(chat_handovers.router, dependencies=csrf_dependencies)
     api.include_router(chat_questions.router, dependencies=csrf_dependencies)
     api.include_router(dashboard.router, dependencies=csrf_dependencies)
     api.include_router(desktop.router, dependencies=csrf_dependencies)

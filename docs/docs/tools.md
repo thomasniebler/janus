@@ -483,8 +483,11 @@ follow-ups. Bounded by the
 
 `threads` · recommended. `start_thread` lets Janus start a
 [thread](chat.md#main-chat-and-threads) for a longer task, at most four per
-message; `read_thread` reads what was said in one. Offered in your main chat
-only, so a thread cannot start threads. What a thread does asks for the same
+message; `read_thread` reads what was said in one, and `send_to_thread` passes
+on what you just wrote, word for word. These three work in your main chat only,
+so a thread cannot start threads. In a thread, `finish_thread` marks it as done
+after the reply. `link_todo` links a thread to one of your
+[local tasks](chat.md#threads-and-tasks). What a thread does asks for the same
 approvals as any chat. Chat only (locked).
 
 ## Start conversations

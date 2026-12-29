@@ -8,6 +8,7 @@ from langchain_core.tools import BaseTool, tool
 
 from janus import models
 from janus.agent_toolboxes.shared import ToolContext, parse_task_status, run_isolated_tool_mutation
+from janus.services import thread_todos
 from janus.services.local_planner_service import LocalPlannerService
 
 
@@ -122,7 +123,9 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         return run_isolated_tool_mutation(
             context,
             LocalPlannerService,
-            lambda isolated: _require_tool_task(isolated.update_task(context.user.id, task_id, payload), task_id),
+            lambda isolated: _keep_quiet(
+                isolated, context, _require_tool_task(isolated.update_task(context.user.id, task_id, payload), task_id)
+            ),
         )
 
     @tool("complete_local_task")
@@ -131,7 +134,9 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         return run_isolated_tool_mutation(
             context,
             LocalPlannerService,
-            lambda isolated: _require_tool_task(isolated.complete_task(context.user.id, task_id), task_id),
+            lambda isolated: _keep_quiet(
+                isolated, context, _require_tool_task(isolated.complete_task(context.user.id, task_id), task_id)
+            ),
         )
 
     @tool("move_local_task")
@@ -170,6 +175,12 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         ]
     )
     return tools
+
+
+def _keep_quiet(service: LocalPlannerService, context: ToolContext, task: dict[str, Any]) -> dict[str, Any]:
+    """A thread that ticks off its own task is about to finish: the user is not asked whether to stop it."""
+    thread_todos.withdraw_question(service.db, context.conversation_id)
+    return task
 
 
 def _require_tool_task(payload: dict[str, Any] | None, task_id: int) -> dict[str, Any]:

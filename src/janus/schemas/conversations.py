@@ -82,3 +82,26 @@ class ThreadReport(BaseModel):
             created_at=message.created_at,
             ui_blocks=[UIBlockResponse.model_validate(block) for block in message.ui_blocks],
         )
+
+
+class ThreadTodo(BaseModel):
+    """The local task a thread is linked to."""
+
+    id: int
+    title: str
+    done: bool
+
+    @classmethod
+    def of(cls, task: models.PlannerTask) -> "ThreadTodo":
+        """The task as the chat shows it."""
+        return cls(id=task.id, title=task.title, done=task.status == models.TaskStatus.DONE)
+
+
+class Handover(BaseModel):
+    """Words of the user that went from the main chat into a thread."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    thread_id: int
+    text: str

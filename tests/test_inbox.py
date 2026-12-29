@@ -529,7 +529,7 @@ class _WaitingChat:
         since = datetime.now(UTC) - timedelta(seconds=seconds)
         self.waiting_approvals = [live_chats.WaitingApproval("call-1", "Send mail", since)]
 
-    def request_stop(self) -> None:
+    def request_stop(self, *, drop_waiting: bool = False) -> None:
         """Nothing runs."""
 
 

@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import knowledge_sources
+from janus.services import knowledge_sources, thread_todos
 from janus.services.local_planner_service import LocalPlannerService
 
 
@@ -59,6 +59,7 @@ def delete_local_task(db: Session, user_id: int, task_id: int) -> bool:
     ).update({models.PlannerTask.parent_task_id: task.parent_task_id}, synchronize_session=False)
     _detach(db, user_id, models.PlannerLink.planner_task_id, models.PlannerSuggestion.target_task_id, task.id)
     _forget_task_knowledge(db, user_id, task.id)
+    thread_todos.forget_task(db, user_id, task.id)
     db.delete(task)
     db.commit()
     return True

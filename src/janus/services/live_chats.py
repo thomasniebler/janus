@@ -41,8 +41,15 @@ class LiveChat(Protocol):
         """The calls that wait for the user; safe from any thread."""
         ...
 
-    def request_stop(self) -> None:
-        """Stop the running reply; safe from any thread."""
+    def request_stop(self, *, drop_waiting: bool = False) -> None:
+        """Stop the running reply, and with ``drop_waiting`` answer nothing that waits; safe from any thread."""
+        ...
+
+    def post(self, text: str) -> bool:
+        """Take a message of the user from outside a socket; ``False`` when the session has ended.
+
+        It joins the running reply, or runs next. For worker threads only: it waits for the session's event loop.
+        """
         ...
 
 
@@ -87,11 +94,11 @@ def waiting_approvals(user_id: int) -> list[tuple[int, WaitingApproval]]:
     ]
 
 
-def stop(user_id: int, conversation_id: int) -> None:
-    """Stop the conversation's running reply, if any (its conversation is being deleted)."""
+def stop(user_id: int, conversation_id: int, *, drop_waiting: bool = False) -> None:
+    """Stop the conversation's running reply, if any; ``drop_waiting`` also drops the messages that wait there."""
     session = get(user_id, conversation_id)
     if session is not None:
-        session.request_stop()
+        session.request_stop(drop_waiting=drop_waiting)
 
 
 def announce(user_id: int) -> None:

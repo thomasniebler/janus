@@ -25,15 +25,15 @@ from typing import Literal, Protocol
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
-from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from janus import models, prompt_injection
 from janus.services import live_chats
 from janus.services.base import BaseService
-from janus.time_utils import utcnow
 
 MAIN_CHAT_TITLE = "Main chat"
+#: Registry id of the thread tools (``agent_toolboxes/threads.py``).
+TOOL_ID = "threads"
 #: Threads Janus may start while answering one message.
 MAX_THREADS_PER_TURN = 4
 MAX_THREAD_TITLE_CHARS = 120
@@ -112,6 +112,18 @@ def _clean_text(text: str, limit: int, name: str) -> str:
     if len(cleaned) > limit:
         raise ChatThreadError(f"{name} must be at most {limit} characters")
     return cleaned
+
+
+def check_todo(db: Session, user_id: int, todo_id: int, *, thread_id: int | None = None) -> None:
+    """Refuse a task that is not an open local task of the user, or that another thread works on."""
+    task = models.PlannerTask
+    row = db.query(task.status).filter(task.id == todo_id, task.user_id == user_id).first()
+    if row is None or row[0] == models.TaskStatus.DONE:
+        raise ChatThreadError(f"there is no open local task with the id {todo_id}")
+    conversation = models.Conversation
+    other = db.query(conversation.id).filter(conversation.planner_task_id == todo_id).first()
+    if other is not None and other[0] != thread_id:
+        raise ChatThreadError(f"the thread {other[0]} already works on that task")
 
 
 class ChatThreadService(BaseService):
@@ -193,7 +205,10 @@ class ChatThreadService(BaseService):
     def say(self, thread: models.Conversation, text: str) -> None:
         """Send a message of the user to a thread without opening it; Janus answers it at once."""
         self.check_can_say(thread)
-        message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text")
+        self.add_message(thread, _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text"))
+
+    def add_message(self, thread: models.Conversation, message: str) -> None:
+        """Store a message of the user in a thread that nobody works in, and let Janus answer it."""
         self.db.add(
             models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
         )
@@ -218,7 +233,9 @@ class ChatThreadService(BaseService):
         )
         return {row.conversation_id: row for row in rows}
 
-    def start_by_janus(self, user_id: int, main_id: int, *, title: str, brief: str) -> models.Conversation:
+    def start_by_janus(
+        self, user_id: int, main_id: int, *, title: str, brief: str, todo_id: int | None = None
+    ) -> models.Conversation:
         """A thread for a task Janus wrote in the main chat ``main_id``; it starts working at once."""
         clean_title = _clean_line(title, MAX_THREAD_TITLE_CHARS, "title")
         clean_brief = _clean_text(brief, MAX_THREAD_BRIEF_CHARS, "task")
@@ -229,6 +246,8 @@ class ChatThreadService(BaseService):
             raise ChatThreadError("threads can only be started from the main chat")
         if runner is None:
             raise ChatThreadError("threads cannot run here")
+        if todo_id is not None:
+            check_todo(self.db, user_id, todo_id)
         asked = (
             self.db.query(func.max(models.ConversationMessage.id))
             .filter(
@@ -238,24 +257,18 @@ class ChatThreadService(BaseService):
             .scalar()
         )
         thread = models.Conversation(
-            user_id=user_id, parent_id=main.id, parent_message_id=asked, title=clean_title, brief=clean_brief
+            user_id=user_id,
+            parent_id=main.id,
+            parent_message_id=asked,
+            title=clean_title,
+            brief=clean_brief,
+            planner_task_id=todo_id,
         )
         self.db.add(thread)
         self.db.commit()
         self.db.refresh(thread)
         runner.start(user_id, thread.id)
         return thread
-
-    def set_done(self, thread: models.Conversation, done: bool) -> None:
-        """Mark a thread as done, or open it again."""
-        if thread.parent_id is None:
-            raise ChatThreadError("only a thread can be marked as done")
-        thread.done_at = utcnow() if done else None
-        if done:
-            thread.unread = False
-        flag_modified(thread, "updated_at")  # sorting threads by their last message: keep the date
-        self.db.commit()
-        self.db.refresh(thread)
 
     def resume(self, conversation: models.Conversation) -> None:
         """Answer the message (or the task) that a restart or an error left without a reply."""
@@ -360,12 +373,33 @@ _MAIN_CHAT_NOTE = """
 # This is the main chat
 The user steers everything from here. Answer questions and do quick things yourself, here. Start a thread with
 start_thread for work that takes several steps, needs research, or is a subject of its own; when one message asks
-for several such things, start one thread for each. Do not start a thread for something you can answer now, or
-when an open thread already covers it: then point the user to that thread. A thread knows nothing of this chat, so
-write its task complete: goal, dates, names, wishes. After starting threads, say in one short sentence what you
-started; the user sees a card for each. What a thread found, and what you ask or tell the user by yourself, appears
-here as a message of that thread. You get the state of all threads with every message; read_thread shows what was
-said in one. When the user answers a thread's question here instead of there, take it as the answer and act on it."""
+for several such things, start one thread for each. Do not start a thread for something you can answer now. A thread
+knows nothing of this chat, so write its task complete: goal, dates, names, wishes. After starting threads, say in one
+short sentence what you started; the user sees a card for each. What a thread found, and what you ask or tell the user
+by yourself, appears here as a message of that thread. You get the state of all threads with every message;
+read_thread shows what was said in one.
+
+When the user adds to, changes or answers something that a thread is about, pass it on with send_to_thread instead of
+doing it here, also to a done thread, which opens again. Take a message with several subjects apart: each part to its
+thread, a new thread for new work, the quick rest answered here. Then say in one short sentence that you passed it on;
+the user sees where each part went and can move it. If two threads fit and you cannot tell, ask with the threads as
+answers. A question about how a thread is going is answered here. A yes here never approves anything: when a thread
+waits for an approval, tell the user to decide on its card.
+
+When a new thread is about one of the user's own open tasks (list_local_tasks), give start_thread its todo_id; both
+then close together. Do not create a task just because you start a thread."""
+
+_FINISH_NOTE = """
+When nothing is left to do or to decide here, call finish_thread and give the result in the same reply; the thread
+is then marked as done, and the user can still write in it. Never call it when you ask something, offer a next step
+or wait for something. If the user wants this kept as a task, create it and link it with link_todo."""
+
+_TODO_NOTE = """
+This thread is linked to a task of the user; both close together. Set todo_done in finish_thread only when the task
+itself is achieved, not just prepared or researched. If you cannot tell, ask the user whether it is done.
+<linked_task>
+{title}
+</linked_task>"""
 
 _THREAD_NOTE = """
 
@@ -378,16 +412,31 @@ what you need, in its first sentence if you can: the main chat shows the start o
 </thread_task>"""
 
 
+def _todo_title(conversation: models.Conversation) -> str | None:
+    db = object_session(conversation)
+    if db is None or conversation.planner_task_id is None:
+        return None
+    task = models.PlannerTask
+    row = db.query(task.title).filter(task.id == conversation.planner_task_id, task.user_id == conversation.user_id)
+    return row.scalar()
+
+
 def system_note(conversation: models.Conversation, *, can_start: bool = True) -> str:
     """What a conversation's system prompt says about its place: main chat, thread with a task, or nothing.
 
-    ``can_start``: this message is offered ``start_thread`` (the user can switch the tool off).
+    ``can_start``: this message is offered the thread tools (the user can switch them off).
     """
     if conversation.is_main:
         return _MAIN_CHAT_NOTE if can_start else ""
-    if conversation.parent_id is not None and conversation.brief:
-        return _THREAD_NOTE.format(task=html.escape(conversation.brief, quote=False))
-    return ""
+    if conversation.parent_id is None:
+        return ""
+    task = conversation.brief
+    note = _THREAD_NOTE.format(task=html.escape(task, quote=False)) if task else "\n\n# This is a thread"
+    if can_start:
+        note += _FINISH_NOTE
+        if (title := _unsuspected(_todo_title(conversation))) is not None:
+            note += _TODO_NOTE.format(title=html.escape(title, quote=False))
+    return note if can_start or task else ""
 
 
 #: Stands in for a title or reply that looked like a prompt injection.
@@ -416,6 +465,7 @@ def overview(db: Session, user_id: int) -> str | None:
             "title": _unsuspected(thread.title),
             "state": statuses[thread.id].state,
             "newest_reply": _unsuspected(statuses[thread.id].preview),
+            "todo_id": thread.planner_task_id,
         }
         for thread in threads
         if statuses[thread.id].state != "empty"

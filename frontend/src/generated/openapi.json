@@ -2700,7 +2700,7 @@
           "conversations"
         ],
         "summary": "Update Thread",
-        "description": "Marks a thread as done, or opens it again.",
+        "description": "Marks a thread as done, or opens it again; its linked task follows.",
         "operationId": "update_thread_api_conversations__conversation_id__patch",
         "parameters": [
           {
@@ -3385,6 +3385,280 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/handovers": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Handovers",
+        "description": "Returns which words of the user went from the main chat into which thread, newest first.",
+        "operationId": "list_handovers_api_conversations_main_handovers_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Handover"
+                  },
+                  "title": "Response List Handovers Api Conversations Main Handovers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/handovers/{handover_id}/move": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Move Handover",
+        "description": "Moves words to another or a new thread; without a target the client sends them in the main chat itself.",
+        "operationId": "move_handover_api_conversations_main_handovers__handover_id__move_post",
+        "parameters": [
+          {
+            "name": "handover_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Handover Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/{conversation_id}/close": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Answer Close",
+        "description": "Stops a thread whose task was ticked off meanwhile, or lets it finish.",
+        "operationId": "answer_close_api_conversations__conversation_id__close_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreadClose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -30763,6 +31037,26 @@
                 "type": "null"
               }
             ]
+          },
+          "done_by_janus": {
+            "type": "boolean",
+            "title": "Done By Janus",
+            "default": false
+          },
+          "todo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadTodo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "close_asked": {
+            "type": "boolean",
+            "title": "Close Asked",
+            "default": false
           }
         },
         "type": "object",
@@ -30907,6 +31201,26 @@
                 "type": "null"
               }
             ]
+          },
+          "done_by_janus": {
+            "type": "boolean",
+            "title": "Done By Janus",
+            "default": false
+          },
+          "todo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadTodo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "close_asked": {
+            "type": "boolean",
+            "title": "Close Asked",
+            "default": false
           }
         },
         "type": "object",
@@ -32121,6 +32435,53 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Handover": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "thread_id": {
+            "type": "integer",
+            "title": "Thread Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread_id",
+          "text"
+        ],
+        "title": "Handover",
+        "description": "Words of the user that went from the main chat into a thread."
+      },
+      "HandoverMove": {
+        "properties": {
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "new_thread": {
+            "type": "boolean",
+            "title": "New Thread",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "HandoverMove",
+        "description": "Where the words belong: another thread, a new one, or neither for the main chat."
       },
       "HoldAnswer": {
         "properties": {
@@ -40767,6 +41128,20 @@
         "title": "TelegramStatus",
         "description": "The user's bot; ``pairing_code`` is shown only until the user's chat is linked."
       },
+      "ThreadClose": {
+        "properties": {
+          "close": {
+            "type": "boolean",
+            "title": "Close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "close"
+        ],
+        "title": "ThreadClose",
+        "description": "The answer to \"the task is ticked off, stop its thread?\"."
+      },
       "ThreadCreate": {
         "properties": {
           "text": {
@@ -40824,6 +41199,30 @@
         ],
         "title": "ThreadReport",
         "description": "A message of a thread as the main chat shows it."
+      },
+      "ThreadTodo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "done"
+        ],
+        "title": "ThreadTodo",
+        "description": "The local task a thread is linked to."
       },
       "ThreadUpdate": {
         "properties": {

@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react';
 
 import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
-import type { ConversationSummary, ThreadReport } from '../types';
+import type { ConversationSummary, ThreadReport, ToolCallRecord } from '../types';
 
 const nothing = () => {};
 
@@ -42,6 +42,19 @@ export const threadReport = (overrides: Partial<ThreadReport> = {}): ThreadRepor
   created_at: '2026-12-26T09:04:00Z',
   ui_blocks: [],
   ...overrides,
+});
+
+/** The tool call that passed words of the user on to a thread. */
+export const passedOn = (handoverId: number): ToolCallRecord => ({
+  call_id: `pass-${handoverId}`,
+  tool_id: 'threads',
+  tool_name: 'send_to_thread',
+  phase: 'end',
+  args: {},
+  args_truncated: false,
+  result_preview: JSON.stringify({ handover_id: handoverId, thread_id: 2, status: 'passed_on' }),
+  result_truncated: false,
+  duration_ms: 12,
 });
 
 /** A question with buttons under a stored message. */

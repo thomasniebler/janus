@@ -32,6 +32,7 @@ import asyncio
 import contextlib
 import json
 import threading
+from collections import deque
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -115,6 +116,8 @@ class TurnControl:
         self._placed: list[tuple[int, SteerMessage]] = []
         self._unannounced: list[SteerMessage] = []
         self._on_stop: list[Callable[[], None]] = []
+        #: Steers a turn did not reach, as message frames; they run before anything else is read (event loop only).
+        self.carried_over: deque[str] = deque()
         #: Whether the last turn ended because the user stopped it.
         self.stopped = False
 
@@ -143,6 +146,12 @@ class TurnControl:
             leftover = list(self._pending)
             self._pending.clear()
         return leftover
+
+    def drop_waiting(self) -> None:
+        """Forget the messages no turn has read yet (event loop)."""
+        with self._lock:
+            self._pending.clear()
+        self.carried_over.clear()
 
     def placed_steers(self) -> list[SteerMessage]:
         """Return the steers the running (or last) turn read, in order."""

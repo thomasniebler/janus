@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { withStillChat } from '../../../test/chatFixtures';
+import { chatThread, withStillChat } from '../../../test/chatFixtures';
 import { withQueryData } from '../../../test/storybookQueryClient';
 import type { TaskChange } from './panelTasks';
 import { SidePanel, SidePanelFold, SidePanelOverlay } from './SidePanel';
@@ -16,6 +16,12 @@ const changes = new Map<number, TaskChange>([
   [1, { label: 'Moved from today', before: slides }],
   [3, { label: 'New' }],
 ]);
+
+/** Threads that work on tasks 3 (waits for an approval) and 4 (its task is ticked off meanwhile). */
+const linkedThreads = [
+  chatThread({ id: 5, state: 'approval', todo: { id: 3, title: 'Store the winter tyres', done: false } }),
+  chatThread({ id: 6, state: 'running', todo: { id: 4, title: 'Book Vienna', done: true }, close_asked: true }),
+];
 
 const Shown = (value: Partial<SidePanelValue>) => (
   <SidePanelContext.Provider
@@ -47,7 +53,10 @@ const meta = {
       </MemoryRouter>
     ),
     withStillChat(),
-    withQueryData((queryClient) => queryClient.setQueryData(['relevant-mail'], relevantMail)),
+    withQueryData((queryClient) => {
+      queryClient.setQueryData(['relevant-mail'], relevantMail);
+      queryClient.setQueryData(['conversations'], linkedThreads);
+    }),
   ],
 } satisfies Meta<typeof Shown>;
 

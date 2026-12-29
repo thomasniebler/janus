@@ -57,8 +57,32 @@ mixing.
 - **The main chat knows its threads.** Ask "how is the trip going?" there:
   Janus knows the title, the state and the newest reply of your threads, and can
   read more of one. A thread knows only its own task and what is said in it.
-- **Done.** Mark a thread as done to move it out of the way. It stays readable,
-  and writing in it opens it again.
+- **Janus passes messages on.** What you add in the main chat to something a
+  thread works on goes into that thread, in your words. A message about several
+  things is taken apart, and a finished thread opens again. Under your message
+  you see where each part went. **Move** puts it into another thread, a new one,
+  or back into the main chat. What the thread did with it by then is not undone.
+- **A yes in the main chat approves nothing.** An approval always needs its card.
+- **Done.** Janus marks a thread as done when the result is there and nothing
+  waits for you; **Undo** under the result opens it again. You can mark one
+  yourself, too. It stays readable, and writing in it opens it again.
+
+### Threads and tasks
+
+A thread can belong to one of your [local tasks](planner.md#local-tasks). Janus
+links the two when the task already exists, or when you ask for one; it does not
+create a task for each thread. In the [panel beside the
+chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
+
+- **They close together.** When Janus finishes the thread, the task is ticked
+  off; when you tick the task off, the thread is done. **Undo** opens both. A
+  result is not always the end of the task: if Janus cannot tell, it asks.
+- **Ticked off too early?** If the thread still works or waits for your approval,
+  Janus asks. **Close both** stops the thread and refuses the open approval.
+  **Keep running** lets it finish; it is then marked as done by itself.
+- Tasks from Google, Microsoft or Jira cannot be linked.
+
+### Limits
 
 At most four threads that Janus works on by itself run at once; others wait
 their turn. A restart of Janus ends the ones that are running: they show
@@ -71,7 +95,7 @@ does not. If you want Janus to message someone you named only in that older
 part, it asks for your approval again. Without a utility model nothing is
 condensed.
 
-You can switch the starting of threads off in chat like any other tool, under
+You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).
 
 ## Conversations

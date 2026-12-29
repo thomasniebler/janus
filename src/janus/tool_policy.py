@@ -105,10 +105,10 @@ LOCKED_UNATTENDED: dict[str, str] = {
     "ui_introspection": "Chat only: Janus reads the page you have open in the web UI only while you chat.",
     # JAN-301: Janus proposes character changes only in a chat you are watching; an unattended run never does.
     "character.propose": "Chat only: Janus proposes character changes only while you chat, and you approve them.",
-    # Threads belong to the main chat; a run with nobody watching must not start more work.
     # A coach writes into its owner's spreadsheet from then on, so nobody but the owner starts one.
     "coaches.start": "Chat only: a coach is started only while you chat, and you approve it.",
-    "threads": "Chat only: threads are started from your main chat.",
+    # Threads belong to the chat; a run with nobody watching must not start more work.
+    "threads": "Chat only: threads belong to your main chat.",
 }
 
 

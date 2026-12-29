@@ -62,3 +62,11 @@ export const Skipped: Story = {
 
 /** The main chat shows the start of a long message; the thread has the rest. */
 export const Long: Story = { args: { report: threadReport({ content: 'I compared six tariffs. '.repeat(40), is_cut: true }) } };
+
+/** Janus closed the thread, and the task it was for, by itself. */
+export const DoneByJanus: Story = {
+  args: {
+    thread: { ...thread, state: 'done', done_at: '2026-12-26T09:10:00Z', done_by_janus: true, todo: { id: 1, title: 'Pay the bill', done: true } },
+    report: threadReport({ content: 'The bill is paid.' }),
+  },
+};

@@ -41,9 +41,10 @@ from janus.tool_registry import ToolRegistryEntry
 #: it, so after a detection it is still saved but labelled
 #: ``injection_suspected``. Every page action (JAN-251) is here: a redirect or
 #: highlight can be an injection's goal. So are ``generate_image`` (JAN-253),
-#: ``start_conversation`` (JAN-319), ``start_thread`` and ``delegate_task`` (a thread or child run would carry
-#: the injected task on with a clean trace), and ``web_search`` (the query is
-#: model-chosen text sent to a third party). ``complete_reminder`` and
+#: ``start_conversation`` (JAN-319), ``start_thread``, ``send_to_thread`` and
+#: ``delegate_task`` (a thread or child run would carry the injected task on with
+#: a clean trace), and ``web_search`` (the query is model-chosen text sent to a
+#: third party). ``finish_thread``, ``link_todo``, ``complete_reminder`` and
 #: ``dismiss_planner_suggestions`` would let injected mail hide what it is about.
 INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozenset(
     {
@@ -57,6 +58,9 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "generate_image",
         "start_conversation",
         "start_thread",
+        "send_to_thread",
+        "finish_thread",
+        "link_todo",
         "notify_me_on_whatsapp",
         "notify_me_on_telegram",
         "delegate_task",
@@ -80,7 +84,15 @@ RELAYED_RULE = "delegated_injection"
 #: Tools of an untrusted entry whose answer is Janus's own bookkeeping (ids,
 #: status notes), not outside text: their output is passed through unwrapped.
 OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset(
-    {"delegate_task", "wait_for_delegated_tasks", "start_thread", "calendar_change_permission"}
+    {
+        "delegate_task",
+        "wait_for_delegated_tasks",
+        "start_thread",
+        "send_to_thread",
+        "finish_thread",
+        "link_todo",
+        "calendar_change_permission",
+    }
 )
 
 #: Pseudo tool id/name recorded in the turn trace when an unattended

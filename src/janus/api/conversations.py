@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
-from janus.schemas.conversations import MessageResponse, ThreadReport
-from janus.services import chat_threads, live_chats
+from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadTodo
+from janus.services import chat_threads, live_chats, thread_todos
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
 
@@ -54,6 +54,12 @@ class ConversationSummary(BaseModel):
     preview: str | None = None
     #: What the main chat shows of a thread; ``None`` when it reported nothing, or longer ago than the main chat goes.
     report: ThreadReport | None = None
+    #: Whether Janus closed the thread by itself.
+    done_by_janus: bool = False
+    #: The local task the thread works on; both close together.
+    todo: ThreadTodo | None = None
+    #: That task was ticked off while the thread still worked: ask whether to stop it (``POST /{id}/close``).
+    close_asked: bool = False
 
     @classmethod
     def of(cls, db: Session, user_id: int, rows: list[models.Conversation]) -> "list[ConversationSummary]":
@@ -62,6 +68,7 @@ class ConversationSummary(BaseModel):
         service = ChatThreadService(db)
         statuses = service.statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
         reports = service.reports(rows)
+        todos = thread_todos.todos_of(db, rows)
         result = []
         for row in rows:
             update: dict[str, Any] = {"activity": activities.get(row.id)}
@@ -69,6 +76,8 @@ class ConversationSummary(BaseModel):
                 update |= {"state": thread.state, "preview": thread.preview}
             if (message := reports.get(row.id)) is not None:
                 update["report"] = ThreadReport.of(message, chat_threads.MAX_REPORT_CHARS)
+            if (todo := todos.get(row.id)) is not None:
+                update["todo"] = ThreadTodo.of(todo)
             result.append(ConversationSummary.model_validate(row).model_copy(update=update))
         return result
 
@@ -191,9 +200,9 @@ def update_thread(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Marks a thread as done, or opens it again."""
+    """Marks a thread as done, or opens it again; its linked task follows."""
     try:
-        ChatThreadService(db).set_done(conversation, payload.done)
+        thread_todos.set_done(db, conversation, payload.done)
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return ConversationSummary.of(db, user.id, [conversation])[0]

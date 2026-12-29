@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plannerApi } from '../../../api';
 import { ChatSessionContext, type ChatSessionValue } from '../../../contexts/chatSession';
 import { relevantMailApi } from '../../../lib/relevantMailApi';
-import { chatSession } from '../../../test/chatFixtures';
+import { chatSession, chatThread } from '../../../test/chatFixtures';
 import type { Task, ToolCallRecord } from '../../../types';
 import { ShowPanelButton, SidePanel, SidePanelFold, SidePanelOverlay } from './SidePanel';
 import { panelTask, relevantMail } from './panelFixtures';
@@ -110,6 +110,52 @@ describe('tasks and mail beside the chat', () => {
     setSession({ isBusy: false, messages });
     setSession({ isBusy: false, messages: [...messages, { role: 'assistant', content: 'Moved.', toolCalls: [taskCall] }], activeConversationId: 9 });
     expect(screen.getByRole('region', { name: 'Tasks and mail' })).toBeInTheDocument();
+  });
+
+  describe('a task with a thread', () => {
+    const linked = (overrides: Parameters<typeof chatThread>[0] = {}) =>
+      chatThread({ state: 'approval', todo: { id: tasks[0].id, title: tasks[0].title, done: false }, ...overrides });
+    /** What the server lists; written into the cache, because the module that asks for it may be loaded without the mock. */
+    const listThreads = (...threads: ReturnType<typeof chatThread>[]) => {
+      queryClient.setQueryDefaults(['conversations'], { enabled: false });
+      queryClient.setQueryData(['conversations'], threads);
+    };
+
+    it('leads to the thread, and asks about it when the task is ticked off while the thread waits', async () => {
+      listThreads(linked());
+      const [first] = tasks;
+      vi.mocked(plannerApi.updateLocalTask).mockImplementation(async () => {
+        tasks = tasks.slice(1);
+        listThreads(linked({ close_asked: true, todo: { id: first.id, title: first.title, done: true } }));
+        return { data: first } as never;
+      });
+      await renderPanel();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Tasks and mail' }));
+      expect(screen.getByRole('button', { name: 'Thread needs your approval' })).toBeInTheDocument();
+      await user.click(screen.getByRole('checkbox', { name: `Mark ${first.title} done` }));
+      expect(await screen.findByRole('button', { name: 'Close both' })).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: `Mark ${first.title} done` })).toBeChecked();
+      expect(screen.queryByRole('region', { name: 'Ticked off' })).not.toBeInTheDocument(); // it stays where it was
+    });
+
+    it('asks about a task that was ticked off elsewhere', async () => {
+      listThreads(linked({ state: 'running', close_asked: true, todo: { id: 99, title: 'Book Vienna', done: true } }));
+      await renderPanel();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Tasks and mail' }));
+      const asked = within(screen.getByRole('region', { name: 'Ticked off' }));
+      expect(asked.getByText('Book Vienna')).toBeInTheDocument();
+      expect(asked.getByRole('button', { name: 'Keep running' })).toBeInTheDocument();
+    });
+
+    it('says when a task was closed with its thread', async () => {
+      listThreads(linked({ state: 'running' }));
+      const [first] = tasks;
+      await renderPanel();
+      act(() => listThreads(linked({ state: 'done', done_at: '2026-12-26T10:00:00Z', todo: { id: first.id, title: first.title, done: true } })));
+      await janusChanges(tasks.slice(1));
+      expect(await screen.findByText('Done with its thread')).toBeInTheDocument();
+    });
   });
 
   it('takes a change back: a moved task gets its date, a new one goes', async () => {

@@ -569,7 +569,7 @@ export interface paths {
         head?: never;
         /**
          * Update Thread
-         * @description Marks a thread as done, or opens it again.
+         * @description Marks a thread as done, or opens it again; its linked task follows.
          */
         patch: operations["update_thread_api_conversations__conversation_id__patch"];
         trace?: never;
@@ -650,6 +650,66 @@ export interface paths {
         get: operations["list_conversation_delegations_api_conversations__conversation_id__delegations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Handovers
+         * @description Returns which words of the user went from the main chat into which thread, newest first.
+         */
+        get: operations["list_handovers_api_conversations_main_handovers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/handovers/{handover_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Handover
+         * @description Moves words to another or a new thread; without a target the client sends them in the main chat itself.
+         */
+        post: operations["move_handover_api_conversations_main_handovers__handover_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Close
+         * @description Stops a thread whose task was ticked off meanwhile, or lets it finish.
+         */
+        post: operations["answer_close_api_conversations__conversation_id__close_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6293,6 +6353,17 @@ export interface components {
             /** Preview */
             preview?: string | null;
             report?: components["schemas"]["ThreadReport"] | null;
+            /**
+             * Done By Janus
+             * @default false
+             */
+            done_by_janus: boolean;
+            todo?: components["schemas"]["ThreadTodo"] | null;
+            /**
+             * Close Asked
+             * @default false
+             */
+            close_asked: boolean;
         };
         /**
          * ConversationSummary
@@ -6341,6 +6412,17 @@ export interface components {
             /** Preview */
             preview?: string | null;
             report?: components["schemas"]["ThreadReport"] | null;
+            /**
+             * Done By Janus
+             * @default false
+             */
+            done_by_janus: boolean;
+            todo?: components["schemas"]["ThreadTodo"] | null;
+            /**
+             * Close Asked
+             * @default false
+             */
+            close_asked: boolean;
         };
         /**
          * DashboardData
@@ -6823,6 +6905,31 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Handover
+         * @description Words of the user that went from the main chat into a thread.
+         */
+        Handover: {
+            /** Id */
+            id: number;
+            /** Thread Id */
+            thread_id: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * HandoverMove
+         * @description Where the words belong: another thread, a new one, or neither for the main chat.
+         */
+        HandoverMove: {
+            /** Thread Id */
+            thread_id?: number | null;
+            /**
+             * New Thread
+             * @default false
+             */
+            new_thread: boolean;
         };
         /**
          * HoldAnswer
@@ -10053,6 +10160,14 @@ export interface components {
             chat_enabled: boolean;
         };
         /**
+         * ThreadClose
+         * @description The answer to "the task is ticked off, stop its thread?".
+         */
+        ThreadClose: {
+            /** Close */
+            close: boolean;
+        };
+        /**
          * ThreadCreate
          * @description Request schema for a thread the user starts.
          */
@@ -10078,6 +10193,18 @@ export interface components {
             created_at: string;
             /** Ui Blocks */
             ui_blocks: components["schemas"]["UIBlockResponse"][];
+        };
+        /**
+         * ThreadTodo
+         * @description The local task a thread is linked to.
+         */
+        ThreadTodo: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Done */
+            done: boolean;
         };
         /**
          * ThreadUpdate
@@ -13328,6 +13455,116 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DelegationPage"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_handovers_api_conversations_main_handovers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_handover_api_conversations_main_handovers__handover_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                handover_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_close_api_conversations__conversation_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadClose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -106,7 +106,9 @@ Janus-owned tasks support subtasks (any depth), an urgency (`low`, `normal`,
 does not complete its children. Janus refuses a move that would put a task
 under itself or one of its own subtasks.
 
-In chat, Janus can read and change local tasks with its planner tools. The
+In chat, Janus can read and change local tasks with its planner tools. A task
+can have a [thread](chat.md#threads-and-tasks) that works on it; both close
+together. The
 [Todo Chat companion](desktop.md#todo-chat-companion) is a desktop sidebar for
 the same tasks.
 

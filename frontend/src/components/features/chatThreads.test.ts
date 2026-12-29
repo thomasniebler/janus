@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ChatMessage } from '../../contexts/chatSession';
 import { chatThread, threadReport } from '../../test/chatFixtures';
 import { placeThreads, threadStateLabel } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
+
+// The test files share their modules (`isolate: false`): the first to load the API must load the shared mock.
+vi.mock('../../api', async (importOriginal) => {
+  const { mockApiModule } = await import('../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
 
 const message = (minute: number, overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   role: 'user',

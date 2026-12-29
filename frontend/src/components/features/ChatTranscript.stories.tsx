@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, within } from 'storybook/test';
 
 import type { ChatMessage } from '../../contexts/chatSession';
-import { chatThread, mainChat, questionRow, threadReport, withStillChat } from '../../test/chatFixtures';
+import { chatThread, mainChat, passedOn, questionRow, threadReport, withStillChat } from '../../test/chatFixtures';
+import { withQueryData } from '../../test/storybookQueryClient';
 import { ChatTranscript } from './ChatTranscript';
 
 const started = (threadId: number) => ({
@@ -79,6 +80,28 @@ export const JanusAsksByItself: Story = {
   decorators: [withStillChat({ messages })],
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('button', { name: 'Yes, paid' })).toBeEnabled();
+  },
+};
+
+/** A message about two subjects: each part went into its thread. */
+export const PassedOnToThreads: Story = {
+  args: { conversations: [mainChat, thread, chatThread({ id: 3, title: 'Tax papers' })] },
+  decorators: [
+    withStillChat({
+      messages: [
+        { id: 1, role: 'user', content: 'Take the 9:06. And the receipt is in my mail.' },
+        { id: 2, role: 'assistant', content: 'Both are passed on.', toolCalls: [passedOn(11), passedOn(12)] },
+      ],
+    }),
+    withQueryData((queryClient) =>
+      queryClient.setQueryData(['conversations', 'handovers'], [
+        { id: 11, thread_id: 2, text: 'Take the 9:06.' },
+        { id: 12, thread_id: 3, text: 'And the receipt is in my mail.' },
+      ])
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByTestId('handover')).toHaveLength(2);
   },
 };
 
