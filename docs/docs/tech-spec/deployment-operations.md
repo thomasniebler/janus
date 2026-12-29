@@ -3,11 +3,11 @@
 ## Runtime requirements
 
 - **One process per database.** Janus runs as one long-lived process. The SQLite file, the in-process workers and the domain-change bus cannot be shared between processes; `janus start` takes a single-instance lock and refuses a second start.
-- **Python 3.12+.** A host with an older system Python needs an app-managed runtime (uv-managed Python on Uberspace).
+- **Python 3.12+.** A host with an older system Python needs an app-managed runtime (uv-managed Python).
 - **Persistent paths.** Database, Fernet key, logs, images and the lock live outside the install directory. Defaults: database `$XDG_DATA_HOME/janus/janus.db`, key `<data dir>/.janus_key`, the Web Push key `.janus_vapid_key` beside it, images `<data dir>/images`, log `$XDG_STATE_HOME/janus/janus.log`. All are configurable.
 - **Server mode.** `JANUS_SERVER_MODE` (or `--server-mode`) turns off desktop integrations: no tray icon, no desktop notifications.
 - **Behind a proxy.** Set `JANUS_TRUSTED_PROXY_HOPS`, `JANUS_ALLOWED_HOSTS` and `JANUS_BASE_URL` to the public origin (the `base_url` origin is always an allowed browser origin; `ALLOWED_ORIGINS` adds others), so cookies, redirects and OAuth callbacks use the HTTPS URL. The web app uses same-origin API and WebSocket URLs.
-- **Optional extras.** `whatsapp` (Neonize, needs glibc ≥ 2.34), `desktop` (pystray, Pillow), `documents` (markitdown; its onnxruntime needs glibc ≥ 2.27), `postgres` (psycopg2). Production on Uberspace (glibc 2.17) installs none: no WhatsApp, no tray, and only TXT, Markdown and CSV documents are ingested. Without `whatsapp`, the WhatsApp service reports "not installed" instead of failing.
+- **Optional extras.** `whatsapp` (Neonize, needs glibc ≥ 2.34), `desktop` (pystray, Pillow), `documents` (markitdown; its onnxruntime needs glibc ≥ 2.27), `postgres` (psycopg2). Production on Uberspace installs none: no WhatsApp, no tray, and only TXT, Markdown and CSV documents are ingested. Without `whatsapp`, the WhatsApp service reports "not installed" instead of failing.
 - **Hardening defaults.** API docs and browser setup stay closed (`JANUS_PUBLIC_API_DOCS_ENABLED`, `JANUS_PUBLIC_SETUP_ENABLED` false); the first admin is created over SSH with `janus user bootstrap-admin`.
 
 ## Configuration
@@ -30,7 +30,7 @@
 | uv tool | `uv-receipt.toml` in the environment | `uv tool install janus-assistant`, `janus start` |
 | pipx | `pipx_metadata.json` | `pipx install janus-assistant`, `janus start` |
 
-`janus service install` (`services/systemd_unit.py`, Linux) writes a systemd user unit that runs `<janus> start` with the installing shell's working directory, `PATH` and XDG variables (no other environment, so no secrets in the unit), `Restart=on-failure`, then enables it. `status`, `logs` and `uninstall` wrap systemctl and journalctl. The production host uses supervisord instead.
+`janus service install` (`services/systemd_unit.py`, Linux) writes a systemd user unit that runs `<janus> start` with the installing shell's working directory, `PATH` and XDG variables (no other environment, so no secrets in the unit), `Restart=on-failure`, then enables it. `status`, `logs` and `uninstall` wrap systemctl and journalctl. The production host has its own [unit](#host-setup).
 
 ## Release workflow
 
@@ -50,10 +50,10 @@ Release Please (`.github/workflows/release-please.yml`, manifest mode) maintains
 
 1. records the start time and resolves the ref, commit and expected version (`pyproject.toml` at the ref; a tag that disagrees stops the deploy);
 2. checks out the deploy tooling separately (`.deploy-tools/`), so a rollback to an older tag still deploys with current scripts;
-3. builds the frontend and Storybook on the runner and verifies the backend installs and imports for the glibc 2.17 target;
+3. builds the frontend and Storybook on the runner and verifies the backend imports and that its locked dependencies install on glibc 2.17, a floor below the host's;
 4. rsyncs the tree to the host (no `.git`, no `.env`, key or database);
 5. runs `uv sync --frozen --no-dev` on the host, takes the [pre-release snapshot](#pre-release-snapshot), runs `alembic upgrade head` and `janus config doctor` (with `uv run --no-sync`, so nothing is re-synced);
-6. restarts the supervisord program and waits for the health endpoint to report the expected version.
+6. restarts the systemd user service and waits for the health endpoint to report the expected version. If the restart or that check fails, the job prints the service status and the last 100 journal messages.
 
 The production deploy has no `.git`, so it never updates itself. All deploy jobs share the non-cancelling `deploy-uberspace-production` concurrency group.
 
@@ -67,9 +67,30 @@ Nothing host-specific is committed. The deploy, capability-check and nightly wor
 | `DEPLOY_SSH_TARGET` | secret | yes | | `user@host` |
 | `JANUS_PUBLIC_URL` | secret | yes | | public base URL for version check, validation and probes |
 | `DEPLOY_PATH` | variable | no | `janus` | checkout directory on the host |
-| `DEPLOY_SERVICE` | variable | no | `janus` | supervisord program name |
+| `DEPLOY_SERVICE` | variable | no | `janus` | systemd user service name (the host checks expect `janus`) |
 
-The SSH key and known-hosts entry are the secrets `UBERSPACE_SSH_PRIVATE_KEY` and `UBERSPACE_KNOWN_HOSTS`. Host and URL are secrets so logs mask them; jobs also mask the SSH user. Without `DEPLOY_ENABLED=true` every job skips itself, so forks never deploy. The host needs SSH, rsync, `uv` in `~/.local/bin` and supervisord.
+The SSH key and known-hosts entry are the secrets `UBERSPACE_SSH_PRIVATE_KEY` and `UBERSPACE_KNOWN_HOSTS`. Host and URL are secrets so logs mask them; jobs also mask the SSH user. Without `DEPLOY_ENABLED=true` every job skips itself, so forks never deploy. The host needs SSH, rsync, a systemd user manager and `uv` in `~/.local/bin` or `/usr/bin`.
+
+### Host setup
+
+The production host is an Uberspace 8 account (Arch Linux). Janus runs from `~/janus` as the systemd user service `janus`, defined in `~/.config/systemd/user/janus.service`:
+
+```ini
+[Unit]
+Description=janus
+
+[Service]
+WorkingDirectory=%h/janus
+Environment=PATH=%h/.local/bin:/usr/bin:/bin
+ExecStart=%h/janus/.venv/bin/janus start --server-mode --host 0.0.0.0 --port <port>
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+```
+
+`systemctl --user daemon-reload && systemctl --user enable --now janus` installs it, and `uberspace web backend add <domain> PORT <port> --force` routes the domain to it. Standard output goes to the user journal (`journalctl --user -u janus`); the Janus log file is the one under [persistent paths](#runtime-requirements). A session without `XDG_RUNTIME_DIR` needs `XDG_RUNTIME_DIR=/run/user/$(id -u)` for `systemctl --user`.
 
 ### Checking a host for headless Chromium
 
@@ -81,7 +102,7 @@ Before migrating, `scripts/pre_release_snapshot.py` (streamed over SSH into the 
 
 Manual rollback on the host:
 
-1. `supervisorctl stop janus`;
+1. `systemctl --user stop janus`;
 2. move the failed `janus.db` aside together with its `-wal` and `-shm` files, then copy `janus.pre-release.db` to `janus.db`;
 3. run the deploy workflow with `ref` set to the previous tag (its migrations are a no-op).
 
@@ -104,7 +125,7 @@ After every deploy, `deploy-uberspace.yml` runs `validate` right after the resta
 | `smoke-user` | public | no | warns when the smoke-test secrets are missing |
 | `installed-version` | host | yes | the installed distribution is the deployed version |
 | `alembic-at-head` | host | yes | the database is at every head |
-| `supervisor-restarted` | host | yes | `RUNNING` and younger than the restart |
+| `service-restarted` | host | yes | the systemd user service is running and younger than the restart |
 | `log-tracebacks` | host | yes | no traceback or `CRITICAL` since the restart |
 | `log-errors` | host | no | counts `ERROR` records |
 | `trigger-queue` | host | yes | no run due and still queued for more than 15 minutes |

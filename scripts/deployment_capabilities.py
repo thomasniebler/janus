@@ -106,8 +106,9 @@ def check_disk_space() -> tuple[bool, str]:
     quota = shutil.which("quota")
     if quota:
         # -g: group quota (Uberspace accounts are quota'd per group), -l: local filesystems only,
-        # so quota never waits on remote (NFS/RPC) quota servers, which made plain -s time out.
-        result = subprocess.run([quota, "-gsl"], capture_output=True, text=True, timeout=10, check=False)
+        # so quota never waits on remote (NFS/RPC) quota servers, which made plain -s time out. Separate
+        # flags: newer quota reads letters bundled after -s as its unit argument.
+        result = subprocess.run([quota, "-g", "-l", "-s"], capture_output=True, text=True, timeout=10, check=False)
         lines = [line.strip() for line in (result.stdout or result.stderr).splitlines() if line.strip()]
         if lines:
             detail += "; quota: " + " | ".join(lines[-2:])
