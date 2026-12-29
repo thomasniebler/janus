@@ -71,6 +71,10 @@ Nothing host-specific is committed. The deploy, capability-check and nightly wor
 
 The SSH key and known-hosts entry are the secrets `UBERSPACE_SSH_PRIVATE_KEY` and `UBERSPACE_KNOWN_HOSTS`. Host and URL are secrets so logs mask them; jobs also mask the SSH user. Without `DEPLOY_ENABLED=true` every job skips itself, so forks never deploy. The host needs SSH, rsync, `uv` in `~/.local/bin` and supervisord.
 
+### Checking a host for headless Chromium
+
+`scripts/browser_host_check.sh` tells whether a host can run headless Chromium. Run it on that host as the user Janus runs as. It needs no root, works in one temporary directory that it removes, and reports the system, the memory limit, missing libraries, and whether Chromium starts with and without its sandbox (exit code 0, 1 when only without, 2 when not at all). The current production host cannot run Chromium, because its glibc is 2.17.
+
 ## Pre-release snapshot
 
 Before migrating, `scripts/pre_release_snapshot.py` (streamed over SSH into the production environment) copies the live SQLite database with SQLite's online backup API to `janus.pre-release.db` next to `janus.db`. There is one snapshot; each release replaces it. If the copy fails or free space would drop below 256 MiB, the partial file is removed and the deploy stops before `alembic upgrade`. A PostgreSQL `DATABASE_URL` is skipped. The key file is not copied.
