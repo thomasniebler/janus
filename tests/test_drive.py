@@ -1,4 +1,4 @@
-"""Google Drive: what is asked of Google, how files become text, and that nothing but single cells is ever written."""
+"""Google Drive: what is asked of Google, and how files become text."""
 
 import json
 
@@ -8,6 +8,7 @@ from googleapiclient.http import HttpMockSequence
 
 from janus import models
 from janus.agent_toolboxes import drive as drive_toolbox
+from janus.agent_toolboxes.common import build_common_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.capability_profile import user_connected_capabilities
 from janus.connectors import google_drive
@@ -56,10 +57,13 @@ def signed_in(monkeypatch):
     monkeypatch.setattr(connections, "google_credentials", lambda db, connection: None)
 
 
-def test_the_client_can_only_write_cells():
+def test_the_client_can_not_delete_move_or_share():
     """Janus may hold access to the whole Drive, so the client must not offer more than it needs."""
     public = {name for name in vars(GoogleDrive) if not name.startswith("_")}
-    assert public == {"search", "file", "export", "download", "spreadsheet", "values", "cells", "write_cells"}
+    reading = {"search", "file", "export", "download", "plain_text", "spreadsheet", "values", "tab_tops", "cells"}
+    creating = {"create_document", "create_spreadsheet"}
+    changing = {"append_text", "replace_text", "write_cells", "write_area", "append_rows"}
+    assert public == reading | creating | changing
 
 
 def test_search_escapes_the_text_and_sorts_by_change(google):
@@ -194,10 +198,12 @@ def test_drive_needs_its_own_permission(db, owner):
 
 def test_the_tools_search_read_and_explain(db, owner, signed_in, google):
     """The tools search read and explain."""
-    search, read = drive_toolbox.build_drive_tools(ToolContext(db=db, user=owner))
-    google((200, {"files": [{"id": "a", "name": "Plan", "mimeType": "text/plain"}]}))
-    assert search.invoke({"text": "plan"})["files"][0]["name"] == "Plan"
-    google((404, {}), (404, {}))
+    search, read, check = drive_toolbox.build_drive_tools(ToolContext(db=db, user=owner))
+    requests = google((200, {"files": [{"id": "a", "name": "Plan", "mimeType": "text/plain"}]}))
+    assert search.invoke({"text": "plan", "kind": "document"})["files"][0]["name"] == "Plan"
+    assert "google-apps.document" in requests[0][0]
+    google((404, {}), (404, {}), (404, {}))
+    assert "not found" in check.invoke({"file": FILE_ID})["error"]
     assert "not found" in search.invoke({"text": "plan"})["error"]
     assert "not found" in read.invoke({"file": FILE_ID})["error"]
 
@@ -207,6 +213,22 @@ def test_unattended_runs_do_not_get_drive_by_default(db, owner):
     from janus import tool_policy
     from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 
-    entries = [entry for entry in DEFAULT_TOOL_REGISTRY.entries() if entry.id in ("drive", "coaches")]
+    entries = [entry for entry in DEFAULT_TOOL_REGISTRY.entries() if entry.id in ("drive", "drive.write", "coaches")]
     _offered, confirmed = tool_policy.unattended_tool_sets(db, owner.id, entries, task_mode="trigger")
     assert confirmed == {"coaches"}
+
+
+def test_only_a_google_account_without_drive_is_told_how_to_allow_it(db, owner):
+    """Otherwise Janus would just say in chat that it cannot open the file."""
+
+    def core_tools(user):
+        return {tool.name: tool for tool in build_common_tools(ToolContext(db=db, user=user))}
+
+    assert "google_drive_permission" not in core_tools(owner)
+    other = models.User(username="other", hashed_password="x")
+    db.add(other)
+    db.commit()
+    assert "google_drive_permission" not in core_tools(other)
+    connections.upsert_connection(db, other.id, connections.GOOGLE, account_email=None, credentials="{}", scopes=[])
+    db.commit()
+    assert "Allow Google Drive" in core_tools(other)["google_drive_permission"].invoke({})

@@ -50,10 +50,10 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 | --- | --- |
 | Core and history | `core`, `events`, `trigger-history`, `docs` |
 | Mail | `mail`, `mail.label`, `mail.processing`, `mail.send` (required), `rules`, `rules.write` (required) |
-| Planner | `calendar`, `calendar.write` (required), `jira`, `planner.local`, `planner.local.write` (required), `planner.suggestions`, `planner.suggestions.review`, `planner.suggest` |
+| Planner | `calendar`, `calendar.write` (required), `jira`, `planner.local`, `planner.local.write` (required), `planner.suggestions`, `planner.suggestions.review`, `planner.suggest`, `coaches`, `coaches.start` (required, chat only) |
 | Microsoft and Azure | `microsoft.mail`, `microsoft.calendar`, `microsoft.teams`, `microsoft.mail.send` (required), `microsoft.teams.send` (required), `azure.resources` |
 | Messaging | `whatsapp`, `whatsapp.send` (required), `whatsapp.notify_me`, `telegram.notify`, `conversations.start`, `threads` (main chat only) |
-| Knowledge | `memory`, `topics`, `knowledge`, `wiki`, `wiki.propose` (required), `character`, `character.propose` |
+| Knowledge | `memory`, `topics`, `knowledge`, `drive`, `drive.write` (both required), `wiki`, `wiki.propose` (required), `character`, `character.propose` |
 | Web and integrations | `web_search`, `web_fetch` (required), `github` (required), `linear` (required), `dashboard` |
 | Automation | `triggers`, `triggers.propose`, `delegation`, `skills` (required, admin) |
 | Chat UI | `ui_actions`, `ui_blocks`, `ui_introspection`, `images` |

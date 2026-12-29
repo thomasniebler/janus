@@ -9,18 +9,24 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.connectors.google_drive import GoogleDriveError, quote_tab
+from janus.connectors.google_drive import GoogleDrive, GoogleDriveError, quote_tab
 from janus.services import coach_plan, drive_service
 from janus.services.coach_plan import PlanError, PlanWeek
+from janus.time_utils import utcnow
 
 #: How long to wait after Google could not be reached.
 RETRY_AFTER = timedelta(minutes=30)
+
+#: How many tabs a preview looks at, and the part of each that shows whether it holds a plan: the rows in which the
+#: header may be, and the first weeks below it.
+MAX_TABS = 10
+TOP_AREA = f"A1:AZ{coach_plan.HEADER_SEARCH_ROWS + 6}"
 
 #: Why a preview found no plan. Fixed texts: what an exception says never goes into the answer.
 NO_COLUMNS = (
@@ -64,33 +70,67 @@ def cached_plan(coach: models.Coach) -> list[PlanWeek]:
     return [PlanWeek.from_json(week) for week in coach.plan_cache or []]
 
 
-def preview(db: Session, user_id: int, link_or_id: str, tab: str | None = None) -> dict[str, Any]:
+def _sample(weeks: list[PlanWeek], today: date) -> list[dict[str, Any]]:
+    """The planned days of this week, or of the nearest week that has any."""
+    planned = [week for week in weeks if any(unit.target for unit in week.units)]
+    if not planned:
+        return []
+    week = min(planned, key=lambda entry: (not entry.start <= today <= entry.end, abs((entry.start - today).days)))
+    return [{"day": unit.day, "amount": unit.target} for unit in week.units if unit.target]
+
+
+def _found_plan(drive: GoogleDrive, file_id: str, tab: str, columns: dict[str, Any], today: date) -> dict[str, Any]:
+    grid = drive.values(file_id, f"{quote_tab(tab)}!{drive_service.SHEET_AREA}")
+    weeks = coach_plan.parse_weeks(grid, [], columns)
+    return {
+        "tab": tab,
+        "columns": columns,
+        "labels": coach_plan.header_labels(grid, columns["header_row"]),
+        "weeks": len(weeks),
+        "first_week": min(week.start for week in weeks),
+        "last_week": max(week.start for week in weeks),
+        "sample": _sample(weeks, today),
+        "error": None,
+    }
+
+
+def preview(
+    db: Session, user_id: int, link_or_id: str, tab: str | None = None, today: date | None = None
+) -> dict[str, Any]:
     """What a coach would make of a spreadsheet: its tabs, the detected columns and the weeks found.
 
-    The first tab that holds a plan is chosen unless ``tab`` names one. ``error`` says why no plan was found.
+    The first tab that holds a plan is chosen unless ``tab`` names one. ``error`` says why no plan was found. Takes two
+    requests to Google for a spreadsheet without a plan and three for one with a plan, so that a list can be checked.
     """
     file_id = drive_service.file_id_of(link_or_id)
     drive = drive_service.open_drive(db, user_id)
     title, tabs = drive.spreadsheet(file_id)
     if tab is not None and tab not in tabs:
         raise GoogleDriveError("The spreadsheet has no tab with this name.")
-    result: dict[str, Any] = {"id": file_id, "title": title, "tabs": tabs, "tab": tab or (tabs[0] if tabs else None)}
+    names = [tab] if tab else tabs[:MAX_TABS]
     problem: str | None = None
-    for name in [tab] if tab else tabs[:10]:
-        grid = drive.values(file_id, f"{quote_tab(name)}!{drive_service.SHEET_AREA}")
+    result: dict[str, Any] = {"id": file_id, "title": title, "tabs": tabs}
+    for name, top in zip(names, drive.tab_tops(file_id, names, TOP_AREA), strict=False):
         try:
-            columns = coach_plan.detect_columns(grid)
+            columns = coach_plan.detect_columns(top)
         except PlanError:
             problem = problem or NO_COLUMNS
             continue
         try:
-            weeks = coach_plan.parse_weeks(grid, [], columns)
+            return {**result, **_found_plan(drive, file_id, name, columns, today or utcnow().date())}
         except PlanError:
             problem = problem or NO_WEEKS
-            continue
-        labels = coach_plan.header_labels(grid, columns["header_row"])
-        return {**result, "tab": name, "columns": columns, "labels": labels, "weeks": len(weeks), "error": None}
-    return {**result, "columns": None, "labels": {}, "weeks": 0, "error": problem or "The spreadsheet is empty."}
+    return {
+        **result,
+        "tab": names[0] if names else None,
+        "columns": None,
+        "labels": {},
+        "weeks": 0,
+        "first_week": None,
+        "last_week": None,
+        "sample": [],
+        "error": problem or "The spreadsheet is empty.",
+    }
 
 
 def load(db: Session, coach: models.Coach, now: datetime) -> list[PlanWeek]:

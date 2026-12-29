@@ -112,6 +112,9 @@ const sheetPreviewSchema = z.looseObject({
   columns: columnsSchema.nullable().default(null),
   labels: z.record(z.string(), z.string()),
   weeks: z.number(),
+  first_week: z.string().nullable().default(null),
+  last_week: z.string().nullable().default(null),
+  sample: z.array(z.looseObject({ day: z.string(), amount: z.number() })).default([]),
   error: z.string().nullable().default(null),
 });
 

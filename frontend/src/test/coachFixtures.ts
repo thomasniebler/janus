@@ -1,4 +1,4 @@
-import type { Coach, CoachOverview, CoachReview, CoachWeek, SheetPreview } from '../lib/coachesApi';
+import type { Coach, CoachOverview, CoachReview, CoachWeek, SheetFile, SheetPreview } from '../lib/coachesApi';
 
 /** Invented plans for stories and tests; "today" is Thursday, March 4, 2027. */
 const day = (date: string, planned: number | null, more: Partial<CoachWeek['days'][number]> = {}): CoachWeek['days'][number] => ({
@@ -59,6 +59,19 @@ export const coachOverview: CoachOverview = { coaches: [runningCoach, guitarCoac
 
 export const sheetPreview: SheetPreview = {
   id: 'example', title: 'Running 2027', tabs: ['Rules', 'Year'], tab: 'Year', weeks: 53, error: null,
+  first_week: '2026-12-28', last_week: '2027-12-27',
+  sample: [{ day: '2027-03-02', amount: 40 }, { day: '2027-03-04', amount: 45 }, { day: '2027-03-07', amount: 80 }],
   columns: { header_row: 3, week: 'B', days: ['E', 'F', 'G', 'H', 'I', 'J', 'K'], actual: 'N', feedback: 'P', note: 'M', phase: 'D' },
   labels: { A: 'KW', B: 'Von', D: 'Phase', E: 'Mo', F: 'Di', G: 'Mi', H: 'Do', I: 'Fr', J: 'Sa', K: 'So', M: 'Focus', N: 'Actual (min)', P: 'Feedback' },
 };
+
+/** A sheet, or a tab, without a plan. */
+export const emptyPreview: SheetPreview = {
+  ...sheetPreview, id: 'budget', title: 'Household budget', tab: 'Rules', columns: null, labels: {}, weeks: 0, first_week: null, last_week: null, sample: [],
+  error: 'This tab needs one header row that names all seven weekdays, and a column with the first day of each week.',
+};
+
+export const sheetFiles: SheetFile[] = [
+  { id: 'example', name: 'Running 2027', modified_at: '2027-03-03T18:00:00Z' },
+  { id: 'budget', name: 'Household budget', modified_at: '2027-02-20T09:00:00Z' },
+];

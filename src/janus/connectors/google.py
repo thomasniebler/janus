@@ -42,12 +42,13 @@ def _rfc3339_utc(value: datetime) -> str:
 
 
 #: Each API's discovery ``servicePath``: Calendar's method paths are relative to
-#: ``calendar/v3/``, while Tasks' already start with ``tasks/v1/`` and Sheets' with ``v4/``.
+#: ``calendar/v3/``, while Tasks' already start with ``tasks/v1/``, Sheets' with ``v4/`` and Docs' with ``v1/``.
 _SERVICE_PATHS = {
     ("calendar", "v3"): "calendar/v3",
     ("tasks", "v1"): "",
     ("drive", "v3"): "drive/v3",
     ("sheets", "v4"): "",
+    ("docs", "v1"): "",
 }
 
 
