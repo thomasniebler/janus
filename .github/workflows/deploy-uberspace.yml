@@ -29,7 +29,7 @@ env:
   DEPLOY_SSH_TARGET: ${{ secrets.DEPLOY_SSH_TARGET }}
   # Relative to the SSH user's home directory (or absolute); no spaces.
   DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'janus' }}
-  # The supervisord program that runs Janus.
+  # The systemd user service that runs Janus.
   DEPLOY_SERVICE: ${{ vars.DEPLOY_SERVICE || 'janus' }}
 
 concurrency:
@@ -134,8 +134,8 @@ jobs:
           set -euo pipefail
           uv sync --frozen --no-dev
           uv run --no-dev python -c "import janus.main"
-          # Fail before syncing anything to the glibc 2.17 host if a dependency
-          # cannot be installed there (same check as CI's backend-quality job). It
+          # Fail before syncing anything if a dependency cannot be installed on
+          # glibc 2.17 (same check as CI's backend-quality job). It
           # includes the dev group, which a plain `uv run` on the host would sync.
           uv export --frozen --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/prod-requirements.txt"
           uv pip install --dry-run --no-deps --python-version 3.12 \
@@ -221,13 +221,10 @@ jobs:
           ssh "$DEPLOY_SSH_TARGET" bash -s -- "$DEPLOY_SERVICE" <<'EOF'
           set -euo pipefail
           export PATH="$HOME/.local/bin:/usr/bin:/bin"
-          if ! supervisorctl restart "$1"; then
-            supervisorctl status "$1" || true
-            supervisorctl tail -100 "$1" stderr || true
-            supervisorctl tail -100 "$1" stdout || true
-            exit 1
-          fi
-          supervisorctl status "$1"
+          # systemctl --user finds the user manager through this; a non-login session may lack it.
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          systemctl --user restart "$1"
+          systemctl --user status "$1" --no-pager --lines=0
           EOF
 
       # HTTP 200 alone is not enough: the health endpoint must report the expected version
@@ -241,6 +238,18 @@ jobs:
           python3 .deploy-tools/scripts/ops_metrics.py verify-version --base-url "$JANUS_PUBLIC_URL" \
             --expected "$EXPECTED_VERSION" --attempts 12 --delay 10 \
             --step-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
+      # `systemctl restart` returns once the process is spawned, so a release that crashes on
+      # start-up shows up in the version check: this covers both steps.
+      - name: Show the service log of a failed restart
+        if: ${{ failure() && steps.restart-time.outcome == 'success' }}
+        run: |
+          ssh "$DEPLOY_SSH_TARGET" bash -s -- "$DEPLOY_SERVICE" <<'EOF'
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          systemctl --user status "$1" --no-pager --lines=0 || true
+          # -o cat: messages only, so the host name stays out of the public log.
+          journalctl --user -u "$1" -n 100 --no-pager -o cat || true
+          EOF
 
   # Post-release validation: the release is live, at the right version and schema, and healthy.
   # docs/docs/tech-spec/deployment-operations.md#post-release-validation

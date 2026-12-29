@@ -1,7 +1,7 @@
 """Post-release checks on the production host.
 
 Confirms on the host itself that a release landed: the installed Janus version, the database
-schema at the Alembic head, a freshly restarted supervised process, a clean log since the deploy,
+schema at the Alembic head, a freshly restarted service process, a clean log since the deploy,
 and a trigger queue that keeps moving. The ``Deploy to Uberspace`` workflow pipes this file over
 SSH into the production host's Janus Python (``uv run --no-sync python - --expected-version X
 --deployed-at EPOCH``), right after the deploy and again after the soak period; see
@@ -12,6 +12,7 @@ Checks are read-only: they may inspect the host but never change it. Each one is
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -24,11 +25,10 @@ from pathlib import Path
 
 # A queued run that is due but untouched for this long means the trigger worker is not working.
 STALE_QUEUE_AFTER = timedelta(minutes=15)
-# Slack between the workflow's deploy timestamp and supervisor's restart, for clock skew.
+# Slack between the workflow's deploy timestamp and the service restart, for clock skew.
 UPTIME_SLACK_SECONDS = 120
 LOG_TAIL_BYTES = 4 * 2**20
 _LOG_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ - \S+ - (\w+) - ")
-_UPTIME = re.compile(r"uptime (?:(\d+) days?, )?(\d+):(\d\d):(\d\d)")
 
 
 @dataclass
@@ -68,33 +68,41 @@ def check_alembic_head() -> tuple[bool, str]:
     return current == heads, f"current {sorted(current)}, heads {sorted(heads)}"
 
 
-def parse_uptime(status_line: str) -> int | None:
-    """Return the uptime in seconds from a ``supervisorctl status`` line, or None."""
-    match = _UPTIME.search(status_line)
-    if not match:
-        return None
-    days, hours, minutes, seconds = (int(part or 0) for part in match.groups())
-    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
-
-
-def check_supervisor(deployed_at: float, now: float | None = None) -> tuple[bool, str]:
-    """``janus`` is RUNNING under supervisor and was restarted by this deploy."""
+def check_service(deployed_at: float) -> tuple[bool, str]:
+    """The ``janus`` systemd user service is running and was restarted by this deploy."""
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     result = subprocess.run(
-        ["supervisorctl", "status", "janus"], capture_output=True, text=True, timeout=30, check=False
+        [
+            "systemctl",
+            "--user",
+            "show",
+            "janus",
+            "--property=ActiveState,SubState,NRestarts,ExecMainStartTimestampMonotonic",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+        env=env,
     )
-    line = (result.stdout or result.stderr).strip()
-    return evaluate_supervisor_status(line, deployed_at, time.time() if now is None else now)
+    output = (result.stdout or result.stderr).strip()
+    return evaluate_service_state(output, deployed_at, time.time(), time.monotonic())
 
 
-def evaluate_supervisor_status(line: str, deployed_at: float, now: float) -> tuple[bool, str]:
-    """Judge one ``supervisorctl status janus`` line against the deploy time."""
-    if " RUNNING " not in f" {line} ":
-        return False, line or "no output from supervisorctl"
-    uptime = parse_uptime(line)
-    if uptime is None:
-        return False, f"could not read the uptime: {line}"
+def evaluate_service_state(output: str, deployed_at: float, now: float, monotonic_now: float) -> tuple[bool, str]:
+    """Judge ``systemctl show`` output (``Key=value`` lines) against the deploy time."""
+    state = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    if (state.get("ActiveState"), state.get("SubState")) != ("active", "running"):
+        return False, ", ".join(output.splitlines()) or "no output from systemctl"
+    # Microseconds on the monotonic clock, so neither locale nor time zone matters.
+    started = int(state.get("ExecMainStartTimestampMonotonic") or 0)
+    if not started:
+        return False, f"could not read the start time: {', '.join(output.splitlines())}"
+    uptime = monotonic_now - started / 1_000_000
     since_deploy = now - deployed_at
-    return uptime <= since_deploy + UPTIME_SLACK_SECONDS, f"{line} (deploy started {since_deploy:.0f}s ago)"
+    detail = f"running for {uptime:.0f}s, {state.get('NRestarts', '?')} automatic restart(s)"
+    return uptime <= since_deploy + UPTIME_SLACK_SECONDS, f"{detail} (deploy started {since_deploy:.0f}s ago)"
 
 
 def scan_log(lines: list[str], since: datetime) -> tuple[int, int]:
@@ -184,7 +192,7 @@ def build_checks(expected_version: str, deployed_at: float) -> list[tuple[str, b
     return [
         ("installed-version", True, lambda: check_installed_version(expected_version)),
         ("alembic-at-head", True, check_alembic_head),
-        ("supervisor-restarted", True, lambda: check_supervisor(deployed_at)),
+        ("service-restarted", True, lambda: check_service(deployed_at)),
         ("log-tracebacks", True, lambda: check_log_tracebacks(deployed_at)),
         ("log-errors", False, lambda: check_log_errors(deployed_at)),
         ("trigger-queue", True, check_trigger_queue),

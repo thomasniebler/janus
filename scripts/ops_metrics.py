@@ -28,7 +28,7 @@ Definitions (also in docs/docs/tech-spec/deployment-operations.md#deploy-and-ava
   and the wait for the ``deploy-uberspace-production`` concurrency group are excluded) and ends
   when the public health endpoint first answers HTTP 200 with the expected version. A deploy
   that never reaches that point has no duration; it is recorded with outcome ``failure``.
-* **Restart to healthy** is the part of that duration from the ``supervisorctl restart`` until
+* **Restart to healthy** is the part of that duration from the ``systemctl --user restart`` until
   the same verification, an upper bound for the user-visible restart gap.
 * **Availability** is sampled, not continuous uptime: the share of health samples that answered
   HTTP 200 with ``status: ok``. Each nightly run takes ``--samples`` samples ``--interval``
