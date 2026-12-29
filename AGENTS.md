@@ -28,6 +28,7 @@ task openapi:check      # drift check (CI)
 task docs           # build the docs site (Zensical)
 task codemap:check  # CODEMAP size and stale-path check
 task security:semgrep  # Semgrep with the rules in .semgrep/
+task infra:check    # Terraform modules in infra/ (needs terraform)
 task audit:deps     # pip-audit + npm audit
 task coverage:frontend  # Vitest with V8 coverage floors
 task quality:report # every quality check in one JSON report (also quality:history, quality:duplication)

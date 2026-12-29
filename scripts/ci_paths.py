@@ -57,11 +57,12 @@ DOCS = "docs"
 OPENAPI = "openapi"
 IOS = "ios"
 TODO_CHAT = "todo_chat"
+INFRA = "infra"
 SEMGREP = "semgrep"
 DEPENDENCY_AUDIT = "dependency_audit"
 
 #: Jobs ``ci.yml`` runs on the nightly ``main`` run and on a manual dispatch.
-CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS, TODO_CHAT)
+CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS, TODO_CHAT, INFRA)
 #: Security scans that also run on a schedule; on pull requests they follow the selection.
 SECURITY_JOBS: tuple[str, ...] = (SEMGREP, DEPENDENCY_AUDIT)
 ALL_JOBS: tuple[str, ...] = CI_JOBS + SECURITY_JOBS
@@ -181,6 +182,9 @@ RULES: tuple[Rule, ...] = (
     # The iOS client: built and unit-tested on a macOS runner.
     _rule("ios/**/*.md", NONE, "iOS documentation"),
     _rule("ios/**", (IOS,), "iOS client"),
+    # Optional Terraform modules; tests/test_infra.py compares them with the backend.
+    _rule("infra/**/*.md", NONE, "infrastructure documentation"),
+    _rule("infra/**", (INFRA, BACKEND), "cloud setup modules and examples"),
     # Documentation.
     _rule("docs/**", (DOCS,), "documentation site"),
     _rule("TECH_SPEC.md", (DOCS,), "root technical spec, part of the docs site"),

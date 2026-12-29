@@ -42,6 +42,7 @@ jobs:
       openapi: ${{ steps.select.outputs.openapi }}
       ios: ${{ steps.select.outputs.ios }}
       todo_chat: ${{ steps.select.outputs.todo_chat }}
+      infra: ${{ steps.select.outputs.infra }}
       semgrep: ${{ steps.select.outputs.semgrep }}
       dependency_audit: ${{ steps.select.outputs.dependency_audit }}
       full: ${{ steps.select.outputs.full }}
@@ -427,6 +428,23 @@ jobs:
       - name: Build and test
         run: scripts/ios_test.sh
 
+  # The optional Terraform modules (infra/): format, validation and tests with stand-in providers.
+  infra-check:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - name: Set up Task
+        uses: go-task/setup-task@v2
+      - name: Check the modules and examples
+        run: task infra:check
+
   semgrep:
     needs: changes
     if: needs.changes.outputs.semgrep == 'true'
@@ -452,6 +470,7 @@ jobs:
       - docs-build
       - openapi-check
       - ios-build
+      - infra-check
       - todo-chat
       - semgrep
       - dependency-audit

@@ -144,6 +144,14 @@ tasks:
     cmds:
       - uv run --no-project python scripts/dependency_audit.py {{.CLI_ARGS}}
 
+  infra:check:
+    desc: "Check the optional Terraform modules in infra/ (needs terraform, no cloud account)"
+    cmds:
+      - terraform fmt -check -recursive infra
+      - for: [modules/google, modules/microsoft]
+        cmd: terraform -chdir=infra/{{.ITEM}} init -backend=false && terraform -chdir=infra/{{.ITEM}} test
+      - terraform -chdir=infra/examples/terraform init -backend=false && terraform -chdir=infra/examples/terraform validate
+
   security:semgrep:
     desc: Semgrep security scan with pinned rules (community rules at a fixed commit + .semgrep/).
     cmds:

@@ -23,6 +23,7 @@ nav = [
     {"Planner" = "planner.md"},
     {"Coaches" = "coaches.md"},
     {"Integrations" = "integrations.md"},
+    {"Cloud setup as code" = "cloud-setup.md"},
     {"Desktop" = "desktop.md"},
     {"Phone and notifications" = "mobile.md"},
     {"Operations" = "operations.md"}

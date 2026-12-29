@@ -83,11 +83,13 @@ JOB_SELECTION_KEYS: dict[str, str] = {
     "dependency-audit": ci_paths.DEPENDENCY_AUDIT,
     "ios-build": ci_paths.IOS,
     "todo-chat": ci_paths.TODO_CHAT,
+    "infra-check": ci_paths.INFRA,
 }
 #: Jobs every pull request update ran before path selection (ci.yml plus the two security
-#: workflows); the baseline policy prices each update with all of them. The iOS and companion
-#: jobs did not exist then.
-BASELINE_PR_JOBS = ("pr-title", *(job for job in JOB_SELECTION_KEYS if job not in {"ios-build", "todo-chat"}))
+#: workflows); the baseline policy prices each update with all of them. The iOS, companion
+#: and infrastructure jobs did not exist then.
+_LATER_JOBS = frozenset({"ios-build", "todo-chat", "infra-check"})
+BASELINE_PR_JOBS = ("pr-title", *(job for job in JOB_SELECTION_KEYS if job not in _LATER_JOBS))
 
 GetJson = Callable[[str], object]
 GetText = Callable[[str], "str | None"]
