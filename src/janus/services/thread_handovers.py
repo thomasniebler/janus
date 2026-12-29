@@ -133,9 +133,12 @@ def _take_back(db: Session, thread: models.Conversation, row: models.ChatHandove
     if thread.id in live_chats.activities(thread.user_id):
         live_chats.stop(thread.user_id, thread.id)
         return
-    if chat_threads.runner is not None:
-        chat_threads.runner.forget(thread.user_id, thread.id)
     db.delete(newest)
+    db.flush()
+    before = db.query(message.role).filter(message.conversation_id == thread.id).order_by(message.id.desc()).first()
+    still_asked = before.role == models.MessageRole.USER if before is not None else bool(thread.brief)
+    if chat_threads.runner is not None and not still_asked:
+        chat_threads.runner.forget(thread.user_id, thread.id)
     if row.reopened:
         thread.done_at = utcnow()
 

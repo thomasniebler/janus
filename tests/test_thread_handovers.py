@@ -212,24 +212,41 @@ def test_words_move_to_a_new_thread_or_back_to_the_main_chat(client, model, user
     assert _handovers(client) == [] and _move(client, handover) == 404
 
 
+class _Queue:
+    """A runner whose slots are all taken."""
+
+    def __init__(self):
+        self.queue = set()
+
+    def start(self, _user_id, conversation_id):
+        self.queue.add(conversation_id)
+
+    def waiting(self, _user_id):
+        return frozenset(self.queue)
+
+    def forget(self, _user_id, conversation_id):
+        self.queue.discard(conversation_id)
+
+
+def test_moving_the_newest_words_leaves_earlier_ones_waiting(client, model, user, db, monkeypatch):
+    """Two messages wait for a slot; moving the second away must not take the thread off the queue."""
+    trip = _thread(client, db, user)
+    runner = _Queue()
+    monkeypatch.setattr(chat_threads, "runner", runner)
+    _passed_on(client, model, db, trip)
+    words = "And a hotel."
+    model.calls[words] = [_send(trip, words)]
+    say(client, main_chat(client), words)
+    newest = db.query(models.ChatHandover).order_by(models.ChatHandover.id.desc()).first()
+    assert _move(client, newest.id) == 204
+    assert len(_said(client, trip.id)) == 1 and runner.queue == {trip.id}
+
+
 def test_words_no_one_read_yet_vanish_from_the_wrong_thread(client, model, user, db, monkeypatch):
     """A thread that still waited for its turn forgets them, and a done one is done again."""
     trip = _thread(client, db, user, done_at=utcnow())
 
-    class _Slow:
-        def __init__(self):
-            self.queue = set()
-
-        def start(self, _user_id, conversation_id):
-            self.queue.add(conversation_id)
-
-        def waiting(self, _user_id):
-            return frozenset(self.queue)
-
-        def forget(self, _user_id, conversation_id):
-            self.queue.discard(conversation_id)
-
-    monkeypatch.setattr(chat_threads, "runner", _Slow())
+    monkeypatch.setattr(chat_threads, "runner", _Queue())
     handover = _passed_on(client, model, db, trip)
     assert states(client) == ["waiting"]
     assert _move(client, handover) == 204
@@ -391,6 +408,19 @@ def test_a_working_thread_is_asked_about_and_stopped(client, model, user, db):
     row = _one(client, thread)
     assert not row["close_asked"] and not row["unread"] and row["report"] is None
     assert _todo_status(db, todo) == models.TaskStatus.DONE
+
+
+def test_closing_both_drops_what_waits_for_the_thread(client, model, user, db):
+    """Words passed on during the reply would otherwise open the stopped thread again."""
+    todo, thread = _working_with_todo(client, model, user, db)
+    words = "By night."
+    model.calls[words] = [_send(db.get(models.Conversation, thread), words)]
+    say(client, main_chat(client), words)
+    _tick(client, todo.id)
+    client.post(f"/api/conversations/{thread}/close", json={"close": True})
+    model.hold.set()
+    wait_until(lambda: live_chats.get(user.id, thread) is None)
+    assert states(client) == ["done"] and _said(client, thread) == []
 
 
 def test_a_working_thread_may_finish_and_then_closes(client, model, user, db):

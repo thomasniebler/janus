@@ -140,7 +140,7 @@ def answer_close(db: Session, thread: models.Conversation, *, close: bool) -> No
     if close:
         if chat_threads.runner is not None:
             chat_threads.runner.forget(thread.user_id, thread.id)
-        live_chats.stop(thread.user_id, thread.id)
+        live_chats.stop(thread.user_id, thread.id, drop_waiting=True)
 
 
 def withdraw_question(db: Session, thread_id: int | None) -> None:

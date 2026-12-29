@@ -183,11 +183,20 @@ class ChatInbox:
         """Whether a client is attached (or attaching)."""
         return bool(self._clients or self._joining)
 
-    def request_stop(self) -> None:
-        """Stop the running reply; safe from any thread."""
-        if self._control is not None:
-            with contextlib.suppress(RuntimeError):  # the session's loop is gone
+    def request_stop(self, *, drop_waiting: bool = False) -> None:
+        """Stop the running reply, and with ``drop_waiting`` answer nothing that waits; safe from any thread."""
+        with contextlib.suppress(RuntimeError):  # the session's loop is gone
+            if drop_waiting:
+                self._loop.call_soon_threadsafe(self._drop_waiting)
+            if self._control is not None:
                 self._loop.call_soon_threadsafe(self._control.request_stop)
+
+    def _drop_waiting(self) -> None:
+        self._queue.clear()
+        if self._control is not None:
+            self._control.drop_waiting()
+        if self._turn is None:
+            self.rest()
 
     def post(self, text: str) -> bool:
         """Take a message of the user from outside a socket (``live_chats.LiveChat.post``)."""

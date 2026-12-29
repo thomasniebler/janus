@@ -37,7 +37,6 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -568,8 +567,7 @@ async def ws_chat(  # noqa: C901
         inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
         is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
         message_index = len(history)
-        # Steers a turn did not reach, as message frames; they run before anything else is read.
-        carried_over: deque[str] = deque()
+        carried_over = turn_control.carried_over
 
         while True:
             # End the session's transaction before waiting for the next message, so
