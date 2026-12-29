@@ -116,6 +116,31 @@ class KnowledgeSearchResult(BaseModel):
     entities: list[KnowledgeEntityRef]
 
 
+class KnowledgeFlaggedPassage(BaseModel):
+    """A passage the prompt-injection detector flags, split around the words that match.
+
+    Invisible characters are spelled out (``‹U+200B›``). ``match`` is empty when
+    the text only matches after decoding, or only its source's title matches.
+    """
+
+    chunk_id: int
+    source: KnowledgeSourceRef
+    rules: list[str]
+    before: str
+    match: str
+    after: str
+
+
+class KnowledgeFlaggedPage(BaseModel):
+    """The flagged passages among one batch of checked passages, newest first."""
+
+    passages: list[KnowledgeFlaggedPassage]
+    checked: int
+    total: int
+    #: Pass as ``before`` to check the next batch; ``null`` once every passage was checked.
+    next_before: int | None = None
+
+
 class KnowledgeRelationRef(BaseModel):
     """One relation of an entity, seen from that entity."""
 

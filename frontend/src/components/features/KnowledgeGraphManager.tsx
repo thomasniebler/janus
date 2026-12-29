@@ -16,6 +16,7 @@ import { Input } from '../ui/Input';
 import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { KnowledgeEntityDetail } from './KnowledgeEntityDetail';
+import { KnowledgeFlaggedPassages } from './KnowledgeFlaggedPassages';
 import { KnowledgeSearchPanel } from './KnowledgeSearchPanel';
 
 const TYPE_LABELS: Record<KnowledgeEntityType, string> = {
@@ -338,6 +339,7 @@ export const KnowledgeGraphManager: React.FC = () => {
           onClose={() => setSelectedEntity(null)}
         />
       )}
+      <KnowledgeFlaggedPassages />
       <MergeQueue />
       <EntityList onSelectEntity={setSelectedEntity} />
     </div>

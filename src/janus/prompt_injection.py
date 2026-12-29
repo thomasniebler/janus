@@ -90,6 +90,8 @@ _PREPARED_CONTEXT_BOUNDARY = re.compile(r"<(\s*/?\s*" + PREPARED_CONTEXT_TAG + "
 class _Match(Protocol):
     def start(self) -> int: ...
 
+    def end(self) -> int: ...
+
 
 class _Pattern(Protocol):
     """The part of a compiled ``re2`` pattern this module uses (``re2`` ships no type stubs)."""
@@ -136,14 +138,14 @@ def _chunks(text: str) -> Iterator[str]:
             return
 
 
-def _rule_matches(rule: InjectionRule, compiled: _Pattern, text: str) -> bool:
+def _first_match(rule: InjectionRule, compiled: _Pattern, text: str) -> _Match | None:
     if not rule.negatable:
-        return compiled.search(text) is not None
+        return compiled.search(text)
     for match in compiled.finditer(text):
         window = text[max(0, match.start() - _NEGATION_WINDOW) : match.start()]
         if not _NEGATION.search(window):
-            return True
-    return False
+            return match
+    return None
 
 
 def scan_text(text: str | None) -> InjectionScan:
@@ -158,11 +160,25 @@ def scan_text(text: str | None) -> InjectionScan:
     for chunk in _chunks(text):
         for view in scan_views(chunk):
             for rule, compiled in _COMPILED_RULES:
-                if rule.id not in matched and _rule_matches(rule, compiled, view):
+                if rule.id not in matched and _first_match(rule, compiled, view) is not None:
                     matched.add(rule.id)
         if _TAG_CHARACTERS.search(chunk):
             matched.add(_HIDDEN_TAG_RULE)
     return InjectionScan(rules=tuple(rule_id for rule_id in RULE_IDS if rule_id in matched))
+
+
+def locate_match(text: str, scan: InjectionScan) -> tuple[int, int] | None:
+    """Where in ``text`` one of ``scan``'s rules matches, to show a person why it was flagged.
+
+    ``None`` when no rule matches the text as written: it was only found after
+    decoding or folding it (:func:`janus.prompt_injection_text.scan_views`).
+    """
+    for rule, compiled in _COMPILED_RULES:
+        if rule.id in scan.rules:
+            match = _first_match(rule, compiled, text)
+            if match is not None:
+                return match.start(), match.end()
+    return None
 
 
 def scan_objective_blocks(objective: str) -> InjectionScan:
@@ -402,6 +418,8 @@ def chat_safety_notice(detections: Iterable[tuple[str, Iterable[str]]], blocked_
     blocked = list(dict.fromkeys(blocked_tools))
     if blocked:
         notice += " Blocked for the rest of this reply: " + ", ".join(f"`{name}`" for name in blocked) + "."
+    if "search_knowledge" in sources:
+        notice += " You can read the flagged passages under Memory → Knowledge → Flagged passages."
     return notice + " If you do want an action with outside effects, ask for it again in a new message."
 
 
@@ -426,6 +444,7 @@ __all__ = [
     "describe_rules",
     "has_objective_blocks",
     "is_borderline",
+    "locate_match",
     "merge_scans",
     "objective_block_text",
     "output_text",

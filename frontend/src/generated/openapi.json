@@ -20776,6 +20776,105 @@
         }
       }
     },
+    "/api/knowledge/flagged": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "List Flagged Passages",
+        "description": "The caller's passages that look like a prompt injection, for the caller to read; one batch per request.",
+        "operationId": "list_flagged_passages_api_knowledge_flagged_get",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeFlaggedPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/knowledge/graph": {
       "get": {
         "tags": [
@@ -32583,6 +32682,85 @@
         "type": "object",
         "title": "KnowledgeExtractionUpdate",
         "description": "Turns extraction on or off and sets the monthly token budget."
+      },
+      "KnowledgeFlaggedPage": {
+        "properties": {
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeFlaggedPassage"
+            },
+            "type": "array",
+            "title": "Passages"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passages",
+          "checked",
+          "total"
+        ],
+        "title": "KnowledgeFlaggedPage",
+        "description": "The flagged passages among one batch of checked passages, newest first."
+      },
+      "KnowledgeFlaggedPassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "integer",
+            "title": "Chunk Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/KnowledgeSourceRef"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "match": {
+            "type": "string",
+            "title": "Match"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "source",
+          "rules",
+          "before",
+          "match",
+          "after"
+        ],
+        "title": "KnowledgeFlaggedPassage",
+        "description": "A passage the prompt-injection detector flags, split around the words that match.\n\nInvisible characters are spelled out (``‹U+200B›``). ``match`` is empty when\nthe text only matches after decoding, or only its source's title matches."
       },
       "KnowledgeGraph": {
         "properties": {

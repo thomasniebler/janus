@@ -197,6 +197,12 @@ Retrieval is hybrid. Janus filters candidates first (by source type, date or ent
 
 Only your query is embedded; no chat model reads your data during a search.
 
+### Flagged passages
+
+When a passage Janus finds looks like instructions aimed at an AI, the reply ends with a **Safety notice**, and Janus holds back actions with outside or lasting effects for that reply. Ordinary text can look like that too, such as a signature line `Assistant: Maria` or a mail about chat software.
+
+**Flagged passages** on the Knowledge tab shows you which ones they are. Click **Check passages**: Janus runs the same detector over your stored passages, newest first, without calling a model. Each result names its source and the rule, and marks the words that match. Invisible characters are written out, such as `‹U+200B›`. The text is shown as plain text, and Janus itself cannot read this list. To get rid of a passage, delete its source (the mail, the chat, or the document).
+
 ### Entity extraction
 
 The **Knowledge extraction** card switches the built-in trigger `builtin.knowledge` on or off. It is off by default.

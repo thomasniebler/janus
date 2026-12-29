@@ -10,6 +10,7 @@ from janus import database, models, security
 from janus.schemas import knowledge as knowledge_schemas
 from janus.services import (
     knowledge_extraction,
+    knowledge_flagged,
     knowledge_graph,
     knowledge_parsing,
     knowledge_provenance,
@@ -189,6 +190,16 @@ def search_knowledge(
     return knowledge_schemas.KnowledgeSearchResult.model_validate(
         {"hits": [asdict(hit) for hit in result.hits], "entities": result.entities}
     )
+
+
+@router.get("/flagged", response_model=knowledge_schemas.KnowledgeFlaggedPage)
+def list_flagged_passages(
+    before: int | None = Query(default=None, ge=1),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """The caller's passages that look like a prompt injection, for the caller to read; one batch per request."""
+    return asdict(knowledge_flagged.flagged_page(db, user.id, before=before))
 
 
 @router.get("/graph", response_model=knowledge_schemas.KnowledgeGraph)

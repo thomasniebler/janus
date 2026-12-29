@@ -144,6 +144,12 @@ def _stale_by_updated_at(db: Session, source_type: SourceType, owner_model, limi
     )
 
 
+#: Who wrote a chat message, as it stands in the chat's text. Not the raw role: a line starting with
+#: "assistant:" is what the prompt-injection detector's ``role_spoofing`` rule looks for, so every chat
+#: Janus finds again would be flagged.
+_SPEAKERS = {models.MessageRole.USER: "User", models.MessageRole.ASSISTANT: "Janus"}
+
+
 def _stale_conversations(db: Session, limit: int) -> list[OwnerText]:
     result = []
     # A chat stays private to itself until the nightly memory review has read all of it.
@@ -155,7 +161,7 @@ def _stale_conversations(db: Session, limit: int) -> list[OwnerText]:
             .order_by(models.ConversationMessage.id)
             .all()
         )
-        text = "\n\n".join(f"{message.role.value}: {message.content.strip()}" for message in messages)
+        text = "\n\n".join(f"{_SPEAKERS[message.role]}: {message.content.strip()}" for message in messages)
         result.append(
             OwnerText(
                 owner_id=conversation.id,

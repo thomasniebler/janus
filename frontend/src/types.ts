@@ -1191,6 +1191,24 @@ export interface KnowledgeSearchResult {
   entities: KnowledgeEntityRef[];
 }
 
+/** A passage the prompt-injection detector flags; `match` is empty when the words that match cannot be pointed at. */
+export interface KnowledgeFlaggedPassage {
+  chunk_id: number;
+  source: KnowledgeSourceRef;
+  rules: string[];
+  before: string;
+  match: string;
+  after: string;
+}
+
+/** One checked batch of passages; pass `next_before` on to check the next one. */
+export interface KnowledgeFlaggedPage {
+  passages: KnowledgeFlaggedPassage[];
+  checked: number;
+  total: number;
+  next_before?: number | null;
+}
+
 export interface KnowledgeRelationRef {
   id: number;
   direction: 'outgoing' | 'incoming';
