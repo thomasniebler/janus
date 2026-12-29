@@ -137,7 +137,7 @@ uv tool install 'janus-assistant[whatsapp]'   # tool install
 ```
 
 !!! warning "glibc 2.34 or newer"
-    Neonize's native library needs glibc 2.34 or newer. On an older host it cannot load, and a failed load can crash the whole process. Janus probes the import once per process and reports the account as unavailable instead of retrying. The production host does not install the extra.
+    Neonize's native library needs glibc 2.34 or newer. On an older host it cannot load, and a failed load can crash the whole process. Janus probes the import once per process and reports the account as unavailable instead of retrying.
 
 ### Pair an account
 

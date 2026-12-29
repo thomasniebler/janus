@@ -43,3 +43,31 @@ def test_crashing_check_counts_as_failed():
 
     assert not result.ok
     assert result.detail == "RuntimeError: boom"
+
+
+def test_glibc_check_needs_what_the_deployed_extras_need(monkeypatch):
+    """The deploy installs Neonize, which cannot load on glibc older than 2.34."""
+    for version, expected in (("2.17", False), ("2.33", False), ("2.34", True), ("2.42", True)):
+        monkeypatch.setattr(capabilities.platform, "libc_ver", lambda version=version: ("glibc", version))
+        assert capabilities.check_glibc() == (expected, f"glibc {version}")
+    monkeypatch.setattr(capabilities.platform, "libc_ver", lambda: ("", ""))
+    assert capabilities.check_glibc() == (False, "unknown libc")
+
+
+def test_missing_libraries_names_only_what_cannot_be_loaded():
+    """Loadable libraries are left out of the report."""
+    assert capabilities.missing_libraries(("libc.so.6", "libjanus-missing.so.1")) == ["libjanus-missing.so.1"]
+
+
+def test_memory_limit_comes_from_the_closest_limited_group(tmp_path):
+    """The service's own group often sets no limit; the account's group above it does."""
+    account = tmp_path / "user.slice" / "account"
+    session = account / "session.scope"
+    session.mkdir(parents=True)
+    (session / "memory.max").write_text("max\n")
+    (session / "memory.current").write_text("1\n")
+    assert capabilities.memory_limit(tmp_path, "/user.slice/account/session.scope") is None
+
+    (account / "memory.max").write_text("1572864000\n")
+    (account / "memory.current").write_text("400\n")
+    assert capabilities.memory_limit(tmp_path, "/user.slice/account/session.scope") == (1572864000, 400)

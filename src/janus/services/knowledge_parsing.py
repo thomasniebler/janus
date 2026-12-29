@@ -6,7 +6,7 @@ documents (PDF, Word, Excel, PowerPoint, text, CSV, HTML, mail) up to
 instead of being parsed.
 
 ``markitdown`` is the optional ``documents`` extra: it needs onnxruntime, which
-has no wheels for older hosts such as the glibc 2.17 Uberspace host. Without it,
+has no wheels for hosts older than glibc 2.27. Without it,
 plain-text formats are still read as-is and every other format is rejected by
 ``check_document`` (so it is skipped, not staged) with a reason naming the extra.
 """

@@ -106,14 +106,15 @@ jobs:
         # (`whatsapp`), tray icon (`desktop`) and PostgreSQL driver (`postgres`) code is tested.
         run: uv sync --frozen --extra documents --extra whatsapp --extra desktop --extra postgres
       - name: Check production dependencies install on the Uberspace host
-        # The host is glibc 2.17 (manylinux_2_17); a dependency without a wheel or
-        # sdist for it fails `uv sync` on deploy (v1.2.0: onnxruntime via markitdown).
+        # With the extras the deploy installs. glibc 2.34 is what the newest of them (Neonize)
+        # needs and a floor below the host's; a dependency without a wheel or sdist for it
+        # fails `uv sync` on deploy (v1.2.0: onnxruntime via markitdown).
         # The dev group is included because a plain `uv run` on the host syncs it (v1.2.1).
         run: |
           set -euo pipefail
-          uv export --frozen --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/prod-requirements.txt"
+          uv export --frozen --extra whatsapp --extra documents --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/prod-requirements.txt"
           uv pip install --dry-run --no-deps --python-version 3.12 \
-            --python-platform x86_64-manylinux_2_17 \
+            --python-platform x86_64-manylinux_2_34 \
             --target "$RUNNER_TEMP/prod-platform-check" \
             -r "$RUNNER_TEMP/prod-requirements.txt"
       - name: Run backend lint
