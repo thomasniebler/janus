@@ -11326,7 +11326,7 @@ export interface components {
              * Ui Version
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4";
+            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
         };
         /**
          * User
@@ -11354,7 +11354,7 @@ export interface components {
              * @default v1
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4";
+            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
         };
         /**
          * UserCreate
