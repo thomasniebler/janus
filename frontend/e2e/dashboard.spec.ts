@@ -28,17 +28,17 @@ test.describe('Dashboard page', () => {
     const tasksWidget = page.getByTestId('dashboard-widget-tasks');
     await expect(tasksWidget.getByText('All caught up!')).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Planner Suggestions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Suggestions' })).toBeVisible();
     await expect(page.getByText('No pending planner suggestions.')).toBeVisible();
   });
 
-  test('adds a local task from the Active Tasks widget', async ({ page }) => {
+  test('adds a local task from the Tasks widget', async ({ page }) => {
     const taskTitle = `E2E dashboard task ${Date.now()}`;
 
     await page.goto('/now');
 
     const tasksWidget = page.getByTestId('dashboard-widget-tasks');
-    await tasksWidget.getByPlaceholder('Add a local task').fill(taskTitle);
+    await tasksWidget.getByPlaceholder('Add a task').fill(taskTitle);
     await tasksWidget.getByRole('button', { name: 'Add task' }).click();
 
     // The create request + query invalidation/refetch round trip can take a bit longer than
@@ -164,13 +164,13 @@ test.describe('Dashboard widget preferences', () => {
   }) => {
     await page.goto('/now');
     const tasks = page.getByTestId('dashboard-widget-tasks');
-    await expect(tasks.getByPlaceholder('Add a local task')).toBeVisible();
+    await expect(tasks.getByPlaceholder('Add a task')).toBeVisible();
 
     let saved = widgetSaved(page);
-    await tasks.getByRole('button', { name: 'Collapse Active Tasks' }).click();
+    await tasks.getByRole('button', { name: 'Collapse Tasks' }).click();
     expect((await saved).ok()).toBeTruthy();
-    await expectCollapsed(tasks, 'Active Tasks', true);
-    await expect(tasks.getByPlaceholder('Add a local task')).toHaveCount(0);
+    await expectCollapsed(tasks, 'Tasks', true);
+    await expect(tasks.getByPlaceholder('Add a task')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
     saved = widgetSaved(page);
@@ -185,28 +185,28 @@ test.describe('Dashboard widget preferences', () => {
     });
 
     await page.reload();
-    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Active Tasks', true);
-    await expect(page.getByTestId('dashboard-widget-tasks').getByPlaceholder('Add a local task')).toHaveCount(0);
+    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Tasks', true);
+    await expect(page.getByTestId('dashboard-widget-tasks').getByPlaceholder('Add a task')).toHaveCount(0);
     await expect(page.getByTestId('dashboard-widget-topic_focus')).toHaveCount(0);
     // Every other widget keeps its default: shown and expanded.
     await expectCollapsed(page.getByTestId('dashboard-widget-schedule'), 'Schedule', false);
     await expectCollapsed(page.getByTestId('dashboard-widget-briefing'), 'Briefing', false);
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
     await expect(page.getByRole('checkbox', { name: /^Topic Focus/ })).not.toBeChecked();
-    await expect(page.getByRole('checkbox', { name: /^Active Tasks/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /^Tasks/ })).toBeChecked();
 
     // Undo both and check the defaults are what survives the next reload.
     saved = widgetSaved(page);
     await page.getByRole('checkbox', { name: /^Topic Focus/ }).click();
     expect((await saved).ok()).toBeTruthy();
     saved = widgetSaved(page);
-    await page.getByTestId('dashboard-widget-tasks').getByRole('button', { name: 'Expand Active Tasks' }).click();
+    await page.getByTestId('dashboard-widget-tasks').getByRole('button', { name: 'Expand Tasks' }).click();
     expect((await saved).ok()).toBeTruthy();
 
     await page.reload();
     await expect(page.getByTestId('dashboard-widget-topic_focus')).toBeVisible();
-    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Active Tasks', false);
-    await expect(page.getByTestId('dashboard-widget-tasks').getByPlaceholder('Add a local task')).toBeVisible();
+    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Tasks', false);
+    await expect(page.getByTestId('dashboard-widget-tasks').getByPlaceholder('Add a task')).toBeVisible();
   });
 
   test('a hidden widget remembers it was collapsed when it is shown again', async ({ page }) => {
@@ -233,7 +233,7 @@ test.describe('Dashboard widget preferences', () => {
   test('hiding every widget shows the empty state, also after a reload', async ({ page }) => {
     await page.goto('/now');
     await page.getByRole('button', { name: 'Configure dashboard widgets' }).click();
-    for (const name of ['Briefing', 'Topic Focus', 'Important Emails', 'WhatsApp', 'Schedule', 'Active Tasks']) {
+    for (const name of ['Briefing', 'Topic Focus', 'Important Emails', 'WhatsApp', 'Schedule', 'Tasks']) {
       const toggle = page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
       const saved = widgetSaved(page);
       await toggle.click();
@@ -246,7 +246,7 @@ test.describe('Dashboard widget preferences', () => {
     await expect(page.getByText('No dashboard widgets selected')).toBeVisible();
     await expect(page.locator('[data-testid^="dashboard-widget-"]')).toHaveCount(0);
     // The planner suggestions card is not a widget and stays.
-    await expect(page.getByRole('heading', { name: 'Planner Suggestions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Suggestions' })).toBeVisible();
   });
 
   // Regression: before the saved preferences arrived, the dashboard rendered the defaults, so a
@@ -288,13 +288,13 @@ test.describe('Dashboard widget preferences', () => {
     );
     const tasks = page.getByTestId('dashboard-widget-tasks');
     const rejected = widgetSaved(page);
-    await tasks.getByRole('button', { name: 'Collapse Active Tasks' }).click();
+    await tasks.getByRole('button', { name: 'Collapse Tasks' }).click();
     expect((await rejected).status()).toBe(500);
-    await expectCollapsed(tasks, 'Active Tasks', false);
+    await expectCollapsed(tasks, 'Tasks', false);
 
     await page.unroute('**/api/dashboard/widgets');
     await page.reload();
-    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Active Tasks', false);
+    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Tasks', false);
     expect((await savedWidgets(page)).tasks).toMatchObject({ is_collapsed: false });
   });
 
@@ -317,18 +317,18 @@ test.describe('Dashboard widget preferences', () => {
       await expect(userPage.getByTestId('dashboard-widget-topic_focus')).toBeVisible();
       const userTasks = userPage.getByTestId('dashboard-widget-tasks');
       const userSaved = widgetSaved(userPage);
-      await userTasks.getByRole('button', { name: 'Collapse Active Tasks' }).click();
+      await userTasks.getByRole('button', { name: 'Collapse Tasks' }).click();
       expect((await userSaved).ok()).toBeTruthy();
       await userPage.reload();
-      await expectCollapsed(userPage.getByTestId('dashboard-widget-tasks'), 'Active Tasks', true);
+      await expectCollapsed(userPage.getByTestId('dashboard-widget-tasks'), 'Tasks', true);
       await expect(userPage.getByTestId('dashboard-widget-topic_focus')).toBeVisible();
     } finally {
       await context.close();
     }
 
-    // ... and the first user still has their own: Topic Focus hidden, Active Tasks expanded.
+    // ... and the first user still has their own: Topic Focus hidden, Tasks expanded.
     await page.reload();
     await expect(page.getByTestId('dashboard-widget-topic_focus')).toHaveCount(0);
-    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Active Tasks', false);
+    await expectCollapsed(page.getByTestId('dashboard-widget-tasks'), 'Tasks', false);
   });
 });

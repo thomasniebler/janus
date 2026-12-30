@@ -56,8 +56,6 @@ SETTINGS_TABS = (
     "tools",
     "character",
     "skills",
-    "runtime",
-    "briefing",
     "security",
     "appearance",
     "status",
@@ -76,6 +74,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/emails": (),
     "/day": (),
     "/docs": (),
+    "/automations": ("automations", "runs", "briefing"),
     "/memory": MEMORY_TABS,
     "/settings": SETTINGS_TABS,
 }
@@ -100,7 +99,7 @@ FILTERS: dict[str, dict[str, tuple[str, ...]]] = {
 #: Item types ``open_item`` and ``highlight`` accept (ids must be in the snapshot).
 ITEM_TYPES = ("email", "topic", "calendar_event", "trigger_definition")
 
-#: Section ids ``scroll_to`` accepts: the Dashboard widgets and the Triggers tab's parts.
+#: Section ids ``scroll_to`` accepts: the Dashboard widgets and the Automations page's parts.
 SECTIONS = (
     "briefing",
     "topic_focus",

@@ -87,11 +87,11 @@ test('a chat lists the tasks it delegated, with live status and result', async (
   });
 
   const panel = sidebar.getByTestId('delegated-tasks');
-  await expect(panel.getByText('Delegated tasks (1)')).toBeVisible();
+  await expect(panel.getByText('Background steps (1)')).toBeVisible();
   await expect(panel.getByText('1 active')).toBeVisible();
-  await panel.getByText('Delegated tasks (1)').click();
+  await panel.getByText('Background steps (1)').click();
 
-  const item = panel.getByRole('listitem', { name: 'Delegated task: Running' });
+  const item = panel.getByRole('listitem', { name: 'Background step: Running' });
   // Model-written objective is plain text: the markup is shown, never rendered.
   await expect(item.getByText('Collect this week’s invoices <b>now</b>')).toBeVisible();
   await expect(item.locator('b')).toHaveCount(0);
@@ -102,7 +102,7 @@ test('a chat lists the tasks it delegated, with live status and result', async (
   delegationRows = [
     { ...runningTask, status: 'completed', result: 'Three invoices; Acme is the largest.', completed_at: '2026-10-10T09:00:30Z' },
   ];
-  const done = panel.getByRole('listitem', { name: 'Delegated task: Completed' });
+  const done = panel.getByRole('listitem', { name: 'Background step: Completed' });
   await expect(done.getByText('Three invoices; Acme is the largest.')).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByText('1 active')).toHaveCount(0);
 });
@@ -149,12 +149,12 @@ test('each terminal status shows its own badge with the result or the error, and
   });
 
   const panel = sidebar.getByTestId('delegated-tasks');
-  await expect(panel.getByText('Delegated tasks (3)')).toBeVisible();
+  await expect(panel.getByText('Background steps (3)')).toBeVisible();
   // Nothing is queued or running, so there is no active badge.
   await expect(panel.getByText(/active$/)).toHaveCount(0);
-  await panel.getByText('Delegated tasks (3)').click();
+  await panel.getByText('Background steps (3)').click();
 
-  const failed = panel.getByRole('listitem', { name: 'Delegated task: Failed' });
+  const failed = panel.getByRole('listitem', { name: 'Background step: Failed' });
   await expect(failed).toHaveCount(2);
   const connectorFailure = failed.filter({ hasText: 'Check the calendar for conflicts' });
   await expect(connectorFailure.getByText('calendar connector is not connected')).toBeVisible();
@@ -163,7 +163,7 @@ test('each terminal status shows its own badge with the result or the error, and
   await expect(interrupted.getByText(/was interrupted before it finished/)).toBeVisible();
   await expect(interrupted.getByText('none', { exact: true })).toBeVisible();
 
-  const completed = panel.getByRole('listitem', { name: 'Delegated task: Completed' });
+  const completed = panel.getByRole('listitem', { name: 'Background step: Completed' });
   await expect(completed.getByText('Two unread messages, both about the budget.')).toBeVisible();
   await expect(completed.getByText(/withheld/)).toHaveCount(0);
 
@@ -184,7 +184,7 @@ test('a conversation without delegated tasks shows no panel', async ({ page }) =
   // The list was read for the conversation once its turn ended, and it was empty.
   await expect.poll(() => seen.length).toBeGreaterThan(0);
   await expect(sidebar.getByTestId('delegated-tasks')).toHaveCount(0);
-  await expect(sidebar.getByText(/Delegated tasks/)).toHaveCount(0);
+  await expect(sidebar.getByText(/Background steps/)).toHaveCount(0);
 });
 
 test('a failed load says so instead of showing a stale or empty list', async ({ page }) => {
@@ -192,7 +192,7 @@ test('a failed load says so instead of showing a stale or empty list', async ({ 
   const sidebar = await chatOneTurn(page);
 
   // TanStack Query's default three retries back off for about 7 s before the error shows.
-  await expect(sidebar.getByText('Delegated tasks could not be loaded.')).toBeVisible({ timeout: 20_000 });
+  await expect(sidebar.getByText('Background steps could not be loaded.')).toBeVisible({ timeout: 20_000 });
   await expect(sidebar.getByTestId('delegated-tasks')).toHaveCount(0);
 });
 
@@ -202,8 +202,8 @@ test('"Show more" pages through the delegated tasks newest first', async ({ page
   const sidebar = await chatOneTurn(page);
 
   const panel = sidebar.getByTestId('delegated-tasks');
-  await expect(panel.getByText('Delegated tasks (25)')).toBeVisible();
-  await panel.getByText('Delegated tasks (25)').click();
+  await expect(panel.getByText('Background steps (25)')).toBeVisible();
+  await panel.getByText('Background steps (25)').click();
   const items = panel.getByRole('listitem');
   await expect(items).toHaveCount(10);
   await expect(items.first()).toContainText('Paged task 1');
@@ -225,7 +225,7 @@ test('past the endpoint ceiling the panel says how many it is not showing', asyn
   const sidebar = await chatOneTurn(page);
 
   const panel = sidebar.getByTestId('delegated-tasks');
-  await panel.getByText('Delegated tasks (120)').click();
+  await panel.getByText('Background steps (120)').click();
   const items = panel.getByRole('listitem');
   const showMore = panel.getByRole('button', { name: 'Show more' });
   for (let shown = 10; shown < 100; shown += 10) {

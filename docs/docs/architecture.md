@@ -1,6 +1,6 @@
 # Architecture
 
-Janus is one program you run on your own machine or server. It holds your mail, calendar, notes and chats in a local database, and runs one personal agent for each user. You talk to it through the web app, the `janus` command line, or the iOS app. Everything else, from the morning briefing to processing new mail, happens in the background as **triggers**.
+Janus is one program you run on your own machine or server. It holds your mail, calendar, notes and chats in a local database, and runs one personal agent for each user. You talk to it through the web app, the `janus` command line, or the iOS app. Everything else, from the morning briefing to processing new mail, happens in the background as **automations**.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Surfaces
 
-The **web app** is the main way to use Janus: dashboard, chat, Memory, Day, Agent Tasks and Settings, in one of four looks (Classic, Terminal, Rusty Console, Owl). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS app** shows the inbox, chats (including approval requests), today's dashboard, background tasks and skills, and notifies you about new inbox items by polling your instance. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
+The **web app** is the main way to use Janus: dashboard, chat, Memory, Day, Automations and Settings, in one of four looks (Classic, Terminal, Rusty Console, Owl). The **CLI** starts and manages the server (`janus start`, `janus update`, `janus service install`) and has quick commands such as `janus brief`. The **iOS app** shows the inbox, chats (including approval requests), today's dashboard, runs and skills, and notifies you about new inbox items by polling your instance. All three talk to the same API. See [Frontend](tech-spec/frontend.md) and [Mobile iOS](tech-spec/mobile-ios.md).
 
 ## REST API and WebSockets
 
@@ -44,9 +44,9 @@ One FastAPI server answers every request. Each request is checked for a valid lo
 
 Every piece of agent work, a chat message or a background run, goes through one runtime. It builds Janus's instructions from your [character profile](knowledge.md#character-profile), a short [memory index](knowledge.md#the-memory-index) and a one-line index of the skill library, picks the toolboxes the task needs, and checks each one against your [tool permissions](tools.md#how-permissions-work) before the model may use it. In chat, risky tools such as sending mail ask you first with an approval card. Text from outside (mail, web pages, messages) is marked as untrusted, and a suspected prompt injection blocks consequential tools for the rest of the turn. Janus keeps every chat but reads little of it: the newest part, notes on what is still open, and one line for each finished piece of work, which leaves after 30 days and stays searchable. See [Background Workers and Runtime](tech-spec/background-workers-runtime.md) [LLM and Agent Safety](tech-spec/llm-agent-safety.md) and [Memory](tech-spec/memory.md).
 
-## Triggers and workers
+## Automations and workers
 
-Background threads in the same process keep Janus up to date: one per mail account (IMAP IDLE or Outlook polling), one per WhatsApp account and Telegram bot, a planner sync every 30 minutes, a knowledge indexer, a status probe and the auto-updater. The trigger worker runs **triggers**: scheduled ones such as the Morning briefing, event-driven ones such as Mail processing, and the ones Janus schedules or that you define yourself. Unattended runs use only the tools you allowed for them. See [Triggers](runtime-triggers.md) for how to use them and the [Architecture Overview](tech-spec/architecture-overview.md) for the process model.
+Background threads in the same process keep Janus up to date: one per mail account (IMAP IDLE or Outlook polling), one per WhatsApp account and Telegram bot, a planner sync every 30 minutes, a knowledge indexer, a status probe and the auto-updater. The automation worker runs **automations**: scheduled ones such as the Morning briefing, event-driven ones such as Mail processing, and the ones Janus schedules or that you define yourself. Unattended runs use only the tools you allowed for them. See [Automations](runtime-triggers.md) for how to use them and the [Architecture Overview](tech-spec/architecture-overview.md) for the process model.
 
 ## Database
 
@@ -54,7 +54,7 @@ All state lives in one database: SQLite by default, PostgreSQL if you configure 
 
 ## LLM providers
 
-Janus works with a local model through Ollama, or with OpenAI, OpenRouter, Gemini, Anthropic, GitHub Models or Azure OpenAI. You can use a different model for chat, for small background tasks, and for each trigger. Anything but a local model sends the text it works on to that provider. See [Configuration](configuration.md) and [LLM and Agent Safety](tech-spec/llm-agent-safety.md#llm-providers).
+Janus works with a local model through Ollama, or with OpenAI, OpenRouter, Gemini, Anthropic, GitHub Models or Azure OpenAI. You can use a different model for chat, for small background tasks, and for each automation. Anything but a local model sends the text it works on to that provider. See [Configuration](configuration.md) and [LLM and Agent Safety](tech-spec/llm-agent-safety.md#llm-providers).
 
 ## Connectors
 

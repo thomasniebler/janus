@@ -1,6 +1,6 @@
 import type { RuntimeStepTrace, RuntimeTaskDetail, RuntimeTaskPage, RuntimeTaskSummary } from '../../../lib/runtimeTasks';
 
-/** Sample Agent Tasks data (JAN-204) shared by stories and tests. */
+/** Sample data of the Runs tab (JAN-204) shared by stories and tests. */
 
 const summaryBase: RuntimeTaskSummary = {
   source: 'definition',

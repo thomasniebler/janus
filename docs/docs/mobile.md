@@ -105,7 +105,7 @@ the iPhone was offline. The shortcut does not keep a note it could not send.
 Janus understands days in English and German, such as "tomorrow", "Friday",
 "in 3 days", "14 March" or "31.12.", with an optional time such as "15:00". Words it
 does not understand stay in the task's title. "Today" follows the time zone of
-your **Secretary** trigger. One note can hold up to 20 tasks. Text that reads
+your **Secretary** automation. One note can hold up to 20 tasks. Text that reads
 like instructions to an AI is refused.
 
 The token is stored in the shortcut. Do not share the shortcut with others,

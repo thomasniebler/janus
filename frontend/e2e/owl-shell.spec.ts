@@ -75,7 +75,7 @@ test.describe('Owl shell (UIv4)', () => {
     await nav.getByRole('link', { name: 'Day' }).click();
     await expect(page).toHaveURL(/\/day/);
     await expectFits();
-    for (const [entry, path] of [['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
+    for (const [entry, path] of [['Automations', '/automations'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
       await nav.getByRole('button', { name: 'More' }).click();
       await nav.getByRole('link', { name: entry }).click();
       await expect(page).toHaveURL(new RegExp(path));

@@ -213,7 +213,7 @@ def _run_builtin_trigger_cli(builtin_key: str, heading: str, color: str) -> None
     finally:
         db.close()
     if definition_id is None:
-        typer.secho(f"The {builtin_key} trigger is missing.", fg=typer.colors.RED)
+        typer.secho(f"The {builtin_key} automation is missing.", fg=typer.colors.RED)
         return
     record = run_definition_inline(database.SessionLocal, definition_id)
     if record.status != models.RuntimeTriggerStatus.COMPLETED.value:
@@ -225,13 +225,13 @@ def _run_builtin_trigger_cli(builtin_key: str, heading: str, color: str) -> None
 
 @app.command()
 def brief():
-    """Run the Morning briefing trigger now and print the briefing."""
+    """Run the Morning briefing now and print the briefing."""
     _run_builtin_trigger_cli("builtin.briefing", "Janus Says:", typer.colors.GREEN)
 
 
 @app.command()
 def digest():
-    """Run the Afternoon digest trigger now (emails since the last digest) and print it."""
+    """Run the Afternoon digest now (emails since the last digest) and print it."""
     _run_builtin_trigger_cli("builtin.digest", "Afternoon Digest", typer.colors.MAGENTA)
 
 

@@ -92,7 +92,7 @@ test('Janus puts the parts of a message into their threads, and the user moves o
     chunks: [`Noted: ${lastUserMessage(request).split('\n').at(-1)}`],
   }));
   const chat = await openMain(page);
-  const transcript = chat.getByRole('region', { name: 'Conversation history' });
+  const transcript = chat.getByRole('region', { name: 'Chat history' });
   await say(page, `${hotel} ${receipt}`);
   const lines = transcript.getByTestId('handover');
   await expect(lines).toHaveCount(2);
@@ -135,7 +135,7 @@ test('Janus closes a finished thread with its task, and Undo opens both', async 
   const panel = await openTasks(page);
   await expect(panel.getByRole('button', { name: 'Thread', exact: true })).toBeVisible();
   await say(page, words);
-  const post = chat.getByRole('region', { name: 'Conversation history' }).getByRole('group', { name: 'Weekend in Vienna' });
+  const post = chat.getByRole('region', { name: 'Chat history' }).getByRole('group', { name: 'Weekend in Vienna' });
   await expect(post).toContainText('Thread done, task ticked off');
   await expect(chat.getByRole('button', { name: /^Done 1$/ })).toBeVisible();
   await expect(panel.getByText('Done with its thread')).toBeVisible();
@@ -180,7 +180,7 @@ test('ticking a task off while its thread works or waits asks what becomes of th
   await runBackendPython(REOPEN, [], { as: user.username });
   await page.reload();
   await say(page, words);
-  await expect(chat.getByRole('region', { name: 'Conversation history' }).getByText('Passed on.')).toHaveCount(2);
+  await expect(chat.getByRole('region', { name: 'Chat history' }).getByText('Passed on.')).toHaveCount(2);
   const sheet = await openTasksOnPhone(page);
   await expect(sheet.getByRole('button', { name: 'Thread is working' })).toBeVisible();
   await sheet.getByRole('checkbox', { name: 'Mark Book Vienna done' }).click();

@@ -26,7 +26,7 @@ const meta = {
   title: 'Features/Triggers/TriggerRunHistory',
   component: TriggerRunHistory,
   args: { onSelectDefinition: fn() },
-  // Each run links to its plan steps on Agent Tasks (JAN-204).
+  // Each run links to its plan steps on the Runs tab (JAN-204).
   decorators: [
     (Story) => (
       <MemoryRouter>

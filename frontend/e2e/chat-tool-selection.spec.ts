@@ -8,7 +8,7 @@ import { isBriefingRequest, LLMStub, type StubRequest } from './llm-stub';
 // asks the utility model (here the OpenAI-compatible stub) which authorized toolboxes
 // the message needs, narrows the offered tools to that choice, and streams the choice
 // and its reason in __TOOL_SELECTION__. Ids the account may not use are trimmed. An
-// ad-hoc trigger run records the same choice in its step trace on the Agent Tasks page.
+// ad-hoc trigger run records the same choice in its step trace on the Automations page.
 // Every test runs as its own throwaway user (JAN-336); only the instance-wide backend
 // model is changed through the shared admin, and reset after each test.
 
@@ -119,7 +119,7 @@ row = db.query(models.RuntimeTrigger).filter(models.RuntimeTrigger.trigger_id ==
 build_runtime_trigger_handler(database.SessionLocal, task_executor=answer)(_envelope_from_record(row))
 `;
 
-test('an ad-hoc trigger run shows its tool selection in the Agent Tasks step trace', async ({ page, account }) => {
+test('an ad-hoc trigger run shows its tool selection on the Runs tab', async ({ page, account }) => {
   const source = `e2e-toolset-${Date.now()}`;
   const response = await api(page, 'post', '/api/runtime/triggers/', {
     task_id: `task-${source}`,
@@ -136,7 +136,7 @@ test('an ad-hoc trigger run shows its tool selection in the Agent Tasks step tra
   expect(output).not.toContain('add_memory_fact');
   expect(output).not.toContain('send_email');
 
-  await page.goto(`/tasks?kind=trigger&task=${triggerId}`);
+  await page.goto(`/automations?tab=runs&kind=trigger&task=${triggerId}`);
   const trace = page.getByTestId('task-detail').getByTestId('task-step-trace');
   await expect(trace).toContainText(/Tool selection: selected, 3 of \d+ offered \(core, topics, docs\)/);
   await expect(trace).toContainText('trimmed: mail.send. Why: Only tracked topics matter here.');

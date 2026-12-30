@@ -26,13 +26,13 @@ struct TasksView: View {
                 ProgressView("Loading…")
             } else if tasks.isEmpty && errorMessage == nil {
                 ContentUnavailableView(
-                    "No background tasks",
+                    "No runs yet",
                     systemImage: "checklist",
-                    description: Text("Runs of your automations and delegated tasks show up here.")
+                    description: Text("Runs of your automations and background steps show up here.")
                 )
             }
         }
-        .navigationTitle("Tasks")
+        .navigationTitle("Runs")
         .navigationDestination(for: RuntimeTask.self) { task in
             TaskDetailView(task: task)
         }
@@ -170,7 +170,7 @@ private struct TaskDetailView: View {
                 ProgressView("Loading…")
             }
         }
-        .navigationTitle("Task")
+        .navigationTitle("Run")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {

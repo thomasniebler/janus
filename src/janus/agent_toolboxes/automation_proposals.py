@@ -4,7 +4,7 @@ Registry id ``triggers.propose``. Janus proposes, the user approves:
 
 * Every draft is saved inactive (``proposal_status="proposed"``,
   ``enabled=False``) and never runs until the user approves it on
-  Settings -> Triggers. There is deliberately no tool here that approves,
+  The Automations page. There is deliberately no tool here that approves,
   enables, runs, edits an approved definition, or deletes anything, and none
   of these tools writes an approval field -- only the user-authenticated API
   does (``api/trigger_definitions.py``).
@@ -37,7 +37,7 @@ from janus.trigger_events import TriggerEvent
 #: Fixed reminder returned with every draft, so the model does not claim it is active.
 AWAITING_APPROVAL_NOTE = (
     "Saved as a suggestion only. Nothing runs until the user reviews and approves it on "
-    "Settings -> Triggers (Suggested automations). Tell the user plainly that it awaits their approval; "
+    "the Automations page (Suggested automations). Tell the user plainly that it awaits their approval; "
     "do not say it is active or scheduled."
 )
 

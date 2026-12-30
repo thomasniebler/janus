@@ -92,7 +92,7 @@ def validate_timezone(name: str | None) -> str:
 def validate_schedule(schedule: Mapping[str, Any] | None, *, allow_once: bool = False) -> dict[str, Any]:
     """Validate and normalize a recurring schedule (or, for agent follow-ups, a one-time one)."""
     if not isinstance(schedule, Mapping):
-        raise TriggerDefinitionError("a schedule trigger needs a schedule")
+        raise TriggerDefinitionError("a scheduled automation needs a schedule")
     schedule_type = schedule.get("type")
     if schedule_type == SCHEDULE_ONCE and allow_once:
         try:
@@ -339,7 +339,7 @@ def update_definition(
         **{key: changes.get(key, getattr(definition, key)) for key in RUN_LIMIT_FIELDS},
     }
     if definition.builtin_key is not None and merged["kind"] != definition.kind:
-        raise TriggerDefinitionError("the activation kind of a built-in trigger cannot be changed")
+        raise TriggerDefinitionError("when a built-in automation runs (manual, schedule or event) cannot be changed")
     values = normalize_definition_fields(**merged)
     for key, value in values.items():
         setattr(definition, key, value)
@@ -400,9 +400,9 @@ def _cancel_agent_follow_up_by_update(
     """
     content_changes = {key for key, value in changes.items() if key != "enabled" and value is not None}
     if content_changes:
-        raise TriggerDefinitionError("Janus's follow-ups cannot be edited; cancel it and ask Janus to reschedule")
+        raise TriggerDefinitionError("a one-time automation cannot be edited; cancel it and ask Janus to reschedule")
     if changes.get("enabled") is True and not definition.enabled:
-        raise TriggerDefinitionError("a cancelled Janus follow-up cannot be re-enabled; ask Janus to reschedule")
+        raise TriggerDefinitionError("a cancelled one-time automation cannot be re-enabled; ask Janus to reschedule")
     if changes.get("enabled") is False and definition.enabled:
         definition.enabled = False
         definition.next_run_at = None
@@ -414,7 +414,7 @@ def _cancel_agent_follow_up_by_update(
 def delete_definition(db: Session, definition: models.TriggerDefinition) -> None:
     """Delete a user- or agent-authored definition; built-ins can only be disabled."""
     if definition.builtin_key is not None:
-        raise TriggerDefinitionError("built-in triggers cannot be deleted; disable them instead")
+        raise TriggerDefinitionError("built-in automations cannot be deleted; disable them instead")
     conflict = proposal_conflict(definition)
     if conflict is not None:
         # A rejected row must survive so its fingerprint keeps suppressing re-proposals.
@@ -517,7 +517,7 @@ def run_definition_now(
 ) -> models.RuntimeTrigger:
     """Queue an immediate, user-requested run of a definition (any kind but a one-time follow-up)."""
     if is_agent_follow_up(definition):
-        raise TriggerDefinitionError("a Janus follow-up runs exactly once, at its scheduled time")
+        raise TriggerDefinitionError("a one-time automation runs exactly once, at its scheduled time")
     conflict = proposal_conflict(definition)
     if conflict is not None:
         raise TriggerDefinitionConflict(conflict)

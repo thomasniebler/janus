@@ -130,7 +130,7 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
         assert (start["phase"], start["call_id"]) == ("start", request["call_id"])
         assert request["tool_id"] == "planner.local.write"
         assert request["tool_name"] == "create_local_task"
-        assert request["display_name"] == "Change local planner"
+        assert request["display_name"] == "Change your tasks"
         assert request["risk_level"] == "medium"
         assert request["reason"]
         assert request["args"]["title"] == "Buy milk"
@@ -138,7 +138,7 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
         assert _tasks(db) == []  # paused, nothing ran yet
         owner = db.query(models.User).filter(models.User.username == "approval-user").one()
         ((_chat, waiting),) = live_chats.waiting_approvals(owner.id)
-        assert (waiting.call_id, waiting.tool) == (request["call_id"], "Change local planner")
+        assert (waiting.call_id, waiting.tool) == (request["call_id"], "Change your tasks")
 
         _answer(ws, request["call_id"], "approve")
         frames = _until_end(ws)

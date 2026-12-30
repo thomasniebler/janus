@@ -239,7 +239,7 @@ def handle_update(db: Session, bot: models.TelegramBot, update: dict[str, Any]) 
             bot.chat_id = chat_id
             bot.pairing_code = None
             db.flush()
-            send_text(bot, "Linked to Janus. Messages you send here can start your Telegram triggers.")
+            send_text(bot, "Linked to Janus. Messages you send here can start your Telegram automations.")
             return "paired"
         return "ignored"
     if chat_id != bot.chat_id:

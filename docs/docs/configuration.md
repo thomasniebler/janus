@@ -3,7 +3,7 @@
 Janus has two kinds of settings:
 
 - **Instance settings** such as the secret key, paths, the database URL and network options. They come from a file, `.env` or the environment, and take effect when Janus starts.
-- **App settings** such as the AI model, mail accounts, triggers and tool permissions. They live in the database and you change them in the web app under **Settings**.
+- **App settings** such as the AI model, mail accounts, automations and tool permissions. They live in the database and you change them in the web app under **Settings**.
 
 ## Where instance settings come from
 
@@ -95,8 +95,8 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 
 | TOML key | Environment variable | Default | Meaning |
 |---|---|---|---|
-| `runtime_trigger_worker_enabled` | `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED` | `true` | Runs queued, scheduled and event triggers. When off, triggers stay queued. See [Runtime triggers](runtime-triggers.md). |
-| `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per trigger run before it is marked exhausted. |
+| `runtime_trigger_worker_enabled` | `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED` | `true` | Runs queued, scheduled and event automations. When off, automations stay queued. See [Automations](runtime-triggers.md). |
+| `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per automation run before it is marked exhausted. |
 | `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `0` | Base retry delay, doubled each retry. `0` retries on the next poll. |
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |
 | `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `900` | How long an approval card waits before the call counts as declined. |
@@ -193,7 +193,7 @@ Stored credentials are copied still encrypted, so the key file must move with th
 
 Everything below is stored in the database. Instance-wide cards are editable by admins only; other users see them read-only.
 
-The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Tools & Safety), **Assistant** (Character, Skills), **Automation** (Triggers, Daily Briefing), **Account** (Security, Appearance) and **Monitoring**. AI & Models and Connections have sub-tabs.
+The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Tools & Safety), **Assistant** (Character, Skills), **Account** (Security, Appearance) and **Monitoring**. AI & Models and Connections have sub-tabs.
 
 **Explanations are behind the question marks.** Press the question mark beside a heading or field to read what it does or how to set it up; press it again, press elsewhere or use Escape to close it. Warnings, for example about costs or data that leaves your machine, are always visible. Other pages, such as memory, mail and tasks, use the same question marks.
 
@@ -210,7 +210,7 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | Tools & Safety | | Tool permissions, MCP servers, remote agents, prompt-injection check, self-evolution | Mixed |
 | Character | | Character profile and character state | Per user |
 | Skills | | The skill library | Per user |
-| Triggers | | Trigger definitions, built-in triggers, suggested automations | Per user |
+| Automations | | Automations, built-in automations, suggested automations | Per user |
 | Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
 | Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |
 | Appearance | | Classic, Terminal, Rusty Console, Owl or Plain look; the switch of the [History](history.md) page | Per user |
@@ -221,8 +221,8 @@ Links to the earlier tabs (`?tab=accounts`, `whatsapp`, `mail-ingestion`, `githu
 ### AI & Models
 
 - **AI Configuration** picks the default model. Providers: Ollama, OpenAI, OpenRouter, Gemini, Anthropic, GitHub Models and Azure OpenAI. The model field lists the models the provider offers and also accepts free text. API keys are stored encrypted and never returned by the API. Use **Test Selected Backend** before **Save Backend Settings**.
-- **Models per surface** lets **Chat** and **Utility** (small helper calls such as titles, the memory review and tool selection) use another provider or model. Each trigger picks its own model in its editor under **Settings → Triggers**. A model that cannot be used fails loudly; Janus never falls back to the default model silently.
-- **Reasoning** needs no setting. Models with adjustable reasoning think little for small jobs (sorting mail, extraction, titles), a medium amount for chat and triggers, and a lot for the Secretary, the wiki and memory reviews. More reasoning means better answers, but also more output tokens and longer waits; **Stats** shows the tokens used. See [which models are covered](tech-spec/llm-agent-safety.md#reasoning-level).
+- **Models per surface** lets **Chat** and **Utility** (small helper calls such as titles, the memory review and tool selection) use another provider or model. Each automation picks its own model in its editor on the **Automations** page. A model that cannot be used fails loudly; Janus never falls back to the default model silently.
+- **Reasoning** needs no setting. Models with adjustable reasoning think little for small jobs (sorting mail, extraction, titles), a medium amount for chat and automations, and a lot for the Secretary, the wiki and memory reviews. More reasoning means better answers, but also more output tokens and longer waits; **Stats** shows the tokens used. See [which models are covered](tech-spec/llm-agent-safety.md#reasoning-level).
 - **Semantic search** adds an embedding model (Ollama, OpenAI or Gemini) so memory and knowledge search also match by meaning. `janus knowledge reembed` embeds everything at once.
 - **Web search** is off until an admin picks a provider: SearXNG or Brave, or OpenAI, Gemini, Anthropic or OpenRouter, which search with their own tool using the key stored on the Models sub-tab.
 - **Speech** picks who listens and who reads aloud in chat: the browser, OpenAI (listening only), Gemini or your own server. See [Chat](chat.md#who-listens-and-who-speaks).

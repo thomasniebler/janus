@@ -54,13 +54,13 @@ const topicFocus = (page: Page) => page.getByTestId('dashboard-widget-topic_focu
 const focusEntry = (page: Page, title: string): Locator =>
   topicFocus(page).getByRole('button').filter({ hasText: title });
 
-/** The topic's card in the Tracked topics list. */
+/** The topic's card in the "Your topics" list. */
 const topicCard = (page: Page, title: string): Locator =>
   page.locator('[data-ui-item^="topic:"]').filter({ has: page.getByText(title, { exact: true }) });
 
 const openTopics = async (page: Page, status: 'Active' | 'Watching' | 'Resolved' | 'All' = 'Active') => {
   await page.goto('/memory?tab=topics');
-  await expect(page.getByRole('heading', { name: 'Topics', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your topics' })).toBeVisible();
   await page.getByLabel('Status').selectOption({ label: status });
 };
 

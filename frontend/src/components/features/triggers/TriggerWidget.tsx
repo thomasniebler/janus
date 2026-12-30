@@ -36,7 +36,7 @@ export interface TriggerWidgetProps {
   widgetStyle?: TriggerWidgetStyle;
   /** Called with the run's definition id when its name is clicked; omit to render plain text. */
   onSelectDefinition?: (definitionId: number) => void;
-  /** Extra links shown under the widget, e.g. to the run's plan steps on Agent Tasks (JAN-204). */
+  /** Extra links shown under the widget, e.g. to the run's plan steps on the Runs tab (JAN-204). */
   actions?: React.ReactNode;
   className?: string;
 }

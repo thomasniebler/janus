@@ -37,12 +37,12 @@ test.describe('Suggested automations (JAN-235)', () => {
   });
 
   test('reviews, approves with a blocked tool left unticked, and rejects with a reason', async ({ page }) => {
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
 
-    // The count shows on the Triggers section entry and the primary Settings entry.
-    await expect(page.getByRole('tab', { name: /Triggers/ }).getByLabel('2 suggested automations awaiting review')).toBeVisible();
+    // The count shows on the page's Automations tab and the primary Automations entry.
+    await expect(page.getByRole('tab', { name: /Automations/ }).getByLabel('2 suggested automations awaiting review')).toBeVisible();
     await expect(
-      page.getByRole('link', { name: /Settings/ }).getByLabel('2 suggested automations awaiting review'),
+      page.getByRole('link', { name: /Automations/ }).getByLabel('2 suggested automations awaiting review'),
     ).toBeVisible();
 
     const section = page.getByRole('heading', { name: /Suggested automations/ });

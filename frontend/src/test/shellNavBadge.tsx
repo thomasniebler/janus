@@ -14,7 +14,7 @@ type Shell = React.ComponentType<{ children: React.ReactNode; currentUser: User 
 const currentUser: User = { id: 1, username: 'janus-admin', is_admin: true, google_linked: false };
 
 /**
- * Shared JAN-235 contract for every app shell: the Settings entry of the
+ * Shared JAN-235 contract for every app shell: the Automations entry of the
  * primary navigation shows how many suggested automations await review, and
  * nothing when there are none. The count is seeded into the query cache rather
  * than mocked on the api module: the count hook is shared by every shell, so
@@ -43,14 +43,14 @@ export const describeShellNavBadge = (name: string, ShellComponent: Shell) => {
       vi.unstubAllGlobals();
     });
 
-    it('shows the open proposal count on the Settings entry', async () => {
+    it('shows the open proposal count on the Automations entry', async () => {
       stubMatchMedia(true);
       renderShell(2);
 
       const badges = await screen.findAllByLabelText('2 suggested automations awaiting review');
       expect(badges.length).toBeGreaterThan(0);
       for (const badge of badges) {
-        expect(badge.closest('a')).toHaveAttribute('href', '/settings');
+        expect(badge.closest('a')).toHaveAttribute('href', '/automations');
         expect(within(badge).getByText('2')).toBeInTheDocument();
       }
     });
@@ -63,13 +63,13 @@ export const describeShellNavBadge = (name: string, ShellComponent: Shell) => {
       expect(screen.queryByTestId('nav-badge')).not.toBeInTheDocument();
     });
 
-    it('links the Agent Tasks page from the primary navigation (JAN-204)', async () => {
+    it('links the Automations page from the primary navigation (JAN-204)', async () => {
       stubMatchMedia(true);
       renderShell(0);
 
-      const links = await screen.findAllByRole('link', { name: /agent tasks/i });
+      const links = await screen.findAllByRole('link', { name: /automations/i });
       expect(links.length).toBeGreaterThan(0);
-      for (const link of links) expect(link).toHaveAttribute('href', '/tasks');
+      for (const link of links) expect(link).toHaveAttribute('href', '/automations');
     });
   });
 

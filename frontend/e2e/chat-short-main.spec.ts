@@ -50,7 +50,7 @@ test.describe('the short main chat', () => {
   test('opens at what is new, with finished work as fading lines above', async ({ page, account }) => {
     await runBackendPython(SEED, [], { as: account.username });
     await page.goto('/chat');
-    const transcript = page.getByRole('region', { name: 'Conversation history' });
+    const transcript = page.getByRole('region', { name: 'Chat history' });
 
     // What Janus asked since yesterday is new; a few messages stand above the line, the rest is left out.
     await expect(transcript.getByRole('separator', { name: '1 new since yesterday' })).toBeVisible();

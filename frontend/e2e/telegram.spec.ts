@@ -106,7 +106,7 @@ test('connect a bot, link your chat with the pairing code, and send a test messa
     { update_id: 2, message: { message_id: 2, date: 1764100001, chat: { id: CHAT_ID, type: 'private' }, text: `/start ${code}` } },
   ];
   await expect(card).toContainText('linked to your chat', { timeout: 30_000 });
-  expect(sentMessages()).toEqual([{ ...TO_OWNER, text: 'Linked to Janus. Messages you send here can start your Telegram triggers.' }]);
+  expect(sentMessages()).toEqual([{ ...TO_OWNER, text: 'Linked to Janus. Messages you send here can start your Telegram automations.' }]);
 
   await card.getByRole('button', { name: 'Send test message' }).click();
   await expect(card).toContainText('Test message sent.');
@@ -151,7 +151,7 @@ test.describe('chatting over Telegram', () => {
 
     await page.goto('/chat');
     const chatPage = page.getByTestId('chat-page');
-    const transcript = chatPage.getByRole('region', { name: 'Conversation history' });
+    const transcript = chatPage.getByRole('region', { name: 'Chat history' });
     await expect(transcript).toContainText(/Good morning[\s\S]*Nice to hear from you\.[\s\S]*Remember the milk[\s\S]*I did not save it\./);
     await expect(transcript).not.toContainText('writes from Telegram');
   });

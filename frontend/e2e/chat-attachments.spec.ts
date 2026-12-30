@@ -63,7 +63,7 @@ test.describe('Files in the chat', () => {
     expect(request.messages.map((message) => message.content).join('\n')).toContain('The boiler service is on 14 March.');
 
     await page.reload();
-    const history = chat.getByLabel('Conversation history');
+    const history = chat.getByLabel('Chat history');
     await expect(history.getByRole('img', { name: 'boiler.jpg' })).toBeVisible();
     const link = history.getByRole('link', { name: 'notes.txt' });
     const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);

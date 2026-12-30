@@ -34,7 +34,7 @@ const meta = {
     currentUser,
     children: (
       <div>
-        <h1 className="text-2xl font-semibold">Agent Tasks</h1>
+        <h1 className="text-2xl font-semibold">Automations</h1>
         <p className="mt-2 text-v5-muted">Page content between the pages on the left and the chat on the right.</p>
       </div>
     ),
@@ -43,7 +43,7 @@ const meta = {
   // The shell's `uiv5:` variants key off `.ui-v5`, which the app puts on <html>.
   render: (args) => (
     <div className="ui-v5">
-      <MemoryRouter initialEntries={['/tasks']}>
+      <MemoryRouter initialEntries={['/automations']}>
         <LayoutV5 {...args} />
       </MemoryRouter>
     </div>

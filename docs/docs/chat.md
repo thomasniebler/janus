@@ -20,7 +20,7 @@ On narrow screens the other pages show no chat; the **Chat** entry in the
 navigation leads back to it.
 
 Both views show one chat session per browser tab. Moving between pages,
-switching shells, or opening `/chat` keeps the open conversation and your
+switching shells, or opening `/chat` keeps the open chat and your
 unsent draft. The Chat page shows no panel, so the conversation never appears
 twice.
 
@@ -52,9 +52,9 @@ mixing.
 - **Results come to you.** A reply you did not watch in its thread appears as a
   message in the main chat, under the thread's title. A long one shows its
   start; **Thread** opens the rest. Seen in the main chat, it counts as read.
-- **Janus speaks up by itself.** A trigger run, the day's notes or a late answer
+- **Janus speaks up by itself.** An automation run, the day's notes or a late answer
   of another agent open a thread and show in the main chat the same way (see
-  [What Janus starts](#conversations-janus-starts)).
+  [What Janus starts](#chats-janus-starts)).
 - **A thread is a full chat.** You can answer, correct and stop Janus there. It
   uses the same tools and shows the same [approval cards](#approval-cards); an
   approval is given in the thread, not on its card. A thread cannot start
@@ -154,17 +154,17 @@ their turn. A restart of Janus ends the ones that are running: they show
 You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).
 
-## Conversations
+## Chats
 
-Every chat is saved as a conversation. The list shows the main chat first, then
+Every chat is saved. The list shows the main chat first, then
 your open threads, finished ones under **Done**, and chats from before the main
 chat under **Earlier chats**. The chat panel shows no list.
 
-- Click a conversation in the list to reopen it and continue where you left off.
-- The trash icon next to a conversation deletes it after you confirm.
-  Deleting a conversation also deletes the images in it. The main chat cannot
+- Click a chat in the list to reopen it and continue where you left off.
+- The trash icon next to a chat deletes it after you confirm.
+  Deleting a chat also deletes the images in it. The main chat cannot
   be deleted.
-- Janus names a conversation after your first message (a short title from the
+- Janus names a chat after your first message (a short title from the
   utility model, or the start of your message if that fails).
 
 A browser tab opens the main chat first and then remembers its own open
@@ -178,7 +178,7 @@ send there right away; no chat waits for another.
 - **Leaving a chat stops nothing.** Janus finishes the reply without you, also
   when you close the tab. Messages you had queued there run too. Use **Stop**
   to end a reply.
-- The conversation list shows **Working…** while a reply runs, **Needs your
+- The chat list shows **Working…** while a reply runs, **Needs your
   approval** when an [approval card](#approval-cards) waits, and **New** when a
   reply finished that you have not seen.
 - When you come back, you see the running reply from its start and any card
@@ -199,9 +199,9 @@ and calls it again if it needs the result. Very old messages keep only their
 text. A result that looked like a prompt
 injection is not repeated in later messages.
 
-### Conversations Janus starts
+### Chats Janus starts
 
-A trigger run can open a thread with you when it finds something you should
+An automation run can open a thread with you when it finds something you should
 read or decide, for example the Secretary noticing that a flight moved. Such a
 thread:
 
@@ -222,24 +222,24 @@ once and also goes to your [Telegram chat](integrations.md#telegram), if you
 linked one.
 
 Reply in it like in any other chat. Besides the collected notes, Janus starts at
-most five such conversations a day. Unread ones are also listed in the
+most five such chats a day. Unread ones are also listed in the
 [action inbox](inbox.md#the-action-inbox).
 
 ## The briefing
 
-The morning briefing is the built-in **Morning briefing** trigger, which runs
+The morning briefing is the built-in **Morning briefing** automation, which runs
 daily at 06:30. You read it in two places:
 
 - the **Briefing** widget on the Dashboard;
 - the **Morning Briefing** page (`/briefing`).
 
 Both show today's finished run. If none exists yet, opening the page runs the
-trigger once. The refresh button (**Refresh briefing**) runs it again now.
+automation once. The refresh button (**Refresh briefing**) runs it again now.
 
-Edit the briefing's objective, tools, and schedule in **Settings → Triggers**.
-**Settings → Daily Briefing** adds extra instructions and an optional email
-window on top. See [Runtime triggers](runtime-triggers.md) for how built-in
-triggers work.
+Edit the briefing's objective, tools, and schedule on the **Automations** page.
+**Automations → Daily briefing** adds extra instructions and an optional email
+window on top. See [Automations](runtime-triggers.md) for how built-in
+automations work.
 
 ## While Janus works
 
@@ -351,7 +351,7 @@ to close it. It shows:
   reason.
 
 In the Terminal shell the wide Chat page shows the timeline in the right sidebar
-instead. The timeline is live only: a reloaded conversation shows no steps.
+instead. The timeline is live only: a reloaded chat shows no steps.
 
 Under each reply, one line counts the tools Janus used and says if any failed or
 were blocked, such as **7 tools used, 1 failed**. Click it to list the calls, and
@@ -436,12 +436,12 @@ unfold the panel over the chat.
   takes the mail off the list. Everything else is one link to the full list.
 
 Janus notes that a mail needs an answer while the [Mail processing
-trigger](inbox.md#how-new-mail-is-sorted) handles it. Mail that came in earlier, or
-that Janus sorted without the trigger, is not marked.
+automation](inbox.md#how-new-mail-is-sorted) handles it. Mail that came in earlier, or
+that Janus sorted without the automation, is not marked.
 
 ## Page actions, UI blocks, and images
 
-These tools work only in the web chat, never in a trigger run (images are the
+These tools work only in the web chat, never in an automation run (images are the
 one exception; see [Tools](tools.md#how-permissions-work)).
 
 - **Page actions**: Janus can act on the page you have open: navigate, set a
@@ -457,20 +457,20 @@ one exception; see [Tools](tools.md#how-permissions-work)).
   approval. Questions have [buttons of their own](#answer-with-a-button).
 - **Images**: Janus can draw a picture when you ask, once an administrator has
   set an image provider. The picture appears in the reply with a **Download**
-  link and is deleted with its conversation.
+  link and is deleted with its chat.
 
 Details and limits are in [Tools](tools.md).
 
-## Delegated tasks
+## Background steps
 
 Janus can hand a read-only sub-question to a background task and keep chatting.
-The tasks of the open conversation appear as a collapsed **Delegated tasks (n)**
+Those of the open chat appear as a collapsed **Background steps (n)**
 line above the transcript. Open it to see each task's status (queued, running,
 completed, or failed), its question, the tools it could use, and its answer.
 
-Everything Janus ran without you watching is on **Agent Tasks** (`/tasks`):
-trigger runs, your automations, and delegated tasks, each with its plan steps
-and tool trace. A task that belongs to a chat links to it, and one that has not
+Everything Janus ran without you watching is on **Automations → Runs** (`/automations?tab=runs`):
+automation runs and background steps, each with its steps
+and tool trace. A run that belongs to a chat links to it, and one that has not
 started can be [deleted](runtime-triggers.md#delete-a-run-that-has-not-started).
 
 ## Submit an idea to Linear
@@ -502,7 +502,7 @@ at the screen edges.
 
 - **Top bar:** only icons. The page you are on also shows its name; hover or
   focus any other icon to see its name.
-- **Chat page:** the conversation list is a sidebar on the left. The plan steps
+- **Chat page:** the chat list is a sidebar on the left. The plan steps
   and [tasks and mail](#tasks-and-mail-beside-the-chat) are a sidebar on the right.
 - **Settings:** the list of sections is a sidebar on the left.
 

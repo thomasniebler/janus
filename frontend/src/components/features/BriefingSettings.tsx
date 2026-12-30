@@ -103,7 +103,7 @@ export const BriefingSettings: React.FC = () => {
               Daily Briefing
             </h2>
             <HelpTip label="Daily Briefing">
-              <p>The briefing is the built-in <strong>Morning briefing</strong> trigger. Its prompt, tools and schedule are under Settings → Triggers.</p>
+              <p>The briefing is the built-in <strong>Morning briefing</strong> automation. Its prompt, tools and schedule are on the Automations tab.</p>
               <p>Each run gets today&apos;s planner summary, your extra instructions and, if you pick a window, emails from it.</p>
             </HelpTip>
           </div>

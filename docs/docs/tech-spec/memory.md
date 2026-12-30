@@ -26,7 +26,7 @@ What a turn of the main chat carries, and its bound:
 | Open threads | 15, each with state and the start of its newest reply | `ChatThreadService.overview` |
 | Finished work | 12 lines (`PROMPT_LINES`) of the last 30 days | `chat_episodes.prompt_block` |
 
-A thread carries its task and its own messages, a trigger run the memory index. Neither gets the lines of finished work or the main chat's notes.
+A thread carries its task and its own messages, an automation run the memory index. Neither gets the lines of finished work or the main chat's notes.
 
 The bound does not grow with the age of the instance: the notes hold only what is open, and finished work is one line that leaves after 30 days.
 

@@ -41,7 +41,7 @@ final class InboxDiffTests: XCTestCase {
         let json = #"""
         {"items": [{"kind": "trigger_proposal", "id": 9, "title": "Automation proposed: Digest",
                     "summary": "Every morning", "created_at": "2026-01-01T10:00:00Z", "risk": "needs_web",
-                    "actions": [], "open_url": "/settings?tab=runtime"}]}
+                    "actions": [], "open_url": "/automations"}]}
         """#
         let items = try JSONDecoder().decode(InboxResponse.self, from: Data(json.utf8)).items
         XCTAssertEqual(items.map(\.id), ["trigger_proposal:9"])

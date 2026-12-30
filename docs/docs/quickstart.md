@@ -157,7 +157,7 @@ Janus starts reading a mailbox as soon as you add it: it syncs recent mail and t
 
 ## 7. Look around
 
-- **Dashboard** (`/now`): today's morning briefing. The built-in triggers (Morning briefing at 06:30, Afternoon digest at 16:00, Mail processing for every new mail) are under **Settings → Triggers**. See [Runtime triggers](runtime-triggers.md).
+- **Dashboard** (`/now`): today's morning briefing. The built-in automations (Morning briefing at 06:30, Afternoon digest at 16:00, Mail processing for every new mail) are on the **Automations** page. See [Automations](runtime-triggers.md).
 - **Chat**: talk to Janus on any page. See [Chat](chat.md).
 - **Settings → Tools & Safety**: what Janus may do on its own. See [Tools and permissions](tools.md).
 - **Settings → Character**: how Janus speaks.

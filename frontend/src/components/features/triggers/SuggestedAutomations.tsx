@@ -24,7 +24,7 @@ import { describeCatalogEvent, triggerEventCatalogQueryKey } from './triggerEven
 import { triggerProposalQueryKey } from './triggerProposalCount';
 
 /**
- * Settings -> Triggers, "Suggested automations" (JAN-235).
+ * The Automations page, "Suggested automations" (JAN-235).
  *
  * Janus proposes, the user approves. Every card shows exactly what would run:
  * the objective verbatim, the activation in the proposal's timezone, every

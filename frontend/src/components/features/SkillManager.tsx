@@ -197,7 +197,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
             <Code2 size={22} className="text-primary" />
             Skills
           </h2>
-          <HelpTip label="Skills">Reusable instructions. Every skill applies in chat and in every trigger run.</HelpTip>
+          <HelpTip label="Skills">Reusable instructions. Every skill applies in chat and in every automation run.</HelpTip>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={() => void refetchSkills()} icon={<RefreshCw size={16} />}>

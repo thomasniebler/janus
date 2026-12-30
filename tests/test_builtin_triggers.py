@@ -4,10 +4,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from janus import builtin_triggers, database, models, notifications, trigger_service
+from janus import builtin_triggers, cli, database, models, notifications, trigger_service
 from janus import trigger_definition_service as definitions
 from janus.agent_task_runner import AgentTaskRun
 from janus.trigger_runtime import build_runtime_trigger_handler, run_definition_inline
+from janus.websocket import briefing
 
 
 class _Executor:
@@ -233,6 +234,21 @@ def test_a_failing_scheduler_does_not_block_queued_runs(db, session_local):
 
     worker = trigger_service.DurableTriggerWorker(session_local, lambda trigger: None, scheduler=broken)
     assert worker.run_once() == []
+
+
+def test_a_missing_builtin_automation_is_named_instead_of_run(db, session_local, monkeypatch, capsys):
+    """Without the briefing's own row, the command line and the Dashboard say what is missing and run nothing."""
+    user = _user(db)
+    monkeypatch.setattr(builtin_triggers, "ensure_builtin_definitions", lambda *args, **kwargs: None)
+    monkeypatch.setattr(database, "ensure_schema_up_to_date", lambda: None)
+    monkeypatch.setattr(cli.TopicService, "get_default_user", lambda self: user)
+
+    cli.brief()
+    with pytest.raises(ValueError, match="the morning briefing automation is missing"):
+        briefing._load_or_run_briefing(user.id, refresh=False)
+
+    assert "The builtin.briefing automation is missing." in capsys.readouterr().out
+    assert db.query(models.RuntimeTrigger).count() == 0
 
 
 def test_untouched_briefing_adopts_the_browser_timezone_once(db):

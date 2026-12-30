@@ -58,7 +58,7 @@ export const SurfaceModelConfig: React.FC = () => {
             Models per surface
           </h2>
           <HelpTip label="Models per surface">
-            Chat and small helper calls can use their own model. Utility writes chat titles and tidies memory; a small, cheap model is enough. Triggers pick theirs under Settings → Triggers.
+            Chat and small helper calls can use their own model. Utility writes chat titles and tidies memory; a small, cheap model is enough. Automations pick theirs on the Automations page.
           </HelpTip>
         </div>
       </CardHeader>

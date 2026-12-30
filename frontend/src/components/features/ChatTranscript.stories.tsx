@@ -37,7 +37,7 @@ const meta: Meta<typeof ChatTranscript> = {
   title: 'Features/ChatTranscript',
   component: ChatTranscript,
   args: {
-    label: 'Conversation history',
+    label: 'Chat history',
     conversation: mainChat,
     conversations: [mainChat, thread],
     onContinueInThread: fn(),

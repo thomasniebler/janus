@@ -238,7 +238,7 @@ def _delegation_summaries(
                 "source": "delegated",
                 "ref_id": delegation.delegation_id,
                 "task_id": delegation.child_task_id,
-                "title": _title_from(delegation.objective, "Delegated task"),
+                "title": _title_from(delegation.objective, "Background step"),
                 "status": delegation.status,
                 "created_at": delegation.created_at,
                 "completed_at": delegation.completed_at,

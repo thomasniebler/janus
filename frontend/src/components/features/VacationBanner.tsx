@@ -28,7 +28,7 @@ const Line: React.FC<{ vacation: Vacation; title: string; text: string; children
     </div>
     <div className="flex flex-wrap items-center gap-2">
       {children}
-      <Link to="/settings?tab=briefing" className="text-sm font-medium text-primary hover:underline">
+      <Link to="/automations?tab=briefing" className="text-sm font-medium text-primary hover:underline">
         Settings
       </Link>
     </div>

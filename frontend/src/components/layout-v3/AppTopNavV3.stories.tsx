@@ -9,7 +9,7 @@ import { AppTopNavV3 } from './AppTopNavV3';
 const items: NavItem[] = [
   { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
   { name: 'Memory', path: '/memory', icon: Brain },
-  { name: 'Agent Tasks', path: '/tasks', icon: ListChecks },
+  { name: 'Automations', path: '/automations', icon: ListChecks },
   { name: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', path: '/docs', icon: Book },

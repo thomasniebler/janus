@@ -71,7 +71,7 @@ def _forms() -> str:
 _DESCRIPTIONS = {
     "navigate": (
         f"Open another page of the Janus web UI for the user. Routes: {_routes()}. "
-        "Settings -> Triggers is /settings?tab=runtime."
+        "A saved trigger definition is an automation: /automations, its runs: /automations?tab=runs."
     ),
     "set_filter": (
         f"Set a filter on the page the user is on (or just navigated to). Filters (page.key: values): {_filters()}."

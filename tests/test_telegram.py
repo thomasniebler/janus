@@ -105,7 +105,7 @@ def test_pairing_links_only_the_private_chat_with_the_code(db, fake):
     ]
     assert telegram_service.poll_once(db, bot, timeout=0) == 3
     assert bot.chat_id == "333" and bot.pairing_code is None and bot.last_update_id == 3
-    assert fake.sent() == [("333", "Linked to Janus. Messages you send here can start your Telegram triggers.")]
+    assert fake.sent() == [("333", "Linked to Janus. Messages you send here can start your Telegram automations.")]
 
 
 def test_messages_from_the_linked_chat_start_telegram_triggers(db, fake):

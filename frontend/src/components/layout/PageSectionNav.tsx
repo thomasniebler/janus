@@ -9,7 +9,7 @@ export interface PageSectionNavItem {
   icon: LucideIcon;
   tabId?: string;
   panelId?: string;
-  /** Count shown next to the entry, e.g. suggested automations on Triggers (JAN-235). */
+  /** Count shown next to the entry, e.g. peer questions on Tools & Safety. */
   badge?: number;
   badgeLabel?: string;
 }

@@ -483,7 +483,7 @@ def review_data(
 
 def _require_open(definition: models.TriggerDefinition) -> None:
     if definition.origin != _AGENT or definition.proposal_status is None:
-        raise definitions.TriggerDefinitionConflict("this definition is not a suggested automation")
+        raise definitions.TriggerDefinitionConflict("this is not a suggested automation")
     if definition.proposal_status != _PROPOSED:
         raise definitions.TriggerDefinitionConflict(
             f"this suggested automation is already {definition.proposal_status}"

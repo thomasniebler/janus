@@ -57,7 +57,7 @@ test.describe('Janus peers and answer approval', () => {
     await page.goto('/settings?tab=tools');
     await page.getByRole('button', { name: 'Pair a peer' }).click();
     await page.getByLabel('Peer name').fill('Anna');
-    await page.getByRole('checkbox', { name: /Read local planner/ }).check();
+    await page.getByRole('checkbox', { name: /Read your tasks/ }).check();
     await page.getByLabel('Sent without asking you').selectOption('existence');
     await page.getByRole('button', { name: 'Pair and show secret' }).click();
 
@@ -175,7 +175,7 @@ test.describe('Janus peers and answer approval', () => {
     const inbound = hosted.getByTestId(/^a2a-inbound-/);
     await expect(inbound).toContainText('May ask me too: off');
     await inbound.getByRole('button', { name: 'Allow…' }).click();
-    await inbound.getByRole('checkbox', { name: /Read local planner/ }).check();
+    await inbound.getByRole('checkbox', { name: /Read your tasks/ }).check();
     await inbound.getByLabel('Sent without asking you').selectOption('existence');
     await inbound.getByRole('button', { name: 'Allow questions' }).click();
     await expect(inbound).toContainText('May ask me too: on');

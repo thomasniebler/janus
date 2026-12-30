@@ -74,8 +74,8 @@ export const NoMatches: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Filter tasks by source' }), 'delegated');
-    await expect(await canvas.findByText('No tasks match these filters.')).toBeInTheDocument();
+    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Filter runs by source' }), 'delegated');
+    await expect(await canvas.findByText('No runs match these filters.')).toBeInTheDocument();
   },
 };
 

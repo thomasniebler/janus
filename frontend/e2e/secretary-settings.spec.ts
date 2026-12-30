@@ -2,12 +2,12 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Secretary settings (Settings -> Daily Briefing): waking hours and the WhatsApp alert switch and
+ * Secretary settings (Automations -> Daily briefing): waking hours and the WhatsApp alert switch and
  * number, stored on the notification preferences. Each test runs as its own throwaway user, so the
  * shared e2e admin's preferences are never touched.
  */
 const openSecretarySettings = async (page: Page) => {
-  await page.goto('/settings?tab=briefing');
+  await page.goto('/automations?tab=briefing');
   await expect(page.getByRole('heading', { name: 'Secretary', exact: true })).toBeVisible();
 };
 

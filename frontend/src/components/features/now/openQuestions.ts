@@ -114,7 +114,7 @@ export const useOpenQuestions = (): OpenQuestions => {
       ...(suggestions.data ?? []).map(suggestionQuestion),
       ...news.map(conversationQuestion),
       ...(proposals > 0
-        ? [settingsQuestion('automations', `I have ${proposals === 1 ? 'an idea' : `${proposals} ideas`} for what I could do on my own.`, '/settings?tab=runtime')]
+        ? [settingsQuestion('automations', `I have ${proposals === 1 ? 'an idea' : `${proposals} ideas`} for what I could do on my own.`, '/automations')]
         : []),
     ],
     approvalWaiting: approvals.length > 0,

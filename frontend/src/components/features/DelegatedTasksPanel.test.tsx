@@ -96,16 +96,16 @@ describe('DelegatedTasksPanel', () => {
     renderPanel({ conversationId: 7 });
 
     const panel = await screen.findByTestId('delegated-tasks');
-    expect(within(panel).getByText('Delegated tasks (2)')).toBeInTheDocument();
-    await userEvent.click(within(panel).getByText('Delegated tasks (2)'));
+    expect(within(panel).getByText('Background steps (2)')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByText('Background steps (2)'));
 
-    const failed = within(panel).getByRole('listitem', { name: 'Delegated task: Failed' });
+    const failed = within(panel).getByRole('listitem', { name: 'Background step: Failed' });
     expect(within(failed).getByText('Check the calendar for conflicts')).toBeInTheDocument();
     expect(within(failed).getByText('calendar')).toBeInTheDocument();
     expect(within(failed).getByText(/withheld: emails\.send/)).toBeInTheDocument();
     expect(within(failed).getByText('calendar connector is not connected')).toBeInTheDocument();
 
-    const completed = within(panel).getByRole('listitem', { name: 'Delegated task: Completed' });
+    const completed = within(panel).getByRole('listitem', { name: 'Background step: Completed' });
     expect(within(completed).getByText('Two unread messages, both about the budget.')).toBeInTheDocument();
     expect(within(completed).queryByText(/withheld/)).not.toBeInTheDocument();
   });
@@ -158,7 +158,7 @@ describe('DelegatedTasksPanel', () => {
     mockPage(page([task()], { total: 12, has_more: true }));
     renderPanel({ conversationId: 7 });
 
-    await userEvent.click(await screen.findByText('Delegated tasks (12)'));
+    await userEvent.click(await screen.findByText('Background steps (12)'));
     mockPage(page([task(), task({ delegation_id: 'del_older', objective: 'Older task' })], { total: 12, limit: 20 }));
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
 
@@ -175,7 +175,7 @@ describe('DelegatedTasksPanel', () => {
     mockPage(page([task({ objective: 'Freshly delegated' })]));
     rerenderPanel({ conversationId: 7, isChatting: false });
 
-    expect(await screen.findByText('Delegated tasks (1)')).toBeInTheDocument();
+    expect(await screen.findByText('Background steps (1)')).toBeInTheDocument();
     expect(delegatedTasksApi.list).toHaveBeenCalledTimes(2);
   });
 
@@ -198,6 +198,6 @@ describe('DelegatedTasksPanel', () => {
     vi.mocked(delegatedTasksApi.list).mockRejectedValue(new Error('boom'));
     renderPanel({ conversationId: 7 });
 
-    expect(await screen.findByText('Delegated tasks could not be loaded.')).toBeInTheDocument();
+    expect(await screen.findByText('Background steps could not be loaded.')).toBeInTheDocument();
   });
 });

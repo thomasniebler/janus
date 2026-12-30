@@ -418,6 +418,7 @@ def test_prompt_carries_memory_guidance_index_and_skill_index(db):
         _constitution(), skills, memory_index=memory_curation.index_facts(db, user.id)
     )
     assert agent_runtime.MEMORY_GUIDANCE in prompt
+    assert agent_runtime.VOCABULARY_GUIDANCE in prompt
     assert f"<{prompt_injection.MEMORY_INDEX_TAG}>" in prompt
     assert f"- [fact {fact.id}] Prefers &lt;b&gt;short&lt;/b&gt; answers (pinned)" in prompt
     assert "- **Travel**: Plan trips." in prompt and "read_skill(name)" in prompt

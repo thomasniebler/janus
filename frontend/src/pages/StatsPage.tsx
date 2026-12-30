@@ -75,7 +75,7 @@ const StatsPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-1">
             <h2 className="flex items-center gap-2 text-xl font-bold"><BarChart3 size={22} className="text-primary" /> Stats</h2>
-            <HelpTip label="Stats">Your own mail, triggers, approvals, memory and messages per day ({timezone}).</HelpTip>
+            <HelpTip label="Stats">Your own mail, automations, approvals, memory and messages per day ({timezone}).</HelpTip>
           </div>
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Range">
@@ -106,7 +106,7 @@ const StatsPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="New mail" value={data.mail.total} detail={`${data.mail.totals.important} important · ${data.mail.totals.spam} spam`} />
             <StatTile
-              label="Trigger runs"
+              label="Automation runs"
               value={data.triggers.total}
               detail={`${percent(data.triggers.success_rate)} succeeded · ${data.triggers.totals.failed} failed`}
             />
@@ -131,10 +131,10 @@ const StatsPage: React.FC = () => {
           </Card>
 
           <Card>
-            <CardHeader><h3 className="font-bold">Triggers</h3></CardHeader>
+            <CardHeader><h3 className="font-bold">Automations</h3></CardHeader>
             <CardContent className="space-y-4">
               <DailyBarChart
-                title="Trigger runs per day"
+                title="Automation runs per day"
                 data={data.triggers.per_day}
                 series={TRIGGER_SERIES}
                 summary={`${data.triggers.total} runs in ${days} days, ${percent(data.triggers.success_rate)} of finished runs succeeded.`}
@@ -156,7 +156,7 @@ const StatsPage: React.FC = () => {
                       {data.triggers.definitions.map((row) => (
                         <tr key={row.definition_id ?? 'ad-hoc'} className="border-t border-gray-100 dark:border-gray-800">
                           <td className="py-1.5 pr-3">
-                            <span className="mr-2">{row.name ?? 'Ad-hoc runs'}</span>
+                            <span className="mr-2">{row.name ?? 'One-off runs'}</span>
                             {row.origin === 'agent' && <Badge variant="warning">By Janus</Badge>}
                           </td>
                           <td className="py-1.5 pr-3 text-right tabular-nums">{row.runs}</td>
@@ -182,7 +182,7 @@ const StatsPage: React.FC = () => {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile label="Active facts" value={data.memory.active_facts} detail={`${data.memory.archived_facts} archived`} />
-                <StatTile label="Tracked topics" value={data.memory.active_topics} detail={`${data.memory.total_topics} in total`} />
+                <StatTile label="Topics" value={data.memory.active_topics} detail={`${data.memory.total_topics} in total`} />
                 <StatTile label="Wiki pages" value={data.memory.wiki_pages} />
                 <StatTile label="Knowledge sources" value={data.memory.knowledge_sources} />
               </div>

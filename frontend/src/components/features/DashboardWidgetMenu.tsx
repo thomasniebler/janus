@@ -10,12 +10,12 @@ const WIDGET_LABELS: Record<DashboardWidgetKey, string> = {
   important_emails: 'Important Emails',
   whatsapp_messages: 'WhatsApp',
   schedule: 'Schedule',
-  tasks: 'Active Tasks',
+  tasks: 'Tasks',
 };
 
 const WIDGET_DESCRIPTIONS: Record<DashboardWidgetKey, string> = {
   briefing: 'Your AI-generated daily summary.',
-  topic_focus: 'Tracked topics Janus thinks deserve ongoing attention.',
+  topic_focus: 'Topics Janus thinks deserve ongoing attention.',
   important_emails: 'Recent important mail that needs attention.',
   whatsapp_messages: 'Recent WhatsApp messages from your configured recent-history window.',
   schedule: 'Today’s calendar events.',

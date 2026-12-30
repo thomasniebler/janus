@@ -34,7 +34,7 @@ const meta = {
     currentUser,
     children: (
       <div>
-        <h1 className="text-3xl font-semibold">Agent Tasks</h1>
+        <h1 className="text-3xl font-semibold">Automations</h1>
         <p className="mt-2 text-v4-ink-muted">Page content on the sheet the owl looks over.</p>
       </div>
     ),
@@ -42,7 +42,7 @@ const meta = {
   decorators: [withChatSession(), withFakeWebSocket(), withQueryData(seedEmptyChat)],
   render: (args) => (
     <div className="ui-v4">
-      <MemoryRouter initialEntries={['/tasks']}>
+      <MemoryRouter initialEntries={['/automations']}>
         <LayoutV4 {...args} />
       </MemoryRouter>
     </div>

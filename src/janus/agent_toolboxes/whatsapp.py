@@ -508,7 +508,7 @@ WHATSAPP_NOTIFY_ENTRY = ToolRegistryEntry(
     id=WHATSAPP_NOTIFY_TOOL_ID,
     display_name="WhatsApp alerts to me",
     description=(
-        "Let a trigger run (the Secretary) interrupt you with one short WhatsApp message on your own number "
+        "Let an automation (the Secretary) interrupt you with one short WhatsApp message on your own number "
         "(at most one per run and three a day; no links or images; only while you switch the alerts on in "
         "notification settings)."
     ),

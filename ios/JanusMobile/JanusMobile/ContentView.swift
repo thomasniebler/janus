@@ -74,7 +74,7 @@ private struct MainTabs: View {
                 .tabItem { Label("Today", systemImage: "calendar") }
                 .tag(AppTab.today)
             NavigationStack { TasksView() }
-                .tabItem { Label("Tasks", systemImage: "checklist") }
+                .tabItem { Label("Runs", systemImage: "checklist") }
                 .tag(AppTab.tasks)
             NavigationStack { MoreView() }
                 .tabItem { Label("More", systemImage: "ellipsis.circle") }

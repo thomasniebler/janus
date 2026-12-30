@@ -86,7 +86,7 @@ const LimitField: React.FC<LimitFieldProps> = ({ label, unit, value, defaultValu
       />
       {(maxToolCalls === 0 || maxRunSeconds === 0) && (
         <p className="text-xs text-amber-500">
-          Without a limit a run continues until the model finishes. Triggers run one at a time, so a long run delays
+          Without a limit a run continues until the model finishes. Automations run one at a time, so a long run delays
           the others (mail processing included), and every round costs model usage.
         </p>
       )}

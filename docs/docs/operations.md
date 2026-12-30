@@ -99,7 +99,7 @@ An update:
 
 If a step fails, Janus puts the previous release back, restores the snapshot once migrations had started, and keeps running. If the new release does not start after the restart, Janus rolls back, restarts on the previous release and skips that release from then on. A later release installs normally, and `janus update` can still install the skipped one. Failures appear in **System Events** with source `AutoUpdate`.
 
-The automatic restart interrupts running chats and trigger runs, as any restart does.
+The automatic restart interrupts running chats and automation runs, as any restart does.
 
 `janus update` restarts the `janus` service when it runs. Otherwise restart Janus yourself.
 
@@ -140,10 +140,10 @@ Everything written after the snapshot is lost.
 | Page | Shows | Who |
 |---|---|---|
 | **Settings → System Status** | Each service (Mail Sync, Planner Sync, WhatsApp Sync, LLM, Knowledge search) with its state and an overall summary. The state counts every account; only your own are listed by name. | Every user; admins see all accounts |
-| **Settings → Stats** | Your mail, trigger runs, memory, messaging and model token usage over 7, 30 or 90 days. | Every user, own data |
+| **Settings → Stats** | Your mail, automation runs, memory, messaging and model token usage over 7, 30 or 90 days. | Every user, own data |
 | **Settings → System Events** | The event log of background work, filterable by type, source and time. | Every user |
 | **Settings → Error Groups** | Repeated errors grouped by cause. | Admins |
-| **Agent Tasks** (`/tasks`) | Every trigger, automation and delegated run with its steps and tool calls. | Every user, own runs |
+| **Automations → Runs** (`/automations?tab=runs`) | Every automation run and background step with its steps and tool calls. | Every user, own runs |
 
 ### Status API
 
@@ -169,8 +169,8 @@ These work on the local install directly.
 | Command | What it does |
 |---|---|
 | `janus start [--host H] [--port P] [--tray/--no-tray] [--server-mode/--desktop-mode]` | Start the server, the web app and the background workers. |
-| `janus brief` | Run the Morning briefing trigger now and print it. |
-| `janus digest` | Run the Afternoon digest trigger now and print it. |
+| `janus brief` | Run the Morning briefing automation now and print it. |
+| `janus digest` | Run the Afternoon digest automation now and print it. |
 | `janus update [--check]` | Install the latest release, or only report it. |
 | `janus config init` | Create `settings.toml` from a commented template. |
 | `janus config show` | Print the effective settings, secrets masked. |

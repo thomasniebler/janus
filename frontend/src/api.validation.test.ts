@@ -769,7 +769,7 @@ describe('tool registry, policy and MCP server responses', () => {
 });
 
 describe('agent task, delegation and character responses', () => {
-  it('parses Agent Tasks pages and details (JAN-204), including a step tool selection (JAN-300)', async () => {
+  it('parses Automations pages and details (JAN-204), including a step tool selection (JAN-300)', async () => {
     const { runtimeTaskApi } = await vi.importActual<typeof import('./lib/runtimeTasks')>('./lib/runtimeTasks');
     const fixtures = await import('./components/features/tasks/taskFixtures');
     nextBody = fixtures.taskPage(fixtures.taskSummarySample);

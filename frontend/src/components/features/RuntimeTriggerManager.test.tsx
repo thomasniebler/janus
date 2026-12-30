@@ -102,7 +102,7 @@ describe('RuntimeTriggerManager', () => {
   it('shows the real worker state reported by the backend when running', async () => {
     renderManager();
 
-    const banner = await screen.findByText(/trigger worker is running/i);
+    const banner = await screen.findByText(/automation worker is running/i);
     expect(banner).toHaveAttribute('data-worker-state', 'running');
     expect(screen.queryByText(/disabled by default/i)).not.toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe('RuntimeTriggerManager', () => {
     vi.mocked(runtimeTriggerApi.workerStatus).mockResolvedValue({ data: { enabled: false, running: false } } as never);
     renderManager();
 
-    const banner = await screen.findByText(/trigger worker is disabled by configuration/i);
+    const banner = await screen.findByText(/automation worker is disabled by configuration/i);
     expect(banner.closest('[data-worker-state]')).toHaveAttribute('data-worker-state', 'disabled');
     expect(screen.getByText('runtime_trigger_worker_enabled = true')).toBeInTheDocument();
   });
@@ -128,24 +128,14 @@ describe('RuntimeTriggerManager', () => {
     vi.mocked(runtimeTriggerApi.workerStatus).mockRejectedValue(new Error('unavailable'));
     renderManager();
 
-    expect(await screen.findByText(/could not load the trigger worker status/i)).toHaveAttribute('data-worker-state', 'unknown');
+    expect(await screen.findByText(/could not load the automation worker status/i)).toHaveAttribute('data-worker-state', 'unknown');
   });
 
-  it('keeps the help behind the question mark, with a link to the user guide', async () => {
-    renderManager();
-    const user = userEvent.setup();
-    expect(screen.queryByRole('link', { name: /read the documentation/i })).not.toBeInTheDocument();
-
-    await user.click(await screen.findByRole('button', { name: 'Help: Triggers' }));
-
-    expect(screen.getByRole('link', { name: /read the documentation/i })).toHaveAttribute('href', '/docs/runtime-triggers');
-  });
-
-  it('lists trigger definitions with their activation and tools', async () => {
+  it('lists automations with their start and tools', async () => {
     vi.mocked(triggerDefinitionApi.list).mockResolvedValue({ data: [briefingDefinition, userDefinition] } as never);
     renderManager();
 
-    expect(await screen.findByRole('heading', { name: /^triggers$/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your automations' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Morning briefing' })).toBeInTheDocument();
     expect(screen.getByText('Built-in')).toBeInTheDocument();
     expect(screen.getByText(/Daily at 06:30 \(Mon, Tue, Wed, Thu, Fri, Europe\/Berlin\)/)).toBeInTheDocument();
@@ -165,14 +155,14 @@ describe('RuntimeTriggerManager', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Delete Weekly status mail' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Delete trigger?' });
-    expect(dialog).toHaveTextContent('Delete the trigger "Weekly status mail" and stop its future runs?');
+    let dialog = await screen.findByRole('dialog', { name: 'Delete automation?' });
+    expect(dialog).toHaveTextContent('Delete the automation "Weekly status mail" and stop its future runs?');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(triggerDefinitionApi.delete).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Delete Weekly status mail' }));
-    dialog = await screen.findByRole('dialog', { name: 'Delete trigger?' });
+    dialog = await screen.findByRole('dialog', { name: 'Delete automation?' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(triggerDefinitionApi.delete).toHaveBeenCalledWith(7));
   });
@@ -204,12 +194,12 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
     await user.type(screen.getByLabelText('Name'), 'Weekly status mail');
     await user.type(screen.getByLabelText(/objective/i), 'Send my weekly status mail');
     expect(screen.getByText(/allowed here if picked/i)).toBeInTheDocument();
     await user.click(await screen.findByRole('checkbox', { name: /send mail/i }));
-    await user.click(screen.getByRole('button', { name: /save trigger/i }));
+    await user.click(screen.getByRole('button', { name: /save automation/i }));
 
     await waitFor(() =>
       expect(triggerDefinitionApi.create).toHaveBeenCalledWith(
@@ -228,10 +218,10 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
     await user.type(screen.getByLabelText('Name'), 'Mail triage');
     await user.type(screen.getByLabelText(/objective/i), 'Triage new mail');
-    await user.selectOptions(screen.getByLabelText('Activation'), 'event');
+    await user.selectOptions(screen.getByLabelText('When'), 'event');
 
     const subsystem = screen.getByLabelText('Subsystem');
     const event = screen.getByLabelText('Event');
@@ -239,7 +229,7 @@ describe('RuntimeTriggerManager', () => {
     expect(within(event).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose an event', 'New email received']);
     expect(event).toHaveValue('mail.received');
     expect(screen.getByTestId('trigger-event-details')).toHaveTextContent('Each run receives: email_id, from, subject, body');
-    await user.click(screen.getByRole('button', { name: /save trigger/i }));
+    await user.click(screen.getByRole('button', { name: /save automation/i }));
 
     await waitFor(() =>
       expect(triggerDefinitionApi.create).toHaveBeenCalledWith(
@@ -253,9 +243,9 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
     expect(screen.queryByLabelText('Max runs per hour')).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Activation'), 'event');
+    await user.selectOptions(screen.getByLabelText('When'), 'event');
     expect(screen.getByLabelText('Max runs per hour')).toHaveValue(null);
 
     await user.selectOptions(screen.getByLabelText('Subsystem'), 'whatsapp');
@@ -282,10 +272,10 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
     await user.type(screen.getByLabelText('Name'), 'Family group');
     await user.type(screen.getByLabelText(/objective/i), 'Summarize the family group');
-    await user.selectOptions(screen.getByLabelText('Activation'), 'event');
+    await user.selectOptions(screen.getByLabelText('When'), 'event');
     await user.selectOptions(screen.getByLabelText('Subsystem'), 'whatsapp');
 
     await user.click(screen.getByRole('button', { name: 'Add condition' }));
@@ -311,7 +301,7 @@ describe('RuntimeTriggerManager', () => {
     await user.type(screen.getByLabelText('Values of condition 2'), 'ok{Enter}');
     await user.click(screen.getByRole('button', { name: 'Add condition' }));
     await user.click(screen.getByRole('button', { name: 'Remove condition 3' }));
-    await user.click(screen.getByRole('button', { name: /save trigger/i }));
+    await user.click(screen.getByRole('button', { name: /save automation/i }));
 
     await waitFor(() =>
       expect(triggerDefinitionApi.create).toHaveBeenCalledWith({
@@ -360,7 +350,7 @@ describe('RuntimeTriggerManager', () => {
     await user.selectOptions(screen.getByLabelText('Subsystem'), 'mail');
     expect(screen.queryByLabelText('Field of condition 2')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Field of condition 1')).toHaveValue('body');
-    await user.click(screen.getByRole('button', { name: /save trigger/i }));
+    await user.click(screen.getByRole('button', { name: /save automation/i }));
 
     await waitFor(() =>
       expect(triggerDefinitionApi.update).toHaveBeenCalledWith(
@@ -389,7 +379,7 @@ describe('RuntimeTriggerManager', () => {
 
     await user.click(await screen.findByRole('button', { name: /^edit$/i }));
     expect(screen.getByRole('button', { name: 'Remove Family, friends' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /save trigger/i }));
+    await user.click(screen.getByRole('button', { name: /save automation/i }));
 
     await waitFor(() =>
       expect(triggerDefinitionApi.update).toHaveBeenCalledWith(
@@ -433,7 +423,7 @@ describe('RuntimeTriggerManager', () => {
       data: {
         builtins: [
           { id: 'core', display_name: 'Core tools', description: 'Always-available', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null },
-          { id: 'trigger-history', display_name: 'Trigger history', description: 'Own trigger outcomes', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null },
+          { id: 'trigger-history', display_name: 'Run history', description: 'Own trigger outcomes', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null },
           { id: 'events', display_name: 'System introspection tools', description: 'System-wide event log', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: 'Never in unattended runs.' },
         ],
         remote_servers: [],
@@ -442,9 +432,9 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
 
-    expect(await screen.findByRole('checkbox', { name: /trigger history/i })).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: /run history/i })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /system introspection/i })).not.toBeInTheDocument();
   });
 
@@ -461,10 +451,10 @@ describe('RuntimeTriggerManager', () => {
     renderManager();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /new trigger/i }));
+    await user.click(await screen.findByRole('button', { name: /new automation/i }));
 
     expect(await screen.findByRole('checkbox', { name: /image generation/i })).toBeInTheDocument();
-    expect(screen.queryByText('not available to triggers')).not.toBeInTheDocument();
+    expect(screen.queryByText('not available to automations')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /ui blocks/i })).not.toBeInTheDocument();
   });
 
@@ -472,7 +462,7 @@ describe('RuntimeTriggerManager', () => {
     vi.mocked(runtimeTriggerApi.list).mockRejectedValue(new Error('not available'));
     renderManager();
 
-    expect(await screen.findByText(/runtime trigger api is unavailable/i)).toBeInTheDocument();
+    expect(await screen.findByText(/runs are unavailable/i)).toBeInTheDocument();
   });
 
   it('shows retry scheduling and exhausted state', async () => {
@@ -542,7 +532,7 @@ describe('RuntimeTriggerManager', () => {
     await waitFor(() =>
       expect(runtimeTriggerApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', offset: 0, limit: 20 }))
     );
-    await user.selectOptions(screen.getByRole('combobox', { name: /filter runs by definition/i }), 'none');
+    await user.selectOptions(screen.getByRole('combobox', { name: /filter runs by automation/i }), 'none');
     await waitFor(() =>
       expect(runtimeTriggerApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', definition_id: 'none' }))
     );
@@ -596,7 +586,7 @@ describe('RuntimeTriggerManager', () => {
 
     const card = await screen.findByTestId('trigger-definition-11');
     expect(card).toHaveTextContent('By Janus');
-    expect(card).toHaveTextContent('One-time follow-up');
+    expect(card).toHaveTextContent('Runs once');
     expect(card).toHaveTextContent(/Once at/);
     expect(screen.getByTestId('follow-up-objective')).toHaveTextContent('Check back on the vendor reply');
     // Not editable, not re-runnable: only cancel or delete.
@@ -604,10 +594,10 @@ describe('RuntimeTriggerManager', () => {
     expect(screen.queryByRole('button', { name: /run now/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId('trigger-definition-12')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /show 1 finished janus follow-up/i }));
+    await user.click(screen.getByRole('button', { name: /show 1 finished one-time automation/i }));
     expect(screen.getByTestId('trigger-definition-12')).toBeInTheDocument();
 
-    await user.click(within(card).getByRole('button', { name: /cancel follow-up/i }));
+    await user.click(within(card).getByRole('button', { name: /cancel automation/i }));
     await waitFor(() => expect(triggerDefinitionApi.update).toHaveBeenCalledWith(11, { enabled: false }));
   });
 });

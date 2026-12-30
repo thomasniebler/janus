@@ -66,7 +66,7 @@ TELEGRAM_NOTIFY_ENTRY = ToolRegistryEntry(
     id=TELEGRAM_NOTIFY_TOOL_ID,
     display_name="Telegram alerts to me",
     description=(
-        "Let a trigger run send you one short Telegram message in the chat you linked to your Janus bot "
+        "Let an automation send you one short Telegram message in the chat you linked to your Janus bot "
         "(no links or images; a daily cap)."
     ),
     required_capabilities=("telegram",),

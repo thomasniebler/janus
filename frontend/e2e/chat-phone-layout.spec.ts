@@ -36,7 +36,7 @@ for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
     await expect(chat.getByRole('button', { name: 'Stop reply' })).toBeVisible();
 
     await expect(page.getByText(/Tools (picked|unavailable)/)).toHaveCount(0);
-    const transcript = await chat.getByLabel('Conversation history').boundingBox();
+    const transcript = await chat.getByLabel('Chat history').boundingBox();
     expect(transcript!.height).toBeGreaterThan(300);
     const composer = await chat.getByRole('form', { name: 'Message Janus' }).boundingBox();
     expect(composer!.y + composer!.height).toBeLessThanOrEqual(760);
@@ -50,7 +50,7 @@ for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
     await expect(details).toContainText('Tools picked for this message (9 of 36)');
     await expect(details).toContainText('Tools unavailable this turn');
     await expect(details).toBeInViewport({ ratio: 1 });
-    expect((await chat.getByLabel('Conversation history').boundingBox())!.height).toBe(transcript!.height);
+    expect((await chat.getByLabel('Chat history').boundingBox())!.height).toBe(transcript!.height);
   });
 }
 
@@ -78,7 +78,7 @@ test('a long chat opens at its newest message, without scrolling through the old
     document.addEventListener(
       'scroll',
       ({ target }) => {
-        if (target instanceof HTMLElement && target.getAttribute('aria-label') === 'Conversation history')
+        if (target instanceof HTMLElement && target.getAttribute('aria-label') === 'Chat history')
           distances.push(target.scrollHeight - target.scrollTop - target.clientHeight);
       },
       true

@@ -29,7 +29,7 @@ Pages compose feature components; there are no monolithic pages. `src/components
 | `/dashboard` | the widget dashboard, in every shell |
 | `/chat` | full-page chat |
 | `/briefing` | Morning briefing |
-| `/tasks` | Agent Tasks: trigger, automation and delegated runs with step traces, a link to their chat, and Delete for one that has not started |
+| `/automations` | Tabs `automations` (definitions, proposals, webhooks), `runs` (runs and background steps with step traces, a link to their chat, and Delete for one that has not started) and `briefing` (briefing, Secretary, vacation). `/tasks`, `/settings?tab=runtime` and `/settings?tab=briefing` redirect here |
 | `/memory` | Memory tabs: About you, Topics, Documents, Wiki, Year in Review. All facts, Knowledge and Mail Prioritization Rules are linked from About you and join the tab row while open |
 | `/day` | the next 14 days: events and tasks by day, planner suggestions, important mail; `/planner` redirects here |
 | `/coaches` | [coaches](coaches.md): question, weeks, verdicts, settings, new coach |
@@ -48,7 +48,6 @@ Settings pages, grouped in the navigation (`pages/Settings.tsx`; ids and sub-tab
 | Setup | Connections (`connections`) | `mail` (mailboxes, mail ingestion), `calendar` (Google with Google Drive, Microsoft), `messaging` (WhatsApp, Telegram), `developer` (GitHub, Linear) |
 | Setup | Tools & Safety (`tools`) | tool permissions, remote MCP, remote agents, injection classifier, self-evolution |
 | Assistant | Character (`character`), Skills (`skills`) | |
-| Automation | Triggers (`runtime`), Daily Briefing (`briefing`, with the secretary and vacation mode) | |
 | Account | Security (`security`, with Web Push notifications and device tokens), Appearance (`appearance`) | |
 | Monitoring | System Status, Stats, System Events, Error Groups (admins) | |
 

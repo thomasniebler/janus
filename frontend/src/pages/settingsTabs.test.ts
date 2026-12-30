@@ -13,7 +13,7 @@ describe('resolveSettingsLocation', () => {
   });
 
   it('gives a page without sub-tabs no sub-tab, even when one is passed', () => {
-    expect(resolveSettingsLocation('runtime', 'mail')).toEqual({ tab: 'runtime', sub: null });
+    expect(resolveSettingsLocation('appearance', 'mail')).toEqual({ tab: 'appearance', sub: null });
   });
 
   it('returns null for a missing or unknown tab', () => {

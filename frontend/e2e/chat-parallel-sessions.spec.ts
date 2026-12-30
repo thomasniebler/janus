@@ -65,7 +65,7 @@ test('two threads answer side by side, and the one left behind finishes on its o
   await expect(working).toHaveCount(0);
   // What it says arrives in the main chat, which leads to it.
   const report = chat
-    .getByRole('region', { name: 'Conversation history' })
+    .getByRole('region', { name: 'Chat history' })
     .getByRole('group')
     .filter({ hasText: 'Slow start. Slow finish.' })
     .last();

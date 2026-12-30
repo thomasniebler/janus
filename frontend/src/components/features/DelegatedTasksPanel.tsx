@@ -44,7 +44,7 @@ const DelegatedTaskItem: React.FC<{ task: DelegatedTask }> = ({ task }) => {
   return (
     <li
       className="space-y-1.5 rounded-lg border border-gray-200 bg-white/70 px-2.5 py-2 text-xs dark:border-gray-700 dark:bg-gray-900/50"
-      aria-label={`Delegated task: ${style.label}`}
+      aria-label={`Background step: ${style.label}`}
     >
       <div className="flex items-start justify-between gap-2">
         {/* Model-written text: rendered as plain text, never markdown or HTML. */}
@@ -71,7 +71,7 @@ const DelegatedTaskItem: React.FC<{ task: DelegatedTask }> = ({ task }) => {
           ))
         )}
         {withheld.length > 0 && (
-          <span title="Requested, but not read-only or not granted to this chat, so the delegated task did not get them">
+          <span title="Requested, but not read-only or not granted to this chat, so the background step did not get them">
             · withheld: {withheld.join(', ')}
           </span>
         )}
@@ -114,7 +114,7 @@ const DelegatedTasksList: React.FC<DelegatedTasksListProps> = ({ page, defaultOp
     >
       <summary className="flex cursor-pointer select-none items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
         <GitBranch size={14} className="text-primary" aria-hidden="true" />
-        <span>Delegated tasks ({page.total})</span>
+        <span>Background steps ({page.total})</span>
         {activeCount > 0 && (
           <Badge variant="primary" className="inline-flex items-center gap-1">
             <Loader2 size={11} className="animate-spin" aria-hidden="true" />
@@ -183,7 +183,7 @@ export const DelegatedTasksPanel: React.FC<DelegatedTasksPanelProps> = ({
     return null;
   }
   if (isError && !data) {
-    return <p className="mx-3 mt-3 text-xs text-gray-500 dark:text-gray-400">Delegated tasks could not be loaded.</p>;
+    return <p className="mx-3 mt-3 text-xs text-gray-500 dark:text-gray-400">Background steps could not be loaded.</p>;
   }
   if (!data || data.total === 0) {
     return null;

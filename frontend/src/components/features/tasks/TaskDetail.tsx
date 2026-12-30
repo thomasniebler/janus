@@ -30,8 +30,8 @@ const formatTime = (value: string | null): string => (value ? (formatServerDateT
 const TaskLinks: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => (
   <div className="flex flex-wrap gap-x-4 gap-y-2">
     {task.definition_id != null && (
-      <Link to="/settings?tab=runtime" className={linkClassName}>
-        <Settings2 size={14} aria-hidden /> Open definition “{task.definition_name ?? 'automation'}” in Settings → Triggers
+      <Link to="/automations" className={linkClassName}>
+        <Settings2 size={14} aria-hidden /> Open the automation “{task.definition_name ?? 'deleted'}”
       </Link>
     )}
     {task.conversation_id != null && (
@@ -41,7 +41,7 @@ const TaskLinks: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => (
     )}
     {task.parent && (
       <Link to={taskDetailPath(task.parent)} className={linkClassName}>
-        <ArrowUpRight size={14} aria-hidden /> {task.source === 'delegated' ? 'Open the run that delegated it' : 'Open the run that scheduled it'}
+        <ArrowUpRight size={14} aria-hidden /> {task.source === 'delegated' ? 'Open the run it belongs to' : 'Open the run that scheduled it'}
       </Link>
     )}
   </div>
@@ -54,9 +54,9 @@ const Facts: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => {
     ['Finished', formatTime(task.completed_at)],
     ['Plan', task.plan_status ?? 'not started'],
   ];
-  if (task.trigger_source) facts.push(['Trigger source', task.trigger_source]);
+  if (task.trigger_source) facts.push(['Started by', task.trigger_source]);
   if (task.attempt_count != null) facts.push(['Attempts', String(task.attempt_count)]);
-  if (task.task_mode) facts.push(['Task mode', task.task_mode]);
+  if (task.task_mode) facts.push(['Mode', task.task_mode]);
   if (task.allowed_tool_ids.length > 0) facts.push(['Granted tools', task.allowed_tool_ids.join(', ')]);
   return (
     <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
@@ -73,8 +73,8 @@ const Facts: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => {
 const Children: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) =>
   task.children.length === 0 ? null : (
     <section className="space-y-2">
-      <h3 className={sectionTitleClassName}>Delegated tasks</h3>
-      <ul aria-label="Delegated tasks" className="space-y-1">
+      <h3 className={sectionTitleClassName}>Background steps</h3>
+      <ul aria-label="Background steps" className="space-y-1">
         {task.children.map((child) => (
           <li key={child.ref_id} className="flex items-center justify-between gap-2">
             <Link to={taskDetailPath(taskRef(child))} className={linkClassName}>
@@ -122,7 +122,7 @@ export const TaskDetailView: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) 
     )}
     <Outcome task={task} />
     <section className="space-y-2">
-      <h3 className={sectionTitleClassName}>Plan steps</h3>
+      <h3 className={sectionTitleClassName}>Steps</h3>
       <TaskStepList steps={task.steps} />
     </section>
     <Children task={task} />
@@ -142,10 +142,10 @@ export const TaskDetail: React.FC<{ taskRef: RuntimeTaskRef }> = ({ taskRef: ref
   return (
     <Card data-ui-section="runtime_task_detail">
       <CardContent>
-        {isLoading && <RefreshCw className="animate-spin text-primary" aria-label="Loading task" />}
+        {isLoading && <RefreshCw className="animate-spin text-primary" aria-label="Loading run" />}
         {isError && (
           <p role="alert" className="text-sm text-red-500">
-            {isNotFound(error) ? 'This task does not exist or is not yours.' : 'Could not load this task. Try again in a moment.'}
+            {isNotFound(error) ? 'This run does not exist or is not yours.' : 'Could not load this run. Try again in a moment.'}
           </p>
         )}
         {data && <TaskDetailView task={data} />}

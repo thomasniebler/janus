@@ -13,9 +13,9 @@ Janus watches your mail, calendar, tasks and messages, briefs you in the morning
 |---|---|---|
 | Chat | One main chat in every page, with threads for longer work. Janus uses tools, shows each tool call as a chip, asks before risky actions, and can act on the page you are looking at. | [Chat](chat.md) |
 | Inbox | Mail sorted into Important, Digest, Ignore and Spam by your rules and the model. The action inbox collects everything that waits for your decision. | [Inbox](inbox.md) |
-| Triggers | The morning briefing, the afternoon digest, mail processing and your own scheduled or event-driven automations all run as triggers. | [Runtime triggers](runtime-triggers.md) |
+| Automations | The morning briefing, the afternoon digest, mail processing and your own jobs, started by a schedule or an event. | [Automations](runtime-triggers.md) |
 | Tools | Toolboxes for mail, planner, messaging, knowledge, the web and more. Each one has an **Unattended** switch and, where it matters, an **In chat** switch. | [Tools and permissions](tools.md) |
-| Knowledge | Memory facts, tracked topics, ingested documents, a knowledge graph and a wiki, all searchable from chat. | [Knowledge](knowledge.md) |
+| Knowledge | Memory facts, topics, ingested documents, a knowledge graph and a wiki, all searchable from chat. | [Knowledge](knowledge.md) |
 | Planner | Google Calendar and Tasks, Outlook calendars, Jira and the local Janus planner, with suggestions from your mail. | [Planner](planner.md) |
 | History | An optional page: your topics as bars over time, with the decisions made in them. | [History](history.md) |
 | Coaches | A coach keeps a plan with you, from a Google Sheet or a weekly number, and makes it easier when needed. | [Coaches](coaches.md) |
@@ -26,7 +26,7 @@ You choose one of five looks for the web app under **Settings → Appearance**: 
 
 ## Ask Janus about Janus
 
-Janus reads this documentation. Ask it in chat, for example "how do I connect my calendar?" or "why did my trigger say BLOCKED?", and it answers from these pages and names the page it used. You can also read the docs in the app under **Documentation**.
+Janus reads this documentation. Ask it in chat, for example "how do I connect my calendar?" or "why did my automation say BLOCKED?", and it answers from these pages and names the page it used. You can also read the docs in the app under **Documentation**.
 
 ## Where to go next
 

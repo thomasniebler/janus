@@ -29,12 +29,12 @@ Janus keeps everything and reads little. What it knows sits in three layers:
 
 Facts stay until you or the [memory review](#memory-review) change them. Finished work fades: see [What Janus remembers of the main chat](chat.md#what-janus-remembers-of-the-main-chat).
 
-A memory fact is one short summary, with optional detail. Janus reads your facts in chat and in trigger runs.
+A memory fact is one short summary, with optional detail. Janus reads your facts in chat and in automation runs.
 
 Facts come from three places:
 
 - **You.** Write one under **Something I should remember** on the About you tab, or add, edit and delete facts under **All facts**.
-- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. In a chat it writes a fact only when you ask it to remember something; a trigger run may also write one that is clearly worth remembering.
+- **Janus in chat.** With the `memory` toolbox, Janus lists, searches, adds, updates, deletes and groups facts. In a chat it writes a fact only when you ask it to remember something; an automation run may also write one that is clearly worth remembering.
 - **Overnight, from your chats.** The [Memory review](#memory-review) reads the chats of the day and learns what is worth keeping. Until then a chat's content stays in that chat. Your **Memory instructions** on Settings → Character decide what is worth keeping.
 
 ### About you
@@ -54,28 +54,28 @@ Each fact shows how far it was checked:
 | Badge | Meaning |
 |---|---|
 | unverified | Janus wrote it and the memory review has not checked it yet |
-| confirmed | You wrote or edited it, or its conversation supports it as written |
-| corrected | The memory review rewrote it to match its conversation |
-| unsupported | Its conversation does not mention it. It is kept, but never added to the memory index on its own |
-| contradicted | Its conversation says otherwise, so the memory review archived it |
+| confirmed | You wrote or edited it, or its chat supports it as written |
+| corrected | The memory review rewrote it to match its chat |
+| unsupported | Its chat does not mention it. It is kept, but never added to the memory index on its own |
+| contradicted | Its chat says otherwise, so the memory review archived it |
 
-A checked fact shows the **Evidence**: the exact words from the conversation that support it.
+A checked fact shows the **Evidence**: the exact words from the chat that support it.
 
 ### Memory review
 
-The **Memory review** built-in trigger runs every night (03:17 UTC; change or switch it off on Settings → Triggers). It is the "dreaming" step from Anthropic's research on agent memory:
+The **Memory review** built-in automation runs every night (03:17 UTC; change or switch it off on the Automations page). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Knowledge tab.
-2. **Check.** Up to 8 facts Janus wrote are compared with the conversation they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the conversation.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab.
+2. **Check.** Up to 8 facts Janus wrote are compared with the chat they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the chat.
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
-4. **Promote.** The review picks the confirmed facts every conversation should start with: the memory index.
+4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
 5. **Sort.** Facts without a group get one for the About you tab.
 
-Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the conversation it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
+Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the chat it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
 
 ### The memory index
 
-Janus starts every conversation and every trigger run with a short memory index: at most 15 facts, about 2,000 characters. It holds the facts you pinned and the ones the memory review confirmed and promoted. Everything else stays searchable, and Janus is told to look there before it answers something that depends on your preferences, people, projects or earlier decisions.
+Janus starts every chat and every automation run with a short memory index: at most 15 facts, about 2,000 characters. It holds the facts you pinned and the ones the memory review confirmed and promoted. Everything else stays searchable, and Janus is told to look there before it answers something that depends on your preferences, people, projects or earlier decisions.
 
 Use the **Index** menu on a fact to decide yourself:
 
@@ -198,7 +198,7 @@ The knowledge-index worker picks up new and changed data in small batches and em
 
 ### Search
 
-**Search your knowledge** on the Knowledge tab searches mail, chats, calendar, tasks and documents. In chat, Janus uses the `knowledge` toolbox for the same search.
+**Search your knowledge** on the Search and connections tab searches mail, chats, calendar, tasks and documents. In chat, Janus uses the `knowledge` toolbox for the same search.
 
 Retrieval is hybrid. Janus filters candidates first (by source type, date or entity), then fuses two rankings:
 
@@ -211,11 +211,11 @@ Only your query is embedded; no chat model reads your data during a search.
 
 When a passage Janus finds looks like instructions aimed at an AI, the reply ends with a **Safety notice**, and Janus holds back actions with outside or lasting effects for that reply. Ordinary text can look like that too, such as a signature line `Assistant: Maria` or a mail about chat software.
 
-**Flagged passages** on the Knowledge tab shows you which ones they are. Click **Check passages**: Janus runs the same detector over your stored passages, newest first, without calling a model. Each result names its source and the rule, and marks the words that match. Invisible characters are written out, such as `‹U+200B›`. The text is shown as plain text, and Janus itself cannot read this list. To get rid of a passage, delete its source (the mail, the chat, or the document).
+**Flagged passages** on the Search and connections tab shows you which ones they are. Click **Check passages**: Janus runs the same detector over your stored passages, newest first, without calling a model. Each result names its source and the rule, and marks the words that match. Invisible characters are written out, such as `‹U+200B›`. The text is shown as plain text, and Janus itself cannot read this list. To get rid of a passage, delete its source (the mail, the chat, or the document).
 
 ### Entity extraction
 
-The **Knowledge extraction** card switches the built-in trigger `builtin.knowledge` on or off. It is off by default.
+The **Knowledge extraction** card switches the built-in automation `builtin.knowledge` on or off. It is off by default.
 
 When on, every 30 minutes the utility model reads newly ingested passages and records:
 
@@ -246,7 +246,7 @@ The wiki holds one page per active or pinned topic, and one per entity mentioned
 
 ### Writing pages
 
-The **Wiki synthesis** switch on the Wiki tab turns the built-in trigger `builtin.wiki` on or off. It is off by default. When on, it runs every 60 minutes:
+The **Wiki synthesis** switch on the Wiki tab turns the built-in automation `builtin.wiki` on or off. It is off by default. When on, it runs every 60 minutes:
 
 1. It creates missing pages.
 2. It finds pages whose inputs changed.
@@ -301,7 +301,7 @@ Settings → Character holds two things: the stable **character profile** and th
 
 ### Character profile
 
-The character profile is Janus's constitution. It is rendered into every system prompt, in chat and in trigger runs. Your identity text and additional instructions come back at the very end of the prompt, after all tool and safety rules, so they shape how every message sounds. A character text longer than 1,500 characters is not repeated there, so keep what matters for the voice short.
+The character profile is Janus's constitution. It is rendered into every system prompt, in chat and in automation runs. Your identity text and additional instructions come back at the very end of the prompt, after all tool and safety rules, so they shape how every message sounds. A character text longer than 1,500 characters is not repeated there, so keep what matters for the voice short.
 
 The voice applies to what Janus says to you. Mail, messages and documents it writes for others stay neutral unless you ask for something else.
 
@@ -333,7 +333,7 @@ You control it in four places:
 
 - **Current adaptive state:** edit it directly. Your edits apply at once. **Reset to defaults** restores the defaults from your bounds.
 - **Bounds and defaults:** choose which values are allowed per dimension, and the default. A state outside the bounds is refused, whoever asks. Narrowing the bounds pulls the current state back inside them.
-- **Proposals:** in chat, Janus can propose a change with the `character.propose` toolbox. **Approve** or **Reject** it. You can have at most five open proposals. Trigger runs can never propose changes.
+- **Proposals:** in chat, Janus can propose a change with the `character.propose` toolbox. **Approve** or **Reject** it. You can have at most five open proposals. Automation runs can never propose changes.
 - **History:** every change, who made it and the state before it. **Restore** returns to an earlier state.
 
 Janus reads its own state with the `character` toolbox. A proposed focus that looks like a prompt injection is refused.
@@ -368,4 +368,4 @@ The library is shared by every user on the instance, so a skill steers everyone'
 - In chat, only admins get the `skills` toolbox. It always asks for approval.
 - On Settings → Skills, only admins can create, edit, delete or import skills. Other users see the library read-only; the API answers their writes with 403.
 
-See [Tools](tools.md) for how toolboxes and approvals work, and [Runtime triggers](runtime-triggers.md) for the built-in triggers mentioned above.
+See [Tools](tools.md) for how toolboxes and approvals work, and [Automations](runtime-triggers.md) for the built-in automations mentioned above.

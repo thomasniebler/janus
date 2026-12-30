@@ -83,7 +83,7 @@ const TaskStepItem: React.FC<{ step: RuntimeTaskStep; index: number }> = ({ step
 /** A task's persisted plan steps with each step's tool trace (JAN-204). */
 export const TaskStepList: React.FC<{ steps: RuntimeTaskStep[] }> = ({ steps }) =>
   steps.length === 0 ? (
-    <p className="text-sm text-gray-500 dark:text-gray-400">No plan recorded yet. Steps appear once the task starts running.</p>
+    <p className="text-sm text-gray-500 dark:text-gray-400">No steps yet. They appear once the run starts.</p>
   ) : (
     <ol aria-label="Plan steps" className="space-y-2">
       {steps.map((step, index) => (

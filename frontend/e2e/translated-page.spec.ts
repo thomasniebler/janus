@@ -19,7 +19,7 @@ test.describe('A page the browser translated', () => {
   test.use({ asThrowawayUser: true });
 
   test('keeps working when the user turns on a suggested automation', async ({ page }) => {
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     const memoryReview = page.getByRole('checkbox', { name: 'Enable Memory review' });
     await expect(memoryReview).toBeVisible();
     await translatePage(page);

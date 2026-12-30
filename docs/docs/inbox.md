@@ -72,12 +72,12 @@ Sorting happens in this order:
 
 1. **Your rules.** Janus checks your active mail prioritization rules, in
    order. The first match sets the priority.
-2. **The Mail processing trigger.** If no rule filed the mail as Spam or
-   Ignore, and your built-in **Mail processing** trigger (or another trigger
+2. **The Mail processing automation.** If no rule filed the mail as Spam or
+   Ignore, and your built-in **Mail processing** automation (or another automation
    on `mail.received`) will take it, Janus hands the mail over. Until the run
    decides, the mail shows as Digest with the note "Waiting for Janus mail
    processing".
-3. **Direct classification.** Otherwise (the trigger is off, or its filter or
+3. **Direct classification.** Otherwise (the automation is off, or its filter or
    rate limit turned the mail away), Janus classifies the mail itself with the
    LLM and records reminders, topics, and planner suggestions from it. If that
    fails too, the mail falls back to Digest.
@@ -86,8 +86,7 @@ The **Mail processing** run sets the priority with its reasoning, notes whether
 the mail waits for your answer (see [Tasks and mail beside the
 chat](chat.md#tasks-and-mail-beside-the-chat)), and can add
 reminders, track topics, and propose planner items. You edit its objective,
-tools, payload filter, and rate limit like any other trigger in **Settings →
-Triggers**. See [Runtime triggers](runtime-triggers.md).
+tools, payload filter, and rate limit like any other automation on the **Automations** page. See [Automations](runtime-triggers.md).
 
 On the **Emails** page, filter by **all**, **important**, **digest**, or
 **spam**, and open a mail to see why Janus sorted it the way it did.
@@ -117,8 +116,8 @@ When you change a mail's priority on the **Emails** page (with the
 correction as an active rule for similar mail, or updates the matching rule
 it already has.
 
-You can also ask Janus in chat to draft or change a rule. Changing rules from a
-trigger run needs the `rules.write` toolbox, which is Off for unattended runs
+You can also ask Janus in chat to draft or change a rule. Changing rules from an
+automation run needs the `rules.write` toolbox, which is Off for unattended runs
 by default (see [Tools](tools.md#how-permissions-work)).
 
 ## The action inbox
@@ -129,11 +128,11 @@ a script to show without opening the dashboard.
 | Item | Where it comes from | Action from a device | Where to approve |
 | --- | --- | --- | --- |
 | Tool call waiting for your approval for more than 20 seconds | A chat | none | Open it in Chat |
-| Conversation Janus started, unread | A trigger run, such as the Secretary | `mark_read` | Open it in Chat |
-| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Planner Suggestions |
-| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Settings → Daily Briefing |
+| Chat Janus started, unread | An automation run, such as the Secretary | `mark_read` | Open it in Chat |
+| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Suggestions |
+| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Automations → Daily briefing |
 | Question from a coach | [Coaches](coaches.md) | `dismiss` (skips it) | Coaches page |
-| Automation Janus proposed | `triggers.propose` in chat | none | Settings → Triggers |
+| Automation Janus proposed | `triggers.propose` in chat | none | Automations |
 
 A device can only mark a conversation read or dismiss a planner suggestion, a
 vacation proposal or a coach's question. Items that arrive during a vacation
@@ -143,8 +142,8 @@ tool, and a token on a laptop should not be able to grant that. Items marked
 `needs_web` (automation proposals, waiting tool calls) can only be opened.
 
 In the web app, the same items show up where they live: the **New** badge on
-Chat, **Planner Suggestions** on the Dashboard, and the proposal count on
-**Settings → Triggers**.
+Chat, **Suggestions** on the Dashboard, and the proposal count on
+**Automations**.
 
 ### Device tokens
 

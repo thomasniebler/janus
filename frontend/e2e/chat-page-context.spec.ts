@@ -117,8 +117,8 @@ test('the Dashboard sends its widgets and their items, and other pages at least 
   expect(JSON.stringify(dashboard)).not.toContain('SNIPPET');
 
   // Switching pages switches the snapshot: Settings names its open tab.
-  await page.goto('/settings?tab=runtime');
-  await expect(page.getByRole('heading', { name: 'Trigger definitions' })).toBeVisible();
+  await page.goto('/automations');
+  await expect(page.getByRole('heading', { name: 'Your automations' })).toBeVisible();
   await ask(page, 'and now?');
-  expect(sent[1].page_context).toMatchObject({ page: 'Settings › Triggers', filters: { tab: 'runtime' } });
+  expect(sent[1].page_context).toMatchObject({ page: 'Automations › Automations', filters: { tab: 'automations' } });
 });

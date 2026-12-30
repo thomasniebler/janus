@@ -49,6 +49,7 @@ uv run alembic revision --autogenerate -m "description"
 - **User docs:** a change to setup, configuration, an integration or a visible workflow updates the user guide pages under `docs/docs/` in the same PR. Planned work follows [`delivery-artifacts.md`](docs/docs/tech-spec/delivery-artifacts.md).
 - **Tool docs:** every toolbox's `docs_ref` points at a heading in `docs/docs/tools.md`; renaming a heading breaks `tests/test_docs_tools.py`.
 - Docs describe the current state only: no ticket history or "used to" prose. A stale doc is a defect, like a failing test.
+- **Words:** text a user can read uses the words in [`vocabulary.md`](docs/docs/tech-spec/vocabulary.md); technical names stay in code and APIs.
 - On a housekeeping pass, walk every CODEMAP and doc page against the code and fix what drifted.
 
 ## Code conventions

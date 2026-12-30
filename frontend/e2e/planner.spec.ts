@@ -692,7 +692,7 @@ test.describe('Planner: local items on the Dashboard', () => {
     await expect(schedule.getByText(eventTitle)).toHaveCount(0);
 
     const tasks = page.getByTestId('dashboard-widget-tasks');
-    await tasks.getByPlaceholder('Add a local task').fill(taskTitle);
+    await tasks.getByPlaceholder('Add a task').fill(taskTitle);
     await tasks.getByLabel('Task due').fill('2031-03-14T09:30');
     await tasks.getByRole('button', { name: 'Add task' }).click();
     const taskRow = tasks.getByRole('listitem').filter({ hasText: taskTitle });
