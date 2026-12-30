@@ -7,6 +7,8 @@ originals at the old one, each only after its copy is safe. Whatever stays behin
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import UTC
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -14,8 +16,8 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.connectors.task_lists import TaskListError
 from janus.schemas import planner as planner_schemas
+from janus.services import coach_setup, planner_item_deletion, task_backends, task_sync
 from janus.services import oauth_connection_service as connections
-from janus.services import planner_item_deletion, task_backends, task_sync
 from janus.services.task_backends import LOCAL, REMOTE, RemoteBackend
 
 
@@ -94,17 +96,70 @@ def _fetch_others(db: Session, user_id: int, target: str) -> None:
                 raise
 
 
-def _twin_key(task: models.PlannerTask) -> tuple[str, object]:
-    return " ".join(task.title.casefold().split()), task.due_at.date() if task.due_at else None
+def _family(task: models.PlannerTask) -> set[int]:
+    """The task and everything above it."""
+    ids: set[int] = set()
+    above: models.PlannerTask | None = task
+    while above is not None and above.id not in ids:
+        ids.add(above.id)
+        above = above.parent
+    return ids
+
+
+class _Twins:
+    """The tasks already at the new place, to find the one that is equal to a task that moves there."""
+
+    def __init__(self, db: Session, user_id: int, there: list[models.PlannerTask]) -> None:
+        self.there = there
+        self.zone = ZoneInfo(coach_setup.owner_timezone(db, user_id))
+        thread = models.Conversation
+        rows = db.query(thread.planner_task_id).filter(thread.user_id == user_id, thread.planner_task_id.is_not(None))
+        self.with_thread = {task_id for (task_id,) in rows}
+
+    def _facts(self, task: models.PlannerTask) -> tuple[str, object, str | None]:
+        day = task.due_at.replace(tzinfo=UTC).astimezone(self.zone).date() if task.due_at else None
+        return task.title, day, task.description
+
+    def take(self, task: models.PlannerTask) -> models.PlannerTask | None:
+        """The equal task, once; never one that cannot be joined without losing something."""
+        for twin in self.there:
+            if not task_sync.is_same(self._facts(task), self._facts(twin)):
+                continue
+            both_have_threads = {task.id, twin.id} <= self.with_thread
+            both_have_originals = task.moved_from is not None and twin.moved_from is not None
+            is_related = twin.id in _family(task) or task.id in _family(twin)
+            if not (both_have_threads or both_have_originals or is_related):
+                self.there.remove(twin)
+                return twin
+        return None
+
+
+def _join(db: Session, twin: models.PlannerTask, task: models.PlannerTask) -> None:
+    """Give ``task`` everything its equal ``twin`` has, which is deleted afterwards (no commit)."""
+    for name in ("remote_id", "remote_list_id", "remote_list_name", "remote_url", "remote_snapshot"):
+        setattr(task, name, getattr(twin, name))
+    for name in ("description", "parent_task_id", "priority", "scheduled_for", "sort_order", "moved_from"):
+        if getattr(task, name) in (None, ""):
+            setattr(task, name, getattr(twin, name))
+    if task.urgency == models.TaskUrgency.NORMAL:
+        task.urgency = twin.urgency
+    db.flush()
+    for column in (
+        models.PlannerTask.parent_task_id,
+        models.PlannerLink.planner_task_id,
+        models.PlannerSuggestion.target_task_id,
+        models.Conversation.planner_task_id,
+    ):
+        db.query(column.class_).filter(column.class_.user_id == task.user_id, column == twin.id).update(
+            {column: task.id}, synchronize_session=False
+        )
+    db.expire_all()  # the next twin may be a subtask that just got a new parent
 
 
 def _move(db: Session, user_id: int, target: str, *, delete_originals: bool) -> None:
     """Make every open task one of ``target``; an equal one that is there already becomes the same task."""
     tasks = _open_tasks(db, user_id)
-    there: defaultdict[tuple[str, object], list[models.PlannerTask]] = defaultdict(list)
-    for task in tasks:
-        if task.backend == target:
-            there[_twin_key(task)].append(task)
+    there = _Twins(db, user_id, [task for task in tasks if task.backend == target])
     twins: list[int] = []
     for task in tasks:
         if task.backend == target:
@@ -114,12 +169,9 @@ def _move(db: Session, user_id: int, target: str, *, delete_originals: bool) -> 
         task_backends.unlink(task, target)
         if has_original:
             task.moved_from = origin
-        same_notes = {"", task.description or ""}
-        twin = next((other for other in there[_twin_key(task)] if (other.description or "") in same_notes), None)
+        twin = there.take(task)
         if twin is not None:
-            there[_twin_key(task)].remove(twin)
-            for name in ("remote_id", "remote_list_id", "remote_list_name", "remote_url", "remote_snapshot"):
-                setattr(task, name, getattr(twin, name))
+            _join(db, twin, task)
             twins.append(twin.id)
     db.commit()
     for twin_id in twins:

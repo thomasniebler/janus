@@ -459,3 +459,70 @@ def test_deleting_a_task_on_its_move_spares_an_assignment(world):
     for title in ("Mine", "From a document"):
         assert task_sync.delete_task(world.db, world.user.id, world.row(title).id)
     assert world.google.titles() == ["From a document"]
+
+
+def test_equal_titles_with_different_notes_stay_two_tasks(world):
+    """A task that waits to be sent does not take over, and overwrite, another one of the same name."""
+    world.choose(GOOGLE)
+    world.google.error = TaskListError("Busy.")
+    world.planner.create_task(world.user.id, {"title": "Call", "description": "Anna"})
+    world.planner.create_task(world.user.id, {"title": "Pay rent", "description": "by transfer"})
+    world.send()
+    world.google.error = None
+    world.google.add("Call", notes="Bert")
+    world.google.add("Pay rent")
+    world.sync()
+    kept = sorted((task.title, task.notes) for task in world.google.tasks.values())
+    assert kept == [("Call", "Anna"), ("Call", "Bert"), ("Pay rent", "by transfer")]
+
+
+def test_equal_tasks_are_found_by_the_owners_day(world):
+    """Midnight in Berlin is the day before in UTC; that must neither hide an equal task nor join two others."""
+    world.google.add("Tax", due=date(2027, 1, 2))
+    world.choose(GOOGLE)
+    world.choose(LOCAL)
+    for day in (1, 2):
+        world.planner.create_task(world.user.id, {"title": "Tax", "due_at": datetime(2027, 1, day, 9)})
+    world.choose(LOCAL, move=True)
+    due = sorted(task["due_at"] for task in world.planner.list_tasks(world.user.id))
+    assert due == [datetime(2027, 1, 1, 9), datetime(2027, 1, 1, 23)]
+
+
+def test_an_equal_task_hands_over_what_belongs_to_it(world):
+    """Subtasks, the thread and the source mail of the task in Janus survive when an equal one joins it."""
+    db, user_id = world.db, world.user.id
+    world.google.add("Move house")
+    world.google.add("Book a van")
+    world.choose(GOOGLE)
+    world.choose(LOCAL)
+    twin = world.planner.create_task(user_id, {"title": "Move house", "priority": "high"})["id"]
+    world.planner.create_task(user_id, {"title": "Pack boxes", "parent_task_id": twin})
+    world.planner.create_task(user_id, {"title": "Book a van", "parent_task_id": twin})
+    thread = models.Conversation(user_id=user_id, title="Moving", planner_task_id=twin)
+    link = models.PlannerLink(user_id=user_id, planner_task_id=twin, source_type=models.PlannerLinkSource.EMAIL)
+    db.add_all([thread, link])
+    db.commit()
+
+    world.choose(LOCAL, move=True)
+
+    kept = world.row("Move house")
+    assert world.open() == ["Book a van", "Move house", "Pack boxes"]
+    assert world.row("Book a van").parent_task_id == kept.id
+    assert (world.row("Pack boxes").parent_task_id, kept.priority) == (kept.id, "high")
+    assert (thread.planner_task_id, link.planner_task_id) == (kept.id, kept.id)
+
+
+def test_equal_tasks_that_each_have_a_thread_stay_two(world):
+    """A task has one thread, so joining them would cut one off."""
+    db, user_id = world.db, world.user.id
+    world.google.add("Move house")
+    world.choose(GOOGLE)
+    first = world.row("Move house").id
+    world.choose(LOCAL)
+    second = world.planner.create_task(user_id, {"title": "Move house"})["id"]
+    db.add_all(
+        [models.Conversation(user_id=user_id, title="T", planner_task_id=task_id) for task_id in (first, second)]
+    )
+    db.commit()
+    world.choose(LOCAL, move=True)
+    assert world.open() == ["Move house", "Move house"]

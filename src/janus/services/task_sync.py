@@ -57,8 +57,11 @@ def _notes(text: str | None) -> str | None:
     return (text or "")[:NOTES_LIMIT].strip() or None
 
 
-def _key(title: str | None, due: str | None) -> tuple[str, str | None]:
-    return " ".join((title or "").casefold().split()), due
+def is_same(ours: tuple[str, object, str | None], theirs: tuple[str, object, str | None]) -> bool:
+    """Whether two tasks, each as title, the owner's day it is due and notes, can become one without losing notes."""
+    titles = [" ".join(title.casefold().split()) for title in (ours[0], theirs[0])]
+    notes = {_notes(ours[2]), _notes(theirs[2])} - {None}
+    return titles[0] == titles[1] and ours[1] == theirs[1] and len(notes) < 2
 
 
 @contextmanager
@@ -194,16 +197,15 @@ class _Side:
         pending: list[PendingPlannerEvent] = []
         known = {task.remote_id: task for task in self.rows() if task.remote_id}
         # A task that was saved at the service just before Janus could note it, or that is on both sides anyway.
-        unsaved = {
-            _key(task.title, self.day(task.due_at)): task
-            for task in self.rows()
-            if not task.remote_id and task.status != models.TaskStatus.DONE
-        }
+        unsaved = [task for task in self.rows() if not task.remote_id and task.status != models.TaskStatus.DONE]
         for remote in listed:
             if remote.id in known:
                 continue
-            task = unsaved.pop(_key(remote.title, _iso(remote.due)), None)
-            if task is None:
+            theirs = (remote.title, _iso(remote.due), remote.notes)
+            task = next((t for t in unsaved if is_same((t.title, self.day(t.due_at), t.description), theirs)), None)
+            if task is not None:
+                unsaved.remove(task)
+            else:
                 task = models.PlannerTask(
                     user_id=self.user_id,
                     title=remote.title,
