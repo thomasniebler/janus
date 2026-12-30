@@ -62,6 +62,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/knowledge` | `knowledge.py` | uploads, sources, extraction settings, entities, merge suggestions, search, flagged passages, graph |
 | `/api/wiki` | `wiki.py` | wiki pages, revisions, proposals, provenance, the page tree (`PUT /pages/{id}/parent`, `POST /groups`) and backlinks |
 | `/api/planner` | `planner.py`, `planner_sources.py`, `planner_items.py`, `planner_suggestions.py`, `llm_models.py` | planner accounts and sync, imported events and tasks, local tasks and events, suggestions and bulk dismissal, LLM settings, model listing and connection test |
+| `/api/history` | `history.py` | the optional history timeline: `GET`/`PUT /settings` (the user's switch), `GET /timeline?days=` (topics with their decisions, 404 while switched off), `GET /decisions/{id}/context` (the messages around a decision); see [Memory](memory.md#history-timeline) |
 | `/api/coaches` | `coaches.py` | coaches: list, create, settings, reports, undo, spreadsheet search and preview; see [Coaches](coaches.md#api) |
 | `/api/connections` | `connections.py` | Google and Microsoft OAuth connections (`files=true` also asks for Google Drive), mailbox creation; `sign-in-options` (public: which sign-in buttons the login page shows) |
 | `/api/runtime/triggers` | `runtime_triggers.py` | queue an ad-hoc trigger, run history, worker status |
