@@ -90,7 +90,7 @@ CI (`.github/workflows/ci.yml`) runs on pull requests to `main`, nightly at 03:0
 | Job | Checks |
 | --- | --- |
 | `changes` | path-based job selection (`scripts/ci_paths.py`) |
-| `backend-quality` | `uv lock --check`; dry-run install of the production extras for glibc 2.34; Ruff lint and format; strict mypy on the typed scope (`task typecheck`); import contracts; Vulture and deptry; wheel smoke test (`task package:smoke`); tests with coverage (`task coverage`) and changed-line coverage (`task coverage:diff`, 80% of changed backend lines) |
+| `backend-quality` | `uv lock --check`; dry-run install of the production extras for glibc 2.34; Ruff lint and format; strict mypy on the typed scope (`task typecheck`); import contracts; Vulture and deptry; wheel smoke test (`task package:smoke`); tests with coverage (`task coverage`, one pytest-xdist worker per CPU thread) and changed-line coverage (`task coverage:diff`, 80% of changed backend lines) |
 | `frontend-quality` | Vitest with coverage, ESLint, knip, production build |
 | `todo-chat` | the companion's frontend: ESLint, type check and build, Vitest, Playwright with a stand-in for its Rust commands |
 | `infra-check` | format, validation and tests of the optional Terraform modules (`task infra:check`) |
