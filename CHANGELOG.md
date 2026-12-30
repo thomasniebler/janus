@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.37.0](https://github.com/thomasniebler/janus/compare/v1.36.0...v1.37.0) (2026-12-30)
+
+
+### Features
+
+* **character:** let the character shape how Janus talks ([#128](https://github.com/thomasniebler/janus/issues/128)) ([7fec623](https://github.com/thomasniebler/janus/commit/7fec62348c236808f1cb25abc8e025f61838387c))
+* **chat:** files in the chat input, full-screen phone chat, suggestion numbers ([36b61f2](https://github.com/thomasniebler/janus/commit/36b61f2532d1a2a3643a82c7c85ecc379dfda9a0))
+* **chat:** selective memory and a short main chat ([#124](https://github.com/thomasniebler/janus/issues/124)) ([031e24f](https://github.com/thomasniebler/janus/commit/031e24fa7eec80ee7fa24c2cf9f7c6161a54153f))
+* **chat:** show the steps of a thread, and delete queued runs ([#130](https://github.com/thomasniebler/janus/issues/130)) ([36b61f2](https://github.com/thomasniebler/janus/commit/36b61f2532d1a2a3643a82c7c85ecc379dfda9a0))
+* **history:** optional timeline of topics and decisions ([#127](https://github.com/thomasniebler/janus/issues/127)) ([30ea38d](https://github.com/thomasniebler/janus/commit/30ea38dfbf1a98c2f8e4eb97e695b5578ddd655d))
+* **ui:** Plain, a minimal fifth look that keeps the owl ([#131](https://github.com/thomasniebler/janus/issues/131)) ([227dbb9](https://github.com/thomasniebler/janus/commit/227dbb92ececd1d8d079db232c24ffbf94ef4871))
+
+
+### Bug Fixes
+
+* **whatsapp:** show people and groups by name instead of by id ([#119](https://github.com/thomasniebler/janus/issues/119)) ([eeb25fa](https://github.com/thomasniebler/janus/commit/eeb25fa4144fb3b4706fbdc3c137c9c5bc8e72a4))
+
 ## [1.36.0](https://github.com/thomasniebler/janus/compare/v1.35.1...v1.36.0) (2026-12-29)
 
 
