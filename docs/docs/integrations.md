@@ -12,7 +12,7 @@ Some integrations are **instance-wide**: one credential, set by an admin, that e
 | Jira | Per user | `janus planner add` |
 | WhatsApp | Per user | Settings → Connections → Messaging |
 | Telegram | Per user | Settings → Connections → Messaging |
-| Inbound webhooks | Per user | Settings → Triggers |
+| Inbound webhooks | Per user | Automations |
 | Remote MCP servers, A2A agents | Per user | Settings → Tools & Safety |
 | Web search | Instance-wide, admin | Settings → AI & Models → Search, speech & images |
 | Speech | Instance-wide, admin | Settings → AI & Models → Search, speech & images ([Chat](chat.md#who-listens-and-who-speaks)) |
@@ -32,7 +32,7 @@ What a connected integration lets Janus *do* is governed by its toolboxes and th
     server has no card, no mailbox button and, for Google, no button on the login page; the question mark
     beside **Accounts** in Settings → Connections → Calendar & tasks says how to set it up. A tool of a
     service you have not connected (also Jira, WhatsApp, Telegram, GitHub and Linear) is missing from the
-    Tools page and from the tool lists of triggers and other Janus instances. Its switches come back unchanged once you connect.
+    Tools page and from the tool lists of automations and other Janus instances. Its switches come back unchanged once you connect.
 
 An operator sets it up once (parts of it can be done [by command or as code](cloud-setup.md)):
 
@@ -56,7 +56,7 @@ Drive is asked for separately, because it is a wide permission. It lets you use 
 1. The operator enables the **Google Drive API**, the **Google Sheets API** and the **Google Docs API** in the same Google Cloud project. If the consent screen lists its scopes, add `https://www.googleapis.com/auth/drive`.
 2. Each user presses **Allow Google Drive** on the Google card in Settings → Connections → Calendar & tasks, or when starting a coach.
 
-Google then grants access to your whole Drive. What Janus does with it is narrower: it searches and reads files, and it creates or changes a Google Doc or Sheet only after you approve that change in chat. A coach writes into the sheet you chose for it. Janus has no function to delete, move or share a file. A trigger or automation cannot use Drive unless you allow [Read Google Drive](tools.md#read-google-drive) or [Change Google Docs and Sheets](tools.md#change-google-docs-and-sheets) for unattended runs. Disconnecting Google ends the access.
+Google then grants access to your whole Drive. What Janus does with it is narrower: it searches and reads files, and it creates or changes a Google Doc or Sheet only after you approve that change in chat. A coach writes into the sheet you chose for it. Janus has no function to delete, move or share a file. An automation cannot use Drive unless you allow [Read Google Drive](tools.md#read-google-drive) or [Change Google Docs and Sheets](tools.md#change-google-docs-and-sheets) for unattended runs. Disconnecting Google ends the access.
 
 ## Microsoft
 
@@ -155,7 +155,7 @@ If you already have a Neonize session database, **Fallback import** takes its pa
 
 ### Events and toolboxes
 
-New incoming messages emit trigger events:
+New incoming messages emit events that can start an automation:
 
 | Event | When |
 |---|---|
@@ -163,11 +163,11 @@ New incoming messages emit trigger events:
 | `whatsapp.group_message_received` | A group message arrives |
 | `whatsapp.group_mention` | Someone mentions you in a group |
 
-Messages you send, including those Janus sends for you, emit nothing. The `whatsapp` toolbox reads chats, `whatsapp.send` sends a message (it asks for approval in chat), and `whatsapp.notify_me` lets a trigger run message you.
+Messages you send, including those Janus sends for you, emit nothing. The `whatsapp` toolbox reads chats, `whatsapp.send` sends a message (it asks for approval in chat), and `whatsapp.notify_me` lets an automation run message you.
 
 ## Telegram
 
-You link your own Telegram bot to your own private chat. Then you can chat with Janus there, or let your messages start triggers, and Janus can message you.
+You link your own Telegram bot to your own private chat. Then you can chat with Janus there, or let your messages start automations, and Janus can message you.
 
 1. In Telegram, create a bot with **@BotFather** and copy its token.
 2. In Settings → Connections → Messaging, paste it as **Bot token** and click **Connect**. Janus checks the token and shows a pairing code.
@@ -177,12 +177,12 @@ You link your own Telegram bot to your own private chat. Then you can chat with 
 Janus long-polls the bot in a background worker. Then:
 
 - With **Chat with Janus in Telegram** off (the default), a text message in the linked chat emits `telegram.message_received`.
-- Urgent conversations Janus starts are also sent there.
-- The `telegram.notify` toolbox lets trigger and automation runs send you a short text message, at most 20 a day. It is not offered in chat.
+- Urgent chats Janus starts are also sent there.
+- The `telegram.notify` toolbox lets automation runs send you a short text message, at most 20 a day. It is not offered in chat.
 
 ### Chat with Janus in Telegram
 
-Switch on **Chat with Janus in Telegram** in the same card. Your messages are then ordinary chat and no longer start Telegram triggers.
+Switch on **Chat with Janus in Telegram** in the same card. Your messages are then ordinary chat and no longer start Telegram automations.
 
 - It is your [main chat](chat.md#main-chat-and-threads): same tools, same history, and you can go on in the app where you stopped in Telegram.
 - When Janus needs your approval, it shows what it wants to do with **Approve** and **Deny**. Requests too long for Telegram have to be answered in the app.
@@ -195,11 +195,11 @@ Switch on **Chat with Janus in Telegram** in the same card. Your messages are th
 
 ## Inbound webhooks
 
-A webhook is a URL that any service can POST to. Each delivery emits `webhook.received`, which your trigger definitions can react to.
+A webhook is a URL that any service can POST to. Each delivery emits `webhook.received`, which your automations can react to.
 
 ### Create an endpoint
 
-In Settings → Triggers, enter a **Webhook name** and click **Create webhook**. Janus shows two values once:
+On the **Automations** page, under **Webhooks**, enter a **Webhook name** and click **Create webhook**. Janus shows two values once:
 
 - the delivery path, `/api/webhooks/in/<key>`; prepend your public base URL;
 - the HMAC secret.
@@ -239,7 +239,7 @@ curl -X POST "https://janus.example.com/api/webhooks/in/$KEY" \
   -d "$body"
 ```
 
-A valid delivery answers `202`. The run sees the webhook name, the sender's event header (`X-GitHub-Event`, `X-GitLab-Event`, `X-Event-Type` or `X-Janus-Event`), the time and the body. The same delivery sent twice starts at most one run per definition, and each endpoint accepts at most 60 deliveries a minute. The body is untrusted: narrow it with a payload filter on the trigger definition. See [Runtime triggers](runtime-triggers.md).
+A valid delivery answers `202`. The run sees the webhook name, the sender's event header (`X-GitHub-Event`, `X-GitLab-Event`, `X-Event-Type` or `X-Janus-Event`), the time and the body. The same delivery sent twice starts at most one run per automation, and each endpoint accepts at most 60 deliveries a minute. The body is untrusted: narrow it with a payload filter on the automation. See [Automations](runtime-triggers.md).
 
 ## Remote MCP servers
 
@@ -255,7 +255,7 @@ In Settings → Tools & Safety, click **Add MCP server**:
 
 If a server shows **Token rejected**, save a new token and click **Discover** again. Changing the endpoint drops the saved token unless you enter a new one at the same time.
 
-Each discovered tool becomes a toolbox named `mcp.<server>.<tool>`. Remote tools are offered **in chat only**. A tool the server marks read-only runs without asking; every other tool asks for approval of its exact arguments. Trigger runs get remote tools only when you set unattended runs to **Allow everything**.
+Each discovered tool becomes a toolbox named `mcp.<server>.<tool>`. Remote tools are offered **in chat only**. A tool the server marks read-only runs without asking; every other tool asks for approval of its exact arguments. Automation runs get remote tools only when you set unattended runs to **Allow everything**.
 
 ## A2A remote agents
 
@@ -267,7 +267,7 @@ In Settings → Tools & Safety, under remote agents, click **Add remote agent**:
 2. Click **Add and fetch card**. Janus fetches the agent card and shows the skills the agent advertises.
 3. Click **Switch on**. New agents start switched off.
 
-Each agent becomes a toolbox `a2a.<id>`, offered in chat only, and each call asks for approval of the exact prompt. The token is sent only to the agent URL's own origin. **Refresh card** fetches the card again. Trigger runs get remote agents only under **Allow everything**.
+Each agent becomes a toolbox `a2a.<id>`, offered in chat only, and each call asks for approval of the exact prompt. The token is sent only to the agent URL's own origin. **Refresh card** fetches the card again. Automation runs get remote agents only under **Allow everything**.
 
 ### Letting another Janus ask this one
 
@@ -322,7 +322,7 @@ If the connection keeps dropping, look at the message under **May ask me too**. 
 
 The last row uses the provider's own search tool: Janus sends the query to a model with search switched on and keeps the sources it cites (title, URL and the cited passage). Each search is a model call billed to that account, so pick a small model that supports web search; the field shows the default. If the provider has no API key stored yet, the card says so and Janus cannot search until you add one.
 
-Only the query Janus writes leaves the machine, never your mail or chat. Results are treated as untrusted content. The `web_search` toolbox is on for trigger runs unless you switch it Off.
+Only the query Janus writes leaves the machine, never your mail or chat. Results are treated as untrusted content. The `web_search` toolbox is on for automation runs unless you switch it Off.
 
 **Web fetch** (`web_fetch`) reads one public web page by URL and needs no setup. It refuses private and local addresses. In chat it asks for approval; for unattended runs it is Off by default.
 
@@ -373,7 +373,7 @@ Both toolboxes ask for approval of the exact command or prompt in chat, and are 
 
 Image generation stays off until an admin picks an **Image provider** and an **Image model** in Settings → AI & Models → Search, speech & images. The picker lists every provider from the Models tab, but only OpenAI, Gemini and OpenRouter can generate images; the others are greyed out. Each reuses the API key stored for the chat provider of the same name, so there is no second credential.
 
-The `images` toolbox is chat-only. Trigger runs get it only under **Allow everything**.
+The `images` toolbox is chat-only. Automation runs get it only under **Allow everything**.
 
 ## Self-evolution loop
 

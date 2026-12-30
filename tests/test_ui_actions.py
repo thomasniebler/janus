@@ -52,7 +52,7 @@ def _user(db, name: str = "ui-user") -> models.User:
         ("/emails/", "/emails"),
         ("/dashboard", "/dashboard"),
         ("/memory?tab=topics", "/memory?tab=topics"),
-        ("/settings?tab=runtime", "/settings?tab=runtime"),
+        ("/automations?tab=runs", "/automations?tab=runs"),
         ("/memory", "/memory"),
         # Admin-only tab: the server allows it, Settings.tsx keeps enforcing admin visibility.
         ("/settings?tab=errors", "/settings?tab=errors"),
@@ -75,7 +75,10 @@ def test_navigate_accepts_known_routes(route, normalized):
         "/admin",
         "/emails?email=3",
         "/settings?tab=nope",
-        "/settings?tab=runtime&x=1",
+        "/automations?tab=runs&x=1",
+        # The web app redirects these saved links; Janus is only offered the Automations page.
+        "/settings?tab=runtime",
+        "/settings?tab=briefing",
         "/memory?tab=topics#frag",
         "javascript:alert(1)",
         "emails",

@@ -9,7 +9,7 @@ const items: NavItem[] = [
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
   { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
   { name: 'Memory', shortName: 'Memory', path: '/memory', icon: Brain },
-  { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
+  { name: 'Automations', shortName: 'Automate', path: '/automations', icon: ListChecks },
   { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },

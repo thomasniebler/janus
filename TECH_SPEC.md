@@ -1,9 +1,10 @@
 # Janus Technical Specification
 
-Janus is a local-first personal AI agent: one always-on agent per user, a plan-driven tool-calling runtime, durable triggers, and connectors for mail, planners and messaging, served by one FastAPI process with SQLite. This file is the index. Each child spec describes how one part works: its modules, data, flows and invariants. The user guide starts at [`docs/docs/index.md`](docs/docs/index.md); the conceptual overview is [`docs/docs/architecture.md`](docs/docs/architecture.md).
+Janus is a local-first personal AI agent: one always-on agent per user, a plan-driven tool-calling runtime, durable automations, and connectors for mail, planners and messaging, served by one FastAPI process with SQLite. This file is the index. Each child spec describes how one part works: its modules, data, flows and invariants. The user guide starts at [`docs/docs/index.md`](docs/docs/index.md); the conceptual overview is [`docs/docs/architecture.md`](docs/docs/architecture.md).
 
 | Spec | Scope |
 | --- | --- |
+| [`vocabulary.md`](docs/docs/tech-spec/vocabulary.md) | The words shown to the user (topic, task, thread, automation, run ...) and the technical names behind them. |
 | [`architecture-overview.md`](docs/docs/tech-spec/architecture-overview.md) | Process model, threads and workers, module map, request and run flows, import boundaries, CI and quality gates. |
 | [`backend-api.md`](docs/docs/tech-spec/backend-api.md) | Routers, auth guards, ownership rule, WebSockets, domain-change sync, in-app docs and status APIs, OpenAPI generation. |
 | [`auth-security.md`](docs/docs/tech-spec/auth-security.md) | Sessions, JWT, CSRF, setup, device tokens, proxy/host/origin policy, tenant isolation, secrets, dependency audit and Semgrep. |

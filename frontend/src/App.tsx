@@ -29,7 +29,7 @@ const CoachesPage = lazy(withStaleChunkReload(() => import('./pages/CoachesPage'
 const Settings = lazy(withStaleChunkReload(() => import('./pages/Settings')));
 const MorningBriefing = lazy(withStaleChunkReload(() => import('./pages/MorningBriefing')));
 const MemoryPage = lazy(withStaleChunkReload(() => import('./pages/MemoryPage')));
-const TasksPage = lazy(withStaleChunkReload(() => import('./pages/TasksPage')));
+const AutomationsPage = lazy(withStaleChunkReload(() => import('./pages/AutomationsPage')));
 const Documentation = lazy(withStaleChunkReload(() => import('./pages/Documentation')));
 const Setup = lazy(withStaleChunkReload(() => import('./pages/Setup')));
 
@@ -68,6 +68,21 @@ const AppShellHost: React.FC<AppShellHostProps> = ({ version, currentUser, child
 const DomainChangeSync: React.FC<{ userId: number }> = ({ userId }) => {
   useDomainChangeSync(userId);
   return null;
+};
+
+/** `/tasks` was the runs page of its own; saved links keep the run they name. */
+const RunsRedirect: React.FC = () => {
+  const params = new URLSearchParams(useLocation().search);
+  params.set('tab', 'runs');
+  return <Navigate to={`/automations?${params.toString()}`} replace />;
+};
+
+/** Settings tabs that moved to the Automations page; saved links still land there. */
+const MOVED_SETTINGS_TABS = new Map([['runtime', '/automations'], ['briefing', '/automations?tab=briefing']]);
+
+const SettingsRoute: React.FC = () => {
+  const moved = MOVED_SETTINGS_TABS.get(new URLSearchParams(useLocation().search).get('tab') ?? '');
+  return moved ? <Navigate to={moved} replace /> : <Settings />;
 };
 
 /** What is on right now (`/now`): the owl shell's own page, or the widget dashboard of the others. */
@@ -164,12 +179,13 @@ const AppRouter: React.FC = () => {
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/briefing" element={<MorningBriefing />} />
                 <Route path="/memory" element={<MemoryPage />} />
-                <Route path="/tasks" element={<TasksPage />} />
+                <Route path="/automations" element={<AutomationsPage />} />
+                <Route path="/tasks" element={<RunsRedirect />} />
                 <Route path="/day" element={<DayPage />} />
                 <Route path="/planner" element={<Navigate to="/day" replace />} />
                 <Route path="/coaches" element={<CoachesPage />} />
                 <Route path="/emails" element={<Emails />} />
-                <Route path="/settings" element={<Settings />} />
+                <Route path="/settings" element={<SettingsRoute />} />
                 <Route path="/docs/*" element={<Documentation />} />
                 {/* Legacy routes — redirect to the Settings tabs where these pages now live */}
                 <Route path="/events" element={<Navigate to="/settings?tab=events" replace />} />

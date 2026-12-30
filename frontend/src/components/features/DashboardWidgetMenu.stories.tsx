@@ -37,7 +37,7 @@ export const SomeHidden: Story = {
   args: { preferences: allShown.map((pref) => (['whatsapp_messages', 'tasks'].includes(pref.widget_key) ? { ...pref, is_visible: false } : pref)) },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('checkbox', { name: /^Active Tasks/ }));
+    await userEvent.click(canvas.getByRole('checkbox', { name: /^Tasks/ }));
     await expect(args.onVisibilityChange).toHaveBeenCalledWith('tasks', true);
   },
 };

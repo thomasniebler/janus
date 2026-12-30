@@ -22,7 +22,7 @@ const seed =
   };
 
 /**
- * Settings -> Triggers, "Suggested automations" (JAN-235): Janus proposes, the
+ * the Automations page, "Suggested automations" (JAN-235): Janus proposes, the
  * user approves. Each state below is a genuinely different review situation.
  */
 const meta = {

@@ -147,7 +147,7 @@ CONVERSATIONS_START_ENTRY = ToolRegistryEntry(
     id=CONVERSATIONS_START_TOOL_ID,
     display_name="Start conversations",
     description=(
-        "Let a trigger run start a new chat conversation with you, opening with a message from Janus "
+        "Let an automation open a thread with you, opening with a message from Janus "
         "(at most one per run and five a day; no links or images)."
     ),
     required_capabilities=(),

@@ -147,7 +147,7 @@ class InboxService(BaseService):
                 f"Vacation mode from {period.start_date:%b %d} to {period.end_date:%b %d}?",
                 f"Found in your calendar: {period.title or 'vacation'}",
                 period.created_at,
-                "/settings?tab=briefing",
+                "/automations?tab=briefing",
             )
             for period in vacation_service.proposals(self.db, user.id)
         ]
@@ -277,7 +277,7 @@ class InboxService(BaseService):
                 f"Automation proposed: {row.name}",
                 row.objective,
                 row.created_at,
-                "/settings?tab=runtime",
+                "/automations",
             )
             for row in rows
         ]

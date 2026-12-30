@@ -128,7 +128,7 @@ interface EditorProps {
   submitLabel?: string;
 }
 
-export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, userAuthored, tools, eventCatalog, isSaving, error, onCancel, onSave, submitLabel = 'Save trigger' }) => {
+export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, userAuthored, tools, eventCatalog, isSaving, error, onCancel, onSave, submitLabel = 'Save automation' }) => {
   const [draft, setDraft] = useState<TriggerDefinitionInput>(initial);
   const eventOptions = useTriggerEventOptions(initial, draft, eventCatalog); // filter and run limit, JAN-363
   const update = <K extends keyof TriggerDefinitionInput>(key: K, value: TriggerDefinitionInput[K]) =>
@@ -177,7 +177,7 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className={labelClass} htmlFor="trigger-definition-kind">Activation</label>
+          <label className={labelClass} htmlFor="trigger-definition-kind">When</label>
           <select
             id="trigger-definition-kind"
             value={draft.kind}
@@ -259,8 +259,8 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
       )}
       <fieldset aria-labelledby="trigger-tools-legend">
         <legend className="flex items-center">
-          <span id="trigger-tools-legend" className={labelClass}>Tools this trigger may use</span>
-          <HelpTip label="Tools this trigger may use">
+          <span id="trigger-tools-legend" className={labelClass}>Tools this automation may use</span>
+          <HelpTip label="Tools this automation may use">
             Janus gets only these.{' '}
             {userAuthored ? 'Picking one that is off for unattended runs allows it here.' : 'Ones that are off for unattended runs stay refused.'}
           </HelpTip>
@@ -283,7 +283,7 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
                     </span>
                   )}
                   {isLocked(tool) && (
-                    <span className="text-[10px] uppercase text-red-500">not available to triggers</span>
+                    <span className="text-[10px] uppercase text-red-500">not available to automations</span>
                   )}
                 </span>
                 <span className="block break-words text-xs text-gray-500 dark:text-gray-400">{tool.description}</span>
@@ -293,11 +293,11 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
         </div>
       </fieldset>
       <ModelChoiceFields
-        label="Trigger"
+        label="Automation"
         provider={draft.llm_provider}
         model={draft.llm_model}
         onChange={(provider, model) => setDraft((current) => ({ ...current, llm_provider: provider, llm_model: model }))}
-        dataDescription="this trigger's objective, its event data (e.g. email content), and every tool result"
+        dataDescription="this automation's objective, its event data (e.g. email content), and every tool result"
       />
       <TriggerRunLimitsFields limits={draft} onChange={update} />
       <label className="flex items-center gap-2 text-sm">
@@ -367,7 +367,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
       setError(null);
       refresh();
     },
-    onError: (err) => setError(errorDetail(err, 'Could not save the trigger.')),
+    onError: (err) => setError(errorDetail(err, 'Could not save the automation.')),
   });
   const { toggle: toggleMutation, run: runMutation, remove: deleteMutation } = useTriggerDefinitionActions(setExpanded);
 
@@ -377,19 +377,19 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-1">
-              <h3 className="font-bold">Trigger definitions</h3>
-              <HelpTip label="Trigger definitions">Each says what to do, with which tools, and when.</HelpTip>
+              <h3 className="font-bold">Your automations</h3>
+              <HelpTip label="Your automations">Each says what to do, with which tools, and when.</HelpTip>
             </div>
           </div>
           <Button size="sm" icon={<Plus size={15} />} onClick={() => { setError(null); setEditing({ id: null, builtin: false, userAuthored: true, draft: emptyDraft() }); }}>
-            New trigger
+            New automation
           </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isLoading && <p className="text-sm text-gray-500">Loading triggers…</p>}
-        {isError && <p className="text-sm text-red-400">Trigger definitions are unavailable. Apply the backend migration first.</p>}
-        {!isLoading && !isError && definitions.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No trigger definitions yet.</p>}
+        {isLoading && <p className="text-sm text-gray-500">Loading automations…</p>}
+        {isError && <p className="text-sm text-red-400">Automations are unavailable. Apply the backend migration first.</p>}
+        {!isLoading && !isError && definitions.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No automations yet.</p>}
         {visibleDefinitions.map((definition) => {
           const isExpanded = expanded === definition.id;
           const followUp = isAgentFollowUp(definition);
@@ -407,7 +407,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-semibold">{definition.name}</h4>
                     {originBadge(definition)}
-                    {followUp && <Badge variant="gray">One-time follow-up</Badge>}
+                    {followUp && <Badge variant="gray">Runs once</Badge>}
                     {!definition.enabled && <Badge variant="gray">{followUp ? 'Cancelled' : 'Disabled'}</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -421,7 +421,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                         {definition.objective}
                       </p>
                       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        Scheduled by Janus from chat. Runs once with the restricted trigger toolset; nothing it uses counts as confirmed.
+                        Scheduled by Janus from chat. Runs once with the restricted automation toolset; nothing it uses counts as confirmed.
                       </p>
                     </>
                   ) : (
@@ -444,7 +444,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                   {followUp ? (
                     definition.enabled && (
                       <Button size="sm" variant="outline" icon={<XCircle size={14} />} isLoading={toggleMutation.isPending && toggleMutation.variables?.id === definition.id} onClick={() => toggleMutation.mutate(definition)}>
-                        Cancel follow-up
+                        Cancel automation
                       </Button>
                     )
                   ) : (
@@ -462,7 +462,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                   </>
                   )}
                   {definition.builtin_key === null && (
-                    <Button size="sm" variant="danger" icon={<Trash2 size={14} />} aria-label={`Delete ${definition.name}`} onClick={() => confirm({ title: 'Delete trigger?', message: `Delete the trigger "${definition.name}" and stop its future runs?`, confirmLabel: 'Delete', tone: 'warning', onConfirm: () => deleteMutation.mutate(definition.id) })} />
+                    <Button size="sm" variant="danger" icon={<Trash2 size={14} />} aria-label={`Delete ${definition.name}`} onClick={() => confirm({ title: 'Delete automation?', message: `Delete the automation "${definition.name}" and stop its future runs?`, confirmLabel: 'Delete', tone: 'warning', onConfirm: () => deleteMutation.mutate(definition.id) })} />
                   )}
                   <Button size="sm" variant="ghost" icon={isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />} onClick={() => setExpanded(isExpanded ? null : definition.id)}>
                     Runs
@@ -483,11 +483,11 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
             onClick={() => setShowFinished((value) => !value)}
             className="text-xs font-medium text-primary hover:underline"
           >
-            {showFinished ? 'Hide finished Janus follow-ups' : `Show ${finishedCount} finished Janus follow-up${finishedCount === 1 ? '' : 's'}`}
+            {showFinished ? 'Hide finished one-time automations' : `Show ${finishedCount} finished one-time automation${finishedCount === 1 ? '' : 's'}`}
           </button>
         )}
       </CardContent>
-      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id === null ? 'New trigger' : 'Edit trigger'} className="max-w-3xl">
+      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id === null ? 'New automation' : 'Edit automation'} className="max-w-3xl">
         {editing && (
           <DefinitionEditor
             key={editing.id ?? 'new'}

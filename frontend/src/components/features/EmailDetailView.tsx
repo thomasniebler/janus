@@ -46,11 +46,11 @@ export const EmailDetailView: React.FC<EmailDetailViewProps> = ({ email, onClose
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">Tracked topics</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">Topics</h3>
         {email.topics.length > 0 ? (
           <TopicBadgeList topics={email.topics} className="flex flex-wrap gap-2" />
         ) : (
-          <p className="text-sm text-gray-500 dark:text-gray-400">No tracked topics are linked to this email yet.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">No topics are linked to this email yet.</p>
         )}
       </div>
 

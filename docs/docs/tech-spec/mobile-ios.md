@@ -54,7 +54,7 @@ Inline Markdown in replies is rendered; tool arguments, tool results, inbox text
 
 ## Read-only views
 
-Today shows `GET /api/dashboard/`. Tasks lists `GET /api/runtime/tasks/` and a task's steps. More holds the skill library (`GET /api/skills`), the skill suggestions with their dismiss action, the notification status, the server URL and sign-out.
+Today shows `GET /api/dashboard/`. Runs lists `GET /api/runtime/tasks/` and a run's steps. More holds the skill library (`GET /api/skills`), the skill suggestions with their dismiss action, the notification status, the server URL and sign-out.
 
 ## Build and test
 

@@ -87,12 +87,12 @@ describe('StatsPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('stat-New mail')).toHaveTextContent('12');
-    expect(screen.getByTestId('stat-Trigger runs')).toHaveTextContent('75% succeeded');
+    expect(screen.getByTestId('stat-Automation runs')).toHaveTextContent('75% succeeded');
     expect(screen.getByTestId('stat-Memory facts')).toHaveTextContent('17');
     expect(screen.getByTestId('stat-Messages')).toHaveTextContent('15');
     const table = screen.getByTestId('trigger-definition-stats');
     expect(within(table).getByText('Morning briefing')).toBeInTheDocument();
-    expect(within(table).getByText('Ad-hoc runs')).toBeInTheDocument();
+    expect(within(table).getByText('One-off runs')).toBeInTheDocument();
     expect(within(table).getByText('42s')).toBeInTheDocument();
     expect(screen.getAllByRole('img')).toHaveLength(5); // mail, triggers, memory, messaging, LLM tokens (JAN-408)
     expect(statsApi.get).toHaveBeenCalledWith(30, expect.any(String));

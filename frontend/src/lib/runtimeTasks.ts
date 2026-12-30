@@ -18,9 +18,9 @@ export const RUNTIME_TASK_SOURCES: readonly RuntimeTaskSource[] = ['trigger', 'd
 
 /** Labels for the source filter and badges. */
 export const TASK_SOURCE_LABELS: Record<RuntimeTaskSource, string> = {
-  trigger: 'Ad-hoc trigger run',
+  trigger: 'One-off run',
   definition: 'Automation run',
-  delegated: 'Delegated task',
+  delegated: 'Background step',
 };
 
 /** A link to another task: any trigger run, or a delegated task. */
@@ -116,7 +116,7 @@ export const runtimeTaskApi = {
     ),
 };
 
-/** Query keys the Agent Tasks components use; stories and tests seed the cache with them. */
+/** Query keys the Runs tab components use; stories and tests seed the cache with them. */
 export const taskListQueryKey = (query: RuntimeTaskQuery) => ['runtime-tasks', query] as const;
 export const taskDetailQueryKey = (ref: RuntimeTaskRef) => ['runtime-task', ref.kind, ref.ref_id] as const;
 
@@ -126,13 +126,13 @@ export const taskRef = (task: Pick<RuntimeTaskSummary, 'source' | 'ref_id'>): Ru
   ref_id: task.ref_id,
 });
 
-/** Search parameters that select a task on the Tasks page. */
+/** Search parameters that select a task on the Runs tab. */
 export const TASK_KIND_PARAM = 'kind';
 export const TASK_ID_PARAM = 'task';
 
-/** The Tasks page URL that opens `ref`. */
+/** The Runs tab URL that opens `ref`. */
 export const taskDetailPath = (ref: RuntimeTaskRef): string =>
-  `/tasks?${new URLSearchParams({ [TASK_KIND_PARAM]: ref.kind, [TASK_ID_PARAM]: ref.ref_id }).toString()}`;
+  `/automations?${new URLSearchParams({ tab: 'runs', [TASK_KIND_PARAM]: ref.kind, [TASK_ID_PARAM]: ref.ref_id }).toString()}`;
 
 /** Reads the selected task from the page's search parameters. */
 export const readTaskRef = (params: URLSearchParams): RuntimeTaskRef | null => {

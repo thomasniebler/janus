@@ -133,10 +133,10 @@ function TaskNode({ task, onStatusChange, onDelete }: TaskNodeProps) {
   );
 }
 
-/** The dashboard "Active Tasks" list: the local parent/subtask tree plus flat imported tasks (JAN-317). */
+/** The dashboard "Tasks" list: the local parent/subtask tree plus flat imported tasks (JAN-317). */
 export function DashboardTaskTree({ tasks, onStatusChange, onDelete }: DashboardTaskTreeProps) {
   return (
-    <ul aria-label="Active tasks" className="space-y-1">
+    <ul aria-label="Tasks" className="space-y-1">
       {tasks.map((task) => (
         <TaskNode key={taskKey(task)} task={task} onStatusChange={onStatusChange} onDelete={onDelete} />
       ))}

@@ -56,14 +56,14 @@ const runFilterActions = (
   },
 });
 
-/** Opens a run's persisted plan steps and tool trace on Agent Tasks (JAN-204). */
+/** Opens a run's persisted plan steps and tool trace on the Runs tab (JAN-204). */
 const renderRunActions = (trigger: { trigger_id: string }) => (
   <Link
     to={taskDetailPath({ kind: 'trigger', ref_id: trigger.trigger_id })}
     className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
     data-testid="trigger-run-steps-link"
   >
-    <ListChecks size={12} aria-hidden /> Plan steps and tool trace
+    <ListChecks size={12} aria-hidden /> Steps and tool trace
   </Link>
 );
 
@@ -119,7 +119,7 @@ export const TriggerRunHistory: React.FC<TriggerRunHistoryProps> = ({ onSelectDe
           <div>
             <div className="flex items-center gap-1">
               <h3 className="font-bold">Recent runs</h3>
-              <HelpTip label="Recent runs">Newest first. Click a name to jump to its definition.</HelpTip>
+              <HelpTip label="Recent runs">Newest first. Click a name to jump to its automation.</HelpTip>
             </div>
           </div>
           {isFetching && !isLoading && <RefreshCw size={14} className="animate-spin text-primary" aria-label="Refreshing" />}
@@ -156,15 +156,15 @@ export const TriggerRunHistory: React.FC<TriggerRunHistoryProps> = ({ onSelectDe
             </select>
           </label>
           <label className="space-y-1">
-            <span className={labelClassName}>Definition</span>
+            <span className={labelClassName}>Automation</span>
             <select
-              aria-label="Filter runs by definition"
+              aria-label="Filter runs by automation"
               className={selectClassName}
               value={filters.definitionId}
               onChange={(event) => updateFilter('definitionId', event.target.value)}
             >
-              <option value="">All definitions</option>
-              <option value={AD_HOC}>Ad-hoc runs (no definition)</option>
+              <option value="">All automations</option>
+              <option value={AD_HOC}>One-off runs (no automation)</option>
               {definitions.map((definition) => (
                 <option key={definition.id} value={String(definition.id)}>{definition.name}</option>
               ))}
@@ -192,10 +192,10 @@ export const TriggerRunHistory: React.FC<TriggerRunHistoryProps> = ({ onSelectDe
 
         {isLoading && <RefreshCw className="animate-spin text-primary" />}
         {isError && (
-          <p className="text-sm text-red-300">Runtime trigger API is unavailable. Apply the backend migration and release before using this panel.</p>
+          <p className="text-sm text-red-300">Runs are unavailable. Apply the backend migration and release before using this panel.</p>
         )}
         {!isLoading && !isError && !rangeInvalid && runs.length === 0 && (
-          <p className="text-sm text-gray-500 dark:text-gray-400">{hasFilters ? 'No runs match these filters.' : 'No triggers yet.'}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{hasFilters ? 'No runs match these filters.' : 'No runs yet.'}</p>
         )}
         {!rangeInvalid && <TriggerWidgetList triggers={runs} widgetStyle="card" onSelectDefinition={onSelectDefinition} renderActions={renderRunActions} />}
 

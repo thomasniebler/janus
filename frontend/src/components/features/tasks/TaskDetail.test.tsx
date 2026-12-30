@@ -39,21 +39,21 @@ describe('TaskDetail (JAN-204)', () => {
     await userEvent.click(within(step).getByText('Answer'));
     expect(within(step).getByText(/I did not send anything/)).toBeVisible();
 
-    expect(screen.getByRole('link', { name: /Open definition “Weekly review”/ })).toHaveAttribute('href', '/settings?tab=runtime');
-    const children = screen.getByRole('list', { name: 'Delegated tasks' });
+    expect(screen.getByRole('link', { name: /Open the automation “Weekly review”/ })).toHaveAttribute('href', '/automations');
+    const children = screen.getByRole('list', { name: 'Background steps' });
     expect(within(children).getByRole('link', { name: /Summarize open invoices/ })).toHaveAttribute(
       'href',
-      '/tasks?kind=delegated&task=del-1'
+      '/automations?tab=runs&kind=delegated&task=del-1'
     );
   });
 
   it('links a delegated task to its chat and the run that spawned it', async () => {
     renderDetail(delegatedTaskDetail);
     expect(await screen.findByText(/Two invoices are open: ACME/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open the chat that delegated it/ })).toHaveAttribute('href', '/chat?conversation=12');
-    expect(screen.getByRole('link', { name: /Open the run that delegated it/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Open the chat it belongs to/ })).toHaveAttribute('href', '/chat?conversation=12');
+    expect(screen.getByRole('link', { name: /Open the run it belongs to/ })).toHaveAttribute(
       'href',
-      '/tasks?kind=trigger&task=run-weekly'
+      '/automations?tab=runs&kind=trigger&task=run-weekly'
     );
     expect(screen.getByText('mail.read', { selector: 'dd' })).toBeInTheDocument();
   });
@@ -67,7 +67,7 @@ describe('TaskDetail (JAN-204)', () => {
 
   it('says when no plan was recorded yet', async () => {
     renderDetail(queuedTaskDetail);
-    expect(await screen.findByText(/No plan recorded yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No steps yet/)).toBeInTheDocument();
   });
 
   it('treats a 404 as a task that does not exist or is not yours', async () => {
@@ -87,6 +87,6 @@ describe('TaskDetail (JAN-204)', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent('This task does not exist or is not yours.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('This run does not exist or is not yours.');
   });
 });

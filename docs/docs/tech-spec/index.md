@@ -4,6 +4,7 @@ The technical spec explains how Janus works: modules, data, flows and invariants
 
 | Spec | Read it for |
 | --- | --- |
+| [Vocabulary](vocabulary.md) | The words the app uses, and the technical names behind them. |
 | [Architecture Overview](architecture-overview.md) | Process model, workers, module map, flows, CI. |
 | [Backend and API](backend-api.md) | Routers, WebSockets, OpenAPI. |
 | [Authentication and Security](auth-security.md) | Sessions, CSRF, tenant isolation, scans. |

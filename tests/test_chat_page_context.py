@@ -47,7 +47,7 @@ PAGE_SNAPSHOTS = {
     },
     "Settings › Triggers": {
         "page": "Settings › Triggers",
-        "route": "/settings?tab=runtime",
+        "route": "/automations?tab=runs",
         "filters": {"tab": "runtime"},
         "visible_items": [{"type": "trigger_definition", "id": 1, "label": "Morning briefing (schedule)"}],
     },

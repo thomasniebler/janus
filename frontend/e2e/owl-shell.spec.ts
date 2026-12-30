@@ -70,7 +70,7 @@ test.describe('Owl shell (UIv4)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expectFits();
     }
-    for (const [entry, path] of [['Day', '/day'], ['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
+    for (const [entry, path] of [['Day', '/day'], ['Automations', '/automations'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
       await nav.getByRole('button', { name: 'More' }).click();
       await nav.getByRole('link', { name: entry }).click();
       await expect(page).toHaveURL(new RegExp(path));

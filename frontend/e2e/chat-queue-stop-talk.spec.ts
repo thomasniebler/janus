@@ -188,7 +188,7 @@ test.describe('Chat while Janus works', () => {
     await expect(chat.getByText('Noted: Friday stays free.')).toBeVisible();
     await expect(chat.getByRole('list', { name: 'Queued messages' })).toHaveCount(0);
     // Shown where it is stored: after the first message, before the reply that read it.
-    const transcript = chat.getByRole('region', { name: 'Conversation history' });
+    const transcript = chat.getByRole('region', { name: 'Chat history' });
     await expect(transcript).toContainText(/Plan my week[\s\S]*Skip Friday[\s\S]*Noted: Friday stays free\./);
   });
 
@@ -224,7 +224,7 @@ test.describe('Chat while Janus works', () => {
     await expect(chat.getByPlaceholder(PLACEHOLDER)).toBeVisible();
     // Stored as said: the reload shows the spoken words without the note for the model.
     await page.reload();
-    const transcript = page.getByTestId('chat-page').getByRole('region', { name: 'Conversation history' });
+    const transcript = page.getByTestId('chat-page').getByRole('region', { name: 'Chat history' });
     await expect(transcript.getByText('What is on today?', { exact: true })).toBeVisible();
     await expect(transcript).not.toContainText('talking to you by voice');
   });

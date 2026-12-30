@@ -4,7 +4,7 @@ import { E2E_BASE_URL } from './env';
 import { expect, test } from './fixtures';
 import { api } from './helpers';
 
-// JAN-406: inbound webhooks. The user creates a webhook on Settings -> Runtime triggers and sees its
+// JAN-406: inbound webhooks. The user creates a webhook on the Automations page and sees its
 // URL and secret once. An outside sender, with no session, then POSTs signed JSON: a Janus-style
 // signature starts the user's "Webhook received" trigger; an unsigned request is refused; a
 // GitHub-style signature works too. Switching the webhook off refuses deliveries, and a new secret
@@ -34,7 +34,7 @@ test('create a webhook, deliver signed JSON from outside, and start its trigger'
     event_type: 'webhook.received',
   });
 
-  await page.goto('/settings?tab=runtime');
+  await page.goto('/automations');
   await page.getByLabel('Webhook name').fill('E2E sender');
   await page.getByRole('button', { name: 'Create webhook' }).click();
   const notice = page.getByTestId('webhook-secret');

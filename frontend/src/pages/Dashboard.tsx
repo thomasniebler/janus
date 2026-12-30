@@ -157,7 +157,7 @@ const LocalEventForm: React.FC<{
   </form>
 );
 
-/** The Active Tasks widget's "Add a local task" form, above its tasks or its empty state. */
+/** The Tasks widget's "Add a task" form, above its tasks or its empty state. */
 const LocalTaskForm: React.FC<{
   title: string;
   dueAt: string;
@@ -178,7 +178,7 @@ const LocalTaskForm: React.FC<{
     <input
       value={title}
       onChange={(event) => onTitleChange(event.target.value)}
-      placeholder="Add a local task"
+      placeholder="Add a task"
       className={plannerInputClass}
     />
     <input
@@ -580,7 +580,7 @@ const Dashboard: React.FC = () => {
     },
     {
       key: 'tasks' as const,
-      title: 'Active Tasks',
+      title: 'Tasks',
       icon: <CheckSquare size={20} />,
       className: 'md:min-h-[320px]',
       contentClassName: 'h-[320px] overflow-y-auto',
@@ -696,7 +696,7 @@ const Dashboard: React.FC = () => {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Clock size={20} />
-            <h2 className="text-lg font-semibold">Planner Suggestions</h2>
+            <h2 className="text-lg font-semibold">Suggestions</h2>
           </div>
           <Badge variant="secondary">{plannerSuggestionsQuery.data?.length ?? 0} Pending</Badge>
         </div>

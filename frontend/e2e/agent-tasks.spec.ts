@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { api, createThrowawayUser } from './helpers';
 
 /**
- * The Agent Tasks page (JAN-204): persisted trigger runs, automation runs and
+ * The Automations page (JAN-204): persisted trigger runs, automation runs and
  * delegated tasks with their plan steps and tool trace.
  *
  * The e2e backend runs with the trigger worker disabled and no model, so real
@@ -117,7 +117,7 @@ const childDetail = (conversationId: number) => ({
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-test.describe('Agent Tasks page (JAN-204)', () => {
+test.describe('Automations page (JAN-204)', () => {
   // Every test runs as its own throwaway user (JAN-336): the task list is paginated and
   // newest first, so runs other specs leave on the shared e2e admin never crowd it.
   test.use({ asThrowawayUser: true });
@@ -125,11 +125,14 @@ test.describe('Agent Tasks page (JAN-204)', () => {
   for (const ui of ['v1', 'v2', 'v3', 'v4'] as const) {
     test(`is reachable from the primary navigation in the ${ui} shell`, async ({ page }) => {
       await page.goto(`/?ui=${ui}`);
-      await page.getByRole('link', { name: 'Agent Tasks' }).first().click();
-      await expect(page).toHaveURL(/\/tasks/);
-      await expect(page.getByRole('heading', { name: 'Agent Tasks', level: 1 })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Runs and delegated tasks' })).toBeVisible();
-      await expect(page.getByText('Select a task to see its plan steps and tool trace.')).toBeVisible();
+      await page.getByRole('link', { name: 'Automations' }).first().click();
+      await expect(page).toHaveURL(/\/automations/);
+      await expect(page.getByRole('heading', { name: 'Automations', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Your automations' })).toBeVisible();
+      await page.getByRole('tab', { name: 'Runs' }).click();
+      await expect(page).toHaveURL(/\/automations\?tab=runs/);
+      await expect(page.getByRole('heading', { name: 'Runs and background steps' })).toBeVisible();
+      await expect(page.getByText('Select a run to see its steps and what it used.')).toBeVisible();
       if (ui !== 'v1') await expect(page.locator('html')).toHaveClass(new RegExp(`ui-${ui}`));
     });
   }
@@ -137,27 +140,27 @@ test.describe('Agent Tasks page (JAN-204)', () => {
   test('lists a queued trigger run, filters it, and opens its detail', async ({ page }) => {
     const { triggerId, source } = await queueManualRun(page);
 
-    await page.goto('/tasks');
+    await page.goto('/automations?tab=runs');
     const row = page.getByTestId('task-row').filter({ hasText: source });
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Ad-hoc trigger run');
+    await expect(row).toContainText('One-off run');
     await expect(row).toContainText('Queued');
 
-    await page.getByRole('combobox', { name: 'Filter tasks by source' }).selectOption('delegated');
+    await page.getByRole('combobox', { name: 'Filter runs by source' }).selectOption('delegated');
     await expect(row).toHaveCount(0);
-    await page.getByRole('combobox', { name: 'Filter tasks by source' }).selectOption('trigger');
-    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('queued');
+    await page.getByRole('combobox', { name: 'Filter runs by source' }).selectOption('trigger');
+    await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('queued');
     await expect(row).toBeVisible();
-    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('completed');
+    await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('completed');
     await expect(row).toHaveCount(0);
-    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('');
+    await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('');
 
     await row.click();
     await expect(page).toHaveURL(new RegExp(`kind=trigger&task=${triggerId}`));
     const detail = page.getByTestId('task-detail');
     await expect(detail.getByRole('heading', { name: source })).toBeVisible();
     await expect(detail).toContainText('Queued');
-    await expect(detail).toContainText('No plan recorded yet');
+    await expect(detail).toContainText('No steps yet');
     await expect(row).toHaveAttribute('aria-current', 'true');
 
     // The selection lives in the URL, so a reload reopens the same task.
@@ -173,29 +176,29 @@ test.describe('Agent Tasks page (JAN-204)', () => {
     const run = await (await api(page, 'post', `/api/runtime/definitions/${definition.id}/run`)).json();
     let deleted = false;
     try {
-      await page.goto('/settings?tab=runtime');
+      await page.goto('/automations');
       const widget = page.locator(`[data-trigger-id="${run.trigger_id}"]`);
-      await widget.getByRole('link', { name: 'Plan steps and tool trace' }).click();
-      await expect(page).toHaveURL(new RegExp(`/tasks\\?kind=trigger&task=${run.trigger_id}`));
+      await widget.getByRole('link', { name: 'Steps and tool trace' }).click();
+      await expect(page).toHaveURL(new RegExp(`/automations\\?tab=runs&kind=trigger&task=${run.trigger_id}`));
 
       const detail = page.getByTestId('task-detail');
       await expect(detail.getByRole('heading', { name })).toBeVisible();
       await expect(detail).toContainText('Automation run');
       await expect(page.getByTestId('task-row').filter({ hasText: name })).toContainText('Automation run');
 
-      await detail.getByRole('link', { name: new RegExp(`Open definition “${name}”`) }).click();
-      await expect(page).toHaveURL(/\/settings\?tab=runtime/);
+      await detail.getByRole('link', { name: new RegExp(`Open the automation “${name}”`) }).click();
+      await expect(page).toHaveURL(/\/automations$/);
       await expect(page.locator('[data-testid^="trigger-definition-"]').filter({ hasText: name }).first()).toBeVisible();
 
       // Deleting the definition keeps the run's provenance: still an automation run under its name, no link.
       await api(page, 'delete', `/api/runtime/definitions/${definition.id}`);
       deleted = true;
-      await page.goto(`/tasks?kind=trigger&task=${run.trigger_id}`);
+      await page.goto(`/automations?tab=runs&kind=trigger&task=${run.trigger_id}`);
       const after = page.getByTestId('task-detail');
       await expect(after.getByRole('heading', { name })).toBeVisible();
       await expect(after).toContainText('Automation run');
       await expect(after.getByRole('link', { name: /Open definition/ })).toHaveCount(0);
-      await page.getByRole('combobox', { name: 'Filter tasks by source' }).selectOption('definition');
+      await page.getByRole('combobox', { name: 'Filter runs by source' }).selectOption('definition');
       await expect(page.getByTestId('task-row').filter({ hasText: name })).toBeVisible();
     } finally {
       if (!deleted) await api(page, 'delete', `/api/runtime/definitions/${definition.id}`);
@@ -203,10 +206,10 @@ test.describe('Agent Tasks page (JAN-204)', () => {
   });
 
   test('a task that does not exist or belongs to someone else reads as not found', async ({ page }) => {
-    await page.goto('/tasks?kind=trigger&task=no-such-run');
-    await expect(page.getByRole('alert')).toHaveText('This task does not exist or is not yours.');
-    await page.goto('/tasks?kind=delegated&task=no-such-delegation');
-    await expect(page.getByRole('alert')).toHaveText('This task does not exist or is not yours.');
+    await page.goto('/automations?tab=runs&kind=trigger&task=no-such-run');
+    await expect(page.getByRole('alert')).toHaveText('This run does not exist or is not yours.');
+    await page.goto('/automations?tab=runs&kind=delegated&task=no-such-delegation');
+    await expect(page.getByRole('alert')).toHaveText('This run does not exist or is not yours.');
   });
 
   test('shows recorded plan steps and tool trace, and links delegated tasks to their run and chat', async ({ page }) => {
@@ -215,7 +218,7 @@ test.describe('Agent Tasks page (JAN-204)', () => {
     await page.route('**/api/runtime/tasks/triggers/e2e-mock-run', (route) => json(route, runDetail));
     await page.route('**/api/runtime/tasks/delegations/e2e-mock-child', (route) => json(route, childDetail(conversation.id)));
     try {
-      await page.goto('/tasks?kind=trigger&task=e2e-mock-run');
+      await page.goto('/automations?tab=runs&kind=trigger&task=e2e-mock-run');
       const detail = page.getByTestId('task-detail');
       await expect(detail.getByRole('heading', { name: 'E2E weekly review' })).toBeVisible();
       const step = detail.getByTestId('task-step');
@@ -229,16 +232,16 @@ test.describe('Agent Tasks page (JAN-204)', () => {
       await step.getByText('Answer').click();
       await expect(step.getByText('Three threads need a reply. I did not send anything.')).toBeVisible();
 
-      await detail.getByRole('list', { name: 'Delegated tasks' }).getByRole('link', { name: 'Summarize open invoices' }).click();
+      await detail.getByRole('list', { name: 'Background steps' }).getByRole('link', { name: 'Summarize open invoices' }).click();
       await expect(page).toHaveURL(/kind=delegated&task=e2e-mock-child/);
       await expect(page.getByTestId('task-detail')).toContainText('Two invoices are open.');
-      await expect(page.getByTestId('task-detail')).toContainText('No plan recorded yet');
+      await expect(page.getByTestId('task-detail')).toContainText('No steps yet');
 
-      await page.getByRole('link', { name: 'Open the run that delegated it' }).click();
+      await page.getByRole('link', { name: 'Open the run it belongs to' }).click();
       await expect(page).toHaveURL(/kind=trigger&task=e2e-mock-run/);
       await page.goBack();
 
-      await page.getByRole('link', { name: 'Open the chat that delegated it' }).click();
+      await page.getByRole('link', { name: 'Open the chat it belongs to' }).click();
       await expect(page).toHaveURL(/\/chat$/);
       const chat = page.getByTestId('chat-page');
       await expect(chat.getByRole('heading', { name: conversationTitle })).toBeVisible();
@@ -259,7 +262,7 @@ test.describe('Agent Tasks page (JAN-204)', () => {
         return json(route, { items: shown, total: 25, limit: 20, offset: Number(offset), has_more: offset === '0' });
       }
     );
-    await page.goto('/tasks');
+    await page.goto('/automations?tab=runs');
     const pagination = page.getByTestId('task-pagination');
     await expect(pagination).toContainText('1–20 of 25');
     await expect(page.getByRole('button', { name: 'Newer' })).toBeDisabled();
@@ -277,23 +280,23 @@ test.describe('Agent Tasks page (JAN-204)', () => {
       (url) => url.pathname === '/api/runtime/tasks/',
       (route) => json(route, { detail: 'boom' }, 500)
     );
-    await page.goto('/tasks');
-    await expect(page.getByRole('alert')).toHaveText('Could not load your tasks. Try again in a moment.', { timeout: 20_000 });
+    await page.goto('/automations?tab=runs');
+    await expect(page.getByRole('alert')).toHaveText('Could not load your runs. Try again in a moment.', { timeout: 20_000 });
   });
   test('says when there are no tasks yet, and when no task matches the filters', async ({ page }) => {
     await page.route(
       (url) => url.pathname === '/api/runtime/tasks/',
       (route) => json(route, { items: [], total: 0, limit: 20, offset: 0, has_more: false })
     );
-    await page.goto('/tasks');
+    await page.goto('/automations?tab=runs');
     await expect(
-      page.getByText('No trigger runs or delegated tasks yet. They appear here as soon as an automation runs or Janus delegates work.')
+      page.getByText('No runs yet. They appear here as soon as an automation runs or Janus looks something up in the background.')
     ).toBeVisible();
     await expect(page.getByTestId('task-row')).toHaveCount(0);
     await expect(page.getByTestId('task-pagination')).toHaveCount(0);
 
-    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('failed');
-    await expect(page.getByText('No tasks match these filters.')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('failed');
+    await expect(page.getByText('No runs match these filters.')).toBeVisible();
   });
 
   test('shows a failed run with its failed step and the recorded error', async ({ page }) => {
@@ -337,7 +340,7 @@ test.describe('Agent Tasks page (JAN-204)', () => {
     );
     await page.route('**/api/runtime/tasks/triggers/e2e-failed-run', (route) => json(route, failedDetail));
 
-    await page.goto('/tasks');
+    await page.goto('/automations?tab=runs');
     const row = page.getByTestId('task-row').filter({ hasText: 'E2E failed review' });
     await expect(row.locator('[data-status="failed"]')).toHaveText('Failed');
     await expect(row).toContainText('1 failed');
@@ -385,12 +388,12 @@ test.describe('Agent Tasks page (JAN-204)', () => {
       const mine = await (await page.request.get('/api/runtime/tasks/?limit=100')).json();
       expect(mine.items.map((item: { ref_id: string }) => item.ref_id)).not.toContain(foreignId);
 
-      await page.goto('/tasks');
+      await page.goto('/automations?tab=runs');
       await expect(page.getByTestId('task-row').filter({ hasText: mySource })).toBeVisible();
       await expect(page.getByTestId('task-row').filter({ hasText: otherSource })).toHaveCount(0);
 
-      await page.goto(`/tasks?kind=trigger&task=${foreignId}`);
-      await expect(page.getByRole('alert')).toHaveText('This task does not exist or is not yours.');
+      await page.goto(`/automations?tab=runs&kind=trigger&task=${foreignId}`);
+      await expect(page.getByRole('alert')).toHaveText('This run does not exist or is not yours.');
       await expect(page.getByText(otherSource)).toHaveCount(0);
     } finally {
       await other.dispose();

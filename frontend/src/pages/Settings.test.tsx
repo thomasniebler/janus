@@ -15,9 +15,7 @@ vi.mock('../api', async (importOriginal) => {
 
 vi.mock('../components/features/AccountManager', () => ({ AccountManager: () => <div>Mock account manager</div> }));
 vi.mock('../components/features/WhatsAppAccountManager', () => ({ WhatsAppAccountManager: () => <div>Mock WhatsApp manager</div> }));
-vi.mock('../components/features/BriefingTab', () => ({ BriefingTab: () => <div>Mock briefing settings</div> }));
 vi.mock('../components/features/CharacterProfileManager', () => ({ CharacterProfileManager: () => <div>Mock character manager</div> }));
-vi.mock('../components/features/RuntimeTriggerManager', () => ({ RuntimeTriggerManager: () => <div>Mock runtime trigger manager</div> }));
 vi.mock('../components/features/GitHubConfig', () => ({ GitHubConfig: () => <div>Mock github config</div> }));
 vi.mock('../components/features/LinearConfig', () => ({ LinearConfig: () => <div>Mock linear config</div> }));
 vi.mock('../components/features/CapabilitySettings', () => ({ CapabilitySettings: () => <div>Mock capability settings</div> }));
@@ -74,17 +72,6 @@ describe('Settings', () => {
     vi.mocked(authApi.updateUIPreference).mockResolvedValue({
       data: { id: 1, username: 'tester', is_admin: true, google_linked: false, ui_version: 'v2' },
     } as never);
-  });
-
-  it('renders the daily briefing section from the settings navigation', async () => {
-    renderPage();
-    const user = userEvent.setup();
-
-    await screen.findByRole('heading', { name: /settings/i });
-    await user.click(screen.getByRole('tab', { name: /daily briefing/i }));
-
-    expect(screen.getByText('Mock briefing settings')).toBeInTheDocument();
-    expect(screen.queryByText('Mock llm config')).not.toBeInTheDocument();
   });
 
   it('opens AI & Models first, with the models and the search & images sub-tabs', async () => {
@@ -162,16 +149,6 @@ describe('Settings', () => {
     await user.click(screen.getByRole('tab', { name: /^character$/i }));
 
     expect(screen.getByText('Mock character manager')).toBeInTheDocument();
-  });
-
-  it('renders the runtime trigger section from the settings navigation', async () => {
-    renderPage();
-    const user = userEvent.setup();
-
-    await screen.findByRole('heading', { name: /settings/i });
-    await user.click(screen.getByRole('tab', { name: /^triggers$/i }));
-
-    expect(screen.getByText('Mock runtime trigger manager')).toBeInTheDocument();
   });
 
   it('renders the appearance section with every shell and the classic-UI escape hatch', async () => {

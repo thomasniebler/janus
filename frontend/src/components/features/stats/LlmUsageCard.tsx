@@ -14,8 +14,8 @@ const SERIES: DailySeries<'input_tokens' | 'output_tokens'>[] = [
 
 const SURFACE_LABELS: Record<string, string> = {
   chat: 'Chat',
-  trigger: 'Trigger runs',
-  delegated: 'Delegated tasks',
+  trigger: 'Automation runs',
+  delegated: 'Background steps',
   other: 'Other (mail, extraction, ...)',
 };
 

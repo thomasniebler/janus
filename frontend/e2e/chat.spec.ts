@@ -297,7 +297,7 @@ chatTest.describe('Chat against the real backend (JAN-220)', () => {
         // The transcript followed the reply to its end, and the composer stayed on screen.
         await expect(last).toBeInViewport();
         await expect(input).toBeInViewport();
-        const transcript = chat.getByRole('region', { name: 'Conversation history' });
+        const transcript = chat.getByRole('region', { name: 'Chat history' });
         const box = await transcript.evaluate((element) => ({
           scrollHeight: element.scrollHeight,
           clientHeight: element.clientHeight,

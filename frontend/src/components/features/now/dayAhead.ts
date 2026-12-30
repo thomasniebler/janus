@@ -10,7 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** From this much booked time on, a day counts as too full. */
 const FULL_DAY_MS = 6 * 60 * 60 * 1000;
 
-/** The same queries (and keys) as the dashboard's Schedule and Active Tasks widgets. */
+/** The same queries (and keys) as the dashboard's Schedule and Tasks widgets. */
 export const useSchedule = () =>
   useQuery({
     queryKey: ['dashboard', 'schedule'],

@@ -413,13 +413,13 @@ export const TopicManager: React.FC = () => {
         <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
           <div className="flex items-center gap-2">
             <Search size={18} className="text-primary" />
-            <h3 className="text-lg font-bold">Tracked topics</h3>
+            <h3 className="text-lg font-bold">Your topics</h3>
           </div>
           <div className="flex flex-col md:flex-row gap-3 md:items-center">
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search tracked topics"
+              placeholder="Search topics"
               className="md:w-80"
             />
             <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">

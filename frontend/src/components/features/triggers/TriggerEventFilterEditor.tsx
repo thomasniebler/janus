@@ -244,7 +244,7 @@ export const TriggerEventFilterEditor: React.FC<TriggerEventFilterEditorProps> =
       <div className="space-y-1">
         <Input
           label="Max runs per hour"
-          help="Empty means no limit. Events over it start no run and are counted on the trigger card."
+          help="Empty means no limit. Events over it start no run and are counted on the automation."
           type="number"
           min={1}
           max={1000}

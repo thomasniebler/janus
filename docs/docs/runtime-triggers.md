@@ -1,40 +1,40 @@
-# Triggers and automations
+# Automations
 
-Everything Janus does outside chat is a **trigger**: the morning briefing, the
-afternoon digest, processing each new email, and every automation you write.
-A trigger runs with nobody watching. It speaks as your character profile, sees your
+Everything Janus does outside chat is an **automation**: the morning briefing, the
+afternoon digest, processing each new email, and everything you set up yourself.
+An automation runs with nobody watching. It speaks as your character profile, sees your
 memory index and skill library, and records what it did so you can check afterwards.
 
-You manage triggers on **Settings → Triggers**.
+The **Automations** page (`/automations`) has three tabs: **Automations** to manage
+them, **Runs** for what they did, and **Daily briefing** for the settings of the
+briefing, the Secretary and vacation mode.
 
-## Runs and definitions
+## Automations and runs
 
-- A **trigger definition** is a saved automation: what to do, which tools it
-  may use, and when it runs. Definitions are listed under **Trigger
-  definitions**.
-- A **trigger** (or run) is one execution. Every activation of a definition
-  (a schedule tick, an event, **Run now**) creates one run. Janus's one-time
-  follow-ups and API calls create runs too.
+- An **automation** says what to do, with which tools, and when. Yours and the
+  built-in ones are listed under **Your automations**.
+- A **run** is one execution. A schedule tick, an event and **Run now** each
+  create one run. API calls can start a one-off run without an automation.
 
 Runs execute one at a time on a background worker. It is on by default; the
-Triggers page shows whether it is **running**, **enabled but not running**,
+Automations page shows whether it is **running**, **enabled but not running**,
 or **disabled by configuration** (`runtime_trigger_worker_enabled`, see
 [Configuration](configuration.md)).
 
-## Creating a definition
+## Creating an automation
 
-Click **New trigger** and fill in:
+Click **New automation** and fill in:
 
 | Field | What it means |
 | --- | --- |
 | **Name** | Shown on the card and on every run. |
 | **Objective** | The prompt: what Janus should do on each run. |
-| **Tools** | The toolboxes the run may use (*Tools this trigger may use*). Only these, plus *Core tools*, are offered. |
+| **Tools** | The toolboxes the run may use (*Tools this automation may use*). Only these, plus *Core tools*, are offered. |
 | **Model** | Optional. *Default model* follows Settings → AI & Models. Pick a provider and model to use another one. If that model cannot be used, the run fails instead of falling back. |
 | **Run limits** | Optional. Tool-calling rounds per run (default 8, up to 500) and seconds per run (default 180, up to 24 h). Each can be left at the default, set, or switched to **No limit**. A run that hits a limit fails and is retried. |
-| **Activation** | When it runs (below). |
+| **When** | When it runs (below). |
 
-### Activation
+### When it runs
 
 - **Manual**: runs only when you press **Run now**.
 - **Recurring schedule**:
@@ -47,7 +47,7 @@ Click **New trigger** and fill in:
 - **Event**: one run per event. Pick a **Subsystem**, then one of its events.
   The editor lists the payload fields each run receives.
 
-**Run now** works for every activation kind.
+**Run now** works for every automation.
 
 ## Event catalog
 
@@ -88,12 +88,12 @@ What each subsystem counts:
   [chatting with Janus in Telegram](integrations.md#chat-with-janus-in-telegram)
   is off. Everyone else is ignored.
 
-A definition that still points at an event Janus no longer publishes is
+An automation that still points at an event Janus no longer publishes is
 flagged in the editor and never fires.
 
-## Narrowing an event trigger
+## Narrowing an event automation
 
-Two optional settings keep an event trigger quiet and cheap:
+Two optional settings keep an event automation quiet and cheap:
 
 - **Only when**: conditions on the payload fields. All of them must hold.
   Each condition is *is one of*, *is not one of*, or *contains*
@@ -101,7 +101,7 @@ Two optional settings keep an event trigger quiet and cheap:
   `from` *contains* `@work.example`, `webhook` *is one of* `github`. For
   WhatsApp chats and senders the editor suggests the chats Janus has seen.
 - **Max runs per hour**: at most this many runs in any rolling hour. Empty
-  means no limit. New triggers on busy events start with a default:
+  means no limit. New automations on busy events start with a default:
   10 for *New group message* and *Mentioned in a group*, 30 for webhooks and
   Telegram.
 
@@ -109,15 +109,15 @@ An event that a condition rules out, or that is over the limit, starts no run
 and costs no model call. The card counts the skipped events and shows when
 the last one was.
 
-Mail that no enabled `mail.received` definition accepts is sorted by the
+Mail that no enabled `mail.received` automation accepts is sorted by the
 classic one-shot classifier instead, so it never waits for a run that will not
 come.
 
-## Built-in triggers
+## Built-in automations
 
-Janus creates these definitions for every user. You can edit their objective,
+Janus creates these automations for every user. You can edit their objective,
 tools, model and schedule, or disable them. You cannot delete them or change
-how they are activated. Janus never overwrites your edits.
+whether a schedule or an event starts them. Janus never overwrites your edits.
 
 | Built-in | Key | Runs | Default | What it does |
 | --- | --- | --- | --- | --- |
@@ -127,25 +127,24 @@ how they are activated. Janus never overwrites your edits.
 | **Secretary** | `builtin.secretary` | Every 60 min, within your waking hours (default 08:00 to 21:00) | On | Looks ahead across calendar, planner, mail, WhatsApp, topics and memory. Does the safe parts itself, checks whether a matter is already settled, and asks what you should decide, with [buttons](chat.md#answer-with-a-button): collected once a day, urgent things at once. It does not bring up again what you skipped. Skips the hour without a model call when nothing changed. |
 | **Knowledge extraction** | `builtin.knowledge` | Every 30 min | Off | Extracts people, organizations, projects and their relations from newly ingested text. |
 | **Wiki synthesis** | `builtin.wiki` | Every 60 min | Off | Keeps wiki pages for active topics and frequent entities up to date. |
-| **Memory review** | `builtin.memory_review` | Daily at 03:17 UTC | On | Checks the facts Janus remembered against the conversations they came from, fixes or archives wrong ones, merges duplicates, and picks the facts for the [memory index](knowledge.md#the-memory-index). |
+| **Memory review** | `builtin.memory_review` | Daily at 03:17 UTC | On | Checks the facts Janus remembered against the chats they came from, fixes or archives wrong ones, merges duplicates, and picks the facts for the [memory index](knowledge.md#the-memory-index). |
 | **Vacation urgent check** | `builtin.vacation_watch` | During a vacation, about every 15 min when something new arrived | On | Sends you a WhatsApp alert for something that cannot wait. See [Vacation mode](planner.md#vacation-mode). |
 | **Vacation digest** | `builtin.vacation_digest` | When a vacation ends | On | Writes one digest of everything held, grouped by topic. |
 
 Notes:
 
 - The briefing and the Secretary start in UTC. The first time you open the
-  dashboard or the Triggers page, they switch once to your browser's timezone,
+  dashboard or the Automations page, they switch once to your browser's timezone,
   as long as you have not edited them.
 - During a [vacation](planner.md#vacation-mode) the briefing, the digest and the
   Secretary skip their scheduled runs. **Run now** still works.
 - The digest's time and on/off state stay in sync with your digest
   notification settings.
-- Set the Secretary's waking hours and WhatsApp alerts on **Settings → Daily
-  Briefing**. Switch knowledge extraction and wiki synthesis on from the
+- Set the Secretary's waking hours and WhatsApp alerts on **Automations → Daily briefing**. Switch knowledge extraction and wiki synthesis on from the
   Memory page (see [Knowledge](knowledge.md)).
 - Knowledge extraction, wiki synthesis and the memory review share one
   monthly token budget. With a cloud utility model, the memory review sends
-  the source conversations of the facts it checks to that provider; switch
+  the source chats of the facts it checks to that provider; switch
   it off on this page if you do not want that.
 - `janus brief` and `janus digest` run the briefing and digest right away and
   print the result. The dashboard's refresh button reruns the briefing.
@@ -156,14 +155,14 @@ Notes:
     provider, that costs money. Disable Mail processing to go back to the
     one-shot classifier. See [Inbox](inbox.md) for how mail is sorted.
 
-## Running, history and Agent Tasks
+## Running and history
 
-Each definition card has an enabled toggle, **Run now**, **Edit**, **Runs**
-(its run history) and **Delete**. Switching a definition off, or deleting it,
+Each automation has an enabled toggle, **Run now**, **Edit**, **Runs**
+(its run history) and **Delete**. Switching an automation off, or deleting it,
 cancels its queued and retry-waiting runs. A run already in progress finishes.
 
 **Recent runs**, at the bottom of the page, lists every run. Filter it by
-status, kind (manual, scheduled, event), definition (or *Ad-hoc runs*) and
+status, kind (manual, scheduled, event), automation (or *One-off runs*) and
 time range, and page with **Newer** / **Older**.
 
 A run card shows its status, times, attempt count, any scheduled retry, the
@@ -174,18 +173,18 @@ invoked, **Refused tool calls**, **Failed tool calls**, and Janus's answer.
 | --- | --- |
 | `queued` | Waiting for its time, the worker, or a retry window. |
 | `running` | Claimed by the worker. |
-| `waiting` | Paused until the child tasks it delegated have finished. |
+| `waiting` | Paused until its background steps have finished. |
 | `completed` | Finished. |
 | `failed` | Failed and will be retried. |
 | `exhausted` | Retries stopped. |
 | `cancelled` | Withdrawn before it ran. |
 
-**Plan steps and tool trace** on a run card opens it on the **Agent Tasks**
-page (`/tasks`). That page lists everything Janus ran without you: trigger
-runs, automation runs and delegated tasks, newest first, filterable by source
-and status. Open a task to see each plan step with its tools, refusals,
-failures, suspected prompt injections and answer, plus links to its
-definition, its parent run, and the tasks it delegated.
+**Steps and tool trace** on a run card opens it on the **Runs** tab.
+That tab lists everything Janus ran without you: automation runs, one-off runs
+and background steps, newest first, filterable by source and status. Open a run
+to see each step with its tools, refusals, failures, suspected prompt injections
+and answer, plus links to its automation, its parent run, and its background
+steps.
 
 ## Retries
 
@@ -195,20 +194,20 @@ starts on the next worker poll. A positive
 `runtime_trigger_retry_backoff_seconds` adds an exponential delay between
 attempts.
 
-A failure that a retry cannot fix (a malformed request, or a one-time trigger
+A failure that a retry cannot fix (a malformed request, or a one-time automation
 that named a tool it may not use) goes straight to `exhausted`.
 
 ## Automations Janus proposes
 
 When you describe a recurring job in chat ("remind me every Monday to review
-open pull requests"), Janus can draft a trigger definition with the
+open pull requests"), Janus can draft an automation with the
 [Propose automations](tools.md#propose-automations) toolbox. Janus proposes,
 you approve.
 
 - A draft is saved **disabled**. It never runs, is never triggered by an
   event, and cannot be run manually until you approve it.
-- It appears under **Suggested automations** on Settings → Triggers. A count
-  badge shows on **Settings** in the navigation and on the **Triggers** tab.
+- It appears under **Suggested automations** on the Automations page. A count
+  badge shows on **Automations** in the navigation and on the tab.
   It is also listed in the [action inbox](inbox.md).
 - The card shows the name, the schedule or event, the full objective exactly
   as it will run, Janus's reason (*Janus says*) and every tool.
@@ -223,8 +222,8 @@ you approve.
 Your choices:
 
 - **Approve** (with **Enable now**, on by default) makes it an ordinary
-  definition.
-- **Edit then approve** opens the trigger editor. Saving is your approval, and
+  automation.
+- **Edit then approve** opens the automation editor. Saving is your approval, and
   you may add any tool there.
 - **Reject** takes an optional reason that Janus sees. Janus does not suggest
   the same automation again for 30 days.
@@ -233,16 +232,16 @@ Your choices:
 To change an approved automation, Janus drafts a **replacement**. Its card
 shows the changes against the approved one, which keeps running until you
 approve the replacement. Janus never edits, enables, runs or deletes an active
-definition itself.
+automation itself.
 
 ### The approval fingerprint
 
-Approving stores a fingerprint of the definition's content: objective, tools,
-activation, schedule, timezone, event, model, and the event filter and rate
+Approving stores a fingerprint of the automation's content: objective, tools,
+kind, schedule, timezone, event, model, and the event filter and rate
 limit. The tools you approved count as allowed only while the content still
 matches that fingerprint.
 
-When **you** edit an approved definition, the fingerprint is renewed, so your
+When **you** edit an approved automation, the fingerprint is renewed, so your
 edits keep the approval. If anything else changed it, its runs fall back to
 your Unattended switches, and the mismatch is logged.
 
@@ -254,68 +253,67 @@ your Unattended switches, and the mismatch is logged.
 | New suggestions | 3 per 24 hours, 1 per chat turn |
 | Objective length | 4,000 characters |
 | Shortest repeat interval | 60 minutes |
-| Tools Janus may pick | Core, Trigger history, Read mail, Relabel mail, Calendar, Jira, Read local planner, Dashboard, Memory, Topics |
+| Tools Janus may pick | Core, Run history, Read mail, Relabel mail, Calendar, Jira, Read your tasks, Dashboard, Memory, Topics |
 
 Every other tool can only be added by you while reviewing. Drafting works in
-chat only: no trigger, automation or delegated task can propose one.
+chat only: no automation run or background step can propose one.
 
-## One-time follow-ups
+## One-time automations
 
-With the [Trigger tools](tools.md#trigger-tools), Janus can schedule its own
-one-time follow-up ("check again tomorrow") from chat or from a trigger run.
-It can also list and cancel its pending triggers.
+With the [Schedule automations](tools.md#schedule-automations) toolbox, Janus can set up its
+own one-time automation, a follow-up ("check again tomorrow") from chat or from an automation run.
+It can also list and cancel its pending automations.
 
 - A follow-up is due at most 365 days ahead, and you can have at most 25
-  active triggers at once.
-- Each follow-up appears as a definition with the *By Janus* and *One-time
-  follow-up* badges. It runs once and needs no approval. You can **Cancel
-  follow-up** or delete it, but not edit or rerun it.
+  active automations at once.
+- Each one is listed with the *By Janus* and *Runs once* badges. It runs once and needs no approval. You can **Cancel
+  automation** or delete it, but not edit or rerun it.
 - A follow-up gets only the tools your Unattended switches allow. It cannot
   delete memory facts or change dashboard widget prompts.
 
 ### The follow-up chain guard
 
-A follow-up that a trigger run schedules is bounded in code, whatever the
+A follow-up that an automation run schedules is bounded in code, whatever the
 objective says:
 
 - **Two levels deep at most.** A follow-up of a follow-up cannot schedule a
   third. A follow-up you schedule in chat starts a new chain.
 - **Three follow-ups per run**, cancelled ones included.
-- **Ten per day** from all your trigger runs together. Chat follow-ups don't
+- **Ten per day** from all your automation runs together. Chat follow-ups don't
   count.
 - **At least 15 minutes ahead.**
-- **One-time only.** A run can never create a recurring trigger.
-- A run may cancel only Janus's own follow-ups, never a run of a definition
+- **One-time only.** A run can never create a recurring automation.
+- A run may cancel only Janus's own follow-ups, never a run of an automation
   you saved.
 
-A refused request is listed under **Failed tool calls**. To stop trigger runs
-from scheduling anything, switch *Trigger tools* Off for unattended runs.
+A refused request is listed under **Failed tool calls**. To stop automation runs
+from scheduling anything, switch *Schedule automations* Off for unattended runs.
 
-## Delegation
+## Background steps
 
-With the [Task delegation tools](tools.md#task-delegation-tools), Janus can
-hand a sub-question to a background **child task**, from chat or from a run.
+With the [Background steps](tools.md#background-steps) toolbox, Janus can look something up
+in the background, from chat or from a run, and use the result.
 
-- A child task is **read-only**. It gets only read tools, and only ones the
-  parent had.
-- A child cannot delegate further (depth 1). You can have at most 4 child
-  tasks active at once.
-- A trigger run can wait for its children: it pauses as `waiting` and
+- A background step is **read-only**. It gets only read tools, and only ones the
+  chat or run it belongs to had.
+- It cannot start background steps of its own. You can have at most 4 active at
+  once.
+- An automation run can wait for its background steps: it pauses as `waiting` and
   continues automatically with their results. A run waits at most once, and
-  the built-in triggers never wait.
-- A child cut off by a restart is started again once; if that fails too, it is
+  the built-in automations never wait.
+- A background step cut off by a restart is started again once; if that fails too, it is
   reported as failed.
 
-Children appear on the Agent Tasks page. Children started from a chat are also
-listed in that chat under **Delegated tasks**.
+Background steps appear on the Runs tab. Those started from a chat are also
+listed in that chat under **Background steps**.
 
 ## Webhooks and Telegram
 
-- **Webhooks:** create a webhook under **Webhooks** on Settings → Triggers.
+- **Webhooks:** create a webhook under **Webhooks** on the Automations page.
   Outside services send signed JSON to its URL, and each accepted request
   fires `webhook.received`. Filter on `webhook` to react to one sender only.
 - **Telegram:** link your own bot on Settings → Connections → Messaging. A message you
-  send it fires `telegram.message_received`, unless you chat with Janus there. A trigger with
+  send it fires `telegram.message_received`, unless you chat with Janus there. An automation with
   [Telegram alerts](tools.md#telegram-alerts) can answer you there.
 
 Setup and signing are in [Integrations](integrations.md).
@@ -326,7 +324,7 @@ Nobody can approve a tool call during a run. Instead, each toolbox has an
 **Unattended: Allowed / Off** switch on Settings → Tools & Safety. The
 toolboxes with the biggest effects (sending mail, GitHub, Linear and so on)
 default to Off. A tool that is Off answers `BLOCKED` and is listed under
-**Refused tool calls**. Tools you pick on a definition you wrote, or on an
-approved proposal, are allowed for that definition even when they are Off.
+**Refused tool calls**. Tools you pick on an automation you wrote, or on an
+approved proposal, are allowed for that automation even when they are Off.
 Some tools are chat-only and never run unattended. See
 [How permissions work](tools.md#how-permissions-work) for the full rules.

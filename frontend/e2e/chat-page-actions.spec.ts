@@ -144,9 +144,9 @@ test('Janus filters the Emails page and opens a mail; both can be undone from th
   await expect(sidebar.getByText('undone')).toHaveCount(2);
 });
 
-test('Janus goes to Settings -> Triggers and shows the failed runs, and navigating back undoes it', async ({ page }) => {
+test('Janus goes to the Automations page and shows the failed runs, and navigating back undoes it', async ({ page }) => {
   const results = await replayPageActions(page, [
-    { tool: 'ui_navigate', action: 'navigate', params: { route: '/settings?tab=runtime' } },
+    { tool: 'ui_navigate', action: 'navigate', params: { route: '/automations' } },
     { tool: 'ui_set_filter', action: 'set_filter', params: { page: 'triggers', key: 'run_status', value: 'failed' } },
   ]);
 
@@ -154,12 +154,12 @@ test('Janus goes to Settings -> Triggers and shows the failed runs, and navigati
   const sidebar = await ask(page, 'go to triggers and show the failed runs');
 
   expect(results.map((result) => result.ok)).toEqual([true, true]);
-  await expect(page).toHaveURL(/\/settings\?tab=runtime/);
-  await expect(page.getByRole('heading', { name: 'Trigger definitions' })).toBeVisible();
+  await expect(page).toHaveURL(/\/automations$/);
+  await expect(page.getByRole('heading', { name: 'Your automations' })).toBeVisible();
   await expect(page.getByLabel('Filter runs by status')).toHaveValue('failed');
-  await expect(sidebar.getByRole('button', { name: 'navigate · /settings?tab=runtime, done, 25 ms' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'navigate · /automations, done, 25 ms' })).toBeVisible();
 
-  await sidebar.getByRole('button', { name: 'Undo navigate · /settings?tab=runtime' }).click();
+  await sidebar.getByRole('button', { name: 'Undo navigate · /automations' }).click();
   await expect(page).toHaveURL(/\/now$/);
 });
 
@@ -193,7 +193,7 @@ test('Janus prefills the manual topic form on Memory -> Topics but never submits
   ]);
 
   await page.goto('/memory?tab=topics');
-  await expect(page.getByRole('heading', { name: 'Tracked topics' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your topics' })).toBeVisible();
   const sidebar = await ask(page, 'draft a topic about the garden');
 
   expect(results.map((result) => result.ok)).toEqual([true, true]);

@@ -96,7 +96,7 @@ export const ImageGenerationConfig: React.FC = () => {
           <>
             <Input
               label="Image model"
-              help={<>Uses your {PROVIDER_LABELS[current.provider]} key from the Models tab. Images stay until you delete their conversation, up to {settings.image_storage_limit_mb ?? 200} MB per user.</>}
+              help={<>Uses your {PROVIDER_LABELS[current.provider]} key from the Models tab. Images stay until you delete their chat, up to {settings.image_storage_limit_mb ?? 200} MB per user.</>}
               value={current.model}
               placeholder={settings.image_default_models?.[current.provider] ?? ''}
               onChange={(event) => update({ model: event.target.value })}

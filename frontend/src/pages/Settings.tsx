@@ -9,13 +9,11 @@ import {
   Check,
   Link2,
   Monitor,
-  Newspaper,
   Palette,
   Shield,
   Sparkles,
   UserRound,
   Wrench,
-  Zap,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { AccountManager } from '../components/features/AccountManager';
@@ -24,8 +22,6 @@ import { VersionLabel } from '../components/features/VersionLabel';
 import { WhatsAppAccountManager } from '../components/features/WhatsAppAccountManager';
 import { CharacterProfileManager } from '../components/features/CharacterProfileManager';
 import { CharacterStateManager } from '../components/features/characterState/CharacterStateManager';
-import { RuntimeTriggerManager } from '../components/features/RuntimeTriggerManager';
-import { BriefingTab } from '../components/features/BriefingTab';
 import { GitHubConfig } from '../components/features/GitHubConfig';
 import { LinearConfig } from '../components/features/LinearConfig';
 import { ConnectionsConfig } from '../components/features/ConnectionsConfig';
@@ -41,8 +37,6 @@ import { PushNotificationsSettings } from '../components/features/PushNotificati
 import { PasswordChangeCard } from '../components/features/PasswordChangeCard';
 import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
-import { proposalBadgeLabel } from '../components/layout/useNavItems';
-import { useOpenProposalCount } from '../components/features/triggers/triggerProposalCount';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../components/features/peerQuestionCount';
 import { SkillManager } from '../components/features/SkillManager';
 import { SubTabs } from '../components/ui/SubTabs';
@@ -165,7 +159,6 @@ const Settings: React.FC = () => {
   }, [activeTab, activeSub, setSearchParams]);
 
   const isAdmin = currentUser?.is_admin ?? false;
-  const openProposals = useOpenProposalCount();
   const waitingQuestions = useWaitingPeerQuestionCount();
 
   const page = (id: TabId, name: string, icon: PageSectionNavItem['icon']): PageSectionNavItem => ({ id, name, icon, ...sectionIds(id) });
@@ -180,13 +173,6 @@ const Settings: React.FC = () => {
       ],
     },
     { title: 'Assistant', items: [page('character', 'Character', UserRound), page('skills', 'Skills', Sparkles)] },
-    {
-      title: 'Automation',
-      items: [
-        { ...page('runtime', 'Triggers', Zap), badge: openProposals, badgeLabel: proposalBadgeLabel(openProposals) },
-        page('briefing', 'Daily Briefing', Newspaper),
-      ],
-    },
     { title: 'Account', items: [page('security', 'Security', Shield), page('appearance', 'Appearance', Palette)] },
     {
       title: 'Monitoring',
@@ -325,18 +311,6 @@ const Settings: React.FC = () => {
           <Panel id="skills" active={activeTab === 'skills'}>
             <ErrorBoundary title="Skill management crashed">
               <SkillManager isAdmin={isAdmin} />
-            </ErrorBoundary>
-          </Panel>
-
-          <Panel id="runtime" active={activeTab === 'runtime'}>
-            <ErrorBoundary title="Runtime trigger manager crashed">
-              <RuntimeTriggerManager />
-            </ErrorBoundary>
-          </Panel>
-
-          <Panel id="briefing" active={activeTab === 'briefing'}>
-            <ErrorBoundary title="Daily briefing settings crashed">
-              <BriefingTab />
             </ErrorBoundary>
           </Panel>
 

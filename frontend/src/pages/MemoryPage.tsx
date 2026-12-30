@@ -34,7 +34,7 @@ const TABS = [
   { id: 'wiki' as const, name: 'Wiki', icon: BookOpen, isMain: true, ...MEMORY_SECTION_IDS.wiki },
   { id: 'review' as const, name: 'Year in Review', icon: History, isMain: true, ...MEMORY_SECTION_IDS.review },
   { id: 'facts' as const, name: 'All facts', icon: Database, isMain: false, ...MEMORY_SECTION_IDS.facts },
-  { id: 'knowledge' as const, name: 'Knowledge', icon: Network, isMain: false, ...MEMORY_SECTION_IDS.knowledge },
+  { id: 'knowledge' as const, name: 'Search and connections', icon: Network, isMain: false, ...MEMORY_SECTION_IDS.knowledge },
   { id: 'rules' as const, name: 'Mail Prioritization Rules', icon: Scale, isMain: false, ...MEMORY_SECTION_IDS.rules },
 ];
 
@@ -103,7 +103,7 @@ const MemoryPage: React.FC = () => {
           </TabPanel>
 
           <TabPanel id="facts" activeTab={activeTab}>
-            <ErrorBoundary title="Agent memory crashed">
+            <ErrorBoundary title="Facts crashed">
               <MemoryManager />
             </ErrorBoundary>
           </TabPanel>

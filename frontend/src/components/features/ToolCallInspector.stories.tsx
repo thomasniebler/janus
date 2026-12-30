@@ -220,7 +220,7 @@ export const PageActions: Story = {
       pageActionCall('ui-1', 'ui_set_filter', { page: 'emails', key: 'priority', value: 'important' }),
       pageActionCall('ui-2', 'ui_open_item', { type: 'email', id: 12 }),
       pageActionCall('ui-3', 'ui_highlight', { type: 'email', id: 99 }, 'error'),
-      pageActionCall('ui-4', 'ui_navigate', { route: '/settings?tab=runtime' }),
+      pageActionCall('ui-4', 'ui_navigate', { route: '/automations' }),
     ],
   },
   render: function PageActionsStory(args) {
@@ -245,7 +245,7 @@ export const PageActions: Story = {
     await expect(canvas.getByRole('button', { name: 'set_filter · priority = important, done, 40 ms' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Undo set_filter · priority = important' })).toBeVisible();
     await expect(canvas.getByText('undone')).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'navigate · /settings?tab=runtime, done, 40 ms' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'navigate · /automations, done, 40 ms' })).toBeVisible();
   },
 };
 

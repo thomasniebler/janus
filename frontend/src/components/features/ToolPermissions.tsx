@@ -21,7 +21,7 @@ const writeWarning = (tool: PolicyTool) =>
 
 
 const ALLOW_ALL_UNATTENDED_WARNING =
-  'Every tool runs in triggers, automations, and background tasks with nobody watching, unless the tool or its ' +
+  'Every tool runs in automations and background steps with nobody watching, unless the tool or its ' +
   'category is switched Off: Janus can send mail and WhatsApp messages, write to GitHub, Linear, and Jira, generate ' +
   '(paid) images, and call your remote MCP tools without asking. Every run still records which tools it used.';
 const ALLOW_ALL_CHAT_WARNING =
@@ -162,8 +162,8 @@ export const ToolPermissions: React.FC<{ tools: PolicyTool[]; categories: MCPToo
         <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Built-in Janus tools</span>
         <HelpTip label="Built-in Janus tools">
           <p>
-            <strong>Unattended</strong>: what Janus does with nobody watching, such as triggers, automations and
-            background tasks. A tool that is off is refused there, unless you picked it on a trigger of your own.
+            <strong>Unattended</strong>: what Janus does with nobody watching, such as automations and
+            background steps. A tool that is off is refused there, unless you picked it on an automation of your own.
           </p>
           <p>
             <strong>In chat</strong>: tools with big effects ask before every call. <em>Always allow</em> stops the

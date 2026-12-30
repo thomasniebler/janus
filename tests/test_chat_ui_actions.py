@@ -154,7 +154,7 @@ def test_a_rejection_on_the_page_is_a_tool_error(auth_client, script, db):
 def test_an_unanswered_action_times_out_as_an_error(auth_client, script, db, monkeypatch):
     """No result within the configured timeout answers an error to the model."""
     monkeypatch.setattr(config.settings, "chat_ui_action_timeout_seconds", 0.3)
-    script.append(("ui_navigate", {"route": "/settings?tab=runtime"}))
+    script.append(("ui_navigate", {"route": "/automations?tab=runs"}))
     with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
         ws.send_text(_message("go to triggers"))
         _, action = _until_action(ws)

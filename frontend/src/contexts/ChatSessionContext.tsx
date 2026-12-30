@@ -133,7 +133,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       },
       [markAwaitingReply, resetTurn]
     ),
-    onLoadError: useCallback(() => setConnectionError('Failed to load conversation.'), []),
+    onLoadError: useCallback(() => setConnectionError('Failed to load the chat.'), []),
   });
   const { rememberLoaded, markReady, usableSocket, consumeResume } = resume;
   const outbox = useOutbox({
@@ -371,7 +371,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
       if (conversationId === activeConversationId) connectSocket(conversationId);
     } catch {
       if (loadSequenceRef.current !== sequence) return;
-      setConnectionError('Failed to load conversation.');
+      setConnectionError('Failed to load the chat.');
     }
   }, [activeConversationId, connectSocket, queryClient, switchTo]);
 

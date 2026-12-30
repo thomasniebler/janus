@@ -120,7 +120,7 @@ test.describe('Delegation wait and resume (JAN-207)', () => {
   });
 
   test('a run that waits for its delegated task shows Waiting, then Completed once the task finished', async ({ page }) => {
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await expect(page.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
 
     // The filter offers the new status and the backend accepts it.
@@ -150,7 +150,7 @@ test.describe('Delegation wait and resume (JAN-207)', () => {
   });
 
   test('a run whose delegated task is still going stays Waiting, and only waiting runs match the filter', async ({ page }) => {
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await showStatus(page, 'waiting');
 
     await expect(runCard(page, STILL_WAITING)).toHaveAttribute('data-status', 'waiting');
@@ -168,7 +168,7 @@ test.describe('Delegation wait and resume (JAN-207)', () => {
   test('a delegated task that fails resumes the run, which completes and reports the failure', async ({ page }) => {
     expect(await drive(owner, 'fail', CHILD_FAILED)).toBe('completed');
 
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await showStatus(page, 'completed');
     const card = runCard(page, CHILD_FAILED);
     await expect(card).toHaveAttribute('data-status', 'completed');

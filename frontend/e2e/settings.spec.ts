@@ -24,7 +24,7 @@ test.describe('Settings page', () => {
     await expect(page.getByRole('tab', { name: 'Models', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page).toHaveURL(/tab=system&sub=models/);
     const nav = page.getByRole('tablist', { name: 'Settings sections' });
-    for (const group of ['Setup', 'Assistant', 'Automation', 'Account', 'Monitoring']) {
+    for (const group of ['Setup', 'Assistant', 'Account', 'Monitoring']) {
       await expect(nav.getByText(group, { exact: true })).toBeVisible();
     }
   });
@@ -46,6 +46,18 @@ test.describe('Settings page', () => {
     await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Linear', exact: true })).toBeVisible();
   });
+
+  for (const { old, expected } of [
+    { old: '/settings?tab=runtime', expected: /\/automations$/ },
+    { old: '/settings?tab=briefing', expected: /\/automations\?tab=briefing$/ },
+    { old: '/tasks?kind=trigger&task=x', expected: /\/automations\?kind=trigger&task=x&tab=runs$/ },
+  ]) {
+    test(`a saved ${old} link lands on the Automations page`, async ({ page }) => {
+      await page.goto(old);
+      await expect(page).toHaveURL(expected);
+      await expect(page.getByRole('heading', { name: 'Automations', level: 1 })).toBeVisible();
+    });
+  }
 
   for (const { legacy, expected } of [
     { legacy: 'accounts', expected: /tab=connections&sub=mail/ },
@@ -133,7 +145,7 @@ test.describe('Settings page', () => {
     await expect(page.getByRole('heading', { name: 'Stats' })).toBeVisible();
     await expect(page.getByTestId('stat-New mail')).toBeVisible();
     await expect(page.getByText('New mail per day')).toBeVisible();
-    await expect(page.getByText('Trigger runs per day')).toBeVisible();
+    await expect(page.getByText('Automation runs per day')).toBeVisible();
     // JAN-371: approval rates for each kind of Janus proposal.
     await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible();
     await expect(page.getByTestId('stat-Suggested automations')).toContainText(/\d+ approved · \d+ rejected · \d+ open/);
@@ -153,8 +165,8 @@ test.describe('Settings page', () => {
     await expect(mailChart.locator('tbody tr')).toHaveCount(7);
   });
 
-  test('Recent runs on the Triggers tab is filterable and paginated (JAN-256)', async ({ page }) => {
-    await page.goto('/settings?tab=runtime');
+  test('Recent runs on the Automations page is filterable and paginated (JAN-256)', async ({ page }) => {
+    await page.goto('/automations');
 
     await expect(page.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
     const filtered = page.waitForRequest(
@@ -302,14 +314,14 @@ test.describe('Settings page: per-user settings', () => {
     const catalogLoaded = page.waitForResponse(
       (response) => response.url().includes('/api/runtime/definitions/event-catalog') && response.ok()
     );
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await catalogLoaded;
 
-    await page.getByRole('button', { name: 'New trigger' }).click();
-    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    await page.getByRole('button', { name: 'New automation' }).click();
+    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Summarize each new email in one line.');
-    await editor.getByLabel('Activation').selectOption('event');
+    await editor.getByLabel('When').selectOption('event');
 
     // Only catalogued values are offered: the subsystem first, then its events.
     const subsystem = editor.getByLabel('Subsystem');
@@ -330,7 +342,7 @@ test.describe('Settings page: per-user settings', () => {
       (response) =>
         response.url().endsWith('/api/runtime/definitions/') && response.request().method() === 'POST'
     );
-    await editor.getByRole('button', { name: 'Save trigger' }).click();
+    await editor.getByRole('button', { name: 'Save automation' }).click();
     const response = await created;
     expect(response.status()).toBe(201);
     expect((await response.json()).event_type).toBe('mail.received');
@@ -342,7 +354,7 @@ test.describe('Settings page: per-user settings', () => {
 
     // Clean up so the shared e2e database stays as other specs expect it.
     await card.getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Delete');
+    await answerConfirm(page, 'Delete automation?', 'Delete');
     await expect(card).toHaveCount(0);
   });
 
@@ -353,14 +365,14 @@ test.describe('Settings page: per-user settings', () => {
     const catalogLoaded = page.waitForResponse(
       (response) => response.url().includes('/api/runtime/definitions/event-catalog') && response.ok()
     );
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await catalogLoaded;
 
-    await page.getByRole('button', { name: 'New trigger' }).click();
-    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    await page.getByRole('button', { name: 'New automation' }).click();
+    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Tell me what the family group decided.');
-    await editor.getByLabel('Activation').selectOption('event');
+    await editor.getByLabel('When').selectOption('event');
     await editor.getByLabel('Subsystem').selectOption('whatsapp');
     await editor.getByLabel('Event', { exact: true }).selectOption('whatsapp.group_message_received');
     // A new trigger starts with the event's default limit.
@@ -381,7 +393,7 @@ test.describe('Settings page: per-user settings', () => {
     const created = page.waitForResponse(
       (response) => response.url().endsWith('/api/runtime/definitions/') && response.request().method() === 'POST'
     );
-    await editor.getByRole('button', { name: 'Save trigger' }).click();
+    await editor.getByRole('button', { name: 'Save automation' }).click();
     const response = await created;
     expect(response.status()).toBe(201);
     const body = await response.json();
@@ -397,7 +409,7 @@ test.describe('Settings page: per-user settings', () => {
 
     // Editing shows the stored values; lower the limit and clear the filter.
     await card.getByRole('button', { name: 'Edit' }).click();
-    const editForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    const editForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
     await expect(editForm.getByRole('button', { name: 'Remove Family, friends' })).toBeVisible();
     await expect(editForm.getByLabel('Max runs per hour')).toHaveValue('10');
     await editForm.getByLabel('Max runs per hour').fill('2');
@@ -406,7 +418,7 @@ test.describe('Settings page: per-user settings', () => {
     const updated = page.waitForResponse(
       (response) => /\/api\/runtime\/definitions\/\d+$/.test(response.url()) && response.request().method() === 'PATCH'
     );
-    await editForm.getByRole('button', { name: 'Save trigger' }).click();
+    await editForm.getByRole('button', { name: 'Save automation' }).click();
     const patched = await updated;
     expect(patched.status()).toBe(200);
     expect((await patched.json()).event_filter).toBeNull();
@@ -417,15 +429,15 @@ test.describe('Settings page: per-user settings', () => {
 
     // Clean up so the shared e2e database stays as other specs expect it.
     await card.getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Delete');
+    await answerConfirm(page, 'Delete automation?', 'Delete');
     await expect(card).toHaveCount(0);
   });
 
   test('raises one run limit and switches the other off, then resets both to the default', async ({ page }) => {
     const name = `E2E deep dive ${Date.now()}`;
-    await page.goto('/settings?tab=runtime');
-    await page.getByRole('button', { name: 'New trigger' }).click();
-    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    await page.goto('/automations');
+    await page.getByRole('button', { name: 'New automation' }).click();
+    const editor = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Look into one open question in depth.');
 
@@ -441,7 +453,7 @@ test.describe('Settings page: per-user settings', () => {
     const created = page.waitForResponse(
       (response) => response.url().endsWith('/api/runtime/definitions/') && response.request().method() === 'POST'
     );
-    await editor.getByRole('button', { name: 'Save trigger' }).click();
+    await editor.getByRole('button', { name: 'Save automation' }).click();
     const response = await created;
     expect(response.status()).toBe(201);
     const body = await response.json();
@@ -453,20 +465,20 @@ test.describe('Settings page: per-user settings', () => {
 
     // Back to the defaults: both columns are cleared, not set to a number.
     await card.getByRole('button', { name: 'Edit' }).click();
-    const editForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    const editForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
     await expect(editForm.getByLabel('Tool-calling rounds', { exact: true })).toHaveValue('25');
     await editForm.getByLabel('Tool-calling rounds limit').selectOption('default');
     await editForm.getByLabel('Run time limit').selectOption('default');
     const updated = page.waitForResponse(
       (response) => /\/api\/runtime\/definitions\/\d+$/.test(response.url()) && response.request().method() === 'PATCH'
     );
-    await editForm.getByRole('button', { name: 'Save trigger' }).click();
+    await editForm.getByRole('button', { name: 'Save automation' }).click();
     const patched = await (await updated).json();
     expect([patched.max_tool_calls, patched.max_run_seconds]).toEqual([null, null]);
     await expect(card).toContainText('Limits: 8 rounds, 180 s');
 
     await card.getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Delete');
+    await answerConfirm(page, 'Delete automation?', 'Delete');
     await expect(card).toHaveCount(0);
   });
 
@@ -541,7 +553,7 @@ test.describe('Settings page: per-user settings', () => {
     await expect(tools).toBeVisible();
 
     // Trigger and event-log tools are no longer locked (JAN-272, JAN-274): they get a normal switch, on by default.
-    await expect(tools.getByRole('combobox', { name: 'Unattended: Trigger tools' })).toHaveValue('allowed');
+    await expect(tools.getByRole('combobox', { name: 'Unattended: Schedule automations' })).toHaveValue('allowed');
     await expect(tools.getByRole('combobox', { name: 'Unattended: System introspection tools' })).toHaveValue('allowed');
 
     const memory = tools.getByRole('combobox', { name: 'Unattended: Memory tools' });
@@ -735,7 +747,7 @@ test.describe('Appearance: app shell switching', () => {
   });
 });
 
-// JAN-225: Settings → Daily Briefing's email window and extra instructions reach the next
+// JAN-225: the Daily briefing tab's email window and extra instructions reach the next
 // Morning briefing run. The backend's model is a scripted stub (`llm-stub.ts`) that records
 // the run's request, where the window shows up as the email summary section.
 test.describe('Daily Briefing settings', () => {
@@ -768,7 +780,7 @@ test.describe('Daily Briefing settings', () => {
 
   /** Saves the settings through the tab and checks they are still there after a reload. */
   const saveSettings = async (page: Page, emailWindow: string, instructions?: string) => {
-    await page.goto('/settings?tab=briefing');
+    await page.goto('/automations?tab=briefing');
     const select = page.getByRole('combobox', { name: 'Email summary window' });
     await select.selectOption({ label: emailWindow });
     const value = await select.inputValue();
@@ -812,7 +824,7 @@ test.describe('Daily Briefing settings', () => {
 });
 
 /*
- * Triggers tab (JAN-224). The e2e backend runs with the trigger worker disabled, so a run
+ * Automations page (JAN-224). The e2e backend runs with the trigger worker disabled, so a run
  * started from the UI stays queued. Finished runs come from the real durable runtime
  * (`run_definition_inline`) with only the model call scripted, so their stored result
  * and step error are exactly what a real run writes.
@@ -841,7 +853,7 @@ for outcome, definition_id in zip(args[0::2], args[1::2]):
 
 // As a throwaway user (JAN-336), Recent runs and the definition list hold only this test's
 // own triggers, never the runs other specs leave on the shared e2e admin.
-test.describe('Settings → Triggers (JAN-224)', () => {
+test.describe('Automations (JAN-224)', () => {
   test.use({ asThrowawayUser: true });
 
   const definitionCard = (page: Page, name: string) =>
@@ -850,21 +862,21 @@ test.describe('Settings → Triggers (JAN-224)', () => {
       .filter({ has: page.getByRole('heading', { name, exact: true }) });
 
   const triggerEditor = (page: Page) =>
-    page.locator('form').filter({ has: page.getByRole('button', { name: 'Save trigger' }) });
+    page.locator('form').filter({ has: page.getByRole('button', { name: 'Save automation' }) });
 
   test('creates a manual trigger, runs it now, and disabling it cancels the queued run', async ({ page }) => {
     const name = `E2E manual chore ${Date.now()}`;
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     await expect(page.locator('[data-worker-state="disabled"]')).toContainText(
-      'Trigger worker is disabled by configuration'
+      'The automation worker is disabled by configuration'
     );
 
-    await page.getByRole('button', { name: 'New trigger' }).click();
+    await page.getByRole('button', { name: 'New automation' }).click();
     const editor = triggerEditor(page);
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Draft a one-line status update.');
-    await expect(editor.getByLabel('Activation')).toHaveValue('manual');
-    await editor.getByRole('button', { name: 'Save trigger' }).click();
+    await expect(editor.getByLabel('When')).toHaveValue('manual');
+    await editor.getByRole('button', { name: 'Save automation' }).click();
     await expect(editor).toHaveCount(0);
 
     const card = definitionCard(page, name);
@@ -883,7 +895,7 @@ test.describe('Settings → Triggers (JAN-224)', () => {
 
     // Recent runs lists it too, and filtering by the definition keeps only it.
     const history = page.locator('[data-ui-section="trigger_runs"]');
-    await history.getByRole('combobox', { name: 'Filter runs by definition' }).selectOption({ label: name });
+    await history.getByRole('combobox', { name: 'Filter runs by automation' }).selectOption({ label: name });
     await expect(history.getByTestId('trigger-widget')).toHaveCount(1);
     await expect(history.getByTestId('trigger-widget')).toHaveAttribute('data-status', 'queued');
     await expect(history.getByTestId('trigger-widget').getByRole('button', { name, exact: true })).toBeVisible();
@@ -896,10 +908,10 @@ test.describe('Settings → Triggers (JAN-224)', () => {
 
     // Deleting asks first; Cancel keeps the trigger.
     await card.getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Cancel');
+    await answerConfirm(page, 'Delete automation?', 'Cancel');
     await expect(card).toHaveCount(1);
     await card.getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Delete');
+    await answerConfirm(page, 'Delete automation?', 'Delete');
     await expect(card).toHaveCount(0);
 
     // A trigger created next starts with no runs: it never inherits the deleted one's
@@ -919,18 +931,18 @@ test.describe('Settings → Triggers (JAN-224)', () => {
 
   test('creates a recurring schedule trigger with its next run, which disabling clears', async ({ page }) => {
     const name = `E2E weekday sweep ${Date.now()}`;
-    await page.goto('/settings?tab=runtime');
-    await page.getByRole('button', { name: 'New trigger' }).click();
+    await page.goto('/automations');
+    await page.getByRole('button', { name: 'New automation' }).click();
     const editor = triggerEditor(page);
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Summarize what changed overnight.');
-    await editor.getByLabel('Activation').selectOption('schedule');
+    await editor.getByLabel('When').selectOption('schedule');
     await expect(editor.getByLabel('Repeat')).toHaveValue('daily');
     await editor.getByLabel('Time', { exact: true }).fill('06:45');
     await editor.getByLabel('Timezone', { exact: true }).fill('Europe/Berlin');
     await editor.getByRole('checkbox', { name: 'Mon', exact: true }).check();
     await editor.getByRole('checkbox', { name: 'Fri', exact: true }).check();
-    await editor.getByRole('button', { name: 'Save trigger' }).click();
+    await editor.getByRole('button', { name: 'Save automation' }).click();
     await expect(editor).toHaveCount(0);
 
     const card = definitionCard(page, name);
@@ -945,11 +957,11 @@ test.describe('Settings → Triggers (JAN-224)', () => {
     await interval.fill('2');
     // Skip the browser's own min check so the request reaches the backend.
     await interval.evaluate((input: HTMLInputElement) => input.removeAttribute('min'));
-    await edit.getByRole('button', { name: 'Save trigger' }).click();
+    await edit.getByRole('button', { name: 'Save automation' }).click();
     await expect(edit.locator('p.text-red-500')).toBeVisible();
     await expect(edit).toBeVisible();
     await interval.fill('90');
-    await edit.getByRole('button', { name: 'Save trigger' }).click();
+    await edit.getByRole('button', { name: 'Save automation' }).click();
     await expect(edit).toHaveCount(0);
     await expect(card).toContainText('Every 90 minutes');
     await expect(card).toContainText('next run');
@@ -962,7 +974,7 @@ test.describe('Settings → Triggers (JAN-224)', () => {
     await expect(definitionCard(page, name)).toContainText('Every 90 minutes');
     await expect(definitionCard(page, name)).not.toContainText('next run');
     await definitionCard(page, name).getByRole('button', { name: `Delete ${name}` }).click();
-    await answerConfirm(page, 'Delete trigger?', 'Delete');
+    await answerConfirm(page, 'Delete automation?', 'Delete');
     await page.reload();
     await expect(definitionCard(page, name)).toHaveCount(0);
   });
@@ -979,7 +991,7 @@ test.describe('Settings → Triggers (JAN-224)', () => {
     };
     const outcomes = Object.keys(names) as (keyof typeof names)[];
     const ids = {} as Record<keyof typeof names, number>;
-    await page.goto('/settings?tab=runtime');
+    await page.goto('/automations');
     for (const outcome of outcomes) {
       const created = await api(page, 'post', '/api/runtime/definitions/', {
         name: names[outcome],

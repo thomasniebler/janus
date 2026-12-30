@@ -38,18 +38,18 @@ you.
 
 ### Unattended switch
 
-Triggers, automations and delegated tasks run with nobody watching, so they
+Automations, automations and background steps run with nobody watching, so they
 cannot ask you. Each toolbox has an **Unattended: Allowed / Off** switch
 instead.
 
 - **Defaults:** toolboxes with confirmation level `required` start Off.
   Everything else starts Allowed. **Reset** returns a toolbox to its default.
 - **BLOCKED answer:** a tool whose Unattended switch is Off is still offered
-  to a saved trigger that lists it. Calling it answers
+  to a saved automation that lists it. Calling it answers
   `BLOCKED: ... was not run because the user has switched it off for
   unattended runs`, changes nothing, and is listed under **Refused tool
   calls**.
-- **No tool list:** a one-time trigger or delegated task that names no tools
+- **No tool list:** a one-time automation or background step that names no tools
   is offered only the Allowed ones. One that names an Off tool fails before
   anything runs.
 - Switching a writing toolbox to Allowed asks you to confirm first.
@@ -85,7 +85,7 @@ Toolboxes with confirmation level `required` also have an **In chat** switch:
 | **Always allow** | Runs without a card. The call still shows as a chip. |
 | **Off in chat** | Janus does not see the toolbox in chat at all. |
 
-[Change local planner](#change-local-planner) and
+[Change your tasks](#change-your-tasks) and
 [Read Google Drive](#read-google-drive) start on **Always allow**: the first
 stays inside Janus and cannot delete tasks, the second only reads. Set them to
 *Ask every time* to get the card back.
@@ -146,7 +146,7 @@ which follows each toolbox's own switch. Settings asks you to confirm before
 ### Locked for unattended runs
 
 These toolboxes are chat-only. Their Unattended switch is locked, and no
-trigger definition can use them:
+automation can use them:
 
 - *Propose automations* (`triggers.propose`)
 - *Page actions* (`ui_actions`)
@@ -156,27 +156,27 @@ trigger definition can use them:
 - *Image generation* (`images`), *Remote MCP tools* and *Remote agents*,
   unless Unattended is set to **Allow everything**
 
-### Definition tool lists and approved proposals
+### Tools picked on an automation
 
-A saved trigger gets the toolboxes selected on it, plus *Core tools*.
+A saved automation gets the toolboxes selected on it, plus *Core tools*.
 
-- On a **definition you wrote**, selecting a toolbox allows it for that
-  definition even when its Unattended switch is Off.
-- A **definition Janus proposed** gets the same only after you approve it,
+- On an **automation you wrote**, selecting a toolbox allows it for that
+  automation even when its Unattended switch is Off.
+- An **automation Janus proposed** gets the same only after you approve it,
   and only while its approval fingerprint still matches. See
   [Automations Janus proposes](runtime-triggers.md#automations-janus-proposes).
-- **Built-in triggers** do not get this. They follow your switches.
+- **Built-in automations** do not get this. They follow your switches.
 
-### Delegated tasks
+### Read-only in the background
 
-A delegated child task gets only read-only toolboxes, and only ones its parent
-had. *Allow everything* does not change this. Locked toolboxes, *Shell*,
-*Coding agents* and remote tools never reach a child.
+A [background step](#background-steps) gets only read-only toolboxes, and only
+ones the chat or run it belongs to had. *Allow everything* does not change this. Locked toolboxes, *Shell*,
+*Coding agents* and remote tools never reach one.
 
 ### Follow-up chain guard
 
-The *Trigger tools* toolbox is Allowed by default because it guards itself. A
-follow-up scheduled by a trigger run is at most two levels deep, at most three
+The *Schedule automations* toolbox is Allowed by default because it guards itself. A
+follow-up scheduled by an automation run is at most two levels deep, at most three
 per run, at most ten per day per user, at least 15 minutes ahead, and one-time
 only. See [The follow-up chain guard](runtime-triggers.md#the-follow-up-chain-guard).
 
@@ -184,22 +184,22 @@ only. See [The follow-up chain guard](runtime-triggers.md#the-follow-up-chain-gu
 
 *Self-evolution tools* ignore the Unattended switch and *Allow everything*.
 They run unattended exactly when the self-evolution loop is switched on, and
-never when it is off, not even on a definition that lists them.
+never when it is off, not even on an automation that lists them.
 
 ## How Janus picks tools
 
 Janus does not offer the model every allowed toolbox. Before each chat
-message, each ad-hoc follow-up, and each delegated task, a quick call to the
+message, each one-off run, and each background step, a quick call to the
 utility model (Settings → AI & Models) picks the toolboxes the request needs.
 
-- **It only narrows.** The pick is limited to what your switches, a
-  definition's tool list or a delegation grant already allow. Approval cards
+- **It only narrows.** The pick is limited to what your switches, an
+  automation's tool list or a background step's grant already allow. Approval cards
   still appear.
 - **It fails safe.** Without a usable utility model, or after a timeout
   (`tool_selection_timeout_seconds`, default 10), Janus offers everything it
   is allowed to use.
 - *Core tools*, *Janus documentation* and *UI blocks* are always offered.
-- Saved triggers, built-ins included, always get exactly their own tool list.
+- Saved automations, built-ins included, always get exactly their own tool list.
 - In chat, *Tools picked for this message*, behind the chat's **ⓘ** button, shows the choice and why. If a tool
   is missing, ask for it ("use the calendar"). Janus also adds
   missing ones itself with `request_tools` and goes on in the same reply.
@@ -222,10 +222,10 @@ Always available.
 `events` · never. `list_recent_events` reads the event log. In chat an admin
 sees the whole log; everywhere else Janus reads only your own entries.
 
-## Trigger history
+## Run history
 
 `trigger-history` · never. `list_my_trigger_history` reads the outcomes of
-your own trigger runs, so a run can check what earlier runs found.
+your own automation runs, so a run can check what earlier runs found.
 
 ## Read mail
 
@@ -285,7 +285,7 @@ number. Needs a live WhatsApp connection.
 `whatsapp.notify_me` · recommended. Sends one short alert to **your own**
 number: at most one per run and three a day, 600 characters, no links.
 Unattended runs only. Needs a connected WhatsApp account and *WhatsApp alerts*
-with your number on Settings → Daily Briefing. During a
+with your number on Automations → Daily briefing. During a
 [vacation](planner.md#vacation-mode) only really urgent alerts are sent; the
 rest waits for the digest.
 
@@ -351,11 +351,11 @@ the machine's Azure identity can see. Read-only. Administrators only; needs
 `jira` · never. Read tasks from your Jira integration. Needs a connected Jira
 account.
 
-## Read local planner
+## Read your tasks
 
 `planner.local` · never. Read Janus's own planner tasks. Always available.
 
-## Change local planner
+## Change your tasks
 
 `planner.local.write` · required, In chat Always allow, Unattended Off. Create,
 update, complete, move and reorder local planner tasks. In chat this runs
@@ -395,8 +395,8 @@ into its sheet without asking.
 ## Dashboard tools
 
 `dashboard` · recommended. Read the briefing and dashboard widgets, change
-widgets and widget prompts. Needs a connected calendar or task tracker. Ad-hoc
-triggers never get the widget-prompt tools.
+widgets and widget prompts. Needs a connected calendar or task tracker. One-off
+runs never get the widget-prompt tools.
 
 ## GitHub tools
 
@@ -428,7 +428,7 @@ the URL itself reaches that site.
 ## Memory tools
 
 `memory` · recommended. List, search, add, update, group and delete the facts
-Janus remembers about you. Ad-hoc triggers never get `delete_fact`. Each fact
+Janus remembers about you. One-off runs never get `delete_fact`. Each fact
 comes back with its review state (`verification`, `evidence_quote`,
 `in_memory_index`). A fact Janus adds or edits becomes Janus's own (`agent`), takes the
 conversation as its source, and stays unverified until the
@@ -436,7 +436,7 @@ conversation as its source, and stays unverified until the
 
 ## Topic tools
 
-`topics` · recommended. List, search, create and update tracked topics.
+`topics` · recommended. List, search, create and update topics.
 
 ## Knowledge search
 
@@ -473,10 +473,10 @@ history in Google keeps the earlier text. Needs
 `wiki.propose` · required, Unattended Off. Propose a new text for a wiki page.
 Nothing changes until you accept it.
 
-## Trigger tools
+## Schedule automations
 
-`triggers` · recommended. Schedule, list, inspect and cancel your one-time
-follow-ups. Bounded by the
+`triggers` · recommended. Schedule, list, inspect and cancel one-time
+automations, such as "check again tomorrow". Bounded by the
 [follow-up chain guard](runtime-triggers.md#the-follow-up-chain-guard).
 
 ## Threads
@@ -489,24 +489,24 @@ by its words, also what has [left the main chat](chat.md#what-janus-remembers-of
 and `open_history` reads the original of one. These five work in your main chat only,
 so a thread cannot start threads. In a thread, `finish_thread` marks it as done
 after the reply. `link_todo` links a thread to one of your
-[local tasks](chat.md#threads-and-tasks). What a thread does asks for the same
+[tasks](chat.md#threads-and-tasks). What a thread does asks for the same
 approvals as any chat. Chat only (locked).
 
 ## Start conversations
 
-`conversations.start` · recommended. Lets a trigger run open a
-[thread](chat.md#conversations-janus-starts) with you, which shows in the main
+`conversations.start` · recommended. Lets an automation run open a
+[thread](chat.md#chats-janus-starts) with you, which shows in the main
 chat. At most one per run and five a day, no
 outside links. The Secretary's messages are collected and arrive once a
 day, each as its own thread (at most ten notes), unless they are urgent; urgent ones also go to your
 linked Telegram chat. Each one comes with up to five answers as buttons, and
 always **Skip** (see [Answer with a button](chat.md#answer-with-a-button)).
-Unattended runs only; delegated tasks never get it.
+Unattended runs only; background steps never get it.
 
 ## Propose automations
 
-`triggers.propose` · recommended. Draft trigger definitions that stay disabled
-until you approve them on Settings → Triggers. Chat only (locked). See
+`triggers.propose` · recommended. Draft automations that stay disabled
+until you approve them on the Automations page. Chat only (locked). See
 [Automations Janus proposes](runtime-triggers.md#automations-janus-proposes).
 
 ## Character state
@@ -531,15 +531,15 @@ account.
 `rules.write` · required, Unattended Off. Create, update and delete rules.
 Needs a connected mail account.
 
-## Task delegation tools
+## Background steps
 
 `delegation` · recommended. `delegate_task`, `get_delegated_task` and
-`list_delegated_tasks` hand a read-only sub-question to a background child
-task. In a trigger run, `wait_for_delegated_tasks` pauses the run until its
-children finish. See [Delegation](runtime-triggers.md#delegation).
-A child's result is untrusted content. After a suspected prompt injection,
-`delegate_task` answers `BLOCKED`; if a child itself read something that
-looked like one, reading its result escalates the parent the same way.
+`list_delegated_tasks` look something up in the background,
+read-only. In an automation run, `wait_for_delegated_tasks` pauses the run until its
+background steps finish. See [Background steps](runtime-triggers.md#background-steps).
+The result is untrusted content. After a suspected prompt injection,
+`delegate_task` answers `BLOCKED`; if a step itself read something that
+looked like one, reading its result has the same effect.
 
 ## Skill library tools
 

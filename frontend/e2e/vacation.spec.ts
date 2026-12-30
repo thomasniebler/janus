@@ -9,14 +9,14 @@ const day = (offset: number) => {
 };
 
 /**
- * Vacation mode (Settings -> Daily Briefing, and the Dashboard banner). Each test runs as its own
+ * Vacation mode (Automations -> Daily briefing, and the Dashboard banner). Each test runs as its own
  * throwaway user, so nobody else's notifications are paused.
  */
 test.describe('Vacation mode', () => {
   test.use({ asThrowawayUser: true });
 
   test('starts today, shows on the Dashboard, can be extended, and ends on request', async ({ page }) => {
-    await page.goto('/settings?tab=briefing');
+    await page.goto('/automations?tab=briefing');
     await expect(page.getByRole('heading', { name: 'Vacation Mode' })).toBeVisible();
     await expect(page.getByText(/Urgent alerts cannot be sent: turn on WhatsApp alerts/)).toBeVisible();
 
@@ -45,7 +45,7 @@ test.describe('Vacation mode', () => {
   });
 
   test('plans and cancels a later vacation, and keeps the VIP senders', async ({ page }) => {
-    await page.goto('/settings?tab=briefing');
+    await page.goto('/automations?tab=briefing');
     await page.getByLabel('First day away').fill(day(10));
     await page.getByLabel('Last day away').fill(day(14));
     await page.getByRole('button', { name: 'Plan vacation' }).click();
@@ -56,7 +56,7 @@ test.describe('Vacation mode', () => {
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Vacation mode' })).toHaveCount(0);
 
-    await page.goto('/settings?tab=briefing');
+    await page.goto('/automations?tab=briefing');
     await page.getByRole('button', { name: 'Cancel vacation' }).click();
     await expect(page.getByRole('button', { name: 'Plan vacation' })).toBeVisible();
 

@@ -81,7 +81,7 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
   }) => {
     const chat = await openConversation(page, conversationId, title());
     const panel = chat.getByTestId('delegated-tasks');
-    await expect(panel.locator('summary')).toContainText('Delegated tasks (5)');
+    await expect(panel.locator('summary')).toContainText('Background steps (5)');
     await expect(panel.locator('summary')).toContainText('2 active');
     await panel.locator('summary').click();
 
@@ -92,7 +92,7 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
     await expect(items.nth(3)).toContainText(`Tag last year's tax receipts ${stamp}`);
     await expect(items.nth(4)).toContainText(`Reconcile last month's receipts ${stamp}`);
 
-    const completed = panel.getByRole('listitem', { name: 'Delegated task: Completed' });
+    const completed = panel.getByRole('listitem', { name: 'Background step: Completed' });
     await expect(completed).toHaveCount(1);
     await expect(completed).toContainText(`Collect this week's invoices ${stamp}`);
     await expect(completed).toContainText('Found 3 invoices: Acme (due Fri), Globex, Initech.');
@@ -101,7 +101,7 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
     await expect(completed.locator('code')).toHaveText(['emails', 'planner']);
     await expect(completed).not.toContainText('withheld');
 
-    const failed = panel.getByRole('listitem', { name: 'Delegated task: Failed' });
+    const failed = panel.getByRole('listitem', { name: 'Background step: Failed' });
     await expect(failed).toHaveCount(2);
     const contractFailure = failed.filter({ hasText: `Summarize the vendor contract ${stamp}` });
     await expect(contractFailure).toContainText('the document search timed out');
@@ -111,22 +111,22 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
     await expect(expired).not.toContainText('withheld');
 
     // Interrupted once: back in the queue for its re-run, active, with no error shown.
-    const requeued = panel.getByRole('listitem', { name: 'Delegated task: Queued' });
+    const requeued = panel.getByRole('listitem', { name: 'Background step: Queued' });
     await expect(requeued).toHaveCount(1);
     await expect(requeued).toContainText(`Tag last year's tax receipts ${stamp}`);
     await expect(requeued.locator('p.bg-red-50')).toHaveCount(0);
 
-    const running = panel.getByRole('listitem', { name: 'Delegated task: Running' });
+    const running = panel.getByRole('listitem', { name: 'Background step: Running' });
     await expect(running).toContainText(`Draft the quarterly numbers ${stamp}`);
     await expect(running.locator('p.bg-red-50')).toHaveCount(0);
 
     // The panel keeps polling while a task is active, and shows the finish without a reload.
     await runBackendPython(COMPLETE_RUNNING, [runningId], { as: username });
     const finished = panel
-      .getByRole('listitem', { name: 'Delegated task: Completed' })
+      .getByRole('listitem', { name: 'Background step: Completed' })
       .filter({ hasText: `Draft the quarterly numbers ${stamp}` });
     await expect(finished).toContainText('Revenue is up 4% on last quarter.', { timeout: 15_000 });
-    await expect(panel.getByRole('listitem', { name: 'Delegated task: Running' })).toHaveCount(0);
+    await expect(panel.getByRole('listitem', { name: 'Background step: Running' })).toHaveCount(0);
     // Only the requeued task is still active.
     await expect(panel.locator('summary')).toContainText('1 active');
 
@@ -167,6 +167,6 @@ test.describe('Delegated task status from the backend (JAN-224)', () => {
     // Switching to the seeded conversation brings the panel back.
     await chat.getByRole('button', { name: /^Earlier chats/ }).click();
     await chat.getByText(title(), { exact: true }).click();
-    await expect(chat.getByTestId('delegated-tasks')).toContainText('Delegated tasks (5)');
+    await expect(chat.getByTestId('delegated-tasks')).toContainText('Background steps (5)');
   });
 });

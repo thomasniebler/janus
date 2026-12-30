@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Response schemas for what Janus does (JAN-335, following JAN-142): runtime trigger runs,
  * trigger definitions and Janus-drafted proposals, the tool registry with its per-tool
- * policies and remote MCP servers, Agent Tasks (JAN-204), delegated tasks (JAN-208), and
+ * policies and remote MCP servers, the Runs tab (JAN-204), delegated tasks (JAN-208), and
  * the character profile and adaptive character state (JAN-301). Objects are
  * `z.looseObject`; the wrappers annotate their answer with the hand-authored type.
  */
@@ -289,7 +289,7 @@ export const webhookSecretSchema = z.looseObject({
   secret: z.string(),
 });
 
-// --- Agent Tasks (JAN-204) and delegated tasks (JAN-208) ---------------------
+// --- the Runs tab (JAN-204) and delegated tasks (JAN-208) ---------------------
 
 const runtimeTaskSummarySchema = z.looseObject({
   source: z.enum(['trigger', 'definition', 'delegated']),

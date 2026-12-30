@@ -146,7 +146,7 @@ export const KIND_PRESENTATION: Record<RuntimeTriggerKind, KindPresentation> = {
   scheduled: {
     label: 'Scheduled',
     icon: CalendarClock,
-    description: 'One due occurrence of a schedule or a Janus follow-up.',
+    description: 'One due occurrence of a schedule or a one-time automation.',
   },
   event: {
     label: 'Event',
@@ -284,5 +284,5 @@ const AGENT_TRIGGER_SOURCE = 'agent-tool';
  */
 export const triggerRunTitle = (trigger: RuntimeTrigger): string => {
   if (trigger.definition_name) return trigger.definition_name;
-  return trigger.source === AGENT_TRIGGER_SOURCE ? 'Janus follow-up' : 'Ad-hoc run';
+  return trigger.source === AGENT_TRIGGER_SOURCE ? 'One-time automation' : 'One-off run';
 };

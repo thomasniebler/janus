@@ -82,7 +82,7 @@ export const WebhookManager: React.FC = () => {
         <div className="flex items-center gap-1">
           <h2 className="flex items-center gap-2 text-lg font-bold"><WebhookIcon size={18} /> Webhooks</h2>
           <HelpTip label="Webhooks">
-            A URL that services such as GitHub can send signed JSON to. Each delivery fires the <em>Webhook received</em> event for your triggers.
+            A URL that services such as GitHub can send signed JSON to. Each delivery fires the <em>Webhook received</em> event for your automations.
           </HelpTip>
         </div>
       </CardHeader>

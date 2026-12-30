@@ -478,7 +478,7 @@ describe('BriefingChat', () => {
 
     const panel = await screen.findByTestId('delegated-tasks');
     expect(delegatedTasksApi.list).toHaveBeenCalledWith(7, { limit: 10 });
-    expect(within(panel).getByText('Delegated tasks (1)')).toBeInTheDocument();
+    expect(within(panel).getByText('Background steps (1)')).toBeInTheDocument();
     expect(within(panel).getByText('1 active')).toBeInTheDocument();
     expect(within(panel).getByText('Collect this week’s invoices')).toBeInTheDocument();
   });
@@ -746,7 +746,7 @@ describe('BriefingChat', () => {
     expect(page.className).toMatch(/(^|\s)h-\[calc\(100dvh-/);
     expect(page.querySelector('.grid')?.className).toContain('grid-rows-[minmax(0,1fr)]');
 
-    const history = screen.getByRole('region', { name: 'Conversation history' });
+    const history = screen.getByRole('region', { name: 'Chat history' });
     expect(history.className).toContain('overflow-y-auto');
     expect(history.className).toContain('min-h-0');
 

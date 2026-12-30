@@ -57,7 +57,7 @@ const TaskRow: React.FC<{ task: RuntimeTaskSummary; selected: boolean }> = ({ ta
           {task.failed_step_count > 0 && <span className="text-red-500">{task.failed_step_count} failed</span>}
           {task.child_count > 0 && (
             <span className="inline-flex items-center gap-1">
-              <GitBranch size={12} aria-hidden /> {task.child_count} delegated
+              <GitBranch size={12} aria-hidden /> {task.child_count} in the background
             </span>
           )}
         </div>
@@ -79,7 +79,7 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({ source, status, onSource, onS
     <label className="space-y-1">
       <span className={labelClassName}>Source</span>
       <select
-        aria-label="Filter tasks by source"
+        aria-label="Filter runs by source"
         className={selectClassName}
         value={source}
         onChange={(event) => onSource(event.target.value as RuntimeTaskSource | '')}
@@ -93,7 +93,7 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({ source, status, onSource, onS
     <label className="space-y-1">
       <span className={labelClassName}>Status</span>
       <select
-        aria-label="Filter tasks by status"
+        aria-label="Filter runs by status"
         className={selectClassName}
         value={status}
         onChange={(event) => onStatus(event.target.value as RuntimeTriggerStatus | '')}
@@ -134,8 +134,8 @@ const Pagination: React.FC<PaginationProps> = ({ page, shown, total, hasMore, on
 const EmptyNote: React.FC<{ filtered: boolean }> = ({ filtered }) => (
   <p className="text-sm text-gray-500 dark:text-gray-400">
     {filtered
-      ? 'No tasks match these filters.'
-      : 'No trigger runs or delegated tasks yet. They appear here as soon as an automation runs or Janus delegates work.'}
+      ? 'No runs match these filters.'
+      : 'No runs yet. They appear here as soon as an automation runs or Janus looks something up in the background.'}
   </p>
 );
 
@@ -151,11 +151,11 @@ interface TaskListBodyProps {
 }
 
 const TaskListBody: React.FC<TaskListBodyProps> = ({ tasks, selected, isLoading, isError, filtered }) => {
-  if (isLoading) return <RefreshCw className="animate-spin text-primary" aria-label="Loading tasks" />;
-  if (isError) return <p role="alert" className="text-sm text-red-500">Could not load your tasks. Try again in a moment.</p>;
+  if (isLoading) return <RefreshCw className="animate-spin text-primary" aria-label="Loading runs" />;
+  if (isError) return <p role="alert" className="text-sm text-red-500">Could not load your runs. Try again in a moment.</p>;
   if (tasks.length === 0) return <EmptyNote filtered={filtered} />;
   return (
-    <ul aria-label="Tasks" className="space-y-2">
+    <ul aria-label="Runs" className="space-y-2">
       {tasks.map((task) => (
         <TaskRow key={`${task.source}:${task.ref_id}`} task={task} selected={isSelected(selected, task)} />
       ))}
@@ -200,7 +200,7 @@ export const TaskList: React.FC<TaskListProps> = ({ selected }) => {
     <Card data-ui-section="runtime_tasks">
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold">Runs and delegated tasks</h2>
+          <h2 className="font-bold">Runs and background steps</h2>
           {isFetching && !isLoading && <RefreshCw size={14} className="animate-spin text-primary" aria-label="Refreshing" />}
         </div>
       </CardHeader>

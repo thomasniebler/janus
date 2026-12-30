@@ -80,7 +80,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   return (
     <div className="min-h-0">
       <div className="h-full space-y-1 overflow-y-auto">
-        {conversations.length === 0 && <p className="text-xs text-gray-400 italic px-2">No conversations yet.</p>}
+        {conversations.length === 0 && <p className="text-xs text-gray-400 italic px-2">No chats yet.</p>}
         {conversations.filter((conv) => conv.is_main).map(entry)}
         {open.length > 0 && (
           <div role="group" aria-label="Threads" className="space-y-1">

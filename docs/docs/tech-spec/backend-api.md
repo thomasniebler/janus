@@ -66,7 +66,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/connections` | `connections.py` | Google and Microsoft OAuth connections (`files=true` also asks for Google Drive), mailbox creation; `sign-in-options` (public: which sign-in buttons the login page shows) |
 | `/api/runtime/triggers` | `runtime_triggers.py` | queue an ad-hoc trigger, run history, worker status |
 | `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
-| `/api/runtime/tasks` | `runtime_tasks.py` | Agent Tasks: trigger, automation and delegated runs with step traces |
+| `/api/runtime/tasks` | `runtime_tasks.py` | The Runs tab: automation runs, one-off runs and background steps, with step traces |
 | `/api/tools` | `tools.py` | tool registry (each entry with its Tools page category, service card and line, from `tool_catalog.py`; `available` is false for a tool whose outside service is not connected, from `capability_profile.unavailable_tool_ids`), tool policies, category policies (`PUT /category-policies/{category}/{scope}`), policy modes, injection classifier, remote MCP servers and OAuth |
 | `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret); `pending` answers still awaited; `{id}/inbound` lets a paired Janus ask back over a connection |
 | `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, answer tier, rotate secret, switch off, unpair; `questions` with approve and decline |

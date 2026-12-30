@@ -79,7 +79,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ className, characterName, 
       <DelegatedTasksPanel conversationId={activeConversationId} isChatting={isChatting} />
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ChatTranscript
-          label={onClosePane ? 'Thread messages' : 'Conversation history'}
+          label={onClosePane ? 'Thread messages' : 'Chat history'}
           conversation={conversation}
           conversations={conversations}
           onContinueInThread={(text) => startThread.mutate(text)}

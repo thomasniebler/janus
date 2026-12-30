@@ -115,13 +115,13 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="trigger-history",
                 reads_untrusted_content=True,
-                display_name="Trigger history",
-                description="Read this user's own runtime trigger outcomes, so a run can check prior results.",
+                display_name="Run history",
+                description="Read this user's own automation runs and outcomes, so a run can check prior results.",
                 required_capabilities=(),
                 operation="read",
                 risk_level="low",
                 confirmation="never",
-                docs_ref="tools.md#trigger-history",
+                docs_ref="tools.md#run-history",
                 builder=lambda context: build_trigger_history_tools(context.tool_context),
                 # Owner-scoped and payload-free, so it is safe for unattended
                 # runs too (split out of "events" in JAN-195).
@@ -175,9 +175,7 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="mail.processing",
                 display_name="Mail processing",
-                description=(
-                    "Classify an incoming email and record its reminders, tracked topics, and planner suggestions."
-                ),
+                description=("Classify an incoming email and record its reminders, topics, and planner suggestions."),
                 required_capabilities=("mail",),
                 operation="write",
                 risk_level="medium",
@@ -221,27 +219,27 @@ def _build_default_registry() -> ToolRegistry:
             ),
             ToolRegistryEntry(
                 id="planner.local",
-                display_name="Read local planner",
-                description="Read Janus-owned local planner tasks.",
+                display_name="Read your tasks",
+                description="Read the user's tasks and events kept in Janus.",
                 required_capabilities=("planner.local",),
                 operation="read",
                 risk_level="low",
                 confirmation="never",
-                docs_ref="tools.md#read-local-planner",
+                docs_ref="tools.md#read-your-tasks",
                 builder=lambda context: build_local_task_tools(context.tool_context, include_write=False),
                 # Ungated (JAN-201): the single Janus agent always gets its own
                 # local planner.
             ),
             ToolRegistryEntry(
                 id="planner.local.write",
-                display_name="Change local planner",
-                description="Create, update, complete, move, and reorder Janus-owned local planner tasks.",
+                display_name="Change your tasks",
+                description="Create, update, complete, move, and reorder the user's tasks kept in Janus.",
                 required_capabilities=("planner.local",),
                 operation="write",
                 risk_level="medium",
                 confirmation="required",
                 always_allowed_in_chat=True,
-                docs_ref="tools.md#change-local-planner",
+                docs_ref="tools.md#change-your-tasks",
                 builder=lambda context: [
                     tool
                     for tool in build_local_task_tools(context.tool_context, include_write=True)
@@ -338,7 +336,7 @@ def _build_default_registry() -> ToolRegistry:
                 id="topics",
                 reads_untrusted_content=True,
                 display_name="Topic tools",
-                description="Inspect and update the user’s tracked topics.",
+                description="Inspect and update the user’s topics.",
                 required_capabilities=("topics",),
                 operation="mixed",
                 risk_level="medium",
@@ -367,7 +365,7 @@ def _build_default_registry() -> ToolRegistry:
                 id="wiki",
                 reads_untrusted_content=True,
                 display_name="Read the wiki",
-                description="List and read the user's wiki pages about tracked topics and frequent entities.",
+                description="List and read the user's wiki pages about topics and frequent entities.",
                 required_capabilities=("wiki",),
                 operation="read",
                 risk_level="low",
@@ -389,13 +387,13 @@ def _build_default_registry() -> ToolRegistry:
             ),
             ToolRegistryEntry(
                 id="triggers",
-                display_name="Trigger tools",
-                description="Schedule, inspect, and cancel the user’s own runtime follow-up triggers.",
+                display_name="Schedule automations",
+                description="Schedule, inspect, and cancel the user’s own one-time automations.",
                 required_capabilities=("triggers",),
                 operation="mixed",
                 risk_level="medium",
                 confirmation="recommended",
-                docs_ref="tools.md#trigger-tools",
+                docs_ref="tools.md#schedule-automations",
                 # Unattended runs may use it (JAN-274): the toolbox records each
                 # follow-up's parent run and refuses runaway chains itself.
                 builder=lambda context: build_trigger_tools(
@@ -406,8 +404,8 @@ def _build_default_registry() -> ToolRegistry:
                 id="triggers.propose",
                 display_name="Propose automations",
                 description=(
-                    "Draft trigger definitions (automations) for the user to review; a draft never runs "
-                    "until the user approves it on Settings -> Triggers."
+                    "Draft automations for the user to review; a draft never runs "
+                    "until the user approves it on the Automations page."
                 ),
                 required_capabilities=("triggers",),
                 # Writes inert rows only; the real gate is the user's approval (JAN-235).
@@ -451,8 +449,8 @@ def _build_default_registry() -> ToolRegistry:
                 # A child's result is its model's summary of what it read, and
                 # names the child's own suspected injections (injection_guard).
                 reads_untrusted_content=True,
-                display_name="Task delegation tools",
-                description="Delegate bounded, read-only child tasks and check their results.",
+                display_name="Background steps",
+                description="Look things up in the background, read-only, and check the results.",
                 required_capabilities=(),
                 # Writes durable rows and spends LLM budget, but every tool a
                 # child can reach is read-only (see tool_policy.delegable_tool_ids),
@@ -460,7 +458,7 @@ def _build_default_registry() -> ToolRegistry:
                 operation="write",
                 risk_level="medium",
                 confirmation="recommended",
-                docs_ref="tools.md#task-delegation-tools",
+                docs_ref="tools.md#background-steps",
                 builder=build_delegation_tools,
                 # Needs a plan-runtime task identity to link the child to its
                 # parent, so it never appears in a registry build outside a

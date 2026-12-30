@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/runtime/definitions", tags=["runtime-triggers"])
 def _get_or_404(db: Session, user: models.User, definition_id: int) -> models.TriggerDefinition:
     definition = definitions.get_owned_definition(db, user.id, definition_id)
     if definition is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trigger definition not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Automation not found")
     return definition
 
 

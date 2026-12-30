@@ -26,8 +26,8 @@ test('asks before Allow everything, saves it, and lets the trigger editor offer 
   await expect(page.getByRole('combobox', { name: 'Unattended', exact: true })).toHaveValue('allow_all');
 
   // Image generation is no longer hidden from a new trigger's tool list.
-  await page.goto('/settings?tab=runtime');
-  await page.getByRole('button', { name: 'New trigger' }).click();
+  await page.goto('/automations');
+  await page.getByRole('button', { name: 'New automation' }).click();
   await expect(page.getByRole('checkbox', { name: /Image generation/ })).toBeVisible();
 
   // Back to per-tool switches without a warning.

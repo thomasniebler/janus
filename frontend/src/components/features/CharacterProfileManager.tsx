@@ -187,7 +187,7 @@ export const CharacterProfileManager: React.FC = () => {
         <CardHeader>
           <div className="flex items-center gap-1">
             <h3 className="font-bold">Additional instructions</h3>
-            <HelpTip label="Additional instructions">Added to the system prompt after your values, in chat and in every trigger run.</HelpTip>
+            <HelpTip label="Additional instructions">Added to the system prompt after your values, in chat and in every automation run.</HelpTip>
           </div>
         </CardHeader>
         <CardContent>

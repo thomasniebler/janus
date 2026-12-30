@@ -16,7 +16,7 @@ describe('runtimeTasks helpers (JAN-204)', () => {
 
   it('round-trips a task reference through the page URL', () => {
     const path = taskDetailPath({ kind: 'trigger', ref_id: 'a b/c' });
-    expect(path).toBe('/tasks?kind=trigger&task=a+b%2Fc');
+    expect(path).toBe('/automations?tab=runs&kind=trigger&task=a+b%2Fc');
     expect(readTaskRef(new URLSearchParams(path.split('?')[1]))).toEqual({ kind: 'trigger', ref_id: 'a b/c' });
   });
 

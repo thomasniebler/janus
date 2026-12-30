@@ -12,7 +12,7 @@ and proposes new tasks and events for you to approve.
 | **Google Tasks** | Your tasks | Same Google connection |
 | **Outlook Calendar** | Events of the calendars you pick, through Microsoft Graph | **Settings → Connections → Calendar & tasks** → connect Microsoft |
 | **Jira** | Open issues assigned to you, as tasks | `janus planner add` (below) |
-| **Janus planner** | Your own local tasks and events | Built in; nothing to connect |
+| **Janus planner** | Your own tasks and events | Built in; nothing to connect |
 
 Synced sources are read-only, with one exception: Janus can create, change and
 delete events in your Google Calendar once you
@@ -53,10 +53,10 @@ API is switched off in the Google Cloud project, the message names it and
 
 Changes found by a sync emit the `planner.task_created`,
 `planner.task_changed`, `planner.calendar_event_created`, and
-`planner.calendar_event_changed` events, which an event trigger can act on.
+`planner.calendar_event_changed` events, which an event automation can act on.
 The first sync of a new source or a newly ticked calendar only records a
 baseline and emits nothing. See
-[Runtime triggers](runtime-triggers.md).
+[Automations](runtime-triggers.md).
 
 ## The Day page
 
@@ -94,19 +94,19 @@ events.
 Two Dashboard widgets show the planner:
 
 - **Schedule**: today's events, local and imported, one row per event.
-- **Active Tasks**: your local tasks as a tree (a parent with open subtasks
+- **Tasks**: your tasks as a tree (a parent with open subtasks
   becomes a group heading), followed by imported tasks.
 
 Use **Widget options** on the Dashboard to show or hide any widget.
 
-## Local tasks
+## Your tasks
 
 Janus-owned tasks support subtasks (any depth), an urgency (`low`, `normal`,
 `high`, `critical`), and an explicit order among siblings. Completing a parent
 does not complete its children. Janus refuses a move that would put a task
 under itself or one of its own subtasks.
 
-In chat, Janus can read and change local tasks with its planner tools. A task
+In chat, Janus can read and change your tasks with its planner tools. A task
 can have a [thread](chat.md#threads-and-tasks) that works on it; both close
 together. The
 [Todo Chat companion](desktop.md#todo-chat-companion) is a desktop sidebar for
@@ -123,8 +123,8 @@ decide. Suggestions come from:
 - **Janus runs** not tied to one email, such as the Secretary (labelled *Janus
   agent*).
 
-A suggestion is a new task, a new event, or an update to an existing local task
-or event. They wait in **Planner Suggestions** on the Dashboard. For each one
+A suggestion is a new task, a new event, or an update to an existing task
+or event. They wait in **Suggestions** on the Dashboard. For each one
 you can edit the title, times, due date, and description, then approve it
 (Janus creates or updates the local item) or dismiss it.
 
@@ -174,14 +174,14 @@ of the mailbox the mail arrived in.
 
 ## The Secretary
 
-The Secretary is the built-in **Secretary** trigger. Every hour it looks across
+The Secretary is the built-in **Secretary** automation. Every hour it looks across
 your mail, calendar, tasks, topics, and memory, and works out what is coming,
 stuck, or worth your attention. It can:
 
 - create reminders, track topics, and propose planner items;
 - tell you what you should decide or read, collected and delivered once a day,
   or at once when it is urgent (see
-  [Chat](chat.md#conversations-janus-starts));
+  [Chat](chat.md#chats-janus-starts));
 - send you a WhatsApp alert for something time-critical, if you turned that on;
 - stay silent when there is nothing to report.
 
@@ -193,23 +193,22 @@ conversations you opened or answered in the last 14 days.
 
 ### Secretary settings
 
-Open **Settings → Daily Briefing → Secretary**.
+Open **Automations → Daily briefing → Secretary**.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| **Active from** / **Active until** | 08:00 / 21:00 | The waking hours, in the trigger's timezone. |
-| **Collected notes at** | 17:00 | When the day's notes arrive, each as a thread of its own, in the trigger's timezone. Urgent things do not wait. |
+| **Active from** / **Active until** | 08:00 / 21:00 | The waking hours, in the automation's timezone. |
+| **Collected notes at** | 17:00 | When the day's notes arrive, each as a thread of its own, in the automation's timezone. Urgent things do not wait. |
 | **WhatsApp alerts for time-critical items** | Off | Allow one short WhatsApp message per run, at most three a day. |
 | **Your WhatsApp number** | empty | The only number alerts go to, in international form (`+4915112345678`). Needs a connected WhatsApp account. |
 
 Press **Save Secretary Settings**. To change the Secretary's objective, tools,
-schedule, or model, or to turn it off, edit the trigger in **Settings →
-Triggers**.
+schedule, or model, or to turn it off, edit the automation on the **Automations** page.
 
 !!! note "Cost and privacy"
     With a cloud model, each Secretary run sends excerpts of your planner,
     mail, and memory to the provider. Waking hours and the change check keep
-    the number of runs down. Point the trigger at a local model, or disable
+    the number of runs down. Point the automation at a local model, or disable
     it, if that matters to you.
 
 ## Vacation mode
@@ -217,7 +216,7 @@ Triggers**.
 While you are away, Janus keeps collecting but does not disturb you. When you
 are back, you get one digest grouped by topic.
 
-Open **Settings → Daily Briefing → Vacation Mode**, enter your first and last
+Open **Automations → Daily briefing → Vacation Mode**, enter your first and last
 day away, and press **Plan vacation**. A vacation that starts today starts at
 once. Janus also looks for vacations in your calendar (events of at least two
 days called, for example, *Vacation*, *Out of office* or *Urlaub*). It asks
@@ -231,7 +230,7 @@ During the vacation:
   to tell you.
 - **Paused:** the morning briefing, the afternoon digest, the Secretary, and
   notifications on your desktop, phone and Telegram. Mail is still sorted, and
-  your own triggers still run.
+  your own automations still run.
 - **Still sent:** really urgent things, as a short WhatsApp message to your own
   number.
 

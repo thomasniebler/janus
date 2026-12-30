@@ -189,8 +189,8 @@ describe('ToolCallInspector', () => {
     });
 
     it('names a stored action (after a reload) from its arguments, without undo', () => {
-      render(<ToolCallInspector calls={[uiCall({ tool_name: 'ui_navigate', args: { route: '/settings?tab=runtime' } })]} />);
-      expect(screen.getByRole('button', { name: 'navigate · /settings?tab=runtime, done, 30 ms' })).toBeInTheDocument();
+      render(<ToolCallInspector calls={[uiCall({ tool_name: 'ui_navigate', args: { route: '/automations' } })]} />);
+      expect(screen.getByRole('button', { name: 'navigate · /automations, done, 30 ms' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument();
     });
   });

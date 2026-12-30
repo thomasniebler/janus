@@ -4,7 +4,7 @@ The briefing is the built-in ``builtin.briefing`` trigger definition (JAN-231):
 opening the dashboard shows the latest successful run from today, and
 ``?refresh=1`` (or no run yet today) runs the definition inline through the
 durable trigger path. The objective, tools, and schedule are edited on
-Settings -> Triggers; the run always speaks as the user's Janus character.
+the Automations page; the run always speaks as the user's Janus character.
 """
 
 import asyncio
@@ -28,7 +28,7 @@ def _load_or_run_briefing(user_id: int, refresh: bool, timezone: str | None = No
         builtin_triggers.adopt_client_timezone(db, user_id, timezone)
         definition = definitions.get_builtin_definition(db, user_id, builtin_triggers.BUILTIN_BRIEFING)
         if definition is None:
-            raise ValueError("the morning briefing trigger is missing")
+            raise ValueError("the morning briefing automation is missing")
         if not refresh:
             cached = builtin_triggers.todays_briefing(db, definition)
             if cached is not None:

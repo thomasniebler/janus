@@ -177,6 +177,21 @@ CHAT_ASKING = (
 )
 
 
+#: The words the user sees in the app (``docs/docs/tech-spec/vocabulary.md``). Tool names keep technical terms,
+#: so without this Janus would answer with words the interface does not show.
+VOCABULARY_GUIDANCE = (
+    "--- Words to use with the user ---\n"
+    "Tool names use technical terms; the app does not. When you write to the user, use the app's words, "
+    "translated naturally into their language:\n"
+    "- automation: something you do by yourself at a time or on an event (tools say trigger or definition); "
+    "run: one time an automation ran.\n"
+    "- task: only the user's own to-dos, never your work.\n"
+    "- thread: one piece of your work with its own chat; step: one line of its visible list.\n"
+    "- background step: something you look up in the background (tools say delegated task).\n"
+    "- topic: a lasting subject in the user's life."
+)
+
+
 #: Purpose-first memory guidance shared by every surface. It says what memory is *for* and leaves the judgment of
 #: what is worth remembering to the model; fixed rules about what to write made strong models worse in Anthropic's
 #: "The components of agent memory" (2026), while weaker models needed the nudge to read memory first.
@@ -187,7 +202,7 @@ MEMORY_GUIDANCE = (
     "session without the user repeating it.\n"
     "- The memory index below, when there is one, is a small map: facts the user pinned or the memory review "
     "confirmed against the conversation they came from. It is not everything you know: search memory facts, "
-    "tracked topics, the wiki, and knowledge search (when offered) for the rest.\n"
+    "topics, the wiki, and knowledge search (when offered) for the rest.\n"
     "- Before you answer something that depends on the user's preferences, people, projects, or earlier decisions, "
     "look in memory first.\n"
     "- In a chat, write a memory fact only when the user asks you to remember something; the nightly memory review "
@@ -283,6 +298,7 @@ def build_janus_system_prompt(
         _JANUS_TOOL_AVAILABILITY,
         CHAT_PROGRESS_UPDATES if progress_updates else "",
         CHAT_ASKING if progress_updates else "",
+        VOCABULARY_GUIDANCE,
         MEMORY_GUIDANCE,
         render_memory_index(memory_index),
     ]

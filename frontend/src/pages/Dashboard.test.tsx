@@ -226,7 +226,7 @@ describe('Dashboard', () => {
 
     await screen.findByRole('heading', { name: 'Dashboard' });
     await user.click(screen.getByRole('button', { name: /configure dashboard widgets/i }));
-    const toggle = screen.getByRole('checkbox', { name: /active tasks/i });
+    const toggle = screen.getByRole('checkbox', { name: /^tasks/i });
     await waitFor(() => expect(toggle).toBeEnabled());
     await user.click(toggle);
 
@@ -234,7 +234,7 @@ describe('Dashboard', () => {
       expect(dashboardApi.updateWidgets).toHaveBeenCalledWith([{ widget_key: 'tasks', is_visible: false }])
     );
     await waitFor(() =>
-      expect(screen.queryByRole('heading', { name: 'Active Tasks' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Tasks' })).not.toBeInTheDocument()
     );
   });
 
@@ -255,7 +255,7 @@ describe('Dashboard', () => {
     expect(screen.queryByTestId('dashboard-widget-tasks')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /configure dashboard widgets/i }));
     expect(screen.getByText('Loading your widget settings…')).toBeInTheDocument();
-    const toggle = screen.getByRole('checkbox', { name: /active tasks/i });
+    const toggle = screen.getByRole('checkbox', { name: /^tasks/i });
     expect(toggle).toBeDisabled();
     await user.click(toggle);
     expect(dashboardApi.updateWidgets).not.toHaveBeenCalled();
@@ -406,7 +406,7 @@ describe('Dashboard', () => {
 
     renderDashboard();
 
-    await screen.findByRole('heading', { name: 'Planner Suggestions' });
+    await screen.findByRole('heading', { name: 'Suggestions' });
     expect(await screen.findByDisplayValue('Follow up')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
   });

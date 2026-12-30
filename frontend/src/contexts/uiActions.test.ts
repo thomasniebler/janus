@@ -95,7 +95,7 @@ describe('normalizeRoute', () => {
     expect(normalizeRoute('/emails/')).toBe('/emails');
     // The widget dashboard's own path: in UIv4 `/` is the owl's home page.
     expect(normalizeRoute('/dashboard')).toBe('/dashboard');
-    expect(normalizeRoute('/settings?tab=runtime')).toBe('/settings?tab=runtime');
+    expect(normalizeRoute('/automations?tab=runs')).toBe('/automations?tab=runs');
     expect(normalizeRoute('/memory?tab=topics')).toBe('/memory?tab=topics');
     // Admin-only tab: allowed here, Settings.tsx still redirects non-admins.
     expect(normalizeRoute('/settings?tab=errors')).toBe('/settings?tab=errors');
@@ -108,7 +108,8 @@ describe('normalizeRoute', () => {
       '/admin',
       '/emails?email=3',
       '/settings?tab=nope',
-      '/settings?tab=runtime&x=1',
+      '/automations?tab=runs&x=1',
+      '/settings?tab=runtime',
       '/memory#top',
       'javascript:alert(1)',
       42,
@@ -122,9 +123,9 @@ describe('UIActionStore', () => {
   it('navigates to an allowlisted route and undoes back to the previous one', async () => {
     const store = createUIActionStore();
     const env = makeEnv();
-    const outcome = await store.execute(request('navigate', { route: '/settings?tab=runtime' }), env);
-    expect(outcome).toMatchObject({ ok: true, label: '/settings?tab=runtime' });
-    expect(env.navigate).toHaveBeenLastCalledWith('/settings?tab=runtime');
+    const outcome = await store.execute(request('navigate', { route: '/automations' }), env);
+    expect(outcome).toMatchObject({ ok: true, label: '/automations' });
+    expect(env.navigate).toHaveBeenLastCalledWith('/automations');
     outcome.undo?.();
     expect(env.navigate).toHaveBeenLastCalledWith('/emails');
   });
@@ -135,11 +136,11 @@ describe('UIActionStore', () => {
     store.register(Symbol('settings'), {
       page: 'settings',
       path: '/settings',
-      filters: { tab: { values: ['accounts', 'runtime'], get: () => tab, set: (value) => (tab = value) } },
+      filters: { tab: { values: ['accounts', 'security'], get: () => tab, set: (value) => (tab = value) } },
     });
     const env = makeEnv({ currentRoute: () => '/settings?tab=accounts' });
-    const outcome = await store.execute(request('navigate', { route: '/settings?tab=runtime' }), env);
-    expect(tab).toBe('runtime');
+    const outcome = await store.execute(request('navigate', { route: '/settings?tab=security' }), env);
+    expect(tab).toBe('security');
     outcome.undo?.();
     expect(tab).toBe('accounts');
   });

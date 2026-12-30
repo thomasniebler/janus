@@ -29,7 +29,7 @@ Pages compose feature components; there are no monolithic pages. `src/components
 | `/dashboard` | the widget dashboard, in every shell |
 | `/chat` | full-page chat |
 | `/briefing` | Morning briefing |
-| `/tasks` | Agent Tasks: trigger, automation and delegated runs with step traces |
+| `/automations` | Tabs `automations` (definitions, proposals, webhooks), `runs` (runs and background steps with step traces) and `briefing` (briefing, Secretary, vacation). `/tasks`, `/settings?tab=runtime` and `/settings?tab=briefing` redirect here |
 | `/memory` | Memory tabs: About you, Topics, Documents, Wiki, Year in Review. All facts, Knowledge and Mail Prioritization Rules are linked from About you and join the tab row while open |
 | `/day` | the next 14 days: events and tasks by day, planner suggestions, important mail; `/planner` redirects here |
 | `/coaches` | [coaches](coaches.md): question, weeks, verdicts, settings, new coach |

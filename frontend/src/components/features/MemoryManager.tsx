@@ -15,23 +15,23 @@ import { useMemoryFactsPageContext } from '../../hooks/pageContextSections';
 
 const VERIFICATION_LABELS: Record<AgentMemoryVerification, { title: string; className: string }> = {
   unverified: {
-    title: 'Not checked yet. The nightly memory review checks facts Janus wrote against the conversation they came from.',
+    title: 'Not checked yet. The nightly memory review checks facts Janus wrote against the chat they came from.',
     className: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   },
   confirmed: {
-    title: 'You wrote it, or its conversation supports it as written.',
+    title: 'You wrote it, or its chat supports it as written.',
     className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
   },
   corrected: {
-    title: 'The memory review rewrote it to match its conversation.',
+    title: 'The memory review rewrote it to match its chat.',
     className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
   },
   unsupported: {
-    title: 'Its conversation does not mention it; it is kept but never added to the memory index automatically.',
+    title: 'Its chat does not mention it; it is kept but never added to the memory index automatically.',
     className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
   },
   contradicted: {
-    title: 'Its conversation says otherwise; the memory review archived it.',
+    title: 'Its chat says otherwise; the memory review archived it.',
     className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
   },
 };
@@ -72,7 +72,7 @@ const MemoryFactView: React.FC<{
         {fact.in_memory_index && fact.status === 'active' && (
           <span
             className="rounded-full bg-primary/10 px-2 py-1 font-medium text-primary"
-            title="In the memory index Janus sees at the start of every conversation and run."
+            title="In the memory index Janus sees at the start of every chat and run."
           >
             in index
           </span>

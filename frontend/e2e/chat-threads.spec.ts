@@ -67,7 +67,7 @@ test('Janus starts threads from the main chat and the user follows them there', 
       : { chunks: ['A **paint box**.'] }
   );
   const chat = await openMain(page);
-  const transcript = chat.getByRole('region', { name: 'Conversation history' });
+  const transcript = chat.getByRole('region', { name: 'Chat history' });
   await say(page, 'plan it');
   await expect(transcript.getByText('I started them.')).toBeVisible();
   const trip = transcript.getByTestId('thread-card').filter({ hasText: 'Trip' });
@@ -118,7 +118,7 @@ test('the user answers a question of Janus in the main chat, and the thread goes
   });
   await runBackendPython(ASK, [], { as: user.username });
   const chat = await openMain(page);
-  const post = chat.getByRole('region', { name: 'Conversation history' }).getByRole('group', { name: 'Electricity bill' });
+  const post = chat.getByRole('region', { name: 'Chat history' }).getByRole('group', { name: 'Electricity bill' });
   await expect(post).toContainText('I found no payment for the bill.');
   await post.getByRole('button', { name: 'Remind me on Friday' }).click();
   await expect(post.getByRole('button', { name: 'Skip' })).toHaveCount(0);
@@ -159,7 +159,7 @@ test('on a phone the user approves in the thread and goes back to the main chat'
   await expect(chat.getByTestId('thread-card')).toContainText('Answered');
   await chat.getByRole('button', { name: 'Threads 1' }).click();
   await expect(chat.getByRole('group', { name: 'Threads' }).getByText('Gift')).toBeVisible();
-  await expect(chat.getByRole('region', { name: 'Conversation history' })).toHaveCount(0);
+  await expect(chat.getByRole('region', { name: 'Chat history' })).toHaveCount(0);
   await chat.getByRole('group', { name: 'Threads' }).getByText('Gift').click();
   await expect(chat.getByText('The task is there.')).toBeVisible();
   await context.close();
@@ -214,7 +214,7 @@ test('a long main chat shows its newest messages and loads older ones', async ({
     socket.close();
   }, main.id);
   await page.reload();
-  const transcript = page.getByTestId('chat-page').getByRole('region', { name: 'Conversation history' });
+  const transcript = page.getByTestId('chat-page').getByRole('region', { name: 'Chat history' });
   await expect(transcript.getByText('Question number 26.')).toBeVisible();
   await expect(transcript.getByText('Question number 1.')).toHaveCount(0);
   await transcript.getByRole('button', { name: 'Show earlier messages' }).click();

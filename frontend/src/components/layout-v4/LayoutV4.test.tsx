@@ -103,11 +103,11 @@ describe('LayoutV4', () => {
     expect(within(more).getByLabelText('2 suggested automations awaiting review')).toBeInTheDocument();
     await user.click(more);
     expect(nav.getByRole('link', { name: /settings/i })).toHaveAttribute('href', '/settings');
-    expect(nav.getByRole('link', { name: 'Agent Tasks' })).toHaveAttribute('href', '/tasks');
+    expect(nav.getByRole('link', { name: /automations/i })).toHaveAttribute('href', '/automations');
     expect(nav.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
-    expect(nav.queryByRole('link', { name: 'Agent Tasks' })).not.toBeInTheDocument();
+    expect(nav.queryByRole('link', { name: /automations/i })).not.toBeInTheDocument();
   });
 
   it('logs the user out', async () => {

@@ -10,8 +10,8 @@ import { HelpTip } from '../ui/HelpTip';
 const ALERT_PROBLEMS: Record<NonNullable<VacationStatus['alerts_problem']>, string> = {
   whatsapp:
     'Urgent alerts cannot be sent: turn on WhatsApp alerts and enter your number in the Secretary card above, and connect a WhatsApp account.',
-  worker: 'Urgent alerts cannot be sent: the trigger worker is switched off on this server.',
-  disabled: 'Urgent alerts are off: the “Vacation urgent check” trigger is disabled (Settings → Triggers).',
+  worker: 'Urgent alerts cannot be sent: the automation worker is switched off on this server.',
+  disabled: 'Urgent alerts are off: the “Vacation urgent check” automation is disabled (Automations).',
 };
 
 const SOURCE_NAMES = { teams: 'Teams', calendar: 'your calendar' } as const;
@@ -223,7 +223,7 @@ const Feedback: React.FC<{ vacation: Vacation }> = ({ vacation: { error, saved }
   );
 };
 
-/** Settings → Daily Briefing: plan, change and end a vacation, answer calendar proposals, and name VIP senders. */
+/** Automations → Daily briefing: plan, change and end a vacation, answer calendar proposals, and name VIP senders. */
 export const VacationSettings: React.FC = () => {
   const vacation = useVacation();
   const { query, status, dialog } = vacation;
