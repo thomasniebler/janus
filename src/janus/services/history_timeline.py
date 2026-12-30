@@ -343,6 +343,8 @@ async def collect(db: Session, user_id: int) -> int:
     spoken = message.role.in_([models.MessageRole.USER, models.MessageRole.ASSISTANT])
     noted = 0
     for conversation_id, until in _due(db, user_id, main_id):
+        if not is_enabled(db, user_id):  # switched off while the model worked: read nothing more
+            break
         batch = (
             db.query(message)
             .filter(message.conversation_id == conversation_id, spoken, message.id > until)
@@ -365,6 +367,8 @@ async def collect(db: Session, user_id: int) -> int:
         found = _parse(message_text(answer))
         if found is None:
             raise ValueError("the answer is not the asked JSON")  # read again later instead of skipping the part
+        if not is_enabled(db, user_id):  # switched off meanwhile: this answer is not kept either
+            break
         if db.get(models.Conversation, conversation_id) is None:  # deleted meanwhile
             continue
         for entry in found[:DECISIONS_PER_PASS]:

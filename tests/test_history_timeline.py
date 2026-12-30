@@ -3,12 +3,14 @@
 import asyncio
 import json
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
+from langchain_core.messages import AIMessage
 from test_chat_episodes import _now, _thread, _utility
 from thread_fixtures import user as user
 
-from janus import models
+from janus import models, toolset_selection
 from janus.services import history_timeline
 from janus.services.chat_threads import ChatThreadService
 
@@ -162,6 +164,27 @@ def test_a_short_open_chat_waits_and_a_long_backlog_is_read_from_its_newest_part
     (prompt,) = prompts  # 13 to 17; 18 to 20 are too few to read yet
     read = prompt[1].content
     assert "message 12\n" not in read and "message 13" in read and "message 17" in read and "message 18" not in read
+
+
+def test_switching_off_during_a_pass_stops_it(client, user, db, monkeypatch):
+    """Off means off at once: no further conversation goes to the model and the running answer is dropped."""
+    _on(client)
+    for title in ("Norway trip", "Winter tyres"):
+        _thread(db, user, title, [("user", "train or car?"), ("assistant", "ok, train")], done_days_ago=0)
+    prompts = []
+
+    async def ainvoke(prompt):
+        prompts.append(prompt)
+        history_timeline.set_enabled(db, user.id, False)
+        return AIMessage(content=_decisions(("Go by train", 2)))
+
+    service = SimpleNamespace(llm=SimpleNamespace(ainvoke=ainvoke))
+    monkeypatch.setattr(toolset_selection, "utility_service", lambda db, timeout: service)
+
+    assert asyncio.run(history_timeline.collect(db, user.id)) == 0
+    assert len(prompts) == 1
+    assert db.query(models.HistoryDecision).count() == 0
+    assert db.query(models.HistoryScan).count() == 0
 
 
 @pytest.mark.parametrize("answer", ["no json", '{"decisions": "none"}', '["a list"]'])
