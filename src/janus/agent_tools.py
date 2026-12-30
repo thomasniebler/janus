@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.agent_toolboxes import azure as azure_toolbox
 from janus.agent_toolboxes import microsoft as microsoft_toolbox
+from janus.agent_toolboxes.artifacts import ARTIFACTS_ENTRY
 from janus.agent_toolboxes.automation_proposals import build_automation_proposal_tools
 from janus.agent_toolboxes.calendar import CALENDAR_WRITE_ENTRY, build_calendar_tools
 from janus.agent_toolboxes.character import CHARACTER_ENTRIES
@@ -347,6 +348,7 @@ def _build_default_registry() -> ToolRegistry:
                 builder=lambda context: build_topic_tools(context.tool_context),
                 # Ungated (JAN-201): always available to the single Janus agent.
             ),
+            ARTIFACTS_ENTRY,  # what Janus made for the user, with its versions
             ToolRegistryEntry(
                 id="knowledge",
                 reads_untrusted_content=True,

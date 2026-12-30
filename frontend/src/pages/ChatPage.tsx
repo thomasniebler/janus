@@ -50,6 +50,10 @@ const useShownPanel = (isBeside: boolean, inShell: boolean, paneThreadId: number
         if (isCovered) closeThread();
         panel.open(tab);
       },
+      openArtifact: (id) => {
+        if (isCovered) closeThread();
+        panel.openArtifact(id);
+      },
     }),
     [closeThread, isCovered, panel]
   );

@@ -20,7 +20,7 @@ API_MODULE_BUDGET_EXCEPTIONS = {
     # Raised from the 400 default for deleting a user's device tokens (action inbox; SQLite may reuse the id),
     # then to 408 for deleting their webhooks and remote agents the same way (JAN-406, JAN-404),
     # then to 410 for their Telegram bot (JAN-405).
-    "src/janus/api/auth.py": 410,
+    "src/janus/api/auth.py": 393,
     # Raised from 771 for the Google multi-calendar selection endpoints
     # (GET/PUT /api/planner/google/calendars), then from 822 for the chat and
     # utility model fields (JAN-233; their update rules live in llm_settings),
@@ -123,6 +123,8 @@ API_HELPER_BASELINE = {
         "_sanitize_prompt_fragment",
     },
     "src/janus/api/status.py": {"_janus_version"},
+    # An artifact that is not there or not the user's: 404.
+    "src/janus/api/artifacts.py": {"found_or_404"},
     "src/janus/api/topics.py": {"_parse_status"},
     # JAN-405: serializes the bot without its token.
     "src/janus/api/telegram.py": {"_status"},

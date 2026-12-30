@@ -296,6 +296,7 @@ def test_tool_generates_stores_and_shows_the_image(db, provider, logged):
         "alt": "a red fox in snow",
         "url": f"/api/images/{image.id}",
         "caption": "Generated with OpenAI gpt-image-1",
+        "artifact_id": 1,
     }
     assert answer.startswith(f"Generated and shown to the user: image {image.id} (block {block['id']}")
     assert "Do not call render_ui" in answer
@@ -508,7 +509,7 @@ def test_unattended_tool_stores_the_image_without_a_conversation(db, provider, l
     answer = tool.invoke({"prompt": "a red fox in snow"})
     image = db.query(models.GeneratedImage).one()
     assert image.conversation_id is None
-    assert answer == f"Generated and stored image {image.id}: /api/images/{image.id}"
+    assert answer == f"Generated and stored image {image.id} (artifact 1): /api/images/{image.id}"
 
 
 # -- /ws/chat end to end ----------------------------------------------------------

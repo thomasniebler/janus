@@ -136,9 +136,10 @@ You can **pin** a topic to keep it visible. A pinned topic also gets a wiki page
 - **Threads**, with what Janus is doing in each. **Talk about this** starts a new one; Janus knows what topic it is about.
 - **Your tasks**. Tick them off there, or add one.
 - **Automations**, with their last and next run.
+- **Artifacts** Janus made for it, such as a comparison or a letter.
 - **Mentioned in:** the newest mail about the topic, and events made from the topic or from that mail.
 
-A thread, a task or an automation belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic keeps everything that belonged to it.
+A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic keeps everything that belonged to it.
 
 ### Evidence
 
@@ -193,6 +194,19 @@ The Documents tab lists every knowledge source and lets you upload files. Janus 
 - **Parsing:** PDF and Office files need the optional `documents` extra (`uv sync --extra documents`). Without it, only plain text, Markdown and CSV are read; other files are listed as skipped, with the reason.
 
 Filter the list by **Source type** to see mail, chats, WhatsApp chats, calendar events, planner tasks or uploads. Deleting a source removes its passages and everything the knowledge graph learned from it.
+
+## Artifacts
+
+An artifact is something Janus made and you keep: a letter, a comparison, a picture. It belongs to you, not to the chat it was made in, so it stays when you delete that chat. The Artifacts tab lists them all, last changed first, and searches their titles.
+
+- **What becomes an artifact.** A text, a table or a chart that Janus saves, because you asked for it or because you will want it again. Every picture Janus draws, and every Google Doc or Sheet it creates, becomes one by itself. A file you give Janus is a [document](#documents), not an artifact.
+- **In the chat** it is a card with its title and version. **Open** shows it beside the chat.
+- **Versions.** When you ask for a change, Janus adds a version, with a short note on what changed. Every version says where it was made, and you can open each one again. The last 50 are kept. A changed picture is drawn anew from the new wish, so details can differ.
+- **Topic.** An artifact made in a thread or by an automation starts with the topic of that thread or automation. Change it under **Belongs to**.
+- **Ask for a change** starts a chat message about this artifact.
+- **Delete** removes the artifact with all its versions. Janus cannot delete one. A Google file stays in your Drive, and a picture stays in a chat that still shows it.
+
+For a Google file, Janus knows only the versions it made itself. What you changed in Google since then is in Google; **Open in Google Docs** or **Open in Google Sheets** leads there.
 
 ## Knowledge graph
 

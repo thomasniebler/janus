@@ -17,6 +17,7 @@ The app, the user guide and Janus itself use one word for one thing. Code, table
 | **Question** | Anything Janus waits for the user to answer: an approval, a suggestion or a plain question. | `trigger_proposal`, planner suggestion, chat approval, `peer_question` |
 | **Memory** | What Janus remembers: facts, finished work and searchable sources. | `AgentMemoryFact`, `ChatEpisode`, knowledge sources |
 | **Fact** | One short remembered statement. | `AgentMemoryFact` |
+| **Artifact** | Something Janus made that the user keeps: a text, a table, a chart, an image or a Google file, with its **versions**. | `Artifact`, `ArtifactVersion`, `artifacts` toolbox, `/api/artifacts` |
 | **Document** | A file the user gives Janus. | Knowledge source of type upload |
 
 Rules:

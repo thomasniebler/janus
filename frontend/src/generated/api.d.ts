@@ -3912,6 +3912,74 @@ export interface paths {
         patch: operations["update_topic_api_topics__topic_id__patch"];
         trace?: never;
     };
+    "/api/artifacts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Artifacts
+         * @description The user's artifacts, last changed first.
+         */
+        get: operations["list_artifacts_api_artifacts__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Artifact
+         * @description One artifact with the list of its versions.
+         */
+        get: operations["get_artifact_api_artifacts__artifact_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Artifact
+         * @description Delete an artifact with its versions; a Google file stays in Google Drive.
+         */
+        delete: operations["delete_artifact_api_artifacts__artifact_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Artifact
+         * @description Give an artifact another title.
+         */
+        patch: operations["rename_artifact_api_artifacts__artifact_id__patch"];
+        trace?: never;
+    };
+    "/api/artifacts/{artifact_id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version
+         * @description What one version holds.
+         */
+        get: operations["get_version_api_artifacts__artifact_id__versions__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/uploads": {
         parameters: {
             query?: never;
@@ -5973,6 +6041,121 @@ export interface components {
             automations: components["schemas"]["DecisionStats"];
             chat_tools: components["schemas"]["DecisionStats"];
             character: components["schemas"]["DecisionStats"];
+        };
+        /**
+         * ArtifactContent
+         * @description What one version holds; all ``None`` when only Google has it.
+         */
+        ArtifactContent: {
+            /** Number */
+            number: number;
+            /** Text */
+            text?: string | null;
+            /** Block */
+            block?: {
+                [key: string]: unknown;
+            } | null;
+            /** Image Url */
+            image_url?: string | null;
+        };
+        /**
+         * ArtifactDetail
+         * @description An artifact and all its versions, newest first.
+         */
+        ArtifactDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "table" | "chart" | "image" | "google_doc" | "google_sheet";
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Note */
+            note?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** External Url */
+            external_url?: string | null;
+            topic?: components["schemas"]["TopicRef"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Versions */
+            versions: components["schemas"]["ArtifactVersion"][];
+        };
+        /**
+         * ArtifactRename
+         * @description A new title.
+         */
+        ArtifactRename: {
+            /** Title */
+            title: string;
+        };
+        /**
+         * ArtifactSource
+         * @description Where a version was made.
+         */
+        ArtifactSource: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "automation";
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ArtifactSummary
+         * @description Something Janus made for the user, with its newest version.
+         */
+        ArtifactSummary: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "table" | "chart" | "image" | "google_doc" | "google_sheet";
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Note */
+            note?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** External Url */
+            external_url?: string | null;
+            topic?: components["schemas"]["TopicRef"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ArtifactVersion
+         * @description One version of an artifact, without its content.
+         */
+        ArtifactVersion: {
+            /** Number */
+            number: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            source?: components["schemas"]["ArtifactSource"] | null;
         };
         /**
          * AttachmentResponse
@@ -11124,6 +11307,8 @@ export interface components {
             tasks: components["schemas"]["TopicTask"][];
             /** Automations */
             automations: components["schemas"]["TopicAutomation"][];
+            /** Artifacts */
+            artifacts: components["schemas"]["ArtifactSummary"][];
             /** Mentions */
             mentions: components["schemas"]["TopicMention"][];
             /** Mention Count */
@@ -11238,14 +11423,14 @@ export interface components {
         TopicEvidenceSource: "email" | "reminder" | "calendar_event" | "task" | "memory_fact";
         /**
          * TopicLink
-         * @description Puts a thread, a task or an automation under a topic; ``topic_id`` null takes it out.
+         * @description Puts a thread, a task, an automation or an artifact under a topic; ``topic_id`` null takes it out.
          */
         TopicLink: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "thread" | "task" | "automation";
+            kind: "thread" | "task" | "automation" | "artifact";
             /** Item Id */
             item_id: number;
             /** Topic Id */
@@ -21390,6 +21575,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_artifacts_api_artifacts__get: {
+        parameters: {
+            query?: {
+                text?: string;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_artifact_api_artifacts__artifact_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                artifact_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_artifact_api_artifacts__artifact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                artifact_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_artifact_api_artifacts__artifact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                artifact_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_artifacts__artifact_id__versions__number__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                artifact_id: number;
+                number: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactContent"];
                 };
             };
             /** @description Validation Error */

@@ -66,7 +66,7 @@ MAX_CARD_FIELDS = 12
 MAX_CARD_LINKS = 4
 MAX_MAIL_DRAFT_CHARS = 3000
 
-BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "replies", "mail", "image")
+BLOCK_TYPES = ("card", "table", "chart", "checklist", "key_value", "actions", "replies", "mail", "image", "artifact")
 #: The only image source a block may name: an authenticated, same-origin image (JAN-253).
 IMAGE_URL_PATTERN = re.compile(r"^/api/images/[A-Za-z0-9_-]{1,64}$")
 _TOOL_NAME_PATTERN = r"^[A-Za-z0-9_.-]{1,64}$"
@@ -256,6 +256,8 @@ class ImageBlock(_Block):
     alt: str = Field(min_length=1, max_length=300)
     url: str | None = Field(default=None, max_length=100)
     caption: str | None = Field(default=None, max_length=300)
+    #: The artifact the image is a version of; set by ``generate_image``.
+    artifact_id: int | None = Field(default=None, ge=1)
 
     @field_validator("url")
     @classmethod
@@ -263,6 +265,16 @@ class ImageBlock(_Block):
         if value is not None and not IMAGE_URL_PATTERN.match(value):
             raise ValueError("url must be an authenticated Janus image path (/api/images/<id>); no external images")
         return value
+
+
+class ArtifactBlock(_Block):
+    """The card of an artifact; ``services/artifacts.py`` adds all but the id."""
+
+    type: Literal["artifact"]
+    artifact_id: int = Field(ge=1)
+    kind: str | None = Field(default=None, max_length=16)
+    #: The version this reply made or shows.
+    artifact_version: int | None = Field(default=None, ge=1)
 
 
 UIBlock = Annotated[
@@ -274,7 +286,8 @@ UIBlock = Annotated[
     | ActionsBlock
     | RepliesBlock
     | MailBlock
-    | ImageBlock,
+    | ImageBlock
+    | ArtifactBlock,
     Field(discriminator="type"),
 ]
 _BLOCK_ADAPTER: TypeAdapter[Any] = TypeAdapter(UIBlock)
@@ -389,6 +402,18 @@ class UIBlockTurn:
             if self.one_question and block["type"] == "replies" and any(b["type"] == "replies" for b in self._blocks):
                 raise UIBlockError("a thread asks one question per reply; ask the next one after the answer")
             self._blocks.append(block)
+
+    def put_artifact(self, block: dict[str, Any]) -> None:
+        """Keep an artifact's card; one already on the reply but not sent yet is brought up to date instead."""
+        with self._lock:
+            for index in range(self._sent, len(self._blocks)):
+                if (
+                    self._blocks[index].get("type") == "artifact"
+                    and self._blocks[index]["artifact_id"] == block["artifact_id"]
+                ):
+                    self._blocks[index] = block
+                    return
+        self.add(block)
 
     def blocks(self) -> list[dict[str, Any]]:
         """Return the turn's blocks in render order."""

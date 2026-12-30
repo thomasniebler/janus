@@ -23,7 +23,7 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import mail_cards, ui_blocks
+from janus.services import artifacts, mail_cards, ui_blocks
 from janus.services.ui_blocks import RENDER_UI_TOOL_NAME, UIBlockTurn
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
@@ -58,6 +58,7 @@ _DESCRIPTION = (
     "for one. The user sends, edits or skips the draft with the card's buttons, so do not also call send_email or ask "
     "whether to send it.\n"
     "- image: title?, alt, url? (only /api/images/<id>), caption?\n"
+    "- artifact: artifact_id; shows the card of an artifact from list_artifacts again (saving one shows it already)\n"
     "Links (href) must be a Janus path (/...) or an https:// URL. A block is at most 8 KB of JSON; at most "
     f"{ui_blocks.MAX_UI_BLOCKS_PER_MESSAGE} blocks per reply. An invalid block answers an error with the "
     "reasons: fix it and call again. If the answer says this client cannot render UI blocks, answer in Markdown "
@@ -87,7 +88,9 @@ def build_ui_block_tools(context: ToolContext) -> list[BaseTool]:
             raise UIBlockFailed("a replies block needs a title: the one question its options answer")
         try:
             validated = ui_blocks.validate_block(block, offered_tool_names=turn.offered_tool_names)
-            validated = mail_cards.fill(context.db, context.user.id, validated)
+            validated = artifacts.fill(
+                context.db, context.user.id, mail_cards.fill(context.db, context.user.id, validated)
+            )
         except ui_blocks.UIBlockError as error:
             raise UIBlockFailed(f"invalid UI block: {error}") from error
         trace = context.turn_trace

@@ -11,6 +11,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
+import { ArtifactRows } from '../artifacts/ArtifactRows';
 import { topicContentsQueryKey, useSetTopic } from './topicLinks';
 
 type Thread = TopicContents['threads'][number];
@@ -148,7 +149,7 @@ const Tasks: React.FC<{ topicId: number; tasks: Task[] }> = ({ topicId, tasks })
   );
 };
 
-/** Everything that belongs to a topic: threads, tasks, automations, and the mail and events about it. */
+/** Everything that belongs to a topic: threads, tasks, automations, artifacts, and the mail and events about it. */
 export const TopicContentsView: React.FC<{ topicId: number }> = ({ topicId }) => {
   const { data, isError } = useQuery({
     queryKey: topicContentsQueryKey(topicId),
@@ -181,6 +182,9 @@ export const TopicContentsView: React.FC<{ topicId: number }> = ({ topicId }) =>
               <Row key={automation.id} icon={Zap} title={automation.name} detail={automationDetail(automation)} to="/automations" />
             ))}
           </ul>
+        </Section>
+        <Section title="Artifacts" count={data.artifacts.length} empty="Janus made nothing about this yet.">
+          <ArtifactRows artifacts={data.artifacts} />
         </Section>
         <Section title="Mentioned in" count={data.mention_count} empty="No mail or event about this yet.">
           <ul aria-label="Mentioned in" className="space-y-2">

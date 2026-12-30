@@ -70,6 +70,7 @@ WHATSAPP = "whatsapp"
 CONVERSATIONS = "conversations"
 VACATION = "vacation"
 COACHES = "coaches"
+ARTIFACTS = "artifacts"
 
 DOMAINS: tuple[str, ...] = (
     MEMORY,
@@ -89,6 +90,7 @@ DOMAINS: tuple[str, ...] = (
     CONVERSATIONS,
     VACATION,
     COACHES,
+    ARTIFACTS,
 )
 
 
@@ -187,6 +189,7 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.AgentMemoryFact: _Tracked(MEMORY),
     models.AgentMemoryCompactionRun: _Tracked(MEMORY),
     models.TrackedTopic: _Tracked(TOPICS),
+    models.Artifact: _Tracked(ARTIFACTS),
     models.TopicEvidence: _Tracked(TOPICS, owner_attr=None, via=_TOPIC_EVIDENCE_OWNER),
     models.Rule: _Tracked(RULES),
     models.EmailRecord: _Tracked(EMAILS, owner_attr=None, via=_email_account_owner("account_id", models.EmailRecord)),

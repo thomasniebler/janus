@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 
 import { parseUIBlock, type UIBlock } from '../../../lib/uiBlocks';
+import { ArtifactCard } from '../artifacts/ArtifactCard';
 import { ActionsBlock } from './ActionsBlock';
 import { CardBlock } from './CardBlock';
 import { ChartBlock } from './ChartBlock';
@@ -63,6 +64,8 @@ const renderBlock = (block: UIBlock, { onAction, questions }: Omit<UIBlockViewPr
       return <MailBlock block={block} handling={questions} />;
     case 'image':
       return <ImageBlock block={block} />;
+    case 'artifact':
+      return <ArtifactCard block={block} />;
   }
 };
 

@@ -2,12 +2,15 @@ import React from 'react';
 import { ChevronDown, ChevronUp, ListChecks, X } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
+import { ArtifactView } from '../artifacts/ArtifactView';
 import { PanelMail } from './PanelMail';
 import { PanelTasks } from './PanelTasks';
 import { useRelevantMail } from './relevantMail';
 import { useSidePanel, type SidePanelTab, type SidePanelValue } from './sidePanel';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+const TAB_NAMES: Record<SidePanelTab, string> = { tasks: 'Tasks', mail: 'Mail', artifact: 'Artifact' };
 
 const useCounts = (panel: SidePanelValue) => {
   const { data } = useRelevantMail();
@@ -21,6 +24,7 @@ const useCounts = (panel: SidePanelValue) => {
 const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
   const counts = useCounts(panel);
   const { tab, open, close, isBeside } = panel;
+  const closeUnfolded = () => !isBeside && close();
   const tabButton = (id: SidePanelTab, label: string, count: number) => (
     <button
       type="button"
@@ -43,6 +47,7 @@ const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
         <div role="tablist" aria-label="Beside the chat" className="flex gap-1">
           {tabButton('tasks', 'Tasks', counts.tasks)}
           {tabButton('mail', 'Mail', counts.mails)}
+          {panel.artifactId != null && tabButton('artifact', 'Artifact', 0)}
         </div>
         <button
           type="button"
@@ -53,8 +58,12 @@ const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
           {isBeside ? <X size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
         </button>
       </div>
-      <div role="tabpanel" aria-label={tab === 'tasks' ? 'Tasks' : 'Mail'} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {tab === 'tasks' ? <PanelTasks panel={panel} /> : <PanelMail onAsked={() => !isBeside && close()} />}
+      <div role="tabpanel" aria-label={TAB_NAMES[tab]} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {tab === 'tasks' && <PanelTasks panel={panel} />}
+        {tab === 'mail' && <PanelMail onAsked={closeUnfolded} />}
+        {tab === 'artifact' && panel.artifactId != null && (
+          <ArtifactView key={panel.artifactId} id={panel.artifactId} onAsked={closeUnfolded} onDeleted={() => open('tasks')} />
+        )}
       </div>
     </>
   );

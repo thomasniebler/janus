@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import type { Task } from '../../../types';
 import type { TaskChange } from './panelTasks';
 
-export type SidePanelTab = 'tasks' | 'mail';
+export type SidePanelTab = 'tasks' | 'mail' | 'artifact';
 
 export interface SidePanelValue {
   tab: SidePanelTab;
@@ -11,6 +11,9 @@ export interface SidePanelValue {
   /** Whether the panel has a place beside the chat; without, it unfolds above the composer. */
   isBeside: boolean;
   open: (tab: SidePanelTab) => void;
+  /** The artifact of the third tab, which exists once one was opened. */
+  artifactId: number | null;
+  openArtifact: (id: number) => void;
   close: () => void;
   /** Open tasks, and those Janus finished since the last message. */
   tasks: Task[];

@@ -2,6 +2,7 @@ import React from 'react';
 import { Download, ImageOff } from 'lucide-react';
 
 import { IMAGE_URL_PATTERN, type ImageUIBlock } from '../../../lib/uiBlocks';
+import { OpenArtifact } from '../artifacts/OpenArtifact';
 import { BlockFrame } from './BlockFrame';
 
 /**
@@ -42,6 +43,7 @@ export const ImageBlock: React.FC<{ block: ImageUIBlock }> = ({ block }) => {
                 Download
               </a>
             )}
+            {block.artifact_id && <OpenArtifact id={block.artifact_id} className="font-medium text-primary hover:underline uiv2:text-v2-accent uiv3:text-v3-accent-bright" />}
           </figcaption>
         )}
       </figure>

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import delegation_service, models
-from janus.services import chat_attachments, chat_questions, image_store, toolset_store
+from janus.services import artifacts, chat_attachments, chat_questions, image_store, toolset_store
 from janus.services.base import BaseService
 from janus.services.chat_threads import ChatThreadService
 from janus.services.ui_blocks import UIBlockError
@@ -336,13 +336,14 @@ class ConversationService(BaseService):
         """Deletes a conversation owned by ``user_id`` with its messages and files; ``False`` if missing or foreign.
 
         The image rows go with the conversation (ORM cascade); their files are
-        removed once the delete is committed (JAN-253).
+        removed once the delete is committed (JAN-253). Images that are artifacts stay.
         """
         conversation = self.get_conversation_for_user(conversation_id, user_id)
         if conversation is None:
             return False
         if conversation.is_main:
             raise MainChatError("the main chat cannot be deleted")
+        artifacts.keep_images(self.db, conversation.id)
         image_paths = image_store.conversation_image_paths(self.db, conversation.id)
         attachments = chat_attachments.only_in(self.db, conversation.id)
         image_paths += [str(row.path) for row in attachments]

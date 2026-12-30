@@ -381,6 +381,8 @@ Both toolboxes ask for approval of the exact command or prompt in chat, and are 
 
 Image generation stays off until an admin picks an **Image provider** and an **Image model** in Settings → AI & Models → Search, speech & images. The picker lists every provider from the Models tab, but only OpenAI, Gemini and OpenRouter can generate images; the others are greyed out. Each reuses the API key stored for the chat provider of the same name, so there is no second credential.
 
+Every image is kept as an [artifact](knowledge.md#artifacts), also after its chat is deleted, and counts toward the [storage limit](configuration.md) until you delete it.
+
 The `images` toolbox is chat-only. Automation runs get it only under **Allow everything**.
 
 ## Self-evolution loop

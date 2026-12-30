@@ -44,7 +44,7 @@ const renderManager = (initialEntry: string = '/memory?tab=topics') => {
 describe('TopicManager', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.spyOn(topicLinksApi, 'contents').mockResolvedValue(response({ threads: [], tasks: [], automations: [], mentions: [], mention_count: 0 }));
+    vi.spyOn(topicLinksApi, 'contents').mockResolvedValue(response({ threads: [], tasks: [], automations: [], artifacts: [], mentions: [], mention_count: 0 }));
   });
 
   it('loads and clears the selected topic detail from the query string', async () => {

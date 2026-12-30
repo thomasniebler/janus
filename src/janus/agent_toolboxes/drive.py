@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from langchain_core.tools import BaseTool, tool
 
+from janus.agent_toolboxes.artifacts import keep_file
 from janus.agent_toolboxes.shared import ToolContext, clamp_limit
 from janus.connectors.google_drive import DOCUMENT_MIME, SPREADSHEET_MIME, GoogleDriveError
 from janus.services import coach_sheet, drive_service, drive_write_service
@@ -88,7 +89,11 @@ def build_drive_write_tools(context: ToolContext) -> list[BaseTool]:
 
         ``text`` is Markdown: headings, lists, bold and tables become Google's own. Give the user the ``link``.
         """
-        return _answer(lambda: drive_write_service.create_document(db, user_id, name, text))
+        return _answer(
+            lambda: keep_file(
+                context, "google_doc", drive_write_service.create_document(db, user_id, name, text), made_of=text
+            )
+        )
 
     @tool("change_google_doc")
     def change_google_doc(file: str, file_name: str, text: str, replace: str | None = None) -> dict[str, Any]:
@@ -98,7 +103,13 @@ def build_drive_write_tools(context: ToolContext) -> list[BaseTool]:
         exactly and without Markdown signs from one paragraph; it must be in the document only once. Without
         ``replace``, ``text`` is added at the end. ``text`` is plain text here. Read the document first.
         """
-        return _answer(lambda: drive_write_service.change_document(db, user_id, file, file_name, text, replace))
+        return _answer(
+            lambda: keep_file(
+                context,
+                "google_doc",
+                drive_write_service.change_document(db, user_id, file, file_name, text, replace),
+            )
+        )
 
     @tool("create_google_sheet")
     def create_google_sheet(name: str, rows: drive_write_service.Rows) -> dict[str, Any]:
@@ -108,7 +119,11 @@ def build_drive_write_tools(context: ToolContext) -> list[BaseTool]:
         a coach needs a header row with the columns From, Mon, Tue, Wed, Thu, Fri, Sat, Sun (more may follow, such as
         Actual and Feedback), then one row per week: its Monday, and the planned amount on each training day.
         """
-        return _answer(lambda: drive_write_service.create_spreadsheet(db, user_id, name, rows))
+        return _answer(
+            lambda: keep_file(
+                context, "google_sheet", drive_write_service.create_spreadsheet(db, user_id, name, rows), made_of=rows
+            )
+        )
 
     @tool("change_google_sheet")
     def change_google_sheet(
@@ -122,7 +137,12 @@ def build_drive_write_tools(context: ToolContext) -> list[BaseTool]:
         and a cell that holds one is never overwritten.
         """
         return _answer(
-            lambda: drive_write_service.change_spreadsheet(db, user_id, file, file_name, tab, rows, start_cell)
+            lambda: keep_file(
+                context,
+                "google_sheet",
+                drive_write_service.change_spreadsheet(db, user_id, file, file_name, tab, rows, start_cell),
+                tab=tab,
+            )
         )
 
     return [create_google_doc, change_google_doc, create_google_sheet, change_google_sheet]

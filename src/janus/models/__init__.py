@@ -19,6 +19,7 @@ from janus.models.agents import (
     AgentSkill,
     CharacterProfile,
 )
+from janus.models.artifacts import Artifact, ArtifactVersion
 from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
     DeviceToken,
@@ -202,6 +203,8 @@ from janus.models_self_evolution import SelfEvolutionAction, SelfEvolutionSettin
 from janus.models_toolsets import RuntimeToolSelection  # noqa: E402  (JAN-300)
 
 __all__ = [
+    "Artifact",
+    "ArtifactVersion",
     "AgentMemoryCompactionRun",
     "AgentMemoryCompactionStatus",
     "AgentMemoryFact",
