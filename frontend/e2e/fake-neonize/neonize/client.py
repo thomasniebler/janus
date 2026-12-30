@@ -12,7 +12,7 @@ account that pairing produced). In `$JANUS_E2E_FAKE_NEONIZE_DIR`:
 
 Commands (`type`): `qr` (`code`), `pair_success`, `pair_error` (`error`), `connected`,
 `disconnected`, `logged_out`, `message` and `history_sync` (see `_message_event` and
-`_history_sync_event` for their fields).
+`_history_sync_event` for their fields), and `contacts` (`names`: JID to address-book name).
 
 Like a real Neonize session store, the file at the client's session database path marks
 the session as paired: the `connected` command writes it, and a client that starts on a
@@ -76,6 +76,8 @@ def _message_event(command: dict[str, Any]) -> MessageEv:
             MessageSource=SimpleNamespace(
                 Chat=_jid(chat),
                 Sender=_jid(command.get("sender")),
+                SenderAlt=_jid(None),
+                RecipientAlt=_jid(None),
                 IsGroup=chat.endswith("@g.us"),
                 IsFromMe=bool(command.get("from_me", False)),
             ),
@@ -96,6 +98,7 @@ def _history_sync_event(command: dict[str, Any]) -> HistorySyncEv:
                         fromMe=bool(message.get("from_me", False)),
                         participant=message.get("participant", ""),
                     ),
+                    participant="",
                     message=_text_message(message.get("text", "")),
                     messageTimestamp=message.get("timestamp", time.time()),
                     pushName=message.get("pushname", ""),
@@ -115,6 +118,25 @@ def _history_sync_event(command: dict[str, Any]) -> HistorySyncEv:
     return HistorySyncEv(Data=SimpleNamespace(conversations=conversations))
 
 
+class _ContactStore:
+    """The address book: names the spec set with the `contacts` command."""
+
+    def __init__(self) -> None:
+        self.names: dict[str, str] = {}
+
+    @staticmethod
+    def _info(name: str) -> SimpleNamespace:
+        return SimpleNamespace(FullName=name, FirstName="", PushName="", BusinessName="")
+
+    def get_contact(self, jid: Any) -> SimpleNamespace:
+        """Return the contact, with empty names when it is unknown."""
+        return self._info(self.names.get(f"{jid.User}@{jid.Server}", ""))
+
+    def get_all_contacts(self) -> list[SimpleNamespace]:
+        """Return every contact the spec set."""
+        return [SimpleNamespace(JID=_jid(jid), Info=self._info(name)) for jid, name in self.names.items()]
+
+
 class NewClient:
     """Fake of `neonize.client.NewClient`: blocks in `connect()` and replays scripted commands."""
 
@@ -122,6 +144,7 @@ class NewClient:
         """Bind the client to a session store path and a client id, as the real one does."""
         self.name = name
         self.uuid = uuid or Path(name).stem
+        self.contact = _ContactStore()
         self._handlers: dict[type, Callable[[Any, Any], None]] = {}
         self._qr_handler: Callable[[Any, bytes], None] | None = None
         self._stop = threading.Event()
@@ -154,6 +177,19 @@ class NewClient:
             offset = self._dispatch_new_commands(offset)
             self._stop.wait(_POLL_SECONDS)
         self._log("closed")
+
+    def get_lid_from_pn(self, _jid: Any) -> SimpleNamespace:
+        """Return the empty JID: the fake knows no second ids."""
+        return SimpleNamespace(User="", Server="")
+
+    get_pn_from_lid = get_lid_from_pn
+
+    def get_joined_groups(self) -> list[Any]:
+        """Return no groups."""
+        return []
+
+    def fetch_app_state(self, _name: str, full_sync: bool = False) -> None:
+        """Accept the request for the address book; `contacts` commands fill it."""
 
     def disconnect(self) -> None:
         """Make `connect()` return; safe from any thread."""
@@ -190,6 +226,8 @@ class NewClient:
             self._emit(DisconnectedEv())
         elif kind == "logged_out":
             self._emit(LoggedOutEv())
+        elif kind == "contacts":
+            self.contact.names.update(command["names"])
         elif kind == "message":
             self._emit(_message_event(command))
         elif kind == "history_sync":

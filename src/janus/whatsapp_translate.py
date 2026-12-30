@@ -22,6 +22,8 @@ class NeonizeConversationPayload:
     conversation_type: models.WhatsAppConversationType
     participant_summary: str | None = None
     unread_count: int = 0
+    # False when ``title`` is only the chat's id, which must not replace a stored name.
+    title_known: bool = True
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,13 @@ class NeonizeMessagePayload:
     message_type: str | None = None
     attachment_summary: str | None = None
     reply_to_message_id: str | None = None
+    # False when ``sender_display_name`` is only a phone number, which must not replace a stored name.
+    sender_name_known: bool = True
+    # The same person's second id (LID or phone number): the sender's, or in an
+    # outgoing direct message the recipient's.
+    alternate_identifier: str | None = None
+    # Full JIDs @-mentioned in the text, where WhatsApp writes ``@<id>`` instead of a name.
+    mentioned_ids: tuple[str, ...] = ()
     # User parts of the JIDs this message @-mentions or quotes (replies to), for
     # the ``whatsapp.group_mention`` trigger event (JAN-361). Live messages only.
     referenced_users: tuple[str, ...] = ()
@@ -91,17 +100,17 @@ def translate_live_message(event: Any) -> tuple[NeonizeConversationPayload, Neon
     direction = (
         models.WhatsAppMessageDirection.OUTGOING if source.IsFromMe else models.WhatsAppMessageDirection.INCOMING
     )
+    alternate = source.RecipientAlt if source.IsFromMe else source.SenderAlt
     # Pushname identifies the message sender, not the chat. For a 1:1 incoming
     # message that's a reasonable chat title, but for a group (where it's just
     # one participant) or an outgoing message (where it's the local user) it
     # would mislabel the conversation, so fall back to the stable chat id instead.
     is_representative_of_chat = not is_group and not source.IsFromMe
-    conversation_title = (
-        sender_display_name if (is_representative_of_chat and sender_display_name) else None
-    ) or provider_chat_id.split("@", 1)[0]
+    chat_name = sender_display_name if is_representative_of_chat else None
     conversation_payload = NeonizeConversationPayload(
         provider_chat_id=provider_chat_id,
-        title=conversation_title,
+        title=chat_name or provider_chat_id.split("@", 1)[0],
+        title_known=bool(chat_name),
         conversation_type=conversation_type,
     )
     message_payload = NeonizeMessagePayload(
@@ -115,6 +124,8 @@ def translate_live_message(event: Any) -> tuple[NeonizeConversationPayload, Neon
         snippet=snippet,
         message_type=message_type,
         attachment_summary=attachment_summary,
+        alternate_identifier=Jid2String(alternate) if alternate.User else None,
+        mentioned_ids=whatsapp_trigger_events.mentioned_ids(event.Message),
         referenced_users=whatsapp_trigger_events.referenced_users(event.Message),
         has_content=whatsapp_trigger_events.has_content(event.Message),
     )
@@ -133,13 +144,14 @@ def translate_history_sync(event: Any) -> Iterator[tuple[NeonizeConversationPayl
             if not provider_chat_id:
                 continue
             is_group = provider_chat_id.endswith("@g.us")
-            title = conversation.name or conversation.displayName or provider_chat_id.split("@", 1)[0]
+            chat_name = conversation.name or conversation.displayName
             conversation_type = (
                 models.WhatsAppConversationType.GROUP if is_group else models.WhatsAppConversationType.DIRECT
             )
             conversation_payload = NeonizeConversationPayload(
                 provider_chat_id=provider_chat_id,
-                title=title,
+                title=chat_name or provider_chat_id.split("@", 1)[0],
+                title_known=bool(chat_name),
                 conversation_type=conversation_type,
                 unread_count=conversation.unreadCount or 0,
             )
@@ -164,12 +176,14 @@ def translate_history_sync(event: Any) -> Iterator[tuple[NeonizeConversationPayl
                         if key.fromMe
                         else models.WhatsAppMessageDirection.INCOMING
                     ),
-                    sender_identifier=key.participant or provider_chat_id,
+                    # A group message names its sender in either place.
+                    sender_identifier=key.participant or web_message.participant or provider_chat_id,
                     sender_display_name=web_message.pushName or None,
                     body=body,
                     snippet=snippet,
                     message_type=message_type,
                     attachment_summary=attachment_summary,
+                    mentioned_ids=whatsapp_trigger_events.mentioned_ids(web_message.message),
                 )
             except Exception:
                 logger.warning("Skipping malformed WhatsApp history-sync message entry.")

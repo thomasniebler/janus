@@ -149,6 +149,8 @@ In Settings → Connections → Messaging, open **WhatsApp Setup**:
 
 Past messages arrive once, shortly after pairing, as many as WhatsApp chooses to send. After that Janus sees only messages that arrive while it is connected; restarting the account does not fetch missed ones.
 
+Janus shows people under the name from your phone's address book, otherwise the name they chose in WhatsApp, otherwise their number. Group names, members and names for older messages follow a few seconds after connecting. A person whose number WhatsApp hides and who has set no name stays without one.
+
 If you already have a Neonize session database, **Fallback import** takes its path instead.
 
 ### Events and toolboxes

@@ -65,7 +65,8 @@ Click **New trigger** and fill in:
 | `telegram.message_received` | You sent a message to your Janus bot from your linked chat. | `message_id`, `bot`, `sender`, `received_at`, `body` |
 
 - **WhatsApp fields:** `message_id`, `account`, `chat`, `chat_id`, `sender`,
-  `sender_id`, `received_at`, `message_type`, `body`, `attachment`.
+  `sender_id`, `received_at`, `message_type`, `body`, `attachment`. `chat` and
+  `sender` are names and can change; `chat_id` and `sender_id` are stable.
 - **Task fields:** `task_id`, `account`, `provider`, `external_id`, `title`,
   `status`, `due_date`.
 - **Calendar fields:** `calendar_event_id`, `account`, `provider`,
