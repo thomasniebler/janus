@@ -113,6 +113,18 @@ class ReminderService:
         reminders.sort(key=lambda reminder: normalize_timestamp(reminder.prepare_for_at or reminder.due_at) or now)
         return reminders
 
+    def source_mails(self, user_id: int, reminders: list[models.ReminderMemory]) -> dict[int, models.EmailRecord]:
+        """Returns the mails the reminders came from, by id, only those in ``user_id``'s own mailboxes."""
+        mails = (
+            self.db.query(models.EmailRecord)
+            .join(models.EmailAccount, models.EmailRecord.account_id == models.EmailAccount.id)
+            .filter(
+                models.EmailAccount.user_id == user_id,
+                models.EmailRecord.id.in_([reminder.source_email_id for reminder in reminders]),
+            )
+        )
+        return {mail.id: mail for mail in mails}
+
     def get_preparation_outlook(self, user_id: int | None, now: datetime | None = None) -> list[models.CalendarEvent]:
         """Returns the next 6 weeks of events imported from ``user_id``'s own planner accounts."""
         if user_id is None:
