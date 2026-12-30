@@ -400,9 +400,7 @@ def _cancel_agent_follow_up_by_update(
     """
     content_changes = {key for key, value in changes.items() if key != "enabled" and value is not None}
     if content_changes:
-        raise TriggerDefinitionError(
-            "a one-time automation of Janus cannot be edited; cancel it and ask Janus to reschedule"
-        )
+        raise TriggerDefinitionError("a one-time automation cannot be edited; cancel it and ask Janus to reschedule")
     if changes.get("enabled") is True and not definition.enabled:
         raise TriggerDefinitionError("a cancelled one-time automation cannot be re-enabled; ask Janus to reschedule")
     if changes.get("enabled") is False and definition.enabled:
