@@ -8,6 +8,7 @@ const BAND_CLASSES: Record<FacetShell, string> = {
   v1: 'border-b-2 border-[rgba(99,160,255,0.24)] bg-[rgba(6,18,54,0.72)]',
   v2: 'border-b-2 border-v2-accent bg-[rgba(5,9,12,0.9)] font-terminal text-v2-text',
   v3: 'border-b-[3px] border-v3-border-bright bg-[#140a07] font-typewriter text-v3-text',
+  v5: 'border-b border-v5-line bg-v5-bg text-v5-text',
 };
 
 interface OwlBandProps {

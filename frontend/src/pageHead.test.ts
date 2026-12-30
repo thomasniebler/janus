@@ -24,13 +24,14 @@ const drawnColours = (svg: string) =>
   [...svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{3,8})"/gi)].map(([, hex]) => hex.toLowerCase());
 
 // Each shell's owl may only use that shell's palette. UIv1 (Classic) has no token block: its
-// colours are the literal ones in index.css outside the `--color-v2-*` to `--color-v4-*` tokens.
+// colours are the literal ones in index.css outside the `--color-v2-*` to `--color-v5-*` tokens.
 const tokenLines = (prefix: string) => indexCss.split('\n').filter((line) => line.includes(prefix)).join('\n');
 const palettes: Record<UIVersion, Set<string>> = {
-  v1: new Set(hexes(indexCss.split('\n').filter((line) => !/--color-v[234]-/.test(line)).join('\n'))),
+  v1: new Set(hexes(indexCss.split('\n').filter((line) => !/--color-v[2345]-/.test(line)).join('\n'))),
   v2: new Set(hexes(tokenLines('--color-v2-'))),
   v3: new Set(hexes(tokenLines('--color-v3-'))),
   v4: new Set(hexes(tokenLines('--color-v4-'))),
+  v5: new Set(hexes(tokenLines('--color-v5-'))),
 };
 
 describe('index.html head', () => {

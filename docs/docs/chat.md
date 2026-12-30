@@ -429,7 +429,7 @@ enter.
 
 ## UI shells
 
-Janus has four app shells. They show the same pages and data; only the chrome
+Janus has five app shells. They show the same pages and data; only the chrome
 around them differs, and Owl has its own home page. In every look the owl peeks
 over the top of the page, drawn to match: its left eye is a clock, its right eye
 counts what waits for you, and a line beside it says what that is.
@@ -440,6 +440,7 @@ counts what waits for you, and a line beside it says what that is.
 | **Terminal (UIv2)** | Near-black CRT look, lime accents, monospaced chrome, icon-only command bar on top. | Right-hand drawer; the **Chat** icon in the top bar shows or hides it. |
 | **Rusty Console (UIv3)** | Black-red weathered terminal, rust-ruled panels, typewriter type. | Right-hand drawer, as in Terminal. |
 | **Owl (UIv4)** | Light and warm: an owl that shows how things stand and asks one question at a time. Navigation at the bottom. | Closed; **Talk to Janus** opens a panel over the page. |
+| **Plain (UIv5)** | Dark and quiet: one ground, thin lines instead of boxes, one green accent, monospaced type. Pages down the left edge. | A broad column on the right; the button next to the owl folds it away. On a phone the chat is a page of its own and is not repeated under the other pages. |
 
 ### Wide screens in Terminal
 
@@ -483,7 +484,7 @@ saved to your account, so it follows you to other browsers and devices.
 
 ### If a shell does not load
 
-Add `?ui=v1`, `?ui=v2`, `?ui=v3`, or `?ui=v4` to any Janus URL to force that shell for
+Add `?ui=v1`, `?ui=v2`, `?ui=v3`, `?ui=v4`, or `?ui=v5` to any Janus URL to force that shell for
 one page load, for example `http://localhost:8080/settings?ui=v1`. Your saved
 choice still applies once you drop the parameter. To change it for good, open
 **Settings → Appearance** while the override is active and pick a shell.
