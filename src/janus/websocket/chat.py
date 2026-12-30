@@ -30,6 +30,7 @@ The user can stop a running reply (``{"type": "stop"}``) or add a message to
 it (``{"type": "steer"}``); ``websocket/chat_turn_control.py`` owns both. A
 stopped reply ends with ``__STOPPED__`` and is stored with a closing note; a
 steer the turn read is stored as a user message before the reply. A message
+can carry files uploaded before (``attachments``, ``services/chat_attachments.py``). One
 sent with ``"input_mode": "voice"`` asks for a short, speakable reply.
 """
 
@@ -67,13 +68,14 @@ from janus.agent_tools import build_managed_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.offered_tools import OfferedTools
 from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TOOL_IDS, PreparedStep, RuntimeAdapter
+from janus.schemas.conversations import AttachmentResponse
 from janus.services import (
     character_state_service,
+    chat_attachments,
     chat_condense,
     chat_episodes,
     chat_history,
     chat_questions,
-    chat_thread_prompts,
     chat_threads,
     image_store,
     live_chats,
@@ -82,6 +84,7 @@ from janus.services import (
     page_context,
     plan_step_events,
     thread_handovers,
+    thread_notes,
     thread_todos,
     tool_call_events,
     toolset_store,
@@ -89,7 +92,7 @@ from janus.services import (
     work_steps,
 )
 from janus.services.conversation_service import ConversationService
-from janus.services.llm_messages import HistoryTurn
+from janus.services.llm_messages import REPLAY_MAX_TURNS, HistoryTurn, MessageAttachment
 from janus.services.tool_approval import ToolApprovalBroker
 from janus.services.ui_actions import UIActionBroker
 from janus.services.ui_introspection import UIIntrospectionBroker
@@ -195,7 +198,7 @@ def _build_janus_system_prompt(
         character_state=state,
         progress_updates=True,
         memory_index=memory_curation.index_facts(db, user.id),
-    ) + chat_thread_prompts.system_note(conversation, can_start=can_start_threads)
+    ) + thread_notes.system_note(conversation, can_start=can_start_threads)
 
 
 def _safety_notice(prepared: PreparedStep) -> str:
@@ -389,6 +392,23 @@ class _Ask:
     message_id: int | None = None
     #: It arrived just now and is stored with the turn.
     is_new: bool = False
+    #: The files that came with it, as the model gets them; for a thread's task those of the message it came from.
+    attachments: tuple[MessageAttachment, ...] = ()
+
+    @property
+    def headline(self) -> str:
+        """What it is about, for the small helpers that never see the files."""
+        files = chat_attachments.names_note(attachment.name for attachment in self.attachments)
+        return "\n".join(filter(None, [self.objective, files]))
+
+
+def _note_attached_documents(prepared: PreparedStep, history: list[HistoryTurn], ask: _Ask) -> None:
+    """Record the documents the model reads in this turn like untrusted reads, so a flagged one has its consequences."""
+    shown = [attachment for turn in history[-REPLAY_MAX_TURNS:] for attachment in turn.attachments]
+    for attachment in (*shown, *ask.attachments):
+        if attachment.document is not None:
+            tool_id = chat_attachments.TOOL_ID
+            prepared.trace.record(TurnToolCall(tool_id, tool_id, True, attachment.rules))
 
 
 def _next_ask(
@@ -396,13 +416,16 @@ def _next_ask(
     conversation: models.Conversation | None,
     inbound: page_context.MessageFrame,
     history: list[HistoryTurn],
+    files: list[models.ChatAttachment],
 ) -> _Ask | None:
     """What ``inbound`` asks for, or ``None`` for a ``continue`` frame where nothing waits for a reply.
 
-    A ``continue`` frame answers the last message if the user wrote it, else a new thread's task.
+    ``files`` are the user's attachments named in ``inbound``. A ``continue`` frame
+    answers the last message if the user wrote it, else a new thread's task.
     """
     if not inbound.continues:
-        return _Ask(inbound.text, inbound.text, inbound.text, is_new=True)
+        text = inbound.text
+        return _Ask(text, text, text, is_new=True, attachments=chat_attachments.for_model(files))
     if conversation is None:
         return None
     last = (
@@ -412,16 +435,26 @@ def _next_ask(
         .first()
     )
     if last is None:
-        return _Ask(_START_TASK, conversation.brief, "") if conversation.brief else None
+        if not conversation.brief:
+            return None
+        parent_files = chat_attachments.of_parent_message(db, conversation)
+        return _Ask(_START_TASK, conversation.brief, "", attachments=chat_attachments.for_model(parent_files))
     if last.role != models.MessageRole.USER:
         return None
-    text = last.content
+    text, attached = last.content, chat_attachments.for_model(last.attachments)
     if history and not history[-1].assistant:
-        text = history.pop().user  # with the messages added to it
-    return _Ask(text, text, text, last.id)
+        waiting = history.pop()  # with the messages added to it
+        text, attached = waiting.user, waiting.attachments
+    return _Ask(text, text, text, last.id, attachments=attached)
 
 
-def _store_ask(db: Session, conversation_id: int, conversation: models.Conversation, ask: _Ask) -> int | None:
+def _store_ask(
+    db: Session,
+    conversation_id: int,
+    conversation: models.Conversation,
+    ask: _Ask,
+    files: list[models.ChatAttachment],
+) -> int | None:
     """Store a new message of the user; returns the id of the message the turn answers, ``None`` for a task."""
     if not ask.is_new:
         return ask.message_id
@@ -431,6 +464,7 @@ def _store_ask(db: Session, conversation_id: int, conversation: models.Conversat
         content=ask.said,
         # Explicit, so a steer stored during the turn always sorts after it.
         created_at=utcnow(),
+        attachments=files,
     )
     db.add(record)
     conversation.done_at = None  # writing in a finished thread opens it again
@@ -615,7 +649,8 @@ async def ws_chat(  # noqa: C901
             raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
             inbound = page_context.parse_message_frame(raw_frame)
             history = chat_condense.current_history(db, conversation, history)
-            ask = _next_ask(db, conversation, inbound, history)
+            files = chat_attachments.owned(db, user.id, inbound.attachments)
+            ask = _next_ask(db, conversation, inbound, history, files)
             if ask is None:
                 inbox.rest()
                 continue
@@ -638,10 +673,11 @@ async def ws_chat(  # noqa: C901
             # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
             conversation_id = conversation.id
 
-            user_message_id = _store_ask(db, conversation_id, conversation, ask)
+            shown_files = [AttachmentResponse.model_validate(row).model_dump() for row in files]
+            user_message_id = _store_ask(db, conversation_id, conversation, ask, files)
             # Durable before the turn runs, so the user finds it when they leave and come back.
             _commit_turn(db, conversation_id, user.id)
-            await inbox.begin_turn(user_message_id, inbound)
+            await inbox.begin_turn(user_message_id, inbound, shown_files)
 
             # Per-message plan step + authorized toolset (JAN-162/JAN-163): the
             # toolset is never cached across messages or reconnects. Chat is a
@@ -679,7 +715,7 @@ async def ws_chat(  # noqa: C901
                 objective="\n".join(
                     part
                     for part in (
-                        toolset_selection.with_question(ask.objective, history[-1].assistant if history else ""),
+                        toolset_selection.with_question(ask.headline, history[-1].assistant if history else ""),
                         _PAGE_OPEN_NOTE if inbound.page_context else "",
                     )
                     if part
@@ -692,7 +728,7 @@ async def ws_chat(  # noqa: C901
             prepared = adapter.prepare_step(
                 task_id=task_id,
                 step_id=step_id,
-                objective=ask.objective or "Continue the conversation",
+                objective=ask.headline or "Continue the conversation",
                 requested_tool_ids=requested_tool_ids,
                 task_mode="chat",
                 allowed_tool_ids=chat_allowed,
@@ -737,6 +773,7 @@ async def ws_chat(  # noqa: C901
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
+            _note_attached_documents(prepared, history, ask)
             if inbound.voice:
                 llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
             elif inbound.telegram:
@@ -775,6 +812,7 @@ async def ws_chat(  # noqa: C901
                 llm_user_msg,
                 message_formatter=turn_control.format_scratchpad,
                 offered=offered,
+                attachments=ask.attachments,
             )
             async for token in chat_turn_control.stoppable(reply_stream, turn_control):
                 await _store_steers(db, send, turn_control, conversation_id)
@@ -845,9 +883,9 @@ async def ws_chat(  # noqa: C901
                 try:
                     if utility_llm is None:
                         raise RuntimeError("utility model unavailable")
-                    conversation.title = await utility_llm.generate_conversation_title(ask.text)
+                    conversation.title = await utility_llm.generate_conversation_title(ask.headline)
                 except Exception:
-                    conversation.title = ask.text[:60].strip() or "New Conversation"
+                    conversation.title = (ask.said or ask.headline)[:60].strip() or "New Conversation"
 
             _commit_turn(db, conversation_id, user.id)
 
@@ -855,7 +893,12 @@ async def ws_chat(  # noqa: C901
             # A thread's task is in the system prompt; the user wrote nothing that belongs in the history.
             turn_text = "\n\n".join(filter(None, [ask.said, *(steer.text for steer in turn_control.placed_steers())]))
             history.append(
-                HistoryTurn(turn_text, full_response, chat_history.stored_tool_calls(assistant_record.tool_calls))
+                HistoryTurn(
+                    turn_text,
+                    full_response,
+                    chat_history.stored_tool_calls(assistant_record.tool_calls),
+                    ask.attachments,
+                )
             )
             chat_condense.start(conversation)
 

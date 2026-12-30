@@ -19,6 +19,7 @@ import asyncio
 import logging
 import threading
 from collections.abc import Sequence
+from dataclasses import replace
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.output_parsers import JsonOutputParser
@@ -26,7 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import database, models, toolset_selection
-from janus.services import chat_episodes, chat_history
+from janus.services import chat_attachments, chat_episodes, chat_history
 from janus.services.llm_messages import HistoryTurn, message_text
 
 logger = logging.getLogger("janus")
@@ -67,7 +68,7 @@ def load(db: Session, conversation: models.Conversation) -> tuple[list[models.Co
     message = models.ConversationMessage
     query = (
         db.query(message)
-        .options(selectinload(message.tool_calls))
+        .options(selectinload(message.tool_calls), selectinload(message.attachments))
         .filter(message.conversation_id == conversation.id)
         .order_by(message.created_at)
     )
@@ -75,6 +76,10 @@ def load(db: Session, conversation: models.Conversation) -> tuple[list[models.Co
         query = query.filter(message.id > conversation.summary_until_id)
     messages = query.all()
     history = chat_history.load_history(messages)
+    if conversation.brief and history and not history[0].user:
+        # A thread began with its task, on the files of the message it was started from.
+        files = chat_attachments.for_model(chat_attachments.of_parent_message(db, conversation))
+        history[0] = replace(history[0], attachments=files + history[0].attachments)
     if conversation.summary:
         history.insert(0, HistoryTurn(SUMMARY_PLACEHOLDER, conversation.summary))
     return messages, history
@@ -112,7 +117,9 @@ def _transcript(summary: str | None, messages: Sequence[models.ConversationMessa
     lines = [f"Summary so far:\n{summary or '(none)'}\n\nNew messages:"]
     for number, message in enumerate(messages, start=1):
         speaker = "User" if message.role == models.MessageRole.USER else "Janus"
-        lines.append(f"[{number}] {speaker}: {message.content[:MAX_MESSAGE_CHARS]}")
+        files = chat_attachments.names_note(row.name for row in message.attachments)
+        said = "\n".join(filter(None, [message.content[:MAX_MESSAGE_CHARS], files]))
+        lines.append(f"[{number}] {speaker}: {said}")
     return "\n\n".join(lines)
 
 

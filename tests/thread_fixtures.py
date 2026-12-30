@@ -24,6 +24,8 @@ class _Model:
     def __init__(self):
         self.calls: dict[str, list[tuple[str, dict]]] = {}
         self.turns: list[dict] = []
+        #: The files that came with each turn's message.
+        self.attached: list[tuple] = []
         self.hold: threading.Event | None = None
         self.fail = False
 
@@ -54,7 +56,8 @@ def model(monkeypatch, testing_session_local, client, user):
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def stream(self, system_prompt, tools, history, user_msg, **_kwargs):
+    async def stream(self, system_prompt, tools, history, user_msg, *, attachments=(), **_kwargs):
+        script.attached.append(attachments)
         by_name = {tool.name: tool for tool in tools}
         script.turns.append(
             {

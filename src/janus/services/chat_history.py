@@ -20,8 +20,14 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from janus import models, prompt_injection
-from janus.services import tool_call_events
-from janus.services.llm_messages import WITHHELD_RESULT, HistoryToolCall, HistoryTurn, replay_plan
+from janus.services import chat_attachments, tool_call_events
+from janus.services.llm_messages import (
+    WITHHELD_RESULT,
+    HistoryToolCall,
+    HistoryTurn,
+    MessageAttachment,
+    replay_plan,
+)
 
 
 def _args(row: models.ConversationToolCall) -> dict[str, Any]:
@@ -68,14 +74,16 @@ def load_history(stored_messages: Sequence[models.ConversationMessage]) -> list[
     """
     history: list[HistoryTurn] = []
     pending_user: str | None = None
+    files: tuple[MessageAttachment, ...] = ()
     for msg in stored_messages:
         if msg.role == models.MessageRole.USER:
             pending_user = msg.content if pending_user is None else f"{pending_user}\n\n{msg.content}"
+            files += chat_attachments.for_model(msg.attachments)
         elif msg.role == models.MessageRole.ASSISTANT and (pending_user is not None or not history):
-            history.append(HistoryTurn(pending_user or "", msg.content, stored_tool_calls(msg.tool_calls)))
-            pending_user = None
+            history.append(HistoryTurn(pending_user or "", msg.content, stored_tool_calls(msg.tool_calls), files))
+            pending_user, files = None, ()
     if pending_user is not None:
-        history.append(HistoryTurn(pending_user, ""))
+        history.append(HistoryTurn(pending_user, "", attachments=files))
     return history
 
 

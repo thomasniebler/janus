@@ -1,14 +1,15 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
-import { authApi, statusApi } from '../../api';
+import { statusApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { AppSidebar } from './AppSidebar';
 import { CompactNav } from './CompactNav';
 import { OwlBand } from './OwlBand';
 import { isChatRoute, useNavItems } from './useNavItems';
+import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { JanusMark } from '../ui/JanusMark';
@@ -20,27 +21,18 @@ interface LayoutProps {
 }
 
 const LEFT_SIDEBAR_OFFSET = 'lg:pl-[17rem]';
-const RIGHT_SIDEBAR_OFFSET = 'lg:pr-[25rem] xl:pr-[29rem]';
+const RIGHT_SIDEBAR_OFFSET = 'lg:pr-[calc(var(--janus-side-chat)+1rem)]';
 const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
   const location = useLocation();
-  const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      // Ignore logout errors
-    }
-    navigate('/login');
-  };
+  const handleLogout = useLogout();
 
   const visibleNavItems = useNavItems();
-  // Exactly one chat view per shell (JAN-248): docked on the right at `lg`+, inline
-  // below the page content on narrower screens, and none on the /chat page itself.
+  // At most one chat view per shell (JAN-248): docked on the right at `lg`+, and none on
+  // narrower screens or on the /chat page itself.
   const isDesktop = useMediaQuery(DESKTOP_CHAT_MEDIA_QUERY);
   const onChatPage = isChatRoute(location.pathname);
   const showSidebarChat = isDesktop && !onChatPage;
-  const showInlineChat = !isDesktop && !onChatPage;
   const rightOffset = showSidebarChat ? RIGHT_SIDEBAR_OFFSET : '';
 
   const { data: health } = useQuery({
@@ -118,7 +110,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
               </button>
             </div>
           </div>
-          <CompactNav items={visibleNavItems} pathname={location.pathname} />
+          <CompactNav shell="v1" items={visibleNavItems} pathname={location.pathname} />
         </header>
 
         <AppSidebar items={visibleNavItems} pathname={location.pathname} currentUser={currentUser} />
@@ -127,7 +119,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
         {showSidebarChat && (
           <aside
             aria-label="Chat with Janus" data-janus-chat=""
-            className="flex fixed right-0 z-40 flex-col border-l w-[24rem] xl:w-[28rem] p-4"
+            className="flex fixed right-0 z-40 flex-col border-l w-(--janus-side-chat) p-4"
             style={{
               top: '56px',
               bottom: 0,
@@ -147,19 +139,11 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
         <main className={`flex-grow min-h-0 w-full px-3 py-4 sm:px-5 md:py-6 lg:px-6 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}>
           <div className="min-w-0">
             {children}
-
-            {showInlineChat && (
-              <section className="mt-6" aria-label="Chat with Janus" data-janus-chat="">
-                <ErrorBoundary title="The chat panel crashed">
-                  <BriefingChat />
-                </ErrorBoundary>
-              </section>
-            )}
           </div>
         </main>
 
         <footer
-          className={`mt-auto border-t py-4 ${onChatPage ? 'max-md:hidden' : ''} ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}
+          className={`mt-auto border-t py-4 ${LEFT_SIDEBAR_OFFSET} ${rightOffset}`}
           style={{
             borderTopColor: 'rgba(99, 160, 255, 0.14)',
             background: 'rgba(4, 12, 40, 0.40)',

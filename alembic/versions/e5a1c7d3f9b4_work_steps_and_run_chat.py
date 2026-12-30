@@ -4,7 +4,7 @@
 * ``runtime_triggers.conversation_id``: the chat a follow-up was scheduled in.
 
 Revision ID: e5a1c7d3f9b4
-Revises: e5a1c7d3b9f2
+Revises: e5a0c3f7b9d2
 Create Date: 2026-12-30 08:00:00.000000
 """
 
@@ -16,7 +16,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e5a1c7d3f9b4"
-down_revision: str | Sequence[str] | None = "e5a1c7d3b9f2"
+down_revision: str | Sequence[str] | None = "e5a0c3f7b9d2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

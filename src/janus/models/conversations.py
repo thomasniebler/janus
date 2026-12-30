@@ -137,6 +137,13 @@ class ConversationMessage(database.Base):
         order_by="ConversationUIBlock.position",
         cascade="all, delete-orphan",
     )
+    #: What the user attached to it (``services/chat_attachments.py``).
+    attachments = relationship(
+        "ChatAttachment",
+        secondary="conversation_message_attachments",
+        back_populates="messages",
+        order_by="ChatAttachment.created_at",
+    )
 
 
 class ConversationToolCall(database.Base):

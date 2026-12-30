@@ -16,9 +16,9 @@ export const DOMAIN_QUERY_KEYS = {
   topics: [['topics'], ['topic-detail'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
   emails: [['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
-  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review']],
+  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review'], ['suggestion-counts']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
-  skills: [['skills'], ['skill-suggestions']],
+  skills: [['skills'], ['skill-suggestions'], ['suggestion-counts']],
   dashboard_widgets: [['dashboard', 'widgets']],
   // Janus's suggested automations are trigger_definitions rows too (JAN-235): list, history, and the nav-badge count.
   trigger_definitions: [['trigger-definitions'], ['trigger-proposals']],
@@ -29,10 +29,11 @@ export const DOMAIN_QUERY_KEYS = {
     ['knowledge-entity'],
     ['knowledge-merge-suggestions'],
     ['knowledge-extraction'],
+    ['suggestion-counts'],
   ],
-  wiki: [['wiki-pages'], ['wiki-page']],
+  wiki: [['wiki-pages'], ['wiki-page'], ['suggestion-counts']],
   // The adaptive state, its history and Janus's proposals (JAN-301) too.
-  character: [['character-profile'], ['character-state'], ['character-state-history'], ['character-state-proposals']],
+  character: [['character-profile'], ['character-state'], ['character-state-history'], ['character-state-proposals'], ['suggestion-counts']],
   // A proposal's blocked tools follow the unattended switch, so a policy change refreshes the review cards.
   tools: [['mcp-registry'], ['trigger-proposals']],
   // Account rows too: the connector thread flips their connection status (JAN-223).

@@ -8,16 +8,23 @@ and read during that turn; results stay in their ``<untrusted_tool_output>``
 boundary. Only the newest calls keep full arguments and results
 (:func:`replay_plan`); older ones stay listed with shortened arguments and a
 note to call the tool again, and the oldest turns are text only.
+
+Files the user attached are part of their message (:class:`AttachmentBudget`): a document as untrusted text, an image as
+a picture. The newest ones come first within one budget; an older one stays listed by its name.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolCall, ToolMessage
+
+from janus import prompt_injection
 
 #: Stands in for the user turn before Janus's opening message in a conversation Janus started, so the
 #: message list begins with a user turn as every provider requires.
@@ -75,15 +82,94 @@ class HistoryToolCall:
 
 
 @dataclass(frozen=True)
+class MessageAttachment:
+    """A file the user attached, as the model gets it: a document's text, or where an image's file is."""
+
+    name: str
+    #: A document's text inside its untrusted boundary; ``None`` for an image.
+    document: str | None = None
+    image_path: Path | None = None
+    mime_type: str = ""
+    #: The prompt-injection rules the document matched.
+    rules: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class HistoryTurn:
     """One exchange of the conversation: the user's text, the tool calls of the reply, and the reply text.
 
-    An empty ``user`` marks Janus's own opening message.
+    An empty ``user`` without attachments marks Janus's own opening message.
     """
 
     user: str
     assistant: str
     tool_calls: tuple[HistoryToolCall, ...] = field(default=())
+    attachments: tuple[MessageAttachment, ...] = field(default=())
+
+
+#: Characters of attached documents one model call gets in all, newest message first ...
+ATTACHED_MAX_CHARS = 120_000
+#: ... and images. Both only from the newest :data:`REPLAY_MAX_TURNS` turns.
+ATTACHED_MAX_IMAGES = 6
+#: A document is not cut below this; it is only named instead.
+_MIN_DOCUMENT_CHARS = 1_000
+_NO_TEXT = "(The user sent this without a message of their own.)"
+_NOT_SHOWN = "(Attached earlier: “{name}”. Its content is no longer shown to you; ask for it again if you need it.)"
+_NO_IMAGES = (
+    "(The user attached the image “{name}”, but the model you run on did not accept it, so you cannot see it. Say so; "
+    "a model that reads images can be chosen in Settings, AI & Models.)"
+)
+
+
+@dataclass
+class AttachmentBudget:
+    """What is left of the room for attached files in one model call; ask for the newest message first."""
+
+    chars: int = ATTACHED_MAX_CHARS
+    images: int = ATTACHED_MAX_IMAGES
+    #: ``False`` once the model refused images: they are named instead.
+    shows_images: bool = True
+
+    def content(self, text: str, attachments: Sequence[MessageAttachment]) -> str | list[str | dict[str, Any]]:
+        """A user message with its files: documents in front of the text, images as pictures after it."""
+        notes: list[str] = []
+        pictures: list[str | dict[str, Any]] = []
+        for attachment in attachments:
+            if attachment.document is not None:
+                notes.append(self._document(attachment.name, attachment.document))
+            elif (picture := self._picture(attachment)) is not None:
+                notes.append(f"(Attached image: “{attachment.name}”)")
+                pictures.append(picture)
+            else:
+                notes.append((_NOT_SHOWN if self.shows_images else _NO_IMAGES).format(name=attachment.name))
+        joined = "\n\n".join([*notes, text or _NO_TEXT]) if notes else text
+        return [{"type": "text", "text": joined}, *pictures] if pictures else joined
+
+    def _document(self, name: str, document: str) -> str:
+        if min(len(document), _MIN_DOCUMENT_CHARS) > self.chars:
+            return _NOT_SHOWN.format(name=name)
+        shown = prompt_injection.truncate_spotlighted(document, self.chars)
+        self.chars -= min(len(document), self.chars)
+        return shown
+
+    def _picture(self, attachment: MessageAttachment) -> dict[str, Any] | None:
+        if not self.shows_images or self.images <= 0 or attachment.image_path is None:
+            return None
+        try:
+            data = attachment.image_path.read_bytes()
+        except OSError:
+            return None
+        self.images -= 1
+        encoded = base64.b64encode(data).decode("ascii")
+        # The form every LangChain provider client converts to its own.
+        return {"type": "image_url", "image_url": {"url": f"data:{attachment.mime_type};base64,{encoded}"}}
+
+
+def has_images(history: History, attachments: Sequence[MessageAttachment]) -> bool:
+    """Whether a model call with these would show the model a picture."""
+    recent = [_as_turn(item) for item in history[-REPLAY_MAX_TURNS:]]
+    every = [*attachments, *(attachment for turn in recent for attachment in turn.attachments)]
+    return any(attachment.image_path is not None for attachment in every)
 
 
 #: What a model call takes as the conversation so far; ``(user, assistant)`` pairs are turns without tool calls.
@@ -161,18 +247,31 @@ def history_call_id(turn_index: int, position: int) -> str:
     return f"janus_history_{turn_index}_{position}"
 
 
-def history_to_messages(history: History, *, replay_tool_calls: bool = True) -> list[BaseMessage]:
+def _user_content(turns: Sequence[HistoryTurn], budget: AttachmentBudget) -> list[str | list[str | dict[str, Any]]]:
+    """The user's side of each turn, with the files of the newest turns."""
+    contents: list[str | list[str | dict[str, Any]]] = []
+    for age, turn in enumerate(reversed(turns)):
+        room = budget if age < REPLAY_MAX_TURNS else AttachmentBudget(chars=0, images=0)
+        contents.append(room.content(turn.user, turn.attachments) or JANUS_OPENED_PLACEHOLDER)
+    return contents[::-1]
+
+
+def history_to_messages(
+    history: History, *, replay_tool_calls: bool = True, attachments: AttachmentBudget | None = None
+) -> list[BaseMessage]:
     """Turn the conversation so far into chat messages, with each reply's tool calls and their results.
 
     ``(user, assistant)`` pairs are accepted as turns without tool calls.
     ``replay_tool_calls=False`` (a model call that binds no tools, where
-    providers reject tool messages) keeps only the text.
+    providers reject tool messages) keeps only the text. ``attachments`` is the
+    room the new message left for the files of earlier ones.
     """
     turns = [_as_turn(item) for item in history]
     plan = replay_plan(turns) if replay_tool_calls else ReplayPlan(frozenset(), frozenset())
+    said = _user_content(turns, attachments or AttachmentBudget())
     messages: list[BaseMessage] = []
     for turn_index, turn in enumerate(turns):
-        messages.append(HumanMessage(content=turn.user or JANUS_OPENED_PLACEHOLDER))
+        messages.append(HumanMessage(content=said[turn_index]))
         if turn_index in plan.listed_turns:
             messages.extend(_tool_messages(turn_index, turn.tool_calls, plan))
         messages.append(AIMessage(content=turn.assistant or NO_REPLY_PLACEHOLDER))

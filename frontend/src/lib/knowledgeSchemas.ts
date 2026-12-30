@@ -132,6 +132,15 @@ const storedToolCallSchema = z.looseObject({
   approval: z.enum(['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped']).nullable().optional(),
 });
 
+/** A file attached to a chat message. */
+export const chatAttachmentSchema = z.looseObject({
+  id: z.string(),
+  kind: z.enum(['image', 'document']),
+  name: z.string(),
+  mime_type: z.string(),
+  size_bytes: z.number(),
+});
+
 export const conversationMessagePageSchema = z.looseObject({
   messages: z.array(
     z.looseObject({
@@ -140,6 +149,7 @@ export const conversationMessagePageSchema = z.looseObject({
       content: z.string(),
       created_at: z.string(),
       tool_calls: z.array(storedToolCallSchema).optional(),
+      attachments: z.array(chatAttachmentSchema).optional(),
     })
   ),
   has_earlier: z.boolean().optional(),

@@ -1,4 +1,4 @@
-"""What the main chat's and a thread's system prompt say about threads: when to start one, its steps, its end."""
+"""What the system prompt tells the model about its place: the main chat, or a thread with a task."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ import html
 
 from sqlalchemy.orm import object_session
 
-from janus import models
-from janus.services.chat_threads import unsuspected
+from janus import models, prompt_injection
 
 _MAIN_CHAT_NOTE = """
 
@@ -18,7 +17,8 @@ change), do it yourself, here. Anything that needs more than one step, needs res
 a thread: call start_thread at once, without asking and without doing the first step here. When one message asks for
 several such things, start one thread for each. Give start_thread your approach and the steps; the user sees both on
 the thread's card, as a list that is ticked off while the thread works. A thread knows nothing of this chat, so write
-its task complete: goal, dates, names, wishes. If a quick thing turns out to be bigger, start the thread then and put
+its task complete: goal, dates, names, wishes. Files attached to the user's newest message go along with start_thread
+and send_to_thread. If a quick thing turns out to be bigger, start the thread then and put
 what you already found into its task. After starting threads, say in one short sentence what you started; the user sees
 a card for each. What a thread found, and what you ask or tell the user
 by yourself, appears here as a message of that thread. You get the state of the open threads with every message;
@@ -93,3 +93,12 @@ def system_note(conversation: models.Conversation, *, can_start: bool = True) ->
         if (title := unsuspected(_todo_title(conversation))) is not None:
             note += _TODO_NOTE.format(title=html.escape(title, quote=False))
     return note if can_start or task else ""
+
+
+#: Stands in for a title or reply that looked like a prompt injection.
+WITHHELD = "(withheld: this text looked like a prompt injection)"
+
+
+def unsuspected(text: str | None) -> str | None:
+    """``text``, or :data:`WITHHELD` in its place when it looks like a prompt injection."""
+    return WITHHELD if prompt_injection.scan_text(text).suspected else text

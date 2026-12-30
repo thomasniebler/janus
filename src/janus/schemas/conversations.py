@@ -1,7 +1,7 @@
 """Response schemas for the messages of a conversation."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -49,6 +49,19 @@ class UIBlockResponse(BaseModel):
     answer: str | None = None
 
 
+class AttachmentResponse(BaseModel):
+    """A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    #: The web client shows an ``image`` and links a ``document``.
+    kind: Literal["image", "document"]
+    name: str
+    mime_type: str
+    size_bytes: int
+
+
 class MessageResponse(BaseModel):
     """Response schema for a single conversation message."""
 
@@ -60,6 +73,7 @@ class MessageResponse(BaseModel):
     created_at: datetime
     tool_calls: list[ToolCallResponse] = []
     ui_blocks: list[UIBlockResponse] = []
+    attachments: list[AttachmentResponse] = []
 
 
 class ThreadReport(BaseModel):

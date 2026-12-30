@@ -18,6 +18,9 @@ const meta: Meta<typeof ChatComposerView> = {
   args: {
     draft: '',
     onDraftChange: fn(),
+    files: [],
+    onAddFiles: fn(),
+    onRemoveFile: fn(),
     onSend: fn(),
     isBusy: false,
     isStopping: false,
@@ -54,6 +57,27 @@ export const WithDraft: Story = {
   args: { draft: 'Summarise my inbox' },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Send message' }));
+    await expect(args.onSend).toHaveBeenCalled();
+  },
+};
+
+/** Files go with the message, also without any text. */
+export const WithFiles: Story = {
+  args: {
+    files: [
+      {
+        key: 'a',
+        name: 'contract.pdf',
+        status: 'ready',
+        file: { id: 'a', kind: 'document', name: 'contract.pdf', mime_type: 'application/pdf', size_bytes: 82000 },
+      },
+    ],
+    queued: [{ id: 'q-1', text: '', status: 'sent', fileCount: 2 }],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('2 files')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Send message' }));
     await expect(args.onSend).toHaveBeenCalled();
   },

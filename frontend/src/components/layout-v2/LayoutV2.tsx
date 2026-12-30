@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
-import { authApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { OwlBand } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
+import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppTopNav } from './AppTopNav';
 import { ShellRailsContext } from './shellRailsContext';
@@ -34,15 +34,13 @@ const RAIL_HEIGHT = 'h-[calc(100dvh-9.125rem)]';
  */
 const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
   const location = useLocation();
-  const navigate = useNavigate();
   const navItems = useNavItems();
   const [isChatOpen, setIsChatOpen] = useState(true);
-  // Exactly one chat view per shell (JAN-248): the drawer at `lg`+ (when open),
-  // inline below the page content on narrower screens, and none on /chat itself.
+  // At most one chat view per shell (JAN-248): the drawer at `lg`+ (when open), and none on
+  // narrower screens or on /chat itself.
   const isDesktop = useMediaQuery(DESKTOP_CHAT_MEDIA_QUERY);
   const onChatPage = isChatRoute(location.pathname);
   const showDrawerChat = isDesktop && isChatOpen && !onChatPage;
-  const showInlineChat = !isDesktop && !onChatPage;
   // Page-level sidebars: conversations (chat) or sections (settings) on the left, the plan steps
   // on the right of /chat. Pages portal into them; narrower than `xl` they render inline as before.
   const isWide = useMediaQuery(WIDE_RAILS_MEDIA_QUERY);
@@ -56,14 +54,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
     [showLeftRail, showRightRail, leftSlot, rightSlot]
   );
 
-  const handleLogout = async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      // Ignore logout errors
-    }
-    navigate('/login');
-  };
+  const handleLogout = useLogout();
 
   return (
     <div className="relative flex min-h-screen flex-col bg-v2-bg font-sans text-v2-text">
@@ -100,14 +91,6 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
             <main className={`min-w-0 flex-1 px-3 py-4 sm:px-6 md:py-8 lg:px-8 ${CONTENT_MAX}`}>
               <div className="min-w-0">
                 {children}
-
-                {showInlineChat && (
-                  <section className="mt-8" aria-label="Chat with Janus" data-janus-chat="">
-                    <ErrorBoundary title="The chat panel crashed">
-                      <BriefingChat />
-                    </ErrorBoundary>
-                  </section>
-                )}
               </div>
             </main>
 
@@ -122,7 +105,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
             {showDrawerChat && (
               <aside
                 aria-label="Chat with Janus" data-janus-chat=""
-                className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} flex w-[23rem] shrink-0 flex-col border-l border-v2-border bg-[rgba(5,9,12,0.92)] backdrop-blur-[2px] xl:w-[26rem]`}
+                className={`sticky ${RAIL_TOP} ${RAIL_HEIGHT} flex w-(--janus-side-chat) shrink-0 flex-col border-l border-v2-border bg-[rgba(5,9,12,0.92)] backdrop-blur-[2px]`}
               >
                 <div className="flex items-center gap-2 border-b border-v2-border bg-black/40 px-4 py-2 uiv2-meta text-[10px] text-v2-text-muted">
                   <span aria-hidden="true" className="uiv2-beacon h-1.5 w-1.5 rounded-full bg-v2-accent" />
@@ -139,7 +122,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
         </ShellRailsContext.Provider>
 
         <footer
-          className={`mt-auto border-t border-v2-border bg-black/50 py-4 ${onChatPage ? 'max-md:hidden' : ''}`}
+          className={`mt-auto border-t border-v2-border bg-black/50 py-4`}
         >
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 uiv2-meta text-[10px] text-v2-text-muted sm:px-6 lg:px-8">
             <span aria-hidden="true" className="text-v2-accent">

@@ -37,9 +37,9 @@ test.describe('UIv2 wide layout', () => {
     const content = await page.locator('main').boundingBox();
     const rail = await page.getByRole('complementary', { name: 'Settings sections' }).boundingBox();
     expect(content && rail).toBeTruthy();
-    // The sidebar touches the content instead of sitting at the screen edge: the group is 2500px
-    // wide (220 + 1864 + 416) and centred in 3440px, so the left margin is 470px.
-    expect(rail!.x).toBeGreaterThan(400);
+    // The sidebar touches the content instead of sitting at the screen edge: the group is 2788px
+    // wide (220 + 1864 + 704) and centred in 3440px, so the left margin is 326px.
+    expect(rail!.x).toBeGreaterThan(300);
     expect(rail!.x + rail!.width).toBeCloseTo(content!.x, 0);
     expect(content!.width).toBeLessThanOrEqual(1864);
   });

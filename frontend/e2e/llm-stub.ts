@@ -20,6 +20,8 @@ export interface StubRequest {
   stream: boolean;
   /** Every message's text content, in order. */
   messages: { role: string; content: string }[];
+  /** How many images the messages carry. */
+  imageCount: number;
   /** Names of the tools the backend offered the model. */
   toolNames: string[];
 }
@@ -44,6 +46,9 @@ const messageText = (content: unknown): string => {
   }
   return '';
 };
+
+const imagesIn = (content: unknown): number =>
+  Array.isArray(content) ? content.filter((part) => part?.type === 'image_url').length : 0;
 
 /** The text of the last user message in a request. */
 export const lastUserMessage = (request: StubRequest): string =>
@@ -161,6 +166,7 @@ export class LLMStub {
         role: message.role,
         content: messageText(message.content),
       })),
+      imageCount: (body.messages ?? []).reduce((sum: number, message: { content: unknown }) => sum + imagesIn(message.content), 0),
       toolNames: (body.tools ?? []).map((tool: { function?: { name?: string } }) => tool.function?.name ?? ''),
     };
     const reply = helperReply(request, this.toolsetSelection) ?? this.handler(request);

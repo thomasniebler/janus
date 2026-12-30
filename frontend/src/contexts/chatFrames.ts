@@ -1,3 +1,4 @@
+import { toChatAttachments, type ChatAttachment } from '../lib/chatAttachments';
 import { closeOpenSteps, parsePlanEvent, PLAN_EVENT_PREFIX, upsertPlanStep } from '../lib/planSteps';
 import {
   attachApprovalRequest,
@@ -13,6 +14,13 @@ import type { ChatMessage, ToolSelectionEvent } from './chatSession';
 export const MAX_RETAINED_MESSAGES = 50;
 
 type MessageUpdater = (updater: (previous: ChatMessage[]) => ChatMessage[]) => void;
+
+/** What the user said, as the transcript shows it. */
+export const userMessage = (content: string, attachments: ChatAttachment[] = []): ChatMessage => ({
+  role: 'user',
+  content,
+  ...(attachments.length > 0 ? { attachments } : {}),
+});
 
 /** Returns `messages` with `update` applied to the streaming (last) assistant message; unchanged without one. */
 /** Sent when a stopped reply ended early, before its `__END__`. */
@@ -121,13 +129,15 @@ export const parseToolSelectionEvent = (raw: string): ToolSelectionEvent | null 
 
 /** Messages of `GET /api/conversations/{id}` with their stored tool calls (JAN-249) and UI blocks (JAN-252). */
 export const toChatMessages = (
-  messages: Array<{ id?: number; role: string; content: string; created_at?: string; tool_calls?: unknown; ui_blocks?: unknown }>
+  messages: Array<{ id?: number; role: string; content: string; created_at?: string; tool_calls?: unknown; ui_blocks?: unknown; attachments?: unknown }>
 ): ChatMessage[] =>
   messages
     .map((m) => {
       const message: ChatMessage = { role: m.role as ChatMessage['role'], content: m.content };
       if (m.id != null) message.id = m.id;
       if (m.created_at) message.createdAt = m.created_at;
+      const attachments = toChatAttachments(m.attachments);
+      if (attachments.length > 0) message.attachments = attachments;
       const toolCalls = toToolCallRecords(m.tool_calls);
       if (toolCalls.length > 0) message.toolCalls = toolCalls;
       const uiBlocks = toUIBlockPayloads(m.ui_blocks);

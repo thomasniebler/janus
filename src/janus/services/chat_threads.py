@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from janus import models, prompt_injection
-from janus.services import live_chats, work_steps
+from janus.services import live_chats, thread_notes, work_steps
 from janus.services.base import BaseService
 
 MAIN_CHAT_TITLE = "Main chat"
@@ -155,9 +155,13 @@ class ChatThreadService(BaseService):
             .first()
         )
 
-    def start_by_user(self, user_id: int, text: str | None = None) -> models.Conversation:
-        """A new thread; with ``text`` Janus answers it at once, as the user's first message there."""
+    def start_by_user(
+        self, user_id: int, text: str | None = None, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> models.Conversation:
+        """A new thread; with ``text`` or files Janus answers it at once, as the user's first message there."""
         message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text") if text is not None else None
+        if message is None and attachments:
+            message = ""  # files alone are a message too
         if message is not None and runner is None:
             raise ChatThreadError("threads cannot run here")
         thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id)
@@ -165,7 +169,12 @@ class ChatThreadService(BaseService):
         if message is not None:  # stored before it waits for a free slot, so a restart cannot lose it
             self.db.flush()
             self.db.add(
-                models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+                models.ConversationMessage(
+                    conversation_id=thread.id,
+                    role=models.MessageRole.USER,
+                    content=message,
+                    attachments=list(attachments),
+                )
             )
         self.db.commit()
         self.db.refresh(thread)
@@ -206,10 +215,17 @@ class ChatThreadService(BaseService):
         self.check_can_say(thread)
         self.add_message(thread, _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text"))
 
-    def add_message(self, thread: models.Conversation, message: str) -> None:
+    def add_message(
+        self, thread: models.Conversation, message: str, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> None:
         """Store a message of the user in a thread that nobody works in, and let Janus answer it."""
         self.db.add(
-            models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+            models.ConversationMessage(
+                conversation_id=thread.id,
+                role=models.MessageRole.USER,
+                content=message,
+                attachments=list(attachments),
+            )
         )
         thread.done_at = None
         thread.unread = False
@@ -379,18 +395,6 @@ def _cut(text: str) -> str:
     return text if len(text) <= READ_MESSAGE_CHARS else text[:READ_MESSAGE_CHARS] + " […]"
 
 
-# -- what the model is told -------------------------------------------------------
-
-
-#: Stands in for a title or reply that looked like a prompt injection.
-WITHHELD = "(withheld: this text looked like a prompt injection)"
-
-
-def unsuspected(text: str | None) -> str | None:
-    """``text``, or :data:`WITHHELD` in its place when it looks like a prompt injection."""
-    return WITHHELD if prompt_injection.scan_text(text).suspected else text
-
-
 def overview(db: Session, user_id: int) -> str | None:
     """The state of the user's open threads as an untrusted block for the main chat's model, or ``None`` without any.
 
@@ -405,10 +409,10 @@ def overview(db: Session, user_id: int) -> str | None:
     rows = [
         {
             "thread_id": thread.id,
-            "title": unsuspected(thread.title),
+            "title": thread_notes.unsuspected(thread.title),
             "state": statuses[thread.id].state,
-            "progress": unsuspected(work_steps.summary(thread.work_steps)),
-            "newest_reply": unsuspected(statuses[thread.id].preview),
+            "progress": thread_notes.unsuspected(work_steps.summary(thread.work_steps)),
+            "newest_reply": thread_notes.unsuspected(statuses[thread.id].preview),
             "todo_id": thread.planner_task_id,
         }
         for thread in threads

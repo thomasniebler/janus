@@ -14,7 +14,7 @@ import { JanusStartedNote } from './JanusConversationMarkers';
 import { MessageHandovers } from './MessageHandovers';
 import { ThreadCard } from './ThreadCard';
 import { ThreadCloseQuestion } from './ThreadCloseQuestion';
-import { isThread, placeThreads, type PlacedThread } from './chatThreads';
+import { isThread, placeThreads, type PlacedThread, type ThreadStart } from './chatThreads';
 import { EARLIER_STEP, linesAbove, questionsAbove, sinceLabel, transcriptWindow, useEpisodes } from './chatWindow';
 import { conversationTitle } from './conversationTitle';
 import { placeHandovers, useHandovers } from './handovers';
@@ -25,7 +25,7 @@ interface ChatTranscriptProps {
   conversation?: ConversationSummary;
   /** All of the user's conversations; the main chat shows its threads. */
   conversations: ConversationSummary[];
-  onContinueInThread: (text: string) => void;
+  onContinueInThread: (start: ThreadStart) => void;
 }
 
 /** How close to the end (in pixels) still counts as reading the newest message. */

@@ -22,7 +22,7 @@ from thread_fixtures import wait_until as _wait_until
 from janus import models, prompt_injection, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.runtime_adapter import RuntimeAdapter
-from janus.services import chat_condense, chat_thread_prompts, chat_threads, live_chats
+from janus.services import chat_condense, chat_threads, live_chats, thread_notes
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
@@ -222,7 +222,7 @@ def test_the_main_chat_sees_the_state_of_its_threads(client, model, user, db):
     threads, finished = message.split("Work finished lately")
     assert '"title": "Old"' not in threads and '"state": "done"' not in threads
     assert '"title": "Old", "result": "Bought"' in finished
-    assert "evil.example" not in message and chat_threads.WITHHELD in message
+    assert "evil.example" not in message and thread_notes.WITHHELD in message
     assert "New" in [thread["title"] for thread in _threads(client)]  # the tools stay usable
     # The stored message is only what the user wrote.
     assert client.get(f"/api/conversations/{main}").json()["messages"][0]["content"] == "news?"
@@ -430,7 +430,7 @@ def test_the_thread_tools_belong_to_the_main_chat_only(user, db):
 
     assert offered(main.id)
     assert not offered(ordinary.id) and not offered(None) and not offered(main.id, "trigger")
-    assert chat_thread_prompts.system_note(main, can_start=False) == ""
+    assert thread_notes.system_note(main, can_start=False) == ""
 
 
 def test_previews_are_plain_single_lines():
