@@ -9,6 +9,7 @@ The technical spec explains how Janus works: modules, data, flows and invariants
 | [Authentication and Security](auth-security.md) | Sessions, CSRF, tenant isolation, scans. |
 | [Background Workers and Runtime](background-workers-runtime.md) | Runtime, tools, triggers, delegation. |
 | [LLM and Agent Safety](llm-agent-safety.md) | Providers, prompt injection, unattended fences. |
+| [Memory](memory.md) | History, searchable and active memory, fading lines of finished work. |
 | [Data Model and Migrations](data-model-migrations.md) | Tables, Alembic, SQLite and PostgreSQL. |
 | [Frontend](frontend.md) | React app, shells, chat session, tests. |
 | [Mobile iOS](mobile-ios.md) | The SwiftUI prototype. |

@@ -19,6 +19,16 @@ Everything here is per user, except the skill library, which every user on the i
 
 ## Agent memory
 
+Janus keeps everything and reads little. What it knows sits in three layers:
+
+| Layer | What is in it | When Janus reads it |
+| --- | --- | --- |
+| History | every message of every chat | only when it opens a thread or an older part on purpose |
+| Searchable memory | your facts, one line for each finished piece of work, documents and chats in the knowledge search | when it searches |
+| Active memory | the [memory index](#the-memory-index), the newest part of the chat, notes on what is still open, finished work of the last 30 days | always |
+
+Facts stay until you or the [memory review](#memory-review) change them. Finished work fades: see [What Janus remembers of the main chat](chat.md#what-janus-remembers-of-the-main-chat).
+
 A memory fact is one short summary, with optional detail. Janus reads your facts in chat and in trigger runs.
 
 Facts come from three places:

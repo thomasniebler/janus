@@ -16,6 +16,7 @@ from janus.services import chat_questions, image_store, toolset_store
 from janus.services.base import BaseService
 from janus.services.chat_threads import ChatThreadService
 from janus.services.ui_blocks import UIBlockError
+from janus.time_utils import utcnow
 
 #: Conversations unattended runs may start for one owner per rolling day (JAN-319).
 MAX_JANUS_CONVERSATIONS_PER_DAY = 5
@@ -203,6 +204,14 @@ class ConversationService(BaseService):
             flag_modified(conversation, "updated_at")  # reading is no activity: keep the date
             self.db.commit()
             self.db.refresh(conversation)
+
+    def mark_seen_for_user(self, conversation: models.Conversation) -> None:
+        """The owner looks at the conversation now: nothing in it is new any more."""
+        conversation.unread = False
+        conversation.seen_at = utcnow()
+        flag_modified(conversation, "updated_at")  # looking is no activity: keep the date
+        self.db.commit()
+        self.db.refresh(conversation)
 
     def count_janus_conversations_since(self, user_id: int, since: datetime) -> int:
         """Counts the conversations unattended runs started for ``user_id`` since ``since``; digests are not theirs."""

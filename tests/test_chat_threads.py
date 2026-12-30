@@ -202,7 +202,10 @@ def test_an_approval_waits_in_the_thread(client, model, user, db):
 
 
 def test_the_main_chat_sees_the_state_of_its_threads(client, model, user, db):
-    """Each message comes with the threads as marked outside text; a suspicious reply is left out, not flagged."""
+    """Each message comes with the open threads as marked outside text, and a done one as a line of finished work.
+
+    A suspicious reply is left out, not flagged.
+    """
     main = _main(client)
     now = utcnow()
     for title, reply, done in (("Trip", "Train at 9", None), ("Bad", INJECTION, None), ("Old", "Bought", now)):
@@ -216,7 +219,9 @@ def test_the_main_chat_sees_the_state_of_its_threads(client, model, user, db):
     message = model.turns[0]["message"]
     assert message.endswith("news?") and "untrusted" in message
     assert '"state": "open", "newest_reply": "Train at 9"' in message
-    assert '"title": "Old", "state": "done"' in message
+    threads, finished = message.split("Work finished lately")
+    assert '"title": "Old"' not in threads and '"state": "done"' not in threads
+    assert '"title": "Old", "result": "Bought"' in finished
     assert "evil.example" not in message and chat_threads.WITHHELD in message
     assert "New" in [thread["title"] for thread in _threads(client)]  # the tools stay usable
     # The stored message is only what the user wrote.
@@ -230,7 +235,7 @@ def test_a_condensed_main_chat_goes_on_with_the_summary(client, model, user, db,
     monkeypatch.setattr(chat_condense, "KEEP_TURNS", 1)
 
     async def ainvoke(prompt):
-        return AIMessage(content="The user counts.")
+        return AIMessage(content='{"summary": "The user counts.", "finished": []}')
 
     utility = SimpleNamespace(llm=SimpleNamespace(ainvoke=ainvoke))
     monkeypatch.setattr(chat_condense.toolset_selection, "utility_service", lambda db, timeout: utility)

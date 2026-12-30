@@ -36,6 +36,7 @@ nav = [
     {"Background Workers and Runtime" = "tech-spec/background-workers-runtime.md"},
     {"LLM and Agent Safety" = "tech-spec/llm-agent-safety.md"},
     {"Authentication and Security" = "tech-spec/auth-security.md"},
+    {"Memory" = "tech-spec/memory.md"},
     {"Data Model and Migrations" = "tech-spec/data-model-migrations.md"},
     {"Coaches" = "tech-spec/coaches.md"},
     {"Frontend" = "tech-spec/frontend.md"},

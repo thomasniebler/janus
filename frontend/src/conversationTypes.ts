@@ -39,6 +39,8 @@ export interface ConversationSummary {
   preview?: string | null;
   /** What a thread has to say in the main chat: what Janus opened it with, or its newest reply nobody watched. */
   report?: ThreadReport | null;
+  /** When its owner last looked at the main chat; what came later is new to them. */
+  seen_at?: string | null;
 }
 
 /** A thread's message as the main chat shows it. */

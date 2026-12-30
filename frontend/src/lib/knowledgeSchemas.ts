@@ -109,6 +109,7 @@ export const conversationSummarySchema = z.looseObject({
   preview: z.string().nullable().optional(),
   // What a thread has to say in the main chat.
   report: threadReportSchema.nullable().optional(),
+  seen_at: z.string().nullable().optional(),
 });
 
 export const conversationSummaryListSchema = z.array(conversationSummarySchema);

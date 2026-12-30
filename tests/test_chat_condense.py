@@ -1,6 +1,10 @@
-"""The main chat's older turns become a summary, and nothing gets lost when that fails."""
+"""The main chat's older turns become a summary, and nothing gets lost when that fails.
+
+The lines of finished work the same pass writes are covered in ``test_chat_episodes.py``.
+"""
 
 import asyncio
+import json
 import threading
 from types import SimpleNamespace
 
@@ -39,7 +43,7 @@ def utility(monkeypatch):
 
     async def ainvoke(prompt):
         prompts.append(prompt)
-        return AIMessage(content=f"notes {len(prompts)}")
+        return AIMessage(content=json.dumps({"summary": f"notes {len(prompts)}", "finished": []}))
 
     service = SimpleNamespace(llm=SimpleNamespace(ainvoke=ainvoke))
     monkeypatch.setattr(toolset_selection, "utility_service", lambda db, timeout: service)
