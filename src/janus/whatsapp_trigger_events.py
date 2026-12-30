@@ -78,6 +78,15 @@ def referenced_users(message_proto: Any) -> tuple[str, ...]:
     return tuple(sorted(users))
 
 
+def mentioned_ids(message_proto: Any) -> tuple[str, ...]:
+    """Full JIDs a message @-mentions, from any ``contextInfo`` it carries."""
+    try:
+        contexts = [getattr(value, "contextInfo", None) for _descriptor, value in message_proto.ListFields()]
+    except Exception:
+        return ()
+    return tuple(dict.fromkeys(jid for context in contexts if context is not None for jid in context.mentionedJID))
+
+
 def own_users(client: Any, *, quiet: bool = False) -> frozenset[str]:
     """The linked account's own user ids (phone-number JID and LID); empty, and mentions off, on failure."""
     try:

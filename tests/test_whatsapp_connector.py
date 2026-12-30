@@ -208,6 +208,8 @@ def test_register_handlers_account_mode_registers_message_and_history_only():
         "ConnectFailure",
         "Message",
         "HistorySync",
+        "JoinedGroup",
+        "GroupInfoEvent",
     }
     assert client.qr_handler is None
 

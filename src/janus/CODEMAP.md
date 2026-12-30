@@ -17,7 +17,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | A2A server | `a2a_server.py` (card, JSON-RPC), `a2a_peer_runtime.py` (shareable tools, starts a peer's task), `workers/a2a_connection.py` (holds the connection to a paired Janus) |
 | Mail | `processor.py` (rules, classification), `imap_service.py`, `graph_mail_service.py` (Outlook) |
 | Planner | `planner_service.py`, `reminder_service.py` |
-| WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py` |
+| WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py`, `whatsapp_names.py` (names of people and groups) |
 | LLM | `llm_service.py`, `llm_usage.py` |
 | Persistence | `database.py`, `models_*.py` (re-exported by `models/`), `schemas/` (Pydantic) |
 | Workers | `workers/`, `worker_manager.py`, `background_tasks.py` |

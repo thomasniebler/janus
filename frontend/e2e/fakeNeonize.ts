@@ -19,6 +19,7 @@ type FakeNeonizeCommand =
   | { type: 'connected' }
   | { type: 'disconnected' }
   | { type: 'logged_out' }
+  | { type: 'contacts'; names: Record<string, string> }
   | {
       type: 'message';
       id: string;

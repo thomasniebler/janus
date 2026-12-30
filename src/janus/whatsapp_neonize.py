@@ -15,6 +15,7 @@ from typing import Any
 
 from janus import config, database, models, time_utils, whatsapp_trigger_events
 from janus.security import security_service
+from janus.whatsapp_names import AccountNames
 from janus.whatsapp_translate import (
     NeonizeConversationPayload,
     NeonizeMessagePayload,
@@ -191,6 +192,7 @@ class NeonizeConnector:
         # The linked account's own user ids (phone-number JID and LID), for
         # recognising mentions of it (JAN-361); filled on connect.
         self.own_users: frozenset[str] = frozenset()
+        self._names = AccountNames(account_id)
 
     def connect_and_run(self) -> None:
         """Blocking: open the Neonize connection and dispatch events until disconnected."""
@@ -209,9 +211,12 @@ class NeonizeConnector:
             if self.account_id is not None:
                 _update_account_status(self.account_id, models.WhatsAppConnectionStatus.DEGRADED, error=str(exc))
             raise
+        finally:
+            self._names.stop()
 
     def stop(self) -> None:
         """Best-effort disconnect from any thread; pairing uses ``stop()``, as ``disconnect()`` leaves it blocking."""
+        self._names.stop()
         if self.client is not None:
             stop_client = getattr(self.client, "stop", None) if self.setup_session_id is not None else None
             try:  # noqa: SIM105
@@ -236,6 +241,8 @@ class NeonizeConnector:
         if self.account_id is not None:
             client.event(ev.MessageEv)(self._on_message)
             client.event(ev.HistorySyncEv)(self._on_history_sync)
+            client.event(ev.JoinedGroupEv)(self._on_names_changed)
+            client.event(ev.GroupInfoEv)(self._on_names_changed)
         if self.setup_session_id is not None:
             client.qr(self._on_qr)
             client.event(ev.PairStatusEv)(self._on_pair_status)
@@ -245,6 +252,7 @@ class NeonizeConnector:
         if self.account_id is not None:
             _update_account_status(self.account_id, models.WhatsAppConnectionStatus.CONNECTED)
             self.own_users = whatsapp_trigger_events.own_users(client)
+            self._names.schedule_refresh(client)
         if self.setup_session_id is not None:
             _update_setup_session_pairing(
                 self.setup_session_id,
@@ -267,6 +275,8 @@ class NeonizeConnector:
 
     def _on_logged_out(self, client: Any, event: Any) -> None:
         del client, event
+        # The device is gone; Neonize crashes the process on contact lookups in a store without one.
+        self._names.stop()
         if self.account_id is not None:
             _update_account_status(
                 self.account_id,
@@ -330,15 +340,23 @@ class NeonizeConnector:
             return
         if not self.own_users:  # messages can arrive before ConnectedEv; mentions need the identity
             self.own_users = whatsapp_trigger_events.own_users(client, quiet=True)
-        self._ingest(*translated, live=True)
+        conversation, message = self._names.directory(client).enrich(*translated)
+        self._ingest(conversation, message, live=True)
+        if not conversation.title_known and conversation.conversation_type == models.WhatsAppConversationType.GROUP:
+            self._names.schedule_refresh(client)
 
     def _on_history_sync(self, client: Any, event: Any) -> None:
-        del client
+        directory = self._names.directory(client)
         try:
             for conversation_payload, message_payload in translate_history_sync(event):
-                self._ingest(conversation_payload, message_payload)
+                self._ingest(*directory.enrich(conversation_payload, message_payload))
         except Exception as exc:
             logger.warning("Failed to process WhatsApp history-sync event: %s", exc)
+        self._names.schedule_refresh(client)
+
+    def _on_names_changed(self, client: Any, event: Any) -> None:
+        del event
+        self._names.schedule_refresh(client)
 
     def _ingest(
         self,
