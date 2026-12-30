@@ -100,7 +100,7 @@ from janus import config, database, runtime, security
 from janus import startup as startup_module
 from janus.database import Base, get_db
 from janus.main import api
-from janus.services import auth_service, vector_index
+from janus.services import auth_service
 
 _SQLALCHEMY_DATABASE_URL = "sqlite://"
 _engine = create_engine(
@@ -259,19 +259,61 @@ def file_database(monkeypatch, tmp_path):
     engine.dispose()
 
 
+#: The schema without rows and without tables, as SQLite database images, by number of mapped
+#: tables: a test may import a module that maps more.
+_schema_images: dict[int, tuple[bytes, bytes]] = {}
+
+
+def _schema_image_pair() -> tuple[bytes, bytes]:
+    """Returns the images of the fresh schema and of an empty database, building them on first use."""
+    key = len(Base.metadata.tables)
+    if key not in _schema_images:
+        template = create_engine("sqlite://", poolclass=StaticPool)
+        with template.connect() as connection:
+            sqlite_connection = connection.connection.driver_connection
+            Base.metadata.create_all(bind=connection)
+            connection.commit()
+            fresh = sqlite_connection.serialize()
+            Base.metadata.drop_all(bind=connection)
+            connection.commit()
+            sqlite_connection.execute("VACUUM")
+            _schema_images[key] = (fresh, sqlite_connection.serialize())
+        template.dispose()
+    return _schema_images[key]
+
+
+def _load_image(image: bytes) -> None:
+    """Replaces the whole shared in-memory database with ``image``."""
+    connection = _engine.raw_connection()
+    try:
+        connection.rollback()
+        connection.driver_connection.deserialize(image)
+    finally:
+        connection.close()
+
+
 @pytest.fixture
 def db():
-    """Creates all tables, yields a session, then drops all tables."""
-    Base.metadata.create_all(bind=_engine)
+    """Yields a session on a fresh schema and leaves an empty database behind.
+
+    The shared in-memory database is loaded from an image, which takes about 1 ms; creating and
+    dropping every table takes about 0.1 s. ``file_database`` is a real file, so it creates them.
+    Loading the empty image also removes tables outside the ORM metadata, such as the
+    runtime-managed FTS5 keyword tables (JAN-241).
+    """
+    in_memory = isinstance(_engine.pool, StaticPool)
+    if in_memory:
+        fresh, empty = _schema_image_pair()
+        _load_image(fresh)
+    else:
+        Base.metadata.create_all(bind=_engine)
     session = _TestingSessionLocal()
     yield session
     session.close()
-    Base.metadata.drop_all(bind=_engine)
-    # The runtime-managed FTS5 keyword tables (JAN-241) are not in the ORM
-    # metadata; drop them too so ids from one test never match in the next.
-    with _TestingSessionLocal() as cleanup:
-        vector_index.drop_keyword_tables(cleanup)
-        cleanup.commit()
+    if in_memory:
+        _load_image(empty)
+    else:
+        Base.metadata.drop_all(bind=_engine)
 
 
 @pytest.fixture

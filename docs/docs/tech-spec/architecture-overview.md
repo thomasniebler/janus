@@ -148,6 +148,17 @@ The `main` ruleset requires `ci-result` and `pr-title`. `ci-result` fails a pull
 
 A newer push cancels the older run of the same PR (`concurrency` per workflow and PR). Nightly and dispatched runs are never cancelled. Every runner job has a `timeout-minutes` (`tests/test_workflows.py` fails without one). Reports upload on `!cancelled()` and are kept 14 days.
 
+### Claude in GitHub
+
+Two workflows run `anthropics/claude-code-action`. Neither is a required check.
+
+| Workflow | Runs when | Does |
+| --- | --- | --- |
+| `claude-code-review.yml` | a non-draft pull request is opened, updated or marked ready; pull requests opened by bots and the release PR are skipped | reviews the change and comments on it; a newer push cancels the older review |
+| `claude.yml` | an issue, comment or review mentions `@claude` | answers the request with the issue or pull request as context |
+
+Setup: install the [Claude GitHub App](https://github.com/apps/claude) on the repository and store the token from `claude setup-token` as the Actions secret `CLAUDE_CODE_OAUTH_TOKEN`. The action accepts only people with write access and by default skips bots and pull requests from forks. The workflow token is read-only.
+
 ### CI cost report
 
 `scripts/actions_cost_report.py` reads run and job history (read-only token) and prices it.

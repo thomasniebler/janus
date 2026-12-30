@@ -159,6 +159,14 @@ def test_draft_pull_requests_skip_the_test_steps():
             assert "needs.changes.outputs.full == 'true'" in _step(jobs[job], name)["if"], (job, name)
 
 
+def test_claude_review_skips_drafts_bots_and_release_prs():
+    """Automatic model reviews run only on pull requests that are ready and hold new work."""
+    condition = _load("claude-code-review.yml")["jobs"]["claude-review"]["if"]
+    assert "!github.event.pull_request.draft" in condition
+    assert "github.event.pull_request.user.type != 'Bot'" in condition
+    assert "!startsWith(github.head_ref, 'release-please--')" in condition
+
+
 def test_cancelled_runs_skip_report_uploads():
     """Superseded runs do not spend time uploading reports (`!cancelled()`, not `always()`)."""
     for name in ("ci.yml", "semgrep.yml", "dependency-audit.yml"):
