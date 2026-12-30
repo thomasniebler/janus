@@ -440,7 +440,6 @@ def test_a_saved_change_asks_for_sending_and_a_sync_does_not(world, monkeypatch,
     monkeypatch.setattr(
         event, "listen", lambda *args: (request.addfinalizer(lambda: event.remove(*args)), listen(*args))
     )
-    monkeypatch.setattr(task_sync, "_installed", False)
     task_sync.install()
     task_sync.install()
     world.google.add("One")

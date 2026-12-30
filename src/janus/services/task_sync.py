@@ -486,17 +486,9 @@ def _after_rollback(session: Session) -> None:
     session.info.pop(_CHANGED, None)
 
 
-_install_lock = threading.Lock()
-_installed = False
-
-
 def install() -> None:
     """Attach the session listeners once per process (idempotent)."""
-    global _installed
-    with _install_lock:
-        if _installed:
-            return
-        event.listen(Session, "after_flush", _after_flush)
-        event.listen(Session, "after_commit", _after_commit)
-        event.listen(Session, "after_rollback", _after_rollback)
-        _installed = True
+    listeners = {"after_flush": _after_flush, "after_commit": _after_commit, "after_rollback": _after_rollback}
+    for name, listener in listeners.items():
+        if not event.contains(Session, name, listener):
+            event.listen(Session, name, listener)
