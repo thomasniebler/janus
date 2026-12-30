@@ -3,10 +3,12 @@
 import time
 
 from janus import event_logger, models, planner_service
+from janus.services import task_sync
 
 
 def planner_sync_loop():
-    """Periodically synchronize planner data."""
+    """Periodically synchronize planner data, and send changed tasks to their service in between."""
+    task_sync.install()
     while True:
         try:
             event_logger.log(models.EventType.INFO, "PlannerSync", "Starting background planner sync.")

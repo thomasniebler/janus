@@ -4,12 +4,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { plannerApi } from '../../../api';
 import { useChatNavigation } from '../../../contexts/chatNavigation';
+import { haveSeveralOrigins } from '../../../lib/taskTree';
 import type { ConversationSummary, Task } from '../../../types';
 import { ThreadCloseQuestion } from '../ThreadCloseQuestion';
 import { isDone as isThreadDone } from '../chatThreads';
 import { conversationsQueryKey, useConversations } from '../janusConversations';
 import { PLAN_QUERY_KEYS } from '../day/dayQueries';
 import { groupTasks, tasksInQuestion, taskWhen, undoPatch, type TaskChange } from './panelTasks';
+import { ReadOnlyTasksNotice } from '../planner/ReadOnlyTasksNotice';
+import { ReminderList } from '../planner/ReminderList';
+import { TaskDetails } from '../planner/TaskOrigin';
 import { MUTED_CLASS } from './panelStyles';
 import type { SidePanelValue } from './sidePanel';
 
@@ -59,12 +63,13 @@ interface TaskRowProps {
   thread?: ConversationSummary;
   now: Date;
   isSubtask: boolean;
+  showOrigin: boolean;
   change?: TaskChange;
   onDone: () => void;
   onUndo: () => void;
 }
 
-const TaskRow: React.FC<TaskRowProps> = ({ task, thread, now, isSubtask, change, onDone, onUndo }) => {
+const TaskRow: React.FC<TaskRowProps> = ({ task, thread, now, isSubtask, showOrigin, change, onDone, onUndo }) => {
   const isAsked = thread?.close_asked === true;
   const isDone = isAsked || change?.label === 'Done';
   const hasClosedThread = isDone && thread != null && isThreadDone(thread);
@@ -90,6 +95,7 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, thread, now, isSubtask, change,
           <span className={`min-w-0 break-words text-[15px] ${isDone ? 'line-through' : ''}`}>{task.title}</span>
           <span className={`shrink-0 ${MUTED_CLASS}`}>{taskWhen(task, now)}</span>
         </div>
+        <TaskDetails task={task} showOrigin={showOrigin} className={MUTED_CLASS} />
         {thread && !hasClosedThread && <LinkedThread thread={thread} />}
         {change && <ChangeNote title={task.title} label={hasClosedThread ? 'Done with its thread' : change.label} onUndo={onUndo} />}
       </div>
@@ -168,12 +174,14 @@ export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
   });
 
   const now = new Date();
+  const showOrigin = haveSeveralOrigins(tasks);
   const threadOf = (task: Task) => (task.read_only ? undefined : conversations.find((thread) => thread.todo?.id === task.id));
   const asked = tasksInQuestion(conversations, tasks, ticked);
   const groups = [...(asked.unknown.length > 0 ? [{ label: 'Ticked off', tasks: asked.unknown }] : []), ...groupTasks([...tasks, ...asked.known], now)];
   const hasFailed = finish.isError || undo.isError || add.isError;
   return (
     <>
+      <ReadOnlyTasksNotice className="mb-3" />
       {tasksState === 'loading' && <p className={MUTED_CLASS}>Loading your tasks…</p>}
       {tasksState === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400">Your tasks could not be loaded.</p>}
       {tasksState === 'ready' && groups.length === 0 && <p className={MUTED_CLASS}>No open tasks.</p>}
@@ -188,6 +196,7 @@ export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
                 task={task}
                 thread={threadOf(task)}
                 now={now}
+                showOrigin={showOrigin}
                 isSubtask={!task.read_only && group.tasks.some((other) => !other.read_only && other.id === task.parent_task_id)}
                 change={task.read_only ? undefined : changes.get(task.id)}
                 onDone={() => finish.mutate(task)}
@@ -198,6 +207,14 @@ export const PanelTasks: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
         </section>
       ))}
       <AddTask onAdd={add.mutateAsync} isAdding={add.isPending} />
+      <ReminderList
+        frame={(list) => (
+          <section aria-label="Reminders" className="mt-4">
+            <h3 className={`mb-1 font-semibold ${MUTED_CLASS}`}>Reminders</h3>
+            {list}
+          </section>
+        )}
+      />
     </>
   );
 };

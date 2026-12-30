@@ -112,6 +112,10 @@ A paired Janus without a public address holds a long-poll connection to the reac
 
 Connecting asks for `calendar.readonly` (required) and `calendar.events` (optional; the owner can untick it). `calendar_write_ready` in `GET /api/connections` and the `calendar.write` capability are read from the granted scopes, so a connection from before the scope existed keeps reading until the owner signs in again.
 
+## Permission to change tasks
+
+Google: connecting asks for `tasks.readonly` (required) and `tasks` (optional). Microsoft: `Tasks.ReadWrite` is asked for only by **Allow changes** (`GET /api/connections/microsoft/auth-url?tasks=true`) and again on every reconnect of a connection that has it, so a registration without the permission keeps working. `services/task_backends.py` reads what is allowed from the granted scopes; a backend cannot be chosen without the write scope.
+
 ## Google Drive permission
 
 The full `drive` scope is asked for only by **Allow Google Drive** (`GET /api/connections/google/auth-url?files=true`), never by signing in or connecting. A connection that has it asks for it again on every reconnect. The stored credential lists the scopes Google really granted, because every token refresh asks for exactly those; `files_ready` is read from the same list. What may be done with it is limited in code, see [Coaches](coaches.md#writing-into-the-owners-spreadsheet).

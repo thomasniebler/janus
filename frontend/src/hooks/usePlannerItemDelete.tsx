@@ -1,13 +1,20 @@
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 import { plannerApi } from '../api';
+import type { Task } from '../types';
 import { useConfirmDialog } from './useConfirmDialog';
 
 export interface PlannerDeleteTarget {
   kind: 'task' | 'event';
   id: number;
   title: string;
+  /** The to-do service that holds the task too, and where it is deleted with it. */
+  place?: string;
 }
+
+/** The service a task is deleted in along with Janus. */
+export const placeOf = (task: Task): string | undefined =>
+  task.backend && task.backend !== 'local' ? task.source_label : undefined;
 
 const deleteErrorMessage = (error: unknown) => {
   const detail = axios.isAxiosError(error) ? (error.response?.data as { detail?: unknown } | undefined)?.detail : null;
@@ -15,7 +22,7 @@ const deleteErrorMessage = (error: unknown) => {
 };
 
 /**
- * Deletes a local planner task or event after the user confirms (JAN-221). Render
+ * Deletes a planner task or event after the user confirms (JAN-221). Render
  * `feedback` (the confirmation dialog and any delete error) once; `onDeleted` runs
  * after the backend removed the item, e.g. to refetch. A deleted task's subtasks are
  * kept and move up a level.
@@ -33,7 +40,7 @@ export function usePlannerItemDelete(onDeleted: () => Promise<unknown> | void) {
       title: target.kind === 'task' ? 'Delete task?' : 'Delete event?',
       message:
         target.kind === 'task'
-          ? `Delete "${target.title}"? Its subtasks stay and move up a level.`
+          ? `Delete "${target.title}"${target.place ? ` here and in ${target.place}` : ''}? Its subtasks stay and move up a level.`
           : `Delete "${target.title}"?`,
       confirmLabel: 'Delete',
       tone: 'warning',

@@ -19,6 +19,7 @@ mock_provider "azuread" {
         "Chat.ReadWrite"        = "00000000-0000-0000-0000-000000000004"
         "Mail.Read"             = "00000000-0000-0000-0000-000000000005"
         "Mail.Send"             = "00000000-0000-0000-0000-000000000006"
+        "Tasks.ReadWrite"       = "00000000-0000-0000-0000-000000000008"
         "User.Read"             = "00000000-0000-0000-0000-000000000007"
       }
     }
@@ -59,13 +60,15 @@ run "the_default_only_reads" {
 run "every_option" {
   variables {
     send_mail        = true
+    tasks            = true
     agent_tools      = true
     admin_consent    = true
     sign_in_audience = "AzureADandPersonalMicrosoftAccount"
   }
   assert {
     condition = toset(output.permissions) == toset([
-      "Calendars.Read", "Calendars.Read.Shared", "Chat.Read", "Chat.ReadWrite", "Mail.Read", "Mail.Send", "User.Read",
+      "Calendars.Read", "Calendars.Read.Shared", "Chat.Read", "Chat.ReadWrite", "Mail.Read", "Mail.Send",
+      "Tasks.ReadWrite", "User.Read",
     ])
     error_message = "All permissions from the docs must be listed."
   }

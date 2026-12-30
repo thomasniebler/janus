@@ -8,12 +8,15 @@ import { DayMailCard } from '../components/features/day/DayMailCard';
 import { DaySources } from '../components/features/day/DaySources';
 import { SuggestionRow } from '../components/features/day/SuggestionRow';
 import { planDays, splitSuggestions } from '../components/features/day/dayPlan';
+import { ReadOnlyTasksNotice } from '../components/features/planner/ReadOnlyTasksNotice';
+import { ReminderList } from '../components/features/planner/ReminderList';
 import { PLAN_QUERY_KEYS, useDayEvents, useDayMail, useDaySuggestions, useDayTasks } from '../components/features/day/dayQueries';
 import { ThreadCloseQuestion } from '../components/features/ThreadCloseQuestion';
 import { conversationsQueryKey, useConversations } from '../components/features/janusConversations';
 import { Card } from '../components/ui/Card';
 import { useDayPageContext } from '../hooks/pageContextSections';
 import { usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
+import { haveSeveralOrigins } from '../lib/taskTree';
 import type { PlannerSuggestion, Task } from '../types';
 
 const MAILS_SHOWN = 5;
@@ -85,6 +88,7 @@ const DayPage: React.FC = () => {
 
   const onAnswer = (suggestion: PlannerSuggestion, accept: boolean) => answer.mutate({ suggestion, accept });
   const onDone = (task: Task) => setStatus.mutate({ task, status: 'Done' });
+  const showOrigin = haveSeveralOrigins(tasks.data);
   const isLoading = events.isLoading || tasks.isLoading;
   const hasFailed = events.isError || tasks.isError;
 
@@ -92,6 +96,7 @@ const DayPage: React.FC = () => {
     <div className="space-y-5 animate-in fade-in duration-500">
       <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Day</h1>
       <DayAddForm />
+      <ReadOnlyTasksNotice />
       {feedback}
       <Feedback
         hasFailed={setStatus.isError || answer.isError}
@@ -123,6 +128,7 @@ const DayPage: React.FC = () => {
                 suggestions={forEvents}
                 onAnswer={onAnswer}
                 isAnswering={answer.isPending}
+                showOrigin={showOrigin}
                 onDone={onDone}
                 onDelete={requestDelete}
               />
@@ -133,10 +139,19 @@ const DayPage: React.FC = () => {
           {plan.undated.length > 0 && (
             <DayGroupCard
               group={{ key: 'undated', label: 'No date', events: [], tasks: plan.undated }}
+              showOrigin={showOrigin}
               onDone={onDone}
               onDelete={requestDelete}
             />
           )}
+          <ReminderList
+            frame={(list) => (
+              <Card className="px-5 py-4" role="region" aria-label="Reminders">
+                <h2 className="text-base font-bold">Reminders</h2>
+                {list}
+              </Card>
+            )}
+          />
           <DaySources />
         </div>
       </div>

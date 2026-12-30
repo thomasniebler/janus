@@ -221,8 +221,10 @@ def _build_default_registry() -> ToolRegistry:
             ),
             ToolRegistryEntry(
                 id="planner.local",
+                # Their text can come from Google Tasks or Microsoft To Do, also from lists shared by others.
+                reads_untrusted_content=True,
                 display_name="Read local planner",
-                description="Read Janus-owned local planner tasks.",
+                description="Read the user's tasks in Janus, Google Tasks or Microsoft To Do, wherever they keep them.",
                 required_capabilities=("planner.local",),
                 operation="read",
                 risk_level="low",
@@ -235,7 +237,7 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="planner.local.write",
                 display_name="Change local planner",
-                description="Create, update, complete, move, and reorder Janus-owned local planner tasks.",
+                description="Create, update, complete, move, and reorder the user's tasks, wherever they keep them.",
                 required_capabilities=("planner.local",),
                 operation="write",
                 risk_level="medium",

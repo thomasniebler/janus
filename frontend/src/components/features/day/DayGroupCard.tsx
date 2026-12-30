@@ -4,8 +4,9 @@ import { Trash2 } from 'lucide-react';
 import { calendarEventItemId } from '../../../hooks/pageContextSections';
 import { formatServerDate, formatServerTime } from '../../../lib/serverTime';
 import type { CalendarEvent, PlannerSuggestion, Task } from '../../../types';
-import type { PlannerDeleteTarget } from '../../../hooks/usePlannerItemDelete';
+import { placeOf, type PlannerDeleteTarget } from '../../../hooks/usePlannerItemDelete';
 import { Card } from '../../ui/Card';
+import { TaskDetails } from '../planner/TaskOrigin';
 import { endOnDay, isContinued, taskDate, type DayGroup } from './dayPlan';
 import { SuggestionRow, type SuggestionAnswer } from './SuggestionRow';
 
@@ -57,23 +58,31 @@ const taskWhen = (task: Task, groupKey: string): string | null => {
   return isDateOnly ? null : formatServerTime(date, CLOCK);
 };
 
-const TaskRow: React.FC<{ task: Task; groupKey: string; onDone: () => void; onDelete: () => void }> = ({ task, groupKey, onDone, onDelete }) => (
-  <li data-ui-item={`task:${task.id}`} className="flex items-center gap-3 py-1.5">
+interface TaskRowProps {
+  task: Task;
+  groupKey: string;
+  showOrigin: boolean;
+  onDone: () => void;
+  onDelete: () => void;
+}
+
+const TaskRow: React.FC<TaskRowProps> = ({ task, groupKey, showOrigin, onDone, onDelete }) => (
+  <li data-ui-item={`task:${task.id}`} className="flex items-start gap-3 py-1.5">
     {task.read_only ? (
-      <span aria-hidden="true" className="mx-1.5 h-2 w-2 shrink-0 rounded-full bg-gray-400" />
+      <span aria-hidden="true" className="mx-1.5 mt-2 h-2 w-2 shrink-0 rounded-full bg-gray-400" />
     ) : (
       <input
         type="checkbox"
         aria-label={`Mark ${task.title} done`}
         checked={false}
         onChange={onDone}
-        className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
+        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary"
       />
     )}
-    <span className="min-w-0 flex-1 break-words text-[15px]">
-      {task.title}
-      {task.read_only && <span className={`ml-2 ${mutedClass}`}>{task.source_label}</span>}
-    </span>
+    <div className="min-w-0 flex-1">
+      <p className="break-words text-[15px]">{task.title}</p>
+      <TaskDetails task={task} showOrigin={showOrigin} className={mutedClass} />
+    </div>
     <span className={`shrink-0 ${groupKey === 'overdue' ? 'text-[13px] font-semibold text-accent' : mutedClass}`}>
       {taskWhen(task, groupKey)}
     </span>
@@ -89,12 +98,14 @@ interface DayGroupCardProps {
   suggestions?: PlannerSuggestion[];
   onAnswer?: SuggestionAnswer;
   isAnswering?: boolean;
+  /** Tasks from several places are on the page, so each one says where it lives. */
+  showOrigin?: boolean;
   onDone: (task: Task) => void;
   onDelete: (target: PlannerDeleteTarget) => void;
 }
 
 /** One day (or "Overdue", "Later", "No date"): its events by time, then its tasks to tick off. */
-export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, suggestions = [], onAnswer, isAnswering, onDone, onDelete }) => {
+export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, suggestions = [], onAnswer, isAnswering, showOrigin = false, onDone, onDelete }) => {
   const headingId = `day-group-${group.key}`;
   return (
     <Card className="px-5 py-4" role="region" aria-labelledby={headingId}>
@@ -123,8 +134,9 @@ export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, su
             key={`${task.source}-${task.id}`}
             task={task}
             groupKey={group.key}
+            showOrigin={showOrigin || task.read_only}
             onDone={() => onDone(task)}
-            onDelete={() => onDelete({ kind: 'task', id: task.id, title: task.title })}
+            onDelete={() => onDelete({ kind: 'task', id: task.id, title: task.title, place: placeOf(task) })}
           />
         ))}
       </ul>

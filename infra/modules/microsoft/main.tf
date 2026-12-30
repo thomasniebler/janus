@@ -22,6 +22,7 @@ locals {
   permissions = distinct(concat(
     ["Calendars.Read.Shared", "Mail.Read"],
     var.send_mail ? ["Mail.Send"] : [],
+    var.tasks ? ["Tasks.ReadWrite"] : [],
     var.agent_tools ? ["User.Read", "Calendars.Read", "Chat.Read"] : [],
     var.agent_tools && var.send_mail ? ["Chat.ReadWrite"] : [],
   ))

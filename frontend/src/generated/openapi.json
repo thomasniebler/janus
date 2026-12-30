@@ -13464,7 +13464,7 @@
           "connections"
         ],
         "summary": "Auth Url",
-        "description": "Starts \"Connect <provider>\" and returns the provider's sign-in URL; ``files`` also asks for Google Drive.",
+        "description": "Starts \"Connect <provider>\" and returns the provider's sign-in URL.\n\n``files`` also asks for Google Drive, ``tasks`` for changing the owner's tasks.",
         "operationId": "auth_url_api_connections__provider__auth_url_get",
         "parameters": [
           {
@@ -13484,6 +13484,16 @@
               "type": "boolean",
               "default": false,
               "title": "Files"
+            }
+          },
+          {
+            "name": "tasks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Tasks"
             }
           },
           {
@@ -16294,7 +16304,7 @@
           "planner"
         ],
         "summary": "Delete Local Item",
-        "description": "Delete one of the caller's local tasks (its subtasks move up a level) or events; 404 otherwise.",
+        "description": "Delete one of the caller's tasks (its subtasks move up a level) or local events; 404 otherwise.\n\nA task of Google Tasks or Microsoft To Do is deleted there too; 502 when the service refuses, and it is kept.",
         "operationId": "delete_local_item_api_planner_local__kind___item_id__delete",
         "parameters": [
           {
@@ -16317,6 +16327,434 @@
             "schema": {
               "type": "integer",
               "title": "Item Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/task-backends": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Task Backends",
+        "description": "Returns the places the caller's tasks can live, and the chosen one.",
+        "operationId": "get_task_backends_api_planner_task_backends_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskBackends"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/task-backend": {
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Choose Task Backend",
+        "description": "Chooses where the caller's tasks live, moving the open ones along if asked; 502 when the service refuses.",
+        "operationId": "choose_task_backend_api_planner_task_backend_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskBackendChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskBackends"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/reminders": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Reminders",
+        "description": "Returns the caller's open reminders, the next one first, each with the mail it came from.",
+        "operationId": "get_reminders_api_planner_reminders_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderItem"
+                  },
+                  "title": "Response Get Reminders Api Planner Reminders Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/reminders/{reminder_id}/complete": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Complete Reminder",
+        "description": "Ticks off one of the caller's open reminders.",
+        "operationId": "complete_reminder_api_planner_reminders__reminder_id__complete_post",
+        "parameters": [
+          {
+            "name": "reminder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reminder Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/reminders/{reminder_id}/reopen": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Reopen Reminder",
+        "description": "Takes back that one of the caller's reminders was ticked off.",
+        "operationId": "reopen_reminder_api_planner_reminders__reminder_id__reopen_post",
+        "parameters": [
+          {
+            "name": "reminder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reminder Id"
             }
           },
           {
@@ -36713,6 +37151,39 @@
             "type": "string",
             "title": "Source Label"
           },
+          "backend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backend"
+          },
+          "list_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Name"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
+          },
           "read_only": {
             "type": "boolean",
             "title": "Read Only"
@@ -36880,6 +37351,39 @@
           "source_label": {
             "type": "string",
             "title": "Source Label"
+          },
+          "backend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backend"
+          },
+          "list_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Name"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
           },
           "read_only": {
             "type": "boolean",
@@ -37426,6 +37930,7 @@
           "google_calendar",
           "google_tasks",
           "microsoft_calendar",
+          "microsoft_todo",
           "o365",
           "jira",
           "ado"
@@ -37687,6 +38192,92 @@
         ],
         "title": "RelevantMail",
         "description": "The mail beside the chat (``services/mail_cards.py``)."
+      },
+      "ReminderItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "prepare_for_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepare For At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source_email_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Email Id"
+          },
+          "source_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Subject"
+          },
+          "source_sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sender"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "due_at"
+        ],
+        "title": "ReminderItem",
+        "description": "An open reminder that Janus took from a mail."
       },
       "RemoteSkillSummary": {
         "properties": {
@@ -41291,6 +41882,126 @@
         ],
         "title": "SystemEventResponse",
         "description": "One row of the system event log."
+      },
+      "TaskBackend": {
+        "type": "string",
+        "enum": [
+          "local",
+          "google",
+          "microsoft"
+        ],
+        "title": "TaskBackend",
+        "description": "Where the owner's tasks live: only in Janus, or in the to-do service of a connected account."
+      },
+      "TaskBackendChoice": {
+        "properties": {
+          "backend": {
+            "$ref": "#/components/schemas/TaskBackend"
+          },
+          "move": {
+            "type": "boolean",
+            "title": "Move",
+            "default": false
+          },
+          "delete_originals": {
+            "type": "boolean",
+            "title": "Delete Originals",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "backend"
+        ],
+        "title": "TaskBackendChoice",
+        "description": "Payload for choosing where the tasks live."
+      },
+      "TaskBackendOption": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/TaskBackend"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "none",
+              "read",
+              "write"
+            ],
+            "title": "Access"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "open_tasks": {
+            "type": "integer",
+            "title": "Open Tasks",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "access"
+        ],
+        "title": "TaskBackendOption",
+        "description": "One place where the user's tasks can live."
+      },
+      "TaskBackends": {
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskBackend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/TaskBackendOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "unsent": {
+            "type": "integer",
+            "title": "Unsent",
+            "default": 0
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "title": "TaskBackends",
+        "description": "Where the user's tasks live, and where else they could."
       },
       "TaskCapture": {
         "properties": {

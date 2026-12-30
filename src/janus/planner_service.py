@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from janus import database, event_logger, models, planner_trigger_events, reminder_service, status_service
 from janus.connectors import google, google_errors, jira, microsoft_calendar
 from janus.planner_trigger_events import CALENDAR_EVENT_FIELDS, TASK_FIELDS, PendingPlannerEvent
-from janus.services import microsoft_connect_service, oauth_connection_service, topic_service
+from janus.services import microsoft_connect_service, oauth_connection_service, task_backends, task_sync, topic_service
 from janus.services.local_planner_service import LocalPlannerService
 from janus.time_utils import format_english_month_day, normalize_timestamp, to_naive_utc
 from janus.trigger_events import TriggerEvent
@@ -188,14 +188,29 @@ class PlannerService:
                     pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CREATED, new_event))
                 self._log_item(f"Added new event: {event_data['summary']}", account, event_data["external_id"])
 
+    def _sync_items(self, account: models.PlannerAccount, now: datetime, pending: list[PendingPlannerEvent]) -> bool:
+        """Bring the stored items in line with one source; ``False`` when Janus has no connector for it."""
+        backend = next((b for b in task_backends.REMOTE.values() if b.provider == account.provider), None)
+        if backend is not None and task_backends.chosen(self.db, account.user_id) is not None:
+            pending.extend(task_sync.sync(self.db, account, backend))
+            return True
+        connector = self.get_connector(account)
+        if not connector:
+            return False
+        # Calendar window: today plus everything the preparation outlook looks at.
+        start_time = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        end_time = start_time + reminder_service.PREPARATION_HORIZON + timedelta(days=1)
+        self._sync_tasks(account, connector.fetch_tasks(), pending, now)
+        fetched_events = connector.fetch_events(start_time, end_time)
+        self._sync_events(account, fetched_events, pending)
+        self._remove_missing_events(account, {event["external_id"] for event in fetched_events}, start_time, end_time)
+        account.baselined_calendar_ids = list(account.selected_calendar_ids or [])
+        return True
+
     def sync_all(self, user_id: int | None = None):
         """Syncs all active planner accounts (tasks and calendar events), or only ``user_id``'s."""
         accounts = self._active_accounts(user_id)
-
-        # Calendar window: today plus everything the preparation outlook looks at.
         now = datetime.now(UTC)
-        start_time = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        end_time = start_time + reminder_service.PREPARATION_HORIZON + timedelta(days=1)
 
         for account in accounts:
             # Each account syncs as its owner, so its events are owned (JAN-272).
@@ -209,18 +224,9 @@ class PlannerService:
                         f"Starting sync for planner account: {account.name}",
                         {"provider": account.provider.value},
                     )
-                    connector = self.get_connector(account)
-                    if not connector:
-                        continue
                     pending: list[PendingPlannerEvent] = []
-
-                    self._sync_tasks(account, connector.fetch_tasks(), pending, now)
-                    fetched_events = connector.fetch_events(start_time, end_time)
-                    self._sync_events(account, fetched_events, pending)
-                    self._remove_missing_events(
-                        account, {event["external_id"] for event in fetched_events}, start_time, end_time
-                    )
-                    account.baselined_calendar_ids = list(account.selected_calendar_ids or [])
+                    if not self._sync_items(account, now, pending):
+                        continue
 
                     self.db.commit()
                     account.last_sync_at = datetime.now(UTC)

@@ -10,15 +10,16 @@ and proposes new tasks and events for you to approve.
 | --- | --- | --- |
 | **Google Calendar** | Events of the calendars you pick | **Settings → Connections → Calendar & tasks** → connect Google |
 | **Google Tasks** | Your tasks | Same Google connection |
+| **Microsoft To Do** | Your tasks | **Settings → Connections → Calendar & tasks** → [Where your tasks live](#where-your-tasks-live) |
 | **Outlook Calendar** | Events of the calendars you pick, through Microsoft Graph | **Settings → Connections → Calendar & tasks** → connect Microsoft |
 | **Jira** | Open issues assigned to you, as tasks | `janus planner add` (below) |
-| **Janus planner** | Your own local tasks and events | Built in; nothing to connect |
+| **Janus planner** | Your own tasks and events | Built in; nothing to connect |
 
-Synced sources are read-only, with one exception: Janus can create, change and
-delete events in your Google Calendar once you
-[allow it](integrations.md#calendar-changes). Ask for it in chat. Outlook
-calendars, Google Tasks and Jira are never written to. The Janus planner can be
-edited by you and by Janus.
+Janus can create, change and delete events in your Google Calendar once you
+[allow it](integrations.md#calendar-changes); ask for it in chat. Tasks can be
+changed in the place [you choose for them](#where-your-tasks-live). Outlook
+calendars and Jira are never written to. The Janus planner can be edited by you
+and by Janus.
 
 The Google and Microsoft buttons work only after an administrator configured
 the provider's OAuth client. See [Integrations](integrations.md).
@@ -38,6 +39,47 @@ a personal access token on its own. `janus planner list` shows your sources.
 `PROVIDER` is one of `jira`, `google_calendar`, `google_tasks` or
 `microsoft_calendar`; connect Google and Outlook in Settings rather than with
 this command. Any other provider is refused before the token prompt.
+
+## Where your tasks live
+
+All your tasks live in one place. Under **Settings → Connections → Calendar &
+tasks → Where your tasks live** you pick it: only **Janus**, **Google Tasks** or
+**Microsoft To Do**. The card appears when there is a choice.
+
+- **Google Tasks** needs permission to change tasks. **Allow changes** opens
+  Google's page; leave the box for tasks ticked. A connection made before Janus
+  asked for this permission needs it once.
+- **Microsoft To Do** is asked for the same way. An administrator may have to
+  add the [permission](integrations.md#microsoft-to-do) first.
+- Until you choose, new tasks stay in Janus, and Google Tasks can be read but
+  not ticked off.
+
+From then on every task you or Janus add goes there, and both sides show the
+same. A change you make in Janus is sent right away. A change made at the
+service arrives with the next [sync](#sync). When both sides changed the same
+field, the one made in Janus stays. If the service cannot be reached, the card
+and the Day page say so, and Janus sends the change with a later sync.
+
+Every task names its place and its list, with a link to it where the service
+offers one. Some things stay in Janus because the services have no room for
+them: the time of a due date, the urgency, the order, and subtasks (below the
+first level for Google Tasks, all of them for Microsoft To Do). The list of
+flagged mails in Microsoft To Do is left out.
+
+### Move your tasks
+
+When you pick another place while you have open tasks elsewhere, Janus asks:
+
+- **Move** takes the open tasks along. Tasks with the same title, date and notes
+  become one. If you tick the box, Janus then deletes the originals at the old
+  service, each only once its copy is saved. Google tasks that were assigned in
+  a document or a chat are never deleted.
+- **Switch without moving** leaves them where they are. Janus no longer shows
+  them. **Move here** on the card takes them along later, as long as Janus knows
+  them.
+
+Finished tasks stay where they are. Disconnecting a service keeps its tasks in
+Janus.
 
 ## Sync
 
@@ -67,13 +109,17 @@ The **Day** page (`/day`) shows the next two weeks on one page.
   planned, and tasks due after two weeks are under **Later**. An event over
   several days stands on each of them. Tasks without a
   date have their own card. Tick a task to complete it; **Undo** brings it back.
-  The trash icon deletes a local item. Imported items are read-only and name
-  their source.
+  The trash icon deletes a task, also at the service it lives in, or a local
+  event. Items Janus cannot change have no checkbox and name their source.
 - **Add.** Type a title, then choose **Add task** (with or without a time) or
   **Add event** (needs a time; without an end it lasts one hour).
 - **Suggestions.** What Janus found in your mail waits under **Shall I add
   this?**. A suggested change of an event is shown under that event. **Skip**
   dismisses it. To edit a suggestion before you accept it, use the Dashboard.
+- **Reminders.** What Janus took from [your mail](#preparation-reminders-from-mail)
+  to remind you of, with its notes and the mail. Tick a reminder when it is
+  settled; **Undo** brings it back. They also stand below the tasks beside the
+  chat.
 - **Mail that matters.** The newest important mails. **All mail** opens the full
   list.
 - **Sources.** One line names your connected calendars and the last sync.
@@ -94,19 +140,19 @@ events.
 Two Dashboard widgets show the planner:
 
 - **Schedule**: today's events, local and imported, one row per event.
-- **Active Tasks**: your local tasks as a tree (a parent with open subtasks
-  becomes a group heading), followed by imported tasks.
+- **Active Tasks**: your tasks as a tree (a parent with open subtasks
+  becomes a group heading), followed by those Janus can only read.
 
 Use **Widget options** on the Dashboard to show or hide any widget.
 
-## Local tasks
+## Your tasks
 
-Janus-owned tasks support subtasks (any depth), an urgency (`low`, `normal`,
+Tasks support subtasks (any depth), an urgency (`low`, `normal`,
 `high`, `critical`), and an explicit order among siblings. Completing a parent
 does not complete its children. Janus refuses a move that would put a task
 under itself or one of its own subtasks.
 
-In chat, Janus can read and change local tasks with its planner tools. A task
+In chat, Janus can read and change your tasks with its planner tools. A task
 can have a [thread](chat.md#threads-and-tasks) that works on it; both close
 together. The
 [Todo Chat companion](desktop.md#todo-chat-companion) is a desktop sidebar for
@@ -164,7 +210,7 @@ Janus keeps these as reminder memory. A later mail about the same thing
 refreshes the reminder instead of adding a second one. Each active reminder is
 mirrored as a calendar entry titled `[Prep] …` or `[Event] …`.
 
-The morning briefing and the Secretary see your active reminders and the next
+The [Day page](#the-day-page) lists them. The morning briefing and the Secretary see your active reminders and the next
 six weeks of synced events, and point out what needs preparation now.
 
 Reminders expire on their own: event reminders 24 hours after they are due,

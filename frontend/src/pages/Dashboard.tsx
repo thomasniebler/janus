@@ -17,7 +17,7 @@ import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { CollapsibleCard } from '../components/ui/CollapsibleCard';
 import { useDashboardPageContext } from '../hooks/pageContextSections';
-import { usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
+import { placeOf, usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
 import type {
   DashboardWidgetKey,
   DashboardWidgetPreference,
@@ -605,7 +605,7 @@ const Dashboard: React.FC = () => {
             <DashboardTaskTree
               tasks={tasksQuery.data ?? []}
               onStatusChange={(task, status) => updateTask.mutate({ id: task.id, data: { status } })}
-              onDelete={(task) => requestDelete({ kind: 'task', id: task.id, title: task.title })}
+              onDelete={(task) => requestDelete({ kind: 'task', id: task.id, title: task.title, place: placeOf(task) })}
             />
           </div>
         ) : (

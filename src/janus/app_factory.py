@@ -44,6 +44,7 @@ from janus.api import (
     planner_items,
     planner_sources,
     planner_suggestions,
+    planner_tasks,
     push,
     runtime_tasks,
     runtime_triggers,
@@ -197,6 +198,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(planner.router, dependencies=csrf_dependencies)
     api.include_router(planner_sources.router, dependencies=csrf_dependencies)
     api.include_router(planner_items.router, dependencies=csrf_dependencies)
+    api.include_router(planner_tasks.router, dependencies=csrf_dependencies)
     api.include_router(llm_models.router, dependencies=csrf_dependencies)
     api.include_router(runtime_tasks.router, dependencies=csrf_dependencies)
     api.include_router(runtime_triggers.router, dependencies=csrf_dependencies)

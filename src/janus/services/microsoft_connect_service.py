@@ -31,6 +31,8 @@ CALLBACK_PATH = "/api/connections/microsoft/callback"
 GRAPH_SCOPES = [f"{GRAPH_SCOPE_PREFIX}Calendars.Read.Shared"]
 MAIL_SCOPE = f"{GRAPH_SCOPE_PREFIX}Mail.Read"
 MAIL_SEND_SCOPE = f"{GRAPH_SCOPE_PREFIX}Mail.Send"
+#: Microsoft To Do; asked for separately ("Allow Microsoft To Do"), so a registration without it keeps working.
+TASKS_SCOPE = f"{GRAPH_SCOPE_PREFIX}Tasks.ReadWrite"
 LOGIN_SCOPES = [*GRAPH_SCOPES, MAIL_SCOPE]
 _BARE_SCOPES = {"openid", "profile", "email", "offline_access"}
 
@@ -63,12 +65,16 @@ def login_scopes() -> list[str]:
     return [*LOGIN_SCOPES, MAIL_SEND_SCOPE] if config.settings.microsoft_mail_send else list(LOGIN_SCOPES)
 
 
-def begin_login(db: Session, user_id: int, redirect_uri: str) -> str:
-    """Starts the auth-code flow, stores its state for the callback, and returns Microsoft's sign-in URL."""
+def begin_login(db: Session, user_id: int, redirect_uri: str, *, tasks: bool = False) -> str:
+    """Starts the auth-code flow, stores its state for the callback, and returns Microsoft's sign-in URL.
+
+    ``tasks`` also asks for Microsoft To Do. A connection that already has it asks again on every reconnect.
+    """
+    current = connections.get_connection(db, user_id, connections.MICROSOFT)
+    wants_tasks = tasks or bool(current and TASKS_SCOPE in (current.scopes or []))
+    scopes = [*login_scopes(), *([TASKS_SCOPE] if wants_tasks else [])]
     try:
-        flow = _application().initiate_auth_code_flow(
-            login_scopes(), redirect_uri=redirect_uri, prompt="select_account"
-        )
+        flow = _application().initiate_auth_code_flow(scopes, redirect_uri=redirect_uri, prompt="select_account")
     except (ValueError, OSError) as exc:  # malformed tenant id, or authority discovery unreachable
         logger.warning("Microsoft sign-in could not start: %s", type(exc).__name__)
         raise MicrosoftLoginError("microsoft_flow_failed") from exc

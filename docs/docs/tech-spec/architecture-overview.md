@@ -73,7 +73,7 @@ Rule for background code: open a session per unit of work and close it in `final
 - **Thin routers.** Routers hold route declarations, dependency wiring and request/response mapping. Domain behavior lives in services.
 - **Ownership in services.** User-owned rows are read and changed through `*_for_user` methods that filter on the owner in the same query. A foreign id answers exactly like a missing one.
 - **Threads, not async workers.** Background work stays thread-based until an architecture change says otherwise.
-- **Janus owns the writable planner.** Local tasks and events are the only writable planner records; imported providers are read-only context.
+- **One place for the tasks.** Every task of the owner is a `planner_tasks` row and lives in the backend the owner chose (Janus, Google Tasks, Microsoft To Do); code changes the row, and `task_sync` keeps the service equal. Imported calendars and Jira issues are read-only context.
 - **Docs are part of the product.** `docs/docs/` is served in the app and read by the agent's `docs` tool.
 - **Import boundaries.** Four import-linter contracts in `pyproject.toml` (`task lint:imports`, checked in CI):
     - Only the composition roots (`main.py`, `app_factory.py`, `cli.py`) import `api/`, `websocket/`, `app_factory` or `main`.

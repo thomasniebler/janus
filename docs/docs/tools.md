@@ -348,17 +348,19 @@ the machine's Azure identity can see. Read-only. Administrators only; needs
 
 ## Jira task tools
 
-`jira` · never. Read tasks from your Jira integration. Needs a connected Jira
-account.
+`jira` · never. Read tasks from your Jira integration, and Google Tasks that
+Janus can only read so far. Needs a connected account.
 
 ## Read local planner
 
-`planner.local` · never. Read Janus's own planner tasks. Always available.
+`planner.local` · never. Read your tasks, wherever
+[they live](planner.md#where-your-tasks-live). Always available.
 
 ## Change local planner
 
 `planner.local.write` · required, In chat Always allow, Unattended Off. Create,
-update, complete, move and reorder local planner tasks. In chat this runs
+update, complete, move and reorder your tasks. A change also reaches Google
+Tasks or Microsoft To Do if your tasks live there. In chat this runs
 without an approval card unless you set *Ask every time*.
 
 ## Reminders

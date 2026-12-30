@@ -131,6 +131,32 @@ const GRANTED_SCOPES = [
   'https://www.googleapis.com/auth/calendar.readonly',
   'https://www.googleapis.com/auth/tasks.readonly',
 ].join(' ');
+const TASKS_WRITE_SCOPE = 'https://www.googleapis.com/auth/tasks';
+/** What the user ticks on Google's consent page. */
+let grantedScopes = GRANTED_SCOPES;
+
+/** The tasks in the fake Google Tasks list; a test that changes them starts from this one. */
+const googleTasks = new Map<string, Record<string, unknown>>();
+const resetGoogleTasks = () => {
+  googleTasks.clear();
+  googleTasks.set('gtask-1', { id: 'gtask-1', title: 'E2E Google task', status: 'needsAction' });
+};
+const TASKS_PATH = /^\/google\/tasks\/v1\/lists\/(?:e2e-list|@default)\/tasks(?:\/(.+))?$/;
+
+/** Google Tasks v1 as far as Janus uses it: list, get, insert, patch and delete a task. */
+const answerTasks = (request: RecordedRequest, taskId: string | undefined) => {
+  if (request.method === 'POST') {
+    const id = `gtask-${googleTasks.size + 1}`;
+    googleTasks.set(id, { status: 'needsAction', ...JSON.parse(request.body), id });
+    return { json: googleTasks.get(id)! };
+  }
+  if (!taskId) return { json: { items: [...googleTasks.values()].filter((task) => task.status !== 'completed') } };
+  const task = googleTasks.get(taskId);
+  if (!task) return { status: 404, json: { error: { code: 404, message: 'Not Found' } } };
+  if (request.method === 'PATCH') Object.assign(task, JSON.parse(request.body));
+  if (request.method === 'DELETE') googleTasks.delete(taskId);
+  return { json: task };
+};
 
 const JIRA_ACCOUNT = 'E2E Jira';
 const JIRA_TOKEN = 'e2e-jira@example.com:e2e-jira-api-token-never-returned';
@@ -140,6 +166,8 @@ const fakeGoogleAndJira: FakeHandler = (request: RecordedRequest) => {
   const url = new URL(request.url, E2E_FAKE_UPSTREAM_URL);
   const route = `${request.method} ${decodeURIComponent(url.pathname)}`;
   const day = todayUtc();
+  const tasksPath = TASKS_PATH.exec(decodeURIComponent(url.pathname));
+  if (tasksPath) return answerTasks(request, tasksPath[1]);
   switch (route) {
     case 'POST /google/token': {
       const form = new URLSearchParams(request.body);
@@ -152,7 +180,7 @@ const fakeGoogleAndJira: FakeHandler = (request: RecordedRequest) => {
           refresh_token: REFRESH_TOKEN,
           expires_in: 3599,
           token_type: 'Bearer',
-          scope: GRANTED_SCOPES,
+          scope: grantedScopes,
         },
       };
     }
@@ -197,8 +225,8 @@ const fakeGoogleAndJira: FakeHandler = (request: RecordedRequest) => {
       };
     case 'GET /google/tasks/v1/users/@me/lists':
       return { json: { items: [{ id: 'e2e-list', title: 'E2E list' }] } };
-    case 'GET /google/tasks/v1/lists/e2e-list/tasks':
-      return { json: { items: [{ id: 'gtask-1', title: 'E2E Google task', status: 'needsAction' }] } };
+    case 'GET /google/tasks/v1/users/@me/lists/@default':
+      return { json: { id: 'e2e-list', title: 'E2E list' } };
     case 'GET /jira/rest/api/3/search/jql':
       return {
         json: {
@@ -243,7 +271,7 @@ const mockGoogleConsent = async (page: Page, code: string) => {
     const callback = new URL(authorize.searchParams.get('redirect_uri')!);
     callback.searchParams.set('code', code);
     callback.searchParams.set('state', seen.state ?? '');
-    callback.searchParams.set('scope', GRANTED_SCOPES);
+    callback.searchParams.set('scope', grantedScopes);
     await route.fulfill({ status: 302, headers: { location: callback.toString() } });
   });
   return seen;
@@ -269,6 +297,10 @@ test.afterAll(async () => {
 });
 
 test.describe('Planner: Google Calendar and Tasks', () => {
+  test.beforeEach(() => {
+    grantedScopes = GRANTED_SCOPES;
+    resetGoogleTasks();
+  });
   test.afterEach(async ({ page }) => {
     await resetGoogle(page);
   });
@@ -408,6 +440,52 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     // Nothing was exchanged with Google.
     expect(upstream.requests.filter((request) => request.url.startsWith('/google/token'))).toEqual([]);
   });
+
+  // Last here: afterwards the shared admin has chosen Janus, so Google Tasks are no longer listed.
+  test('keeps all tasks in Google Tasks once chosen, moves the local ones there, and back', async ({ page }) => {
+    const localTitle = `E2E task to move ${Date.now()}`;
+    await api(page, 'post', '/api/planner/local/tasks', { title: localTitle });
+    await mockGoogleConsent(page, 'e2e-auth-code');
+    await page.goto('/settings?tab=connections&sub=calendar');
+    await page.getByRole('button', { name: 'Connect Google' }).click();
+    await expect(page.getByText(`Connected as ${PRIMARY_CALENDAR}`)).toBeVisible();
+    await runBackendPython(SYNC_SCRIPT);
+
+    // Before the choice, a Google task can only be read; the Day page leads to the choice.
+    await page.goto('/day');
+    await expect(page.getByText('E2E Google task')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Mark E2E Google task done' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Choose where they live' }).click();
+
+    // Allowing changes leads to Google and back, straight to the question about the open tasks.
+    grantedScopes = `${GRANTED_SCOPES} ${TASKS_WRITE_SCOPE}`;
+    await page.getByRole('button', { name: 'Allow changes in Google Tasks' }).click();
+    const toGoogle = page.getByRole('dialog', { name: 'Move your tasks to Google Tasks?' });
+    await toGoogle.getByRole('button', { name: /^Move \d+ tasks?$/ }).click();
+    await expect(toGoogle).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /Google Tasks/ })).toBeChecked();
+    await expect.poll(() => [...googleTasks.values()].map((task) => task.title)).toContain(localTitle);
+
+    // Now it can be ticked off here, and is finished at Google too.
+    await page.goto('/day');
+    await expect(page.getByText('Google Tasks · E2E list').first()).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Mark E2E Google task done' }).click();
+    await expect(page.getByText('Done: E2E Google task')).toBeVisible();
+    await expect.poll(() => googleTasks.get('gtask-1')?.status).toBe('completed');
+
+    // Back to Janus; the original is deleted at Google because the user said so.
+    await page.goto('/settings?tab=connections&sub=calendar');
+    await page.getByRole('radio', { name: /Janus/ }).click();
+    const toJanus = page.getByRole('dialog', { name: 'Move your tasks to Janus?' });
+    await toJanus.getByRole('checkbox', { name: /Then delete them in Google Tasks/ }).check();
+    await toJanus.getByRole('button', { name: /^Move \d+ tasks?$/ }).click();
+    await expect(page.getByRole('radio', { name: /Janus/ })).toBeChecked();
+    await expect.poll(() => [...googleTasks.values()].map((task) => task.title)).not.toContain(localTitle);
+    const tasks: Array<{ id: number; title: string; backend: string }> = await (await page.request.get('/api/planner/tasks')).json();
+    const moved = tasks.find((task) => task.title === localTitle)!;
+    expect(moved.backend).toBe('local');
+    await api(page, 'delete', `/api/planner/local/tasks/${moved.id}`);
+  });
 });
 
 test.describe('Planner: Jira', () => {
@@ -513,7 +591,7 @@ test.describe('Planner: suggestion review', () => {
     await expect(taskCard).toHaveCount(0);
     await expect(page.getByText('1 Pending')).toBeVisible();
     const approvedTask = page.getByTestId('dashboard-widget-tasks').getByRole('listitem').filter({ hasText: editedTitle });
-    await expect(approvedTask).toContainText('Email Agent', { timeout: 15_000 });
+    await expect(approvedTask).toContainText('Janus', { timeout: 15_000 });
 
     await eventCard.getByRole('button', { name: 'Dismiss' }).click();
     await expect(eventCard).toHaveCount(0);

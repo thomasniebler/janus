@@ -108,7 +108,7 @@ line shows the start of its last reply.
 
 ### Threads and tasks
 
-A thread can belong to one of your [local tasks](planner.md#local-tasks). Janus
+A thread can belong to one of your [tasks](planner.md#your-tasks). Janus
 links the two when the task already exists, or when you ask for one; it does not
 create a task for each thread. In the [panel beside the
 chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
