@@ -27,13 +27,13 @@ API_MODULE_BUDGET_EXCEPTIONS = {
     # then from 831 for the embedding settings (JAN-241; also in llm_settings),
     # then from 832 for the image-generation settings (JAN-253; also in llm_settings);
     # lowered when the provider fields of the settings payload moved to llm_settings (JAN-340).
-    "src/janus/api/planner.py": 382,
+    "src/janus/api/planner.py": 372,
 }
 
 SERVICE_MODULE_BUDGET_EXCEPTIONS = {
     # Raised from the 500 default for revoking device tokens on password change and session revoke (action inbox).
     "src/janus/services/auth_service.py": 503,
-    "src/janus/services/local_planner_service.py": 981,
+    "src/janus/services/local_planner_service.py": 960,
     # Raised from 638 for the bearer token hooks (JAN-342; see mcp_static_token.py and mcp_status.py),
     # then to 652 for storing discovered tool annotations (JAN-343; see mcp_metadata.py).
     "src/janus/services/mcp_service.py": 651,

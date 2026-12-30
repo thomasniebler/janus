@@ -1,4 +1,4 @@
-"""Dedicated read/write tools for user-scoped Janus-owned todo tasks."""
+"""Dedicated read/write tools for the user's own tasks, wherever they live."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         due_after: str | None = None,
         limit: int = 25,
     ) -> list[dict[str, Any]]:
-        """List only the current user's Janus-owned local todo tasks."""
+        """List the current user's own tasks; `source_label` and `list_name` say where each one lives."""
         if limit <= 0:
             return []
         rows = service.list_tasks(
@@ -54,7 +54,7 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
 
     @tool("get_local_task")
     def get_local_task(task_id: int) -> dict[str, Any]:
-        """Read one current-user local task, never an imported planner record."""
+        """Read one of the current user's own tasks, never a Jira issue."""
         row = service.get_local_task(context.user.id, task_id)
         if row is None:
             raise ValueError(f"local task {task_id} not found")
@@ -74,7 +74,7 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         parent_task_id: int | None = None,
         sort_order: int | None = None,
     ) -> dict[str, Any]:
-        """Create a user-owned local task, optionally nested under an owned parent."""
+        """Create a task in the place the user keeps their tasks, optionally nested under an owned parent."""
         return run_isolated_tool_mutation(
             context,
             LocalPlannerService,

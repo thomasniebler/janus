@@ -221,6 +221,8 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         # Planner suggestion titles and reasons are derived from incoming mail.
         "reminders",
         "planner.suggestions",
+        # Tasks can come from Google Tasks or Microsoft To Do, also from lists that others write to.
+        "planner.local",
         # Microsoft 365 reads return third-party mail/chat text, same as the IMAP "mail" toolbox.
         "microsoft.mail",
         "microsoft.calendar",

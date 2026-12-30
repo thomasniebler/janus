@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Calendar, Check, RefreshCw, Save } from 'lucide-react';
+import { EVENT_CALENDARS_KEY } from '../../../lib/eventCalendars';
 import { formatServerDateTime } from '../../../lib/serverTime';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { Button } from '../../ui/Button';
@@ -42,6 +43,9 @@ const CalendarChecklist: React.FC<CalendarChecklistProps> = ({ calendars, idPref
             className="accent-primary"
           />
           <label htmlFor={`${idPrefix}-${calendar.id}`} className="flex items-center gap-2">
+            {calendar.color && (
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/20" style={{ backgroundColor: calendar.color }} />
+            )}
             {calendar.summary}
             {calendar.primary && (
               <Badge variant="secondary" className="text-xs">
@@ -109,6 +113,7 @@ export const CalendarSourceCard: React.FC<CalendarSourceCardProps> = ({
       setOverrides({});
       setMessage({ status: 'success', text: 'Calendar selection saved. It syncs on the next sync.' });
       queryClient.invalidateQueries({ queryKey: ['planner-accounts'] });
+      queryClient.invalidateQueries({ queryKey: EVENT_CALENDARS_KEY });
     },
     onError: (e) => setMessage({ status: 'error', text: requestErrorMessage(e, 'Failed to save the calendar selection.') }),
   });

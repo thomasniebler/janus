@@ -1,6 +1,6 @@
 import { formatServerTime } from '../../lib/serverTime';
 import { Trash2 } from 'lucide-react';
-import { Badge } from '../ui/Badge';
+import { EventCalendarName } from './planner/EventCalendarName';
 import { calendarEventItemId } from '../../hooks/pageContextSections';
 import type { CalendarEvent } from '../../types';
 
@@ -34,7 +34,6 @@ export function DashboardScheduleList({ events, onDelete }: DashboardScheduleLis
           <div className="min-w-0 flex-1 pb-4 group-last:pb-0">
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-sm">{event.title}</h3>
-              <Badge variant={event.read_only ? 'secondary' : 'primary'}>{event.source_label}</Badge>
               {!event.read_only && onDelete ? (
                 <button
                   type="button"
@@ -47,6 +46,7 @@ export function DashboardScheduleList({ events, onDelete }: DashboardScheduleLis
                 </button>
               ) : null}
             </div>
+            <EventCalendarName event={event} className="text-xs text-gray-500 dark:text-gray-400" />
             {event.location && <p className="text-xs text-gray-400 mt-0.5">{event.location}</p>}
           </div>
         </div>

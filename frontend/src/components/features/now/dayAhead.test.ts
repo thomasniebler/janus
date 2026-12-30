@@ -28,6 +28,13 @@ describe('dayAhead', () => {
     expect(items[1].uiItem).toBe('calendar_event:manual-3');
   });
 
+  it('says which calendar an event is in once there are several', () => {
+    const own = event(1, 'Own', '2026-12-28T14:00:00Z', '2026-12-28T15:00:00Z');
+    const imported = event(2, 'Zoo', '2026-12-28T16:00:00Z', '2026-12-28T17:00:00Z', { read_only: true, calendar_name: 'Family' });
+    expect(dayAhead([own], [], NOW)[0].inCalendar).toBeUndefined();
+    expect(dayAhead([own, imported], [], NOW).map((item) => item.inCalendar)).toEqual([own, imported]);
+  });
+
   it('names all-day events as such and finds due subtasks', () => {
     const items = dayAhead(
       [event(1, 'Fair', '2026-12-28T00:00:00Z', '2026-12-28T00:00:00Z', { all_day: true })],

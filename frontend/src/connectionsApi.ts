@@ -18,6 +18,9 @@ export const connectionsApi = {
   /** The same sign-in, also asking for the user's files (Google Drive). */
   getFilesAuthUrl: (provider: ConnectionProvider): Parsed<{ url: string }> =>
     parseResponse(opsSchemas.authUrlSchema)(api.get(`/api/connections/${provider}/auth-url`, { params: { files: true } })),
+  /** The same sign-in, also asking to change the user's tasks (Google Tasks, Microsoft To Do). */
+  getTasksAuthUrl: (provider: ConnectionProvider): Parsed<{ url: string }> =>
+    parseResponse(opsSchemas.authUrlSchema)(api.get(`/api/connections/${provider}/auth-url`, { params: { tasks: true } })),
   /** The connected account's calendars with the current selection (Google and Outlook alike). */
   getCalendars: (provider: ConnectionProvider): Parsed<GoogleCalendarOption[]> =>
     parseResponse(opsSchemas.calendarListSchema)(api.get(`/api/planner/${provider}/calendars`)),

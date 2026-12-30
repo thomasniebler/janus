@@ -33,6 +33,12 @@ variable "send_mail" {
   default     = false
 }
 
+variable "tasks" {
+  description = "Also list Tasks.ReadWrite, so that users can keep their tasks in Microsoft To Do."
+  type        = bool
+  default     = false
+}
+
 variable "agent_tools" {
   description = "Also set up the instance-wide Microsoft 365 tools (Outlook, calendar and Teams in chat)."
   type        = bool

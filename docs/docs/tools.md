@@ -308,7 +308,9 @@ Google Calendar, it tells you here how to allow it.
 
 `calendar.write` · required, Unattended Off. `create_calendar_event`,
 `update_calendar_event` and `delete_calendar_event` work on the Google calendars
-you may edit; a new event goes into your main one unless you name another. Janus
+you may edit; a new event goes into the one you name, else where
+[new events go](planner.md#where-new-events-go), else into your main one. The
+approval card names the calendar. Janus
 cannot invite guests, does not notify the guests an event already has, and does
 not create repeating events; of an existing series it changes one occurrence.
 Needs [calendar changes](integrations.md#calendar-changes) to be allowed.
@@ -348,17 +350,19 @@ the machine's Azure identity can see. Read-only. Administrators only; needs
 
 ## Jira task tools
 
-`jira` · never. Read tasks from your Jira integration. Needs a connected Jira
-account.
+`jira` · never. Read tasks from your Jira integration, and Google Tasks that
+Janus can only read so far. Needs a connected account.
 
 ## Read local planner
 
-`planner.local` · never. Read Janus's own planner tasks. Always available.
+`planner.local` · never. Read your tasks, wherever
+[they live](planner.md#where-your-tasks-live). Always available.
 
 ## Change local planner
 
 `planner.local.write` · required, In chat Always allow, Unattended Off. Create,
-update, complete, move and reorder local planner tasks. In chat this runs
+update, complete, move and reorder your tasks. A change also reaches Google
+Tasks or Microsoft To Do if your tasks live there. In chat this runs
 without an approval card unless you set *Ask every time*.
 
 ## Reminders

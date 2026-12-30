@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
@@ -50,6 +51,8 @@ from janus.services.live_chats import WaitingApproval
 from janus.services.tool_call_events import APPROVAL_ARG_STRING_MAX_CHARS, APPROVAL_ARGS_MAX_CHARS, preview_args
 from janus.time_utils import utcnow
 from janus.tool_registry import ToolRegistryEntry
+
+logger = logging.getLogger(__name__)
 
 TOOL_APPROVAL_PREFIX = "__TOOL_APPROVAL__:"
 #: ``type`` of the client's answer frame.
@@ -295,6 +298,18 @@ class ToolApprovalBroker:
             future.cancel()
             return TIMEOUT
 
+    def _reason(self, entry: ToolRegistryEntry, tool_name: str, args: dict[str, Any]) -> str:
+        """Why the tool wants to run, with what this call's arguments leave open."""
+        reason = entry.approval_reason or entry.description
+        if entry.approval_note is None:
+            return reason
+        try:
+            note = entry.approval_note(self._user_id, tool_name, args)
+        except Exception:  # noqa: BLE001 - the card itself must still appear
+            logger.warning("Could not describe the call to %s for its approval card", tool_name, exc_info=True)
+            note = None
+        return f"{reason} {note}" if note else reason
+
     def gate(self, tool: BaseTool, entry: ToolRegistryEntry, log: ToolCallLog, trace: TurnTrace) -> BaseTool:
         """Return ``tool`` wrapped so each call runs only after the user approves it.
 
@@ -323,7 +338,7 @@ class ToolApprovalBroker:
                     tool_name=tool.name,
                     display_name=entry.display_name,
                     risk_level=str(entry.risk_level),
-                    reason=entry.approval_reason or entry.description,
+                    reason=self._reason(entry, tool.name, kwargs),
                     args=args,
                     args_truncated=args_truncated,
                     timeout_seconds=self.timeout_seconds,

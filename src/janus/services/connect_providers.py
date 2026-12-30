@@ -41,6 +41,10 @@ class ConnectProvider:
     files_scope: str | None
     #: The granted scope that lets Janus change calendar events; ``None`` when it only ever reads them.
     calendar_write_scope: str | None
+    #: The same as ``begin``, also asking for the owner's tasks where ``begin`` does not.
+    begin_with_tasks: Callable[[Session, int, str], str]
+    #: The granted scope that lets Janus change the owner's tasks.
+    tasks_scope: str
     #: Whether a stored state row belongs to this provider's flow.
     owns_state: Callable[[connections.FlowState], bool]
 
@@ -56,6 +60,10 @@ def _begin_google_with_drive(db: Session, user_id: int, redirect_uri: str) -> st
 
 def _begin_microsoft(db: Session, user_id: int, redirect_uri: str) -> str:
     return microsoft_connect_service.begin_login(db, user_id, redirect_uri)
+
+
+def _begin_microsoft_with_tasks(db: Session, user_id: int, redirect_uri: str) -> str:
+    return microsoft_connect_service.begin_login(db, user_id, redirect_uri, tasks=True)
 
 
 def _complete_microsoft(
@@ -78,6 +86,8 @@ PROVIDERS: dict[str, ConnectProvider] = {
         begin_with_files=_begin_google_with_drive,
         files_scope=google_client.DRIVE_SCOPE,
         calendar_write_scope=google_client.CALENDAR_WRITE_SCOPE,
+        begin_with_tasks=google_connect_service.begin_login,
+        tasks_scope=google_client.TASKS_WRITE_SCOPE,
         owns_state=lambda state: state.payload is None,
     ),
     connections.MICROSOFT: ConnectProvider(
@@ -90,6 +100,8 @@ PROVIDERS: dict[str, ConnectProvider] = {
         begin_with_files=None,
         files_scope=None,
         calendar_write_scope=None,
+        begin_with_tasks=_begin_microsoft_with_tasks,
+        tasks_scope=microsoft_connect_service.TASKS_SCOPE,
         owns_state=lambda state: state.payload is not None,
     ),
 }

@@ -15,7 +15,7 @@ const event = (overrides: Partial<CalendarEvent> & Pick<CalendarEvent, 'id' | 't
 
 const events: CalendarEvent[] = [
   event({ id: 1, title: 'Team standup', start_time: '2026-10-11T09:00:00Z', location: 'Room 2' }),
-  event({ id: 7, title: 'Dentist', start_time: '2026-10-11T14:30:00Z', source: 'imported', source_label: 'Google Calendar', read_only: true }),
+  event({ id: 7, title: 'Dentist', start_time: '2026-10-11T14:30:00Z', source: 'imported', source_label: 'Google Calendar', calendar_name: 'Family', calendar_color: '#ef6c00', read_only: true }),
 ];
 
 const meta = {

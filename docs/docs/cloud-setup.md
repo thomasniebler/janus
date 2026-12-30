@@ -28,6 +28,7 @@ The repository has two Terraform modules, `infra/modules/google` and `infra/modu
 | google | `project_id` | required | An existing project |
 | google | `drive` | `true` | Also the Drive, Sheets and Docs APIs |
 | microsoft | `sign_in_audience` | `AzureADMyOrg` | Who may sign in: this tenant, `AzureADMultipleOrgs`, or `AzureADandPersonalMicrosoftAccount` |
+| microsoft | `tasks` | `false` | Also `Tasks.ReadWrite`, for [Microsoft To Do](integrations.md#microsoft-to-do) |
 | microsoft | `send_mail` | `false` | Also `Mail.Send`, and `Chat.ReadWrite` together with `agent_tools` |
 | microsoft | `agent_tools` | `false` | Also what [Microsoft 365 for the agent](integrations.md#microsoft-365-for-the-agent-instance-wide) needs |
 | microsoft | `admin_consent` | `false` | Consents for the whole tenant; needs an administrator role |

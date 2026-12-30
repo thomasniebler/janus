@@ -4,7 +4,7 @@ import { CalendarSourceCard } from './CalendarSourceCard';
 import type { GoogleCalendarOption } from '../../../types';
 
 const calendars: GoogleCalendarOption[] = [
-  { id: 'primary', summary: 'Work', primary: true, access_role: 'owner', selected: true },
+  { id: 'primary', summary: 'Work', primary: true, access_role: 'owner', color: '#4285f4', selected: true },
   { id: 'team', summary: 'Team holidays', primary: false, access_role: 'reader', selected: false },
 ];
 

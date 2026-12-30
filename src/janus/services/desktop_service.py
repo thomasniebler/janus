@@ -6,6 +6,7 @@ from sqlalchemy import func
 
 from janus import models
 from janus.schemas import planner as planner_schemas
+from janus.services import task_backends
 from janus.services.base import BaseService
 
 
@@ -23,6 +24,7 @@ class DesktopService(BaseService):
             self.db.query(func.count(models.PlannerTask.id))
             .filter(
                 models.PlannerTask.user_id == user.id,
+                models.PlannerTask.backend == task_backends.current(self.db, user.id),
                 models.PlannerTask.status != models.TaskStatus.DONE,
             )
             .scalar()

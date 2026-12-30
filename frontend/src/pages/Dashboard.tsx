@@ -6,6 +6,7 @@ import { Calendar, CheckSquare, Clock, Mail, MessageSquare, Tags } from 'lucide-
 import { useNavigate } from 'react-router-dom';
 import { dashboardApi, plannerApi } from '../api';
 import { BriefingWidget } from '../components/features/BriefingWidget';
+import { DashboardEventForm } from '../components/features/DashboardEventForm';
 import { DashboardWidgetMenu } from '../components/features/DashboardWidgetMenu';
 import { DashboardScheduleList } from '../components/features/DashboardScheduleList';
 import { DashboardTaskTree } from '../components/features/DashboardTaskTree';
@@ -17,7 +18,7 @@ import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { CollapsibleCard } from '../components/ui/CollapsibleCard';
 import { useDashboardPageContext } from '../hooks/pageContextSections';
-import { usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
+import { placeOf, usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
 import type {
   DashboardWidgetKey,
   DashboardWidgetPreference,
@@ -109,54 +110,6 @@ const plannerInputClass =
 const plannerSubmitClass =
   'rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-gray-100 dark:text-gray-900';
 
-/** The Schedule widget's "Add a local event" form, above its events or its empty state. */
-const LocalEventForm: React.FC<{
-  title: string;
-  startTime: string;
-  endTime: string;
-  onTitleChange: (value: string) => void;
-  onStartTimeChange: (value: string) => void;
-  onEndTimeChange: (value: string) => void;
-  isPending: boolean;
-  onSubmit: () => void;
-}> = ({ title, startTime, endTime, onTitleChange, onStartTimeChange, onEndTimeChange, isPending, onSubmit }) => (
-  <form
-    className="grid gap-2 rounded-xl border border-dashed border-gray-200 p-3 dark:border-gray-700"
-    onSubmit={(event) => {
-      event.preventDefault();
-      if (title.trim() && startTime) {
-        onSubmit();
-      }
-    }}
-  >
-    <input
-      value={title}
-      onChange={(event) => onTitleChange(event.target.value)}
-      placeholder="Add a local event"
-      className={plannerInputClass}
-    />
-    <div className="grid grid-cols-2 gap-2">
-      <input
-        type="datetime-local"
-        aria-label="Event start"
-        value={startTime}
-        onChange={(event) => onStartTimeChange(event.target.value)}
-        className={plannerInputClass}
-      />
-      <input
-        type="datetime-local"
-        aria-label="Event end"
-        value={endTime}
-        onChange={(event) => onEndTimeChange(event.target.value)}
-        className={plannerInputClass}
-      />
-    </div>
-    <button type="submit" disabled={isPending || !title.trim() || !startTime} className={plannerSubmitClass}>
-      {isPending ? 'Saving…' : 'Add event'}
-    </button>
-  </form>
-);
-
 /** The Active Tasks widget's "Add a local task" form, above its tasks or its empty state. */
 const LocalTaskForm: React.FC<{
   title: string;
@@ -199,9 +152,6 @@ const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDueAt, setNewTaskDueAt] = useState('');
-  const [newEventTitle, setNewEventTitle] = useState('');
-  const [newEventStartTime, setNewEventStartTime] = useState('');
-  const [newEventEndTime, setNewEventEndTime] = useState('');
   const [suggestionDrafts, setSuggestionDrafts] = useState<Record<number, Partial<PlannerSuggestion>>>({});
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<number[]>([]);
 
@@ -292,24 +242,6 @@ const Dashboard: React.FC = () => {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tasksQueryKey }),
-        queryClient.invalidateQueries({ queryKey: plannerSuggestionsQueryKey }),
-      ]);
-    },
-  });
-
-  const createEvent = useMutation({
-    mutationFn: async () =>
-      plannerApi.createLocalEvent({
-        title: newEventTitle,
-        start_time: new Date(newEventStartTime).toISOString(),
-        end_time: new Date(newEventEndTime || newEventStartTime).toISOString(),
-      }),
-    onSuccess: async () => {
-      setNewEventTitle('');
-      setNewEventStartTime('');
-      setNewEventEndTime('');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: scheduleQueryKey }),
         queryClient.invalidateQueries({ queryKey: plannerSuggestionsQueryKey }),
       ]);
     },
@@ -545,16 +477,7 @@ const Dashboard: React.FC = () => {
           />
         ) : (scheduleQuery.data?.length ?? 0) > 0 ? (
           <div className="p-4 space-y-4">
-            <LocalEventForm
-              title={newEventTitle}
-              startTime={newEventStartTime}
-              endTime={newEventEndTime}
-              onTitleChange={setNewEventTitle}
-              onStartTimeChange={setNewEventStartTime}
-              onEndTimeChange={setNewEventEndTime}
-              isPending={createEvent.isPending}
-              onSubmit={() => createEvent.mutate()}
-            />
+            <DashboardEventForm />
             <DashboardScheduleList
               events={scheduleQuery.data ?? []}
               onDelete={(event) => requestDelete({ kind: 'event', id: event.id, title: event.title })}
@@ -562,16 +485,7 @@ const Dashboard: React.FC = () => {
           </div>
         ) : (
           <div className="p-4 space-y-4">
-            <LocalEventForm
-              title={newEventTitle}
-              startTime={newEventStartTime}
-              endTime={newEventEndTime}
-              onTitleChange={setNewEventTitle}
-              onStartTimeChange={setNewEventStartTime}
-              onEndTimeChange={setNewEventEndTime}
-              isPending={createEvent.isPending}
-              onSubmit={() => createEvent.mutate()}
-            />
+            <DashboardEventForm />
             <div className="p-5 md:p-8 text-center text-sm text-gray-500 dark:text-gray-400">
               Nothing on your calendar today.
             </div>
@@ -605,7 +519,7 @@ const Dashboard: React.FC = () => {
             <DashboardTaskTree
               tasks={tasksQuery.data ?? []}
               onStatusChange={(task, status) => updateTask.mutate({ id: task.id, data: { status } })}
-              onDelete={(task) => requestDelete({ kind: 'task', id: task.id, title: task.title })}
+              onDelete={(task) => requestDelete({ kind: 'task', id: task.id, title: task.title, place: placeOf(task) })}
             />
           </div>
         ) : (

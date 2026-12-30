@@ -212,7 +212,14 @@ def _stale_planner_tasks(db: Session, limit: int) -> list[OwnerText]:
             knowledge_chunking.document_blocks,
             task.updated_at,
         )
-        for task in _stale_by_updated_at(db, SourceType.PLANNER_TASK, models.PlannerTask, limit)
+        # Tasks from Google Tasks or To Do stay out, as every other synced item does: each costs a model call.
+        for task in _stale_by_updated_at(
+            db,
+            SourceType.PLANNER_TASK,
+            models.PlannerTask,
+            limit,
+            models.PlannerTask.source != models.PlannerItemSource.IMPORTED,
+        )
     ]
 
 

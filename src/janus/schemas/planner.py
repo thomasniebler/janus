@@ -1,7 +1,7 @@
 """Planner and status schemas for Janus API."""
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -16,6 +16,7 @@ from janus.models import (
     PlannerSuggestionStatus,
     PlannerSuggestionType,
     Provider,
+    TaskBackend,
     TaskStatus,
     TaskUrgency,
 )
@@ -74,6 +75,7 @@ class GoogleCalendarOption(BaseModel):
     summary: str
     primary: bool = False
     access_role: str
+    color: str | None = None
     selected: bool
 
 
@@ -114,7 +116,14 @@ class PlannerTaskItem(BaseModel):
     id: int
     kind: PlannerItemKind = PlannerItemKind.TASK
     source: PlannerItemSource
+    #: Where the task lives: "Janus", the to-do service, or the name of the read-only source.
     source_label: str
+    #: A ``TaskBackend`` value; ``None`` for a read-only task of another source.
+    backend: str | None = None
+    #: The list it is in at the service.
+    list_name: str | None = None
+    #: Its page at the service.
+    external_url: str | None = None
     read_only: bool
     title: str
     description: str | None = None
@@ -163,6 +172,31 @@ class PlannerEventItem(BaseModel):
     confidence: ConfidenceLevel | None = None
     external_id: str | None = None
     planner_account_id: int | None = None
+    #: The calendar the event is in; ``None`` for an imported one until a sync has read the names.
+    calendar_name: str | None = None
+    calendar_color: str | None = None
+
+
+class EventCalendarOption(BaseModel):
+    """A Google calendar that a new event can go into."""
+
+    id: str
+    name: str
+    color: str | None = None
+
+
+class EventCalendars(BaseModel):
+    """Where new events can go, besides Janus itself."""
+
+    #: The calendar the user chose for new events; ``None`` is Janus itself.
+    default_id: str | None = None
+    calendars: list[EventCalendarOption]
+
+
+class EventCalendarChoice(BaseModel):
+    """The calendar for new events; ``None`` keeps them in Janus."""
+
+    calendar_id: str | None
 
 
 class LocalPlannerTaskCreate(BaseModel):
@@ -212,9 +246,11 @@ PlannerTaskTreeItem.model_rebuild()
 
 
 class LocalPlannerEventCreate(BaseModel):
-    """Payload for creating a Janus-owned planner event."""
+    """Payload for creating an event, in Janus or in one of the user's Google calendars."""
 
     title: str
+    #: One of ``GET /event-calendars``; left out, the event exists only in Janus.
+    calendar_id: str | None = None
     description: str | None = None
     start_time: datetime
     end_time: datetime
@@ -535,3 +571,65 @@ class DashboardWidgetPreferenceUpdateRequest(BaseModel):
     """Batch update payload for dashboard widget preferences."""
 
     widgets: list[DashboardWidgetPreferenceUpdate]
+
+
+class TaskBackendOption(BaseModel):
+    """One place where the user's tasks can live."""
+
+    id: TaskBackend
+    label: str
+    #: What the sign-in allows: ``none`` means that the account is not connected.
+    access: Literal["none", "read", "write"]
+    account: str | None = None
+    open_tasks: int = 0
+
+
+class TaskBackends(BaseModel):
+    """Where the user's tasks live, and where else they could."""
+
+    #: ``None`` until the user chose; tasks are local then, and Google Tasks are read-only.
+    chosen: TaskBackend | None = None
+    options: list[TaskBackendOption]
+    #: Tasks that still have to be sent to the chosen service.
+    unsent: int = 0
+    #: Why the last contact with the chosen service failed.
+    error: str | None = None
+
+
+class TaskBackendChoice(BaseModel):
+    """Payload for choosing where the tasks live."""
+
+    backend: TaskBackend
+    #: Move the open tasks of the other places there.
+    move: bool = False
+    #: After a move, delete the tasks at the service they came from.
+    delete_originals: bool = False
+
+
+class ReminderItem(BaseModel):
+    """An open reminder that Janus took from a mail."""
+
+    id: int
+    title: str
+    kind: str
+    due_at: datetime
+    prepare_for_at: datetime | None = None
+    notes: str | None = None
+    source_email_id: int | None = None
+    source_subject: str | None = None
+    source_sender: str | None = None
+
+    @classmethod
+    def from_reminder(cls, reminder: Any, email: Any) -> Self:
+        """Builds the item from a stored reminder and its mail."""
+        return cls(
+            id=reminder.id,
+            title=reminder.title,
+            kind=reminder.kind.value,
+            due_at=reminder.due_at,
+            prepare_for_at=reminder.prepare_for_at,
+            notes=reminder.notes,
+            source_email_id=reminder.source_email_id,
+            source_subject=email.subject if email else None,
+            source_sender=email.sender if email else None,
+        )

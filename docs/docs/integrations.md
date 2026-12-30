@@ -47,7 +47,11 @@ Then each user clicks **Connect** on the Google card in Settings → Connections
 
 **Connect Google** also asks for permission to change calendar events. It is optional: without it Janus only reads. The Google card in Settings → Connections → Calendar & tasks says whether changes are allowed; if not, press **Allow calendar changes** and leave the calendar boxes ticked on Google's page. If the operator's consent screen lists its scopes, it needs `https://www.googleapis.com/auth/calendar.events` as well.
 
-Janus then creates, changes and deletes events when you ask for it in chat, after you approve each one. See [Change Google Calendar](tools.md#change-google-calendar) for the limits.
+Janus then creates, changes and deletes events when you ask for it in chat, after you approve each one, and adds events from the Day page and the Dashboard to [the calendar you pick](planner.md#where-new-events-go). See [Change Google Calendar](tools.md#change-google-calendar) for the limits.
+
+### Changing Google Tasks
+
+**Connect Google** also asks for permission to change your tasks. It is optional: without it Janus only reads them. With it, you can [keep all your tasks in Google Tasks](planner.md#where-your-tasks-live) and tick them off in Janus. If the operator's consent screen lists its scopes, it needs `https://www.googleapis.com/auth/tasks` as well.
 
 ### Google Drive
 
@@ -76,6 +80,10 @@ Reading works with that. To let Janus also **send** from the mailbox (each mail 
 - Or set `JANUS_MICROSOFT_MAIL_SEND=true`, restart, and have each user disconnect and connect Microsoft again to consent themselves. Leave it off while the registration lacks the permission: Microsoft may otherwise refuse the whole sign-in.
 
 Without the permission, sending answers that Microsoft has not allowed it; reading is not affected.
+
+#### Microsoft To Do
+
+To let users [keep their tasks in Microsoft To Do](planner.md#where-your-tasks-live), add the delegated permission `Tasks.ReadWrite` to the app registration. Janus asks for it only when a user presses **Allow changes** next to Microsoft To Do, so nobody else is affected.
 
 ### Microsoft 365 for the agent (instance-wide)
 

@@ -2590,7 +2590,9 @@ export interface paths {
         };
         /**
          * Auth Url
-         * @description Starts "Connect <provider>" and returns the provider's sign-in URL; ``files`` also asks for Google Drive.
+         * @description Starts "Connect <provider>" and returns the provider's sign-in URL.
+         *
+         *     ``files`` also asks for Google Drive, ``tasks`` for changing the owner's tasks.
          */
         get: operations["auth_url_api_connections__provider__auth_url_get"];
         put?: never;
@@ -2908,10 +2910,10 @@ export interface paths {
         get: operations["get_local_events_api_planner_local_events_get"];
         put?: never;
         /**
-         * Create Local Event
-         * @description Create a Janus-owned planner event.
+         * Create Event
+         * @description Creates an event in Janus, or in the Google calendar named by ``calendar_id``; 502 when Google refuses.
          */
-        post: operations["create_local_event_api_planner_local_events_post"];
+        post: operations["create_event_api_planner_local_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3101,9 +3103,135 @@ export interface paths {
         post?: never;
         /**
          * Delete Local Item
-         * @description Delete one of the caller's local tasks (its subtasks move up a level) or events; 404 otherwise.
+         * @description Delete one of the caller's tasks (its subtasks move up a level) or local events; 404 otherwise.
+         *
+         *     A task of Google Tasks or Microsoft To Do is deleted there too; 502 when the service refuses, and it is kept.
          */
         delete: operations["delete_local_item_api_planner_local__kind___item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/event-calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event Calendars
+         * @description Returns the calendars the caller's new events can go into, and the one they chose.
+         */
+        get: operations["get_event_calendars_api_planner_event_calendars_get"];
+        /**
+         * Choose Event Calendar
+         * @description Chooses the calendar for the caller's new events.
+         */
+        put: operations["choose_event_calendar_api_planner_event_calendars_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/task-backends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Task Backends
+         * @description Returns the places the caller's tasks can live, and the chosen one.
+         */
+        get: operations["get_task_backends_api_planner_task_backends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/task-backend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Task Backend
+         * @description Chooses where the caller's tasks live, moving the open ones along if asked; 502 when the service refuses.
+         */
+        put: operations["choose_task_backend_api_planner_task_backend_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reminders
+         * @description Returns the caller's open reminders, the next one first, each with the mail it came from.
+         */
+        get: operations["get_reminders_api_planner_reminders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/reminders/{reminder_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Reminder
+         * @description Ticks off one of the caller's open reminders.
+         */
+        post: operations["complete_reminder_api_planner_reminders__reminder_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/reminders/{reminder_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen Reminder
+         * @description Takes back that one of the caller's reminders was ticked off.
+         */
+        post: operations["reopen_reminder_api_planner_reminders__reminder_id__reopen_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7130,6 +7258,36 @@ export interface components {
             created_at: string;
         };
         /**
+         * EventCalendarChoice
+         * @description The calendar for new events; ``None`` keeps them in Janus.
+         */
+        EventCalendarChoice: {
+            /** Calendar Id */
+            calendar_id: string | null;
+        };
+        /**
+         * EventCalendarOption
+         * @description A Google calendar that a new event can go into.
+         */
+        EventCalendarOption: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color?: string | null;
+        };
+        /**
+         * EventCalendars
+         * @description Where new events can go, besides Janus itself.
+         */
+        EventCalendars: {
+            /** Default Id */
+            default_id?: string | null;
+            /** Calendars */
+            calendars: components["schemas"]["EventCalendarOption"][];
+        };
+        /**
          * EventType
          * @description Enumeration for event logging types.
          * @enum {string}
@@ -7199,6 +7357,8 @@ export interface components {
             primary: boolean;
             /** Access Role */
             access_role: string;
+            /** Color */
+            color?: string | null;
             /** Selected */
             selected: boolean;
         };
@@ -7831,11 +7991,13 @@ export interface components {
         };
         /**
          * LocalPlannerEventCreate
-         * @description Payload for creating a Janus-owned planner event.
+         * @description Payload for creating an event, in Janus or in one of the user's Google calendars.
          */
         LocalPlannerEventCreate: {
             /** Title */
             title: string;
+            /** Calendar Id */
+            calendar_id?: string | null;
             /** Description */
             description?: string | null;
             /**
@@ -8637,6 +8799,10 @@ export interface components {
             external_id?: string | null;
             /** Planner Account Id */
             planner_account_id?: number | null;
+            /** Calendar Name */
+            calendar_name?: string | null;
+            /** Calendar Color */
+            calendar_color?: string | null;
         };
         /**
          * PlannerItemKind
@@ -8808,6 +8974,12 @@ export interface components {
             source: components["schemas"]["PlannerItemSource"];
             /** Source Label */
             source_label: string;
+            /** Backend */
+            backend?: string | null;
+            /** List Name */
+            list_name?: string | null;
+            /** External Url */
+            external_url?: string | null;
             /** Read Only */
             read_only: boolean;
             /** Title */
@@ -8858,6 +9030,12 @@ export interface components {
             source: components["schemas"]["PlannerItemSource"];
             /** Source Label */
             source_label: string;
+            /** Backend */
+            backend?: string | null;
+            /** List Name */
+            list_name?: string | null;
+            /** External Url */
+            external_url?: string | null;
             /** Read Only */
             read_only: boolean;
             /** Title */
@@ -9032,7 +9210,7 @@ export interface components {
          * @description Enumeration for planner providers.
          * @enum {string}
          */
-        Provider: "google_calendar" | "google_tasks" | "microsoft_calendar" | "o365" | "jira" | "ado";
+        Provider: "google_calendar" | "google_tasks" | "microsoft_calendar" | "microsoft_todo" | "o365" | "jira" | "ado";
         /**
          * PushConfig
          * @description What a browser needs to subscribe.
@@ -9139,6 +9317,33 @@ export interface components {
             good_to_know: components["schemas"]["EmailRecord"][];
             /** Other Count */
             other_count: number;
+        };
+        /**
+         * ReminderItem
+         * @description An open reminder that Janus took from a mail.
+         */
+        ReminderItem: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Prepare For At */
+            prepare_for_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Email Id */
+            source_email_id?: number | null;
+            /** Source Subject */
+            source_subject?: string | null;
+            /** Source Sender */
+            source_sender?: string | null;
         };
         /**
          * RemoteSkillSummary
@@ -10429,6 +10634,66 @@ export interface components {
             message?: string | null;
             /** Details */
             details?: string | null;
+        };
+        /**
+         * TaskBackend
+         * @description Where the owner's tasks live: only in Janus, or in the to-do service of a connected account.
+         * @enum {string}
+         */
+        TaskBackend: "local" | "google" | "microsoft";
+        /**
+         * TaskBackendChoice
+         * @description Payload for choosing where the tasks live.
+         */
+        TaskBackendChoice: {
+            backend: components["schemas"]["TaskBackend"];
+            /**
+             * Move
+             * @default false
+             */
+            move: boolean;
+            /**
+             * Delete Originals
+             * @default false
+             */
+            delete_originals: boolean;
+        };
+        /**
+         * TaskBackendOption
+         * @description One place where the user's tasks can live.
+         */
+        TaskBackendOption: {
+            id: components["schemas"]["TaskBackend"];
+            /** Label */
+            label: string;
+            /**
+             * Access
+             * @enum {string}
+             */
+            access: "none" | "read" | "write";
+            /** Account */
+            account?: string | null;
+            /**
+             * Open Tasks
+             * @default 0
+             */
+            open_tasks: number;
+        };
+        /**
+         * TaskBackends
+         * @description Where the user's tasks live, and where else they could.
+         */
+        TaskBackends: {
+            chosen?: components["schemas"]["TaskBackend"] | null;
+            /** Options */
+            options: components["schemas"]["TaskBackendOption"][];
+            /**
+             * Unsent
+             * @default 0
+             */
+            unsent: number;
+            /** Error */
+            error?: string | null;
         };
         /**
          * TaskCapture
@@ -18055,6 +18320,7 @@ export interface operations {
         parameters: {
             query?: {
                 files?: boolean;
+                tasks?: boolean;
             };
             header?: {
                 "X-CSRF-Token"?: string | null;
@@ -18719,7 +18985,7 @@ export interface operations {
             };
         };
     };
-    create_local_event_api_planner_local_events_post: {
+    create_event_api_planner_local_events_post: {
         parameters: {
             query?: never;
             header?: {
@@ -19137,6 +19403,252 @@ export interface operations {
             path: {
                 kind: "tasks" | "events";
                 item_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_calendars_api_planner_event_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCalendars"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_event_calendar_api_planner_event_calendars_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCalendarChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCalendars"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_backends_api_planner_task_backends_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskBackends"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_task_backend_api_planner_task_backend_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskBackendChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskBackends"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reminders_api_planner_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_reminder_api_planner_reminders__reminder_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                reminder_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_reminder_api_planner_reminders__reminder_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                reminder_id: number;
             };
             cookie?: {
                 access_token?: string | null;

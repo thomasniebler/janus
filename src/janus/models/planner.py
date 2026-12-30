@@ -52,6 +52,10 @@ class PlannerAccount(database.Base):
     #: The selection at the last sync over the whole calendar window; ``None`` before the first one.
     #: The first sync over a calendar stores its events without emitting ``planner.*`` events.
     baselined_calendar_ids = Column(JSON, nullable=True)
+    #: The provider's calendars as of the last sync (``services/event_calendars.py``); ``None`` before it.
+    calendars = Column(JSON, nullable=True)
+    #: Google only: where the owner's new events go; ``None`` keeps them in Janus.
+    write_calendar_id = Column(String, nullable=True)
 
 
 class TaskRecord(database.Base):
@@ -85,7 +89,11 @@ class CalendarEvent(database.Base):
 
 
 class PlannerTask(database.Base):
-    """Janus-owned writable planner task."""
+    """One task of the user, whichever backend holds it.
+
+    A task of Google Tasks or Microsoft To Do is a full row here too, linked by ``remote_id``:
+    ``services/task_sync.py`` keeps both sides equal.
+    """
 
     __tablename__ = "planner_tasks"
 
@@ -107,6 +115,17 @@ class PlannerTask(database.Base):
     completed_at = Column(DateTime, nullable=True)
     source = Column(Enum(PlannerItemSource), default=PlannerItemSource.MANUAL, nullable=False)
     confidence = Column(Enum(ConfidenceLevel), nullable=True)
+    #: A ``TaskBackend`` value.
+    backend = Column(String(16), default="local", server_default="local", nullable=False, index=True)
+    #: The task at its service; ``None`` for a local task and for one that is not saved there yet.
+    remote_id = Column(String, nullable=True, index=True)
+    remote_list_id = Column(String, nullable=True)
+    remote_list_name = Column(String, nullable=True)
+    remote_url = Column(String, nullable=True)
+    #: What both sides last agreed on. A field that differs from it here still has to be sent.
+    remote_snapshot = Column(JSON(none_as_null=True), nullable=True)
+    #: After a move: the original at the former service (``backend``, ``list_id``, ``id``), to be deleted there.
+    moved_from = Column(JSON(none_as_null=True), nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

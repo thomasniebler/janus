@@ -24,6 +24,7 @@ locals {
       "https://www.googleapis.com/auth/calendar.readonly",
       "https://www.googleapis.com/auth/calendar.events",
       "https://www.googleapis.com/auth/tasks.readonly",
+      "https://www.googleapis.com/auth/tasks",
       "https://mail.google.com/",
     ],
     var.drive ? ["https://www.googleapis.com/auth/drive"] : [],
