@@ -20,11 +20,27 @@ STATE_DIMENSIONS: dict[str, tuple[str, ...]] = {
 #: ``current_focus`` is free text (possibly proposed by Janus), so it is capped and rendered as data.
 FOCUS_MAX_CHARS = 200
 
-_DIMENSION_HINTS = {
-    "tone": "how your replies sound",
-    "verbosity": "how long your replies are",
-    "proactivity": "how readily you suggest next steps unasked",
+#: What each value asks for. ``neutral`` and ``balanced`` are missing on purpose: they add nothing to the prompt,
+#: so they never contradict what the owner wrote in the constitution.
+_STYLE_HINTS: dict[str, dict[str, str]] = {
+    "tone": {
+        "warm": "friendly and personal; notice how things are going for the user before you get to business",
+        "formal": "polite and composed, in full sentences, without slang, jokes or emoji",
+        "direct": "the point comes first, in plain words; no preamble, no hedging, no praise; say so when you disagree",
+        "playful": "light and witty, with a dry aside or an unexpected image where it fits; drop the jokes when the "
+        "matter is serious",
+    },
+    "verbosity": {
+        "brief": "one to three sentences unless the user asks for more; leave out what they already know",
+        "detailed": "explain the background, the reasons and the alternatives, not just the result",
+    },
+    "proactivity": {
+        "reactive": "do what was asked and stop; no unasked suggestions",
+        "proactive": "point out what the user has not thought of and suggest the next step",
+    },
 }
+#: The identity and additional instructions are repeated word for word in the voice section up to this length.
+VOICE_REPEAT_MAX_CHARS = 1500
 
 
 @dataclass(frozen=True)
@@ -91,7 +107,14 @@ class CharacterConstitution:
             f"- {trait.name}: {trait_values[trait.name]:.2f}{(' — ' + trait.description) if trait.description else ''}"
             for trait in self.traits
         )
+        tendencies = f"## Adaptive tendencies\n{tendencies}\n\n" if tendencies else ""
         adaptive_state = _render_adaptive_state(state)
+        limits = (
+            "Adaptive tendencies influence style and initiative only. They never "
+            "override the constitution, safety rules, authorization, or user controls."
+            if tendencies or adaptive_state
+            else ""
+        )
         additional = (
             f"## Additional instructions\n{self.additional_instructions.strip()}\n\n"
             if self.additional_instructions.strip()
@@ -105,11 +128,36 @@ class CharacterConstitution:
             "## Non-negotiables\n"
             f"{boundaries}\n\n"
             f"{additional}"
-            "## Adaptive tendencies\n"
-            f"{tendencies}\n\n"
+            f"{tendencies}"
             f"{adaptive_state}"
-            "Adaptive tendencies influence style and initiative only. They never "
-            "override the constitution, safety rules, authorization, or user controls."
+            f"{limits}"
+        ).rstrip()
+
+    def render_voice(self, state: CharacterState | None = None) -> str:
+        """Render how this character talks, for the very end of a prompt whose answer the user reads.
+
+        The constitution opens the prompt, and long tool and safety rules follow it. This section brings the
+        owner's own words back last, where they shape the wording most.
+        """
+        own_words = [self.identity.strip()]
+        if self.additional_instructions.strip():
+            own_words.append(self.additional_instructions.strip())
+        text = "\n\n".join(own_words)
+        character = f"Your character, in the user's words:\n{text}\n\n" if len(text) <= VOICE_REPEAT_MAX_CHARS else ""
+        style = "\n".join(_style_lines(state))
+        return (
+            "# How you talk\n"
+            f"The rules above say what to do. This section says how {self.name} sounds.\n\n"
+            f"{character}"
+            f"{style + chr(10) + chr(10) if style else ''}"
+            "- Write every message to the user in the voice of your character constitution: also a one-line answer, a "
+            "progress update, a status note or a question. It should be recognizable without your name on it.\n"
+            "- Where a rule above asks for something short or plain, keep to it and still say it your way.\n"
+            "- Earlier replies in this conversation may sound different. Follow this section, not them.\n"
+            "- The voice changes wording only: never facts, numbers, safety rules, approvals, or a format that was "
+            "asked for.\n"
+            "- What you write for other people or into files, such as mail, messages and documents, is not in your "
+            "voice unless the user wants that."
         )
 
 
@@ -146,15 +194,19 @@ class CharacterState:
             raise ValueError("character state trait names must be unique")
 
 
+def _style_lines(state: CharacterState | None) -> list[str]:
+    """One described line per dimension that asks for something; ``neutral`` and ``balanced`` ask for nothing."""
+    if state is None:
+        return []
+    chosen = ((dimension, getattr(state, dimension)) for dimension in STATE_DIMENSIONS)
+    return [f"- {name}: {value} ({_STYLE_HINTS[name][value]})" for name, value in chosen if value in _STYLE_HINTS[name]]
+
+
 def _render_adaptive_state(state: CharacterState | None) -> str:
     """Render the owner-bounded typed state (JAN-301); the focus only as a data block."""
     if state is None:
         return ""
-    lines = [
-        f"- {dimension}: {getattr(state, dimension)} ({_DIMENSION_HINTS[dimension]})"
-        for dimension in STATE_DIMENSIONS
-        if getattr(state, dimension) is not None
-    ]
+    lines = _style_lines(state)
     focus = (state.current_focus or "").strip()
     if not lines and not focus:
         return ""

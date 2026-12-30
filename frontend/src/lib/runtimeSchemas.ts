@@ -390,6 +390,11 @@ export const characterPromptPreviewSchema = z.looseObject({
   memory_instructions: z.string(),
 });
 
+export const characterSampleSchema = z.looseObject({
+  reply: z.string().nullish(),
+  error: z.string().nullish(),
+});
+
 const toneSchema = z.enum(['neutral', 'warm', 'formal', 'direct', 'playful']);
 const verbositySchema = z.enum(['brief', 'balanced', 'detailed']);
 const proactivitySchema = z.enum(['reactive', 'balanced', 'proactive']);
