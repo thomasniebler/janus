@@ -11,7 +11,8 @@ Playwright specs run against a real, disposable backend (`../playwright.config.t
 | Mail | `emails.spec.ts`, `email-accounts.spec.ts`, `mail-rules.spec.ts`, `outlook-mailbox.spec.ts` |
 | Memory, wiki | `about-you.spec.ts`, `memory.spec.ts`, `agent-memory.spec.ts`, `topics.spec.ts`, `year-review.spec.ts`, `wiki-*.spec.ts` |
 | Tasks, automations | `agent-tasks.spec.ts`, `delegation-wait.spec.ts`, `delegated-task-status.spec.ts`, `suggested-automations.spec.ts`, `webhooks.spec.ts`, `skill-suggestions.spec.ts`, `self-evolution.spec.ts`, `day.spec.ts`, `planner.spec.ts` |
+| History | `history-timeline.spec.ts` (switch, bars, decisions, phone list) |
 | Coaches | `coaches.spec.ts` (Google Sheet through the fake Google, weekly coach), `coaches-chat.spec.ts` (setup in chat) |
-| Settings, connectors | `settings*.spec.ts` (`settings-phone.spec.ts`: help popups, folded menu, widths at phone size), `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts`, `speech.spec.ts` (also talk mode) |
+| Settings, connectors | `settings*.spec.ts` (`settings-phone.spec.ts`: help popups, folded menu, widths at phone size), `injection-classifier.spec.ts`, `tool-permission-modes.spec.ts`, `secretary-settings.spec.ts`, `vacation.spec.ts`, `character-state.spec.ts`, `character-voice.spec.ts`, `whatsapp.spec.ts`, `telegram.spec.ts`, `speech.spec.ts` (also talk mode) |
 
 - Per-user data: run as a throwaway user; change instance settings via the admin request fixture and reset them in afterEach; answer in-app confirms with answerConfirm from `helpers.ts`, not page.on('dialog').

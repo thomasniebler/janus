@@ -1,9 +1,19 @@
 """Prompt/skills content is sourced from the character constitution and the flat skill library (JAN-201)."""
 
+import pytest
+
 from janus import agent_runtime, models, security
+from janus.character import _STYLE_HINTS, STATE_DIMENSIONS, VOICE_REPEAT_MAX_CHARS
 from janus.schemas.character import CharacterProfilePayload, CharacterTrait
-from janus.services.character_service import DEFAULT_CHARACTER, get_character_constitution, save_character_profile
+from janus.services.character_service import (
+    DEFAULT_CHARACTER,
+    constitution_from_payload,
+    get_character_constitution,
+    save_character_profile,
+)
+from janus.services.character_state_service import prompt_character, set_state
 from janus.services.dashboard_service import DashboardService
+from janus.websocket.chat import _build_janus_system_prompt
 
 
 def _make_user(db, username: str) -> models.User:
@@ -110,3 +120,60 @@ def test_briefing_context_sources_character(db, monkeypatch):
     assert str(payload["character_prompt"]).startswith("# Character constitution: Pilot")
     assert "agent_system_prompt" not in payload
     assert "agent_default_model" not in payload
+
+
+# --- the voice at the end of every prompt -----------------------------------------------------------
+
+
+def test_an_untouched_state_never_contradicts_the_character(db):
+    """Regression: "tone: neutral" followed every character, so a cheeky one was told to be neutral."""
+    user = _make_user(db, "untouched-state")
+    prompt = agent_runtime.build_janus_system_prompt(
+        get_character_constitution(db, user.id),
+        character_state=prompt_character(db, user.id)[1],
+    )
+    assert "neutral" not in prompt
+    assert "balanced" not in prompt
+    assert "## Adaptive tendencies" not in prompt
+
+
+def test_only_the_dimensions_that_ask_for_something_are_rendered_and_described(db):
+    """A chosen tone says what it means; the untouched dimensions beside it stay out."""
+    user = _make_user(db, "chosen-tone")
+    set_state(db, user.id, {"tone": "playful", "verbosity": "balanced", "proactivity": "balanced"})
+    constitution, state = prompt_character(db, user.id)
+    for text in (constitution.render_system_prompt(state), constitution.render_voice(state)):
+        assert "- tone: playful (light and witty" in text
+        assert "verbosity:" not in text
+        assert "proactivity:" not in text
+
+
+def test_every_dimension_value_is_described_or_leaves_the_character_alone():
+    """A new tone or level cannot be added without saying what it means."""
+    for dimension, values in STATE_DIMENSIONS.items():
+        silent = [value for value in values if value not in _STYLE_HINTS[dimension]]
+        assert silent == (["neutral"] if dimension == "tone" else ["balanced"])
+
+
+@pytest.mark.parametrize("main", [True, False])
+def test_the_chat_prompt_ends_with_the_characters_voice(db, main):
+    """The owner's words come back after all rules, also after the note about the kind of chat."""
+    user = _make_user(db, f"voice-last-{main}")
+    save_character_profile(
+        db, user.id, DEFAULT_CHARACTER.model_copy(update={"additional_instructions": "Talk like an old sailor."})
+    )
+    conversation = models.Conversation(user_id=user.id, is_main=main)
+    prompt = _build_janus_system_prompt(db, user, conversation, can_start_threads=True)
+    rules, voice = prompt.split("# How you talk\n")
+    assert "Talk like an old sailor." in rules
+    assert "Talk like an old sailor." in voice
+    assert ("# This is the main chat" in rules) is main
+    assert "\n# " not in voice
+
+
+def test_a_long_character_is_not_sent_twice(db):
+    """Beyond the limit the voice section points to the constitution instead of repeating or cutting it."""
+    payload = DEFAULT_CHARACTER.model_copy(update={"additional_instructions": "x" * VOICE_REPEAT_MAX_CHARS})
+    voice = constitution_from_payload(1, payload).render_voice()
+    assert "xxx" not in voice
+    assert "in the voice of your character constitution" in voice

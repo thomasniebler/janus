@@ -176,6 +176,7 @@ from janus.models_character import (  # noqa: E402  (JAN-301)
     CharacterStateProposal,
     CharacterStateRecord,
 )
+from janus.models_history import HistoryDecision, HistoryScan, HistoryTimelineSetting  # noqa: E402
 from janus.models_images import GeneratedImage  # noqa: E402  (JAN-253)
 from janus.models_knowledge import (  # noqa: E402
     KnowledgeChunk,
@@ -229,6 +230,9 @@ __all__ = [
     "ConversationToolCall",
     "ConversationUIBlock",
     "ChatEpisode",
+    "HistoryDecision",
+    "HistoryScan",
+    "HistoryTimelineSetting",
     "ChatHandover",
     "JanusNote",
     "DashboardWidgetKey",

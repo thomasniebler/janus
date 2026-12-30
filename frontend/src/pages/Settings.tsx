@@ -20,6 +20,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { AccountManager } from '../components/features/AccountManager';
 import { AppearanceSettings } from '../components/features/AppearanceSettings';
+import { HistoryTimelineSwitch } from '../components/features/history/HistoryTimelineSwitch';
 import { VersionLabel } from '../components/features/VersionLabel';
 import { WhatsAppAccountManager } from '../components/features/WhatsAppAccountManager';
 import { CharacterProfileManager } from '../components/features/CharacterProfileManager';
@@ -349,6 +350,7 @@ const Settings: React.FC = () => {
           <Panel id="appearance" active={activeTab === 'appearance'}>
             <ErrorBoundary title="Appearance settings crashed">
               <AppearanceSettings />
+              <HistoryTimelineSwitch />
             </ErrorBoundary>
           </Panel>
 
