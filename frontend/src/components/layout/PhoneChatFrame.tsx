@@ -31,7 +31,7 @@ export const PhoneChatFrame: React.FC<{ children: React.ReactNode }> = ({ childr
   <main
     ref={useVisibleArea<HTMLElement>()}
     data-testid="phone-chat"
-    className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#071330] font-sans text-[#e8f0ff] uiv2:bg-v2-bg uiv2:text-v2-text uiv3:bg-v3-bg uiv3:font-typewriter uiv3:text-v3-text uiv4:bg-v4-bg uiv4:font-owl uiv4:text-v4-ink"
+    className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#071330] font-sans text-[#e8f0ff] uiv2:bg-v2-bg uiv2:text-v2-text uiv3:bg-v3-bg uiv3:font-typewriter uiv3:text-v3-text uiv4:bg-v4-bg uiv4:font-owl uiv4:text-v4-ink uiv5:bg-v5-bg uiv5:font-plain uiv5:text-v5-text"
   >
     {children}
   </main>

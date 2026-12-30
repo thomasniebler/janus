@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 test.use({ asThrowawayUser: true, viewport: { width: 390, height: 844 }, hasTouch: true });
 
 test.describe('Phone navigation', () => {
-  for (const shell of ['v1', 'v2', 'v3', 'v4']) {
+  for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
     test(`the chat has the whole screen and its menu leads to the other pages (${shell})`, async ({ page }) => {
       await page.route('**/api/suggestions/counts', (route) =>
         route.fulfill({ json: { planner: 2, skills: 0, character: 1, wiki: 0, knowledge: 0 } })
