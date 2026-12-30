@@ -275,15 +275,18 @@ def build_janus_system_prompt(
     character_state: CharacterState | None = None,
     progress_updates: bool = False,
     memory_index: Sequence[models.AgentMemoryFact] = (),
+    situation: str = "",
 ) -> str:
     """Return the single Janus agent's system prompt, sourced from its character constitution.
 
     Used by interactive chat and every unattended run (triggers, delegated
     child tasks): identity comes from the user's persisted constitution
     (``GET/PUT /api/character``), and the guardrails are the same ones every
-    surface shares. Unattended callers append their own run guidance after
-    this prompt. Interactive chat sets ``progress_updates`` so multi-step
-    turns are narrated as they run, and a yes is acted on at once.
+    surface shares. ``situation`` is what a surface adds of its own (what kind
+    of chat this is, a run's guidance). The character's voice always comes
+    last, so pass such text here instead of appending it. Interactive chat
+    sets ``progress_updates`` so multi-step turns are narrated as they run,
+    and a yes is acted on at once.
 
     The always-injected layer is kept small and works as an index: the memory
     guidance and the memory index (``memory_curation.index_facts``), and the
@@ -312,6 +315,7 @@ def build_janus_system_prompt(
                 "\n".join(skill_lines),
             ]
         )
+    prompt_parts.extend([situation.strip(), character.render_voice(character_state)])
     return "\n\n".join(part for part in prompt_parts if part and part.strip())
 
 

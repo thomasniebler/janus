@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { Book, Brain, CalendarDays, LayoutDashboard, MessageSquare, Settings, Target, Zap } from 'lucide-react';
+import { Book, Brain, CalendarDays, History, LayoutDashboard, MessageSquare, Settings, Target, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
+import { useHistoryEnabled } from '../features/history/timelineLayout';
 import { coachQuestionBadgeLabel, useOpenCoachQuestionCount } from '../features/coaches/coachQuestions';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features/peerQuestionCount';
@@ -18,6 +19,9 @@ export interface NavItem {
   badgeLabel?: string;
 }
 
+/** An optional page: listed only while the user has it switched on. */
+const HISTORY_PATH = '/history';
+
 const NAV_ITEMS: NavItem[] = [
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
   { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
@@ -25,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Automations', shortName: 'Automate', path: '/automations', icon: Zap },
   { name: 'Coaches', shortName: 'Coaches', path: '/coaches', icon: Target },
+  { name: 'History', shortName: 'History', path: HISTORY_PATH, icon: History },
   { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },
 ];
@@ -37,16 +42,18 @@ export const proposalBadgeLabel = (count: number): string =>
  * Shared primary navigation used by all shells. Automations carries
  * the count of automations Janus suggested that await review; Settings carries
  * peer questions awaiting approval (Settings -> Tools & Safety); Chat carries the count of threads with something new
- * from Janus (JAN-319); Coaches carries the coaches' open questions.
+ * from Janus (JAN-319); Coaches carries the coaches' open questions. History is listed
+ * only while it is switched on.
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
   const newConversations = useNewJanusConversationCount();
   const waitingQuestions = useWaitingPeerQuestionCount();
   const coachQuestions = useOpenCoachQuestionCount();
+  const hasHistory = useHistoryEnabled();
   return useMemo(
     () =>
-      NAV_ITEMS.map((item) => {
+      NAV_ITEMS.filter((item) => item.path !== HISTORY_PATH || hasHistory).map((item) => {
         if (item.path === '/automations' && openProposals > 0) {
           return { ...item, badge: openProposals, badgeLabel: proposalBadgeLabel(openProposals) };
         }
@@ -61,7 +68,7 @@ export const useNavItems = (): NavItem[] => {
         }
         return item;
       }),
-    [openProposals, newConversations, waitingQuestions, coachQuestions]
+    [openProposals, newConversations, waitingQuestions, coachQuestions, hasHistory]
   );
 };
 

@@ -17,6 +17,7 @@ from janus.agent_toolboxes import docs as docs_tools
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_managed_registry
 from janus.runtime_adapter import TASK_MODE_ALLOWED_TOOL_IDS, RuntimeAdapter
 from janus.services import docs_service
+from janus.services.character_service import DEFAULT_CHARACTER, constitution_from_payload
 
 
 @pytest.fixture
@@ -325,9 +326,7 @@ def test_unattended_run_reads_docs_by_default(db):
 
 def test_system_prompt_tells_janus_to_use_the_docs():
     """The shared prompt (chat and every unattended run) points Janus at the docs tools."""
-    character = MagicMock()
-    character.render_system_prompt.return_value = "# Character constitution: Janus"
-    prompt = agent_runtime.build_janus_system_prompt(character)
+    prompt = agent_runtime.build_janus_system_prompt(constitution_from_payload(1, DEFAULT_CHARACTER))
     assert "search_docs" in prompt and "read_doc" in prompt
     assert "questions about Janus itself" in prompt
 

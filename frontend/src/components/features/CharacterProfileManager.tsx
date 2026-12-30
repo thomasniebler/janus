@@ -8,6 +8,7 @@ import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { HelpTip } from '../ui/HelpTip';
+import { CharacterSampleCard } from './CharacterSampleCard';
 
 const characterQueryKey = ['character-profile'] as const;
 
@@ -98,14 +99,20 @@ export const CharacterProfileManager: React.FC = () => {
     };
   }
 
-  const showPreview = () => {
+  /** The draft as the API takes it, or null (with a message) while a required field is empty. */
+  const completeDraft = (purpose: string): CharacterProfileUpdate | null => {
     const coreValues = splitLines(currentDraft.core_values.join('\n'));
     const nonNegotiables = splitLines(currentDraft.non_negotiables.join('\n'));
     if (!currentDraft.name.trim() || !currentDraft.identity.trim() || !coreValues.length || !nonNegotiables.length) {
-      setFeedback({ status: 'error', message: 'Fill in name, identity, values, and boundaries to preview the prompt.' });
-      return;
+      setFeedback({ status: 'error', message: `Fill in name, identity, values, and boundaries to ${purpose}.` });
+      return null;
     }
-    previewMutation.mutate(toPayload(coreValues, nonNegotiables));
+    return toPayload(coreValues, nonNegotiables);
+  };
+
+  const showPreview = () => {
+    const payload = completeDraft('preview the prompt');
+    if (payload) previewMutation.mutate(payload);
   };
 
   return (
@@ -202,6 +209,8 @@ export const CharacterProfileManager: React.FC = () => {
           />
         </CardContent>
       </Card>
+
+      <CharacterSampleCard getCharacter={() => completeDraft('hear a sample')} />
 
       <Card>
         <CardHeader>

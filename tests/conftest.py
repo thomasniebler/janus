@@ -291,3 +291,11 @@ def client(db, monkeypatch):
 def testing_session_local():
     """Exposes the test session factory for direct use in tests."""
     return _TestingSessionLocal
+
+
+@pytest.fixture(autouse=True)
+def _no_late_whatsapp_name_refresh(monkeypatch):
+    """Keep a connector's background name refresh from firing during a later test, on that test's session."""
+    from janus.whatsapp_names import AccountNames
+
+    monkeypatch.setattr(AccountNames, "REFRESH_DELAY", 3600.0)

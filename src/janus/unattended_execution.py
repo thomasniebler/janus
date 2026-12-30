@@ -417,16 +417,12 @@ def execute_unattended_step_detailed(
     # and the memory index, exactly like chat; only the run guidance differs.
     # The persisted adaptive state (JAN-301) is rendered too; unattended runs never change it.
     constitution, character_state = prompt_character(db, user.id)
-    system_prompt = "\n\n".join(
-        [
-            build_janus_system_prompt(
-                constitution,
-                load_skill_library(db) if private_context else (),
-                character_state=character_state if private_context else None,
-                memory_index=memory_curation.index_facts(db, user.id) if private_context else (),
-            ),
-            guidance,
-        ]
+    system_prompt = build_janus_system_prompt(
+        constitution,
+        load_skill_library(db) if private_context else (),
+        character_state=character_state if private_context else None,
+        memory_index=memory_curation.index_facts(db, user.id) if private_context else (),
+        situation=guidance,
     )
     token = _CURRENT_MODEL_CHOICE.set(model_choice)
     limits_token = _CURRENT_RUN_LIMITS.set(run_limits_for(definition))

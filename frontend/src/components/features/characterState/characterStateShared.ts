@@ -7,9 +7,9 @@ export const characterStateHistoryQueryKey = ['character-state-history'] as cons
 export const characterStateProposalsQueryKey = ['character-state-proposals'] as const;
 
 export const DIMENSIONS: { key: CharacterStateDimension; label: string; hint: string }[] = [
-  { key: 'tone', label: 'Tone', hint: 'How replies sound' },
-  { key: 'verbosity', label: 'Verbosity', hint: 'How long replies are' },
-  { key: 'proactivity', label: 'Proactivity', hint: 'How readily Janus suggests next steps unasked' },
+  { key: 'tone', label: 'Tone', hint: 'How replies sound. Neutral leaves it to your character text.' },
+  { key: 'verbosity', label: 'Verbosity', hint: 'How long replies are. Balanced leaves it to your character text.' },
+  { key: 'proactivity', label: 'Proactivity', hint: 'How readily Janus suggests next steps unasked. Balanced leaves it to your character text.' },
 ];
 
 export const selectClass =

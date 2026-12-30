@@ -17,6 +17,7 @@ Janus watches your mail, calendar, tasks and messages, briefs you in the morning
 | Tools | Toolboxes for mail, planner, messaging, knowledge, the web and more. Each one has an **Unattended** switch and, where it matters, an **In chat** switch. | [Tools and permissions](tools.md) |
 | Knowledge | Memory facts, topics, ingested documents, a knowledge graph and a wiki, all searchable from chat. | [Knowledge](knowledge.md) |
 | Planner | Google Calendar and Tasks, Outlook calendars, Jira and the local Janus planner, with suggestions from your mail. | [Planner](planner.md) |
+| History | An optional page: your topics as bars over time, with the decisions made in them. | [History](history.md) |
 | Coaches | A coach keeps a plan with you, from a Google Sheet or a weekly number, and makes it easier when needed. | [Coaches](coaches.md) |
 | Integrations | Google, Google Drive, Microsoft 365, WhatsApp, Telegram, GitHub, Linear, remote MCP servers, remote agents and webhooks. | [Integrations](integrations.md) |
 | Desktop | A tray icon, a status-bar widget and the Todo Chat companion for Hyprland. | [Desktop](desktop.md) |
