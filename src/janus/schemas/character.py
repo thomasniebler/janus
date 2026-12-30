@@ -81,6 +81,20 @@ class CharacterPromptPreview(BaseModel):
     memory_instructions: str
 
 
+class CharacterSampleRequest(BaseModel):
+    """A draft character and the message its sample reply answers."""
+
+    character: CharacterProfilePayload
+    message: str = Field(min_length=1, max_length=500)
+
+
+class CharacterSampleResponse(BaseModel):
+    """How the draft character answers, or why there is no answer."""
+
+    reply: str | None = None
+    error: str | None = None
+
+
 class CharacterProfileResponse(CharacterProfilePayload):
     """Serialized character constitution returned to its owner."""
 
