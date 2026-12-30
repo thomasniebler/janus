@@ -254,6 +254,9 @@ The `self_evolution` toolbox files Linear issues, starts Claude Code routine job
 - The constitution (identity, values, non-negotiables, trait baselines) is user-owned (`GET/PUT /api/character`, versioned) and never changed by Janus.
 - The adaptive state (tone, verbosity, proactivity, focus) changes only within the owner's envelope, through owner edits or approved proposals; proposals are chat-only and locked unattended. The focus is untrusted free text: one line, refused when the injection rules flag it, rendered only inside `<character_focus>`.
 - Adaptive state affects style and initiative, never authorization.
+- `build_janus_system_prompt` opens with the constitution and ends with the voice section (`CharacterConstitution.render_voice`), so the owner's words frame all fixed rules. A surface's own text (kind of chat, run guidance) goes in as `situation`, never appended after it. The section states that the voice changes wording only: never facts, safety rules, approvals or a requested format.
+- `neutral` and `balanced` render nothing, so an untouched state cannot contradict the constitution; every other value is rendered with a description.
+- `POST /api/character/sample` (`character_sample.py`) answers one message as an unsaved character on the chat model, only on request, without tools, memory or skills, and stores nothing.
 
 ## Classification and extraction
 
