@@ -79,6 +79,22 @@ Done threads the user has seen are not shown as cards and reports: they are line
 
 `ChatTranscript` opens at the divider, or at the newest message when nothing is new, and holds that place until the user scrolls by hand.
 
+## History timeline
+
+An optional page that shows the layers above as a picture: topics as bars over time, with the decisions made in them. The user's side is in [History](../history.md).
+
+It is built as an add-on that depends on the chat and its memory, never the other way round:
+
+- **Own code and tables.** `services/history_timeline.py`, `api/history.py`, `models_history.py` (`history_timeline_settings`, `history_decisions`, `history_scans`). Nothing in the chat, the prompt, the tools or the memory imports them or reads these tables, so a model never sees a noted decision.
+- **Off by default, per user.** `GET /api/history/timeline` answers 404 and nothing is read while the switch is off. Switching off keeps what was noted; a pass that is running stops before its next model call and drops the answer it was waiting for.
+- **Topics need no data of their own.** `timeline` reads the open threads and the `chat_episodes` rows: a thread runs from `created_at` to `done_at`, a subject of the main chat from its first to its last message. A line that has faded from active memory is `faded`.
+- **Decisions are the one thing it adds.** `collect` runs beside a request for the timeline, at most one pass per user at a time and one every two minutes (15 after a failure). A pass reads up to 4 conversations (the main chat and its threads) from where the last pass stopped (`history_scans`), 60 messages of each, and asks the utility model for `{"decisions": [{"text", "at"}]}`. A conversation is read once it has 6 new messages, or any when the thread is done. A chat that existed before the first pass is read from its newest 300 messages on. An answer that is not that JSON leaves the part unread.
+- **A decision** keeps its conversation and the message it was made in. In the main chat it belongs to the finished subject whose range holds that message, else to the row "Main chat". `GET /api/history/decisions/{id}/context` returns two messages before and after.
+- **Safety.** The conversation goes to the model escaped inside `<conversation>` with a do-not-follow sentence. A decision is cut to one line of 140 characters and dropped when it reads like a prompt injection. It is shown as plain text.
+- **Deleting.** The rows go with their conversation through ORM cascades declared in `models_history.py`, so the chat's own model does not name the timeline.
+
+A general plugin mechanism does not exist. The timeline shows the shape one would take: own module, own tables, a per-user switch, and reads only through the services of what it extends.
+
 ## Storage
 
 Selective memory needs no other database. The lines are rows with two short text columns, the search is a substring match over a few hundred rows per user, and the vector side stays where it is ([knowledge index](data-model-migrations.md#postgresql)). SQLite and PostgreSQL behave the same here.
