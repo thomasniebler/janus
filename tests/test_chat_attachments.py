@@ -26,6 +26,9 @@ from janus.services.llm_messages import AttachmentBudget, HistoryTurn, MessageAt
 from janus.time_utils import utcnow
 from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX
 
+#: Threads answer while the test goes on, which the shared in-memory connection cannot take.
+pytestmark = pytest.mark.usefixtures("file_database")
+
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (2).to_bytes(4, "big") + (3).to_bytes(4, "big") + b"\x00" * 20
 URL = "/api/chat/attachments"
 
