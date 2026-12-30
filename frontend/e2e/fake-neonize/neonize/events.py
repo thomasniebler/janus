@@ -29,6 +29,14 @@ class HistorySyncEv(SimpleNamespace):
     """The one-time post-pairing backlog push (`Data.conversations`)."""
 
 
+class JoinedGroupEv(SimpleNamespace):
+    """The account was added to a group."""
+
+
+class GroupInfoEv(SimpleNamespace):
+    """A group's name, members or settings changed."""
+
+
 class PairStatusEv(SimpleNamespace):
     """Result of the phone accepting (or rejecting) the QR code (`Status`, `Error`)."""
 

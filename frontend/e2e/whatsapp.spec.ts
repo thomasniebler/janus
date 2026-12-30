@@ -189,12 +189,26 @@ test.describe('WhatsApp connector', () => {
     await expect(widget.getByText('See you there')).toBeVisible();
     await expect(widget.getByText('4 Recent')).toBeVisible();
 
+    // A sender without a name in the message is shown by their address-book name, not by id.
+    await sendToFakeNeonize(uuid, {
+      type: 'contacts',
+      names: { '4915100000003@s.whatsapp.net': 'Katherine Johnson' },
+    });
+    await sendToFakeNeonize(uuid, {
+      type: 'message',
+      id: 'live-unnamed',
+      chat: '120363000000000001@g.us',
+      sender: '4915100000003@s.whatsapp.net',
+      text: 'Numbers are checked',
+    });
+    await expect(rows.filter({ hasText: 'Numbers are checked' })).toContainText('Katherine Johnson');
+
     const conversations: { title: string; conversation_type: string }[] = await (
       await page.request.get('/api/whatsapp/conversations')
     ).json();
     expect(conversations.map((conversation) => [conversation.title, conversation.conversation_type])).toEqual([
-      ['Ada Lovelace', 'direct'],
       ['120363000000000001', 'group'],
+      ['Ada Lovelace', 'direct'],
     ]);
   });
 
