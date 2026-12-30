@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CircleAlert, RotateCcw, X } from 'lucide-react';
 import type { ConversationSummary } from '../../types';
 import { Button } from '../ui/Button';
 import { ThreadStateMarker } from './ThreadCard';
+import { WorkStepsFold } from './WorkSteps';
 import { isDone, isThread } from './chatThreads';
 
 interface ThreadBarProps {
@@ -18,7 +19,7 @@ interface ThreadBarProps {
   details?: React.ReactNode;
 }
 
-/** The head of an open thread: the way back, its title and state, the mark as done, and its task. */
+/** The head of an open thread: the way back, its title and state, the mark as done, its steps, and its task. */
 export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, isPane = false, onSetDone, isSaving, details }) => {
   const done = isDone(thread);
   return (
@@ -55,6 +56,7 @@ export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, is
           <Button type="button" variant="ghost" size="sm" onClick={onLeave} aria-label="Close thread" icon={<X size={15} />} />
         )}
       </div>
+      <WorkStepsFold thread={thread} />
       {thread.brief && (
         <details className="mt-1.5 text-xs text-gray-600 dark:text-gray-300">
           <summary className="cursor-pointer select-none font-medium">Task from the main chat</summary>

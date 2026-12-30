@@ -100,6 +100,10 @@ export const conversationSummarySchema = z.looseObject({
   is_main: z.boolean().optional(),
   parent_id: z.number().int().nullable().optional(),
   brief: z.string().nullable().optional(),
+  work_steps: z
+    .looseObject({ approach: z.string(), steps: z.array(z.string()), done: z.number().int() })
+    .nullable()
+    .optional(),
   done_at: z.string().nullable().optional(),
   done_by_janus: z.boolean().optional(),
   // The local task a thread closes together with.
@@ -109,6 +113,7 @@ export const conversationSummarySchema = z.looseObject({
   preview: z.string().nullable().optional(),
   // What a thread has to say in the main chat.
   report: threadReportSchema.nullable().optional(),
+  seen_at: z.string().nullable().optional(),
 });
 
 export const conversationSummaryListSchema = z.array(conversationSummarySchema);
@@ -127,6 +132,15 @@ const storedToolCallSchema = z.looseObject({
   approval: z.enum(['approved', 'denied', 'timeout', 'disconnected', 'unavailable', 'stopped']).nullable().optional(),
 });
 
+/** A file attached to a chat message. */
+export const chatAttachmentSchema = z.looseObject({
+  id: z.string(),
+  kind: z.enum(['image', 'document']),
+  name: z.string(),
+  mime_type: z.string(),
+  size_bytes: z.number(),
+});
+
 export const conversationMessagePageSchema = z.looseObject({
   messages: z.array(
     z.looseObject({
@@ -135,6 +149,7 @@ export const conversationMessagePageSchema = z.looseObject({
       content: z.string(),
       created_at: z.string(),
       tool_calls: z.array(storedToolCallSchema).optional(),
+      attachments: z.array(chatAttachmentSchema).optional(),
     })
   ),
   has_earlier: z.boolean().optional(),

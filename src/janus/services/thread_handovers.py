@@ -2,7 +2,8 @@
 
 Janus picks the thread (the ``send_to_thread`` tool), but not the words: only whole sentences the user just wrote in
 the main chat are passed on, because a thread takes its user messages for the user's own words (the recipient check
-trusts them). An approval is never given this way; it needs the thread's approval card.
+trusts them). The files attached to that message go along, wherever its words go. An
+approval is never given this way; it needs the thread's approval card.
 
 The user sees under their message where each part went and can move it. What a thread did with it until then stays.
 """
@@ -10,6 +11,8 @@ The user sees under their message where each part went and can move it. What a t
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
+from itertools import takewhile
 
 from sqlalchemy.orm import Session
 
@@ -29,17 +32,11 @@ _STARTS_SENTENCE = re.compile(r"(?:^|[.!?][\"')\]]*\s|\n)\s*(?:[-*]\s+|\d+[.)]\s
 _ENDS_SENTENCE = re.compile(r"[.!?][\"')\]]*$")
 
 
-def _just_said(db: Session, main_id: int) -> list[str]:
+def _just_said(db: Session, main_id: int) -> list[models.ConversationMessage]:
     """What the user wrote in the main chat since Janus's last reply there."""
     message = models.ConversationMessage
-    said: list[str] = []
-    for role, content in (
-        db.query(message.role, message.content).filter(message.conversation_id == main_id).order_by(message.id.desc())
-    ):
-        if role != models.MessageRole.USER:
-            break
-        said.append(content)
-    return said
+    rows = db.query(message).filter(message.conversation_id == main_id).order_by(message.id.desc()).yield_per(20)
+    return list(takewhile(lambda row: row.role == models.MessageRole.USER, rows))
 
 
 def _is_whole(text: str, words: str) -> bool:
@@ -56,16 +53,18 @@ def _is_whole(text: str, words: str) -> bool:
     return False
 
 
-def _own_words(db: Session, main_id: int, words: str) -> str:
+def _own_words(db: Session, main_id: int, words: str) -> tuple[str, list[models.ChatAttachment]]:
+    """The words, checked, and what the user attached to the message they stand in."""
     cleaned = (words or "").strip()
     if not cleaned:
         raise ChatThreadError("words must not be empty")
-    if not any(_is_whole(text, cleaned) for text in _just_said(db, main_id)):
+    source = next((row for row in _just_said(db, main_id) if _is_whole(row.content, cleaned)), None)
+    if source is None:
         raise ChatThreadError(
             "words must be whole sentences copied exactly from the user's newest message; pass the full message if "
             "one sentence covers several subjects"
         )
-    return cleaned
+    return cleaned, list(source.attachments)
 
 
 def owned_thread(db: Session, user_id: int, thread_id: int) -> models.Conversation:
@@ -81,14 +80,34 @@ def owned_thread(db: Session, user_id: int, thread_id: int) -> models.Conversati
     return thread
 
 
-def _deliver(db: Session, thread: models.Conversation, text: str) -> bool:
-    """Send the user's words to a thread; whether they joined a reply that already runs."""
+def _deliver(db: Session, thread: models.Conversation, text: str, attachments: Sequence[models.ChatAttachment]) -> bool:
+    """Send the user's words to a thread; whether they joined a reply that already runs (files wait for its end)."""
     session = live_chats.get(thread.user_id, thread.id)
-    joins = session is not None and session.activity is not None
-    if session is not None and session.post(text):
+    joins = session is not None and session.activity is not None and not attachments
+    if session is not None and session.post(text, [str(row.id) for row in attachments]):
         return joins
-    ChatThreadService(db).add_message(thread, text)
+    ChatThreadService(db).add_message(thread, text, attachments)
     return False
+
+
+def _attached_to(db: Session, thread: models.Conversation, text: str) -> list[models.ChatAttachment]:
+    """The files that came with these words: into the thread, or, while they wait there, into the main chat."""
+    message = models.ConversationMessage
+    row = (
+        db.query(message)
+        .filter(message.conversation_id == thread.id, message.role == models.MessageRole.USER, message.content == text)
+        .order_by(message.id.desc())
+        .first()
+    )
+    if row is None:
+        said = db.query(message).filter(
+            message.conversation_id == thread.parent_id,
+            message.role == models.MessageRole.USER,
+            message.attachments.any(),
+        )
+        newest = said.order_by(message.id.desc()).limit(MAX_LISTED)
+        row = next((source for source in newest if _is_whole(source.content, text)), None)
+    return list(row.attachments) if row is not None else []
 
 
 def hand_over(db: Session, user_id: int, main_id: int, thread_id: int, words: str) -> models.ChatHandover:
@@ -96,11 +115,11 @@ def hand_over(db: Session, user_id: int, main_id: int, thread_id: int, words: st
     if chat_threads.runner is None:
         raise ChatThreadError("threads cannot run here")
     thread = owned_thread(db, user_id, thread_id)
-    text = _own_words(db, main_id, words)
+    text, attachments = _own_words(db, main_id, words)
     row = models.ChatHandover(user_id=user_id, thread_id=thread.id, text=text, reopened=thread.done_at is not None)
     db.add(row)
     db.commit()
-    row.joined = _deliver(db, thread, text)
+    row.joined = _deliver(db, thread, text, attachments)
     db.commit()
     return row
 
@@ -150,6 +169,7 @@ def move(db: Session, row: models.ChatHandover, target: models.Conversation | No
         return
     if (target is not None or new_thread) and chat_threads.runner is None:
         raise ChatThreadError("threads cannot run here")
+    attachments = _attached_to(db, source, row.text)
     _take_back(db, source, row)
     if target is None and not new_thread:
         row.moved_at = utcnow()
@@ -162,10 +182,10 @@ def move(db: Session, row: models.ChatHandover, target: models.Conversation | No
     )
     db.commit()
     if target is None:
-        target = ChatThreadService(db).start_by_user(row.user_id, row.text)
+        target = ChatThreadService(db).start_by_user(row.user_id, row.text, attachments)
         reopened = joined = False
     else:
-        reopened, joined = target.done_at is not None, _deliver(db, target, row.text)
+        reopened, joined = target.done_at is not None, _deliver(db, target, row.text, attachments)
     row.thread_id, row.reopened, row.joined = target.id, reopened, joined
     db.commit()
 

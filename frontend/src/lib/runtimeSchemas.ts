@@ -307,6 +307,8 @@ const runtimeTaskSummarySchema = z.looseObject({
   definition_id: z.number().int().nullable(),
   definition_name: z.string().nullable(),
   conversation_id: z.number().int().nullable(),
+  conversation_title: z.string().nullable().optional(),
+  can_delete: z.boolean().optional(),
   child_count: z.number().int(),
 });
 
@@ -354,7 +356,7 @@ export const runtimeTaskDetailSchema = runtimeTaskSummarySchema.extend({
 export const delegatedTaskPageSchema = pageOf(
   z.looseObject({
     delegation_id: z.string(),
-    status: z.enum(['queued', 'running', 'completed', 'failed']),
+    status: z.enum(['queued', 'running', 'completed', 'failed', 'cancelled']),
     objective: z.string(),
     requested_tool_ids: z.array(z.string()),
     allowed_tool_ids: z.array(z.string()),
@@ -388,6 +390,11 @@ export const characterProfileSchema = z.looseObject({
 export const characterPromptPreviewSchema = z.looseObject({
   system_prompt: z.string(),
   memory_instructions: z.string(),
+});
+
+export const characterSampleSchema = z.looseObject({
+  reply: z.string().nullish(),
+  error: z.string().nullish(),
 });
 
 const toneSchema = z.enum(['neutral', 'warm', 'formal', 'direct', 'playful']);

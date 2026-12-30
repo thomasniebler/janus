@@ -318,6 +318,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/character/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sample Character Reply
+         * @description Answer one message as this (draft) character, with the chat model and an invented day.
+         */
+        post: operations["sample_character_reply_api_character_sample_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/character/state": {
         parameters: {
             query?: never;
@@ -556,6 +576,8 @@ export interface paths {
         /**
          * Get Conversation
          * @description Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.
+         *
+         *     Opening a done thread also keeps its line of finished work in the main chat for another while.
          */
         get: operations["get_conversation_api_conversations__conversation_id__get"];
         put?: never;
@@ -585,7 +607,7 @@ export interface paths {
         put?: never;
         /**
          * Mark Conversation Read
-         * @description Clears the *new* marker: the user saw the thread's report in the main chat.
+         * @description Clears the *new* marker: the user saw the thread's report, or looks at the main chat now.
          */
         post: operations["mark_conversation_read_api_conversations__conversation_id__read_post"];
         delete?: never;
@@ -650,6 +672,92 @@ export interface paths {
         get: operations["list_conversation_delegations_api_conversations__conversation_id__delegations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Attachment
+         * @description Uploads one image or document for a chat message that is sent later; unsent files go after a day.
+         *
+         *     A plain ``def`` route, so FastAPI reads the document in its thread pool instead of on the event loop.
+         */
+        post: operations["upload_attachment_api_chat_attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Attachment
+         * @description Returns one of the current user's files: an image to show, a document as a download.
+         */
+        get: operations["get_attachment_api_chat_attachments__attachment_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Attachment
+         * @description Removes a file that was not sent yet.
+         */
+        delete: operations["delete_attachment_api_chat_attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Episodes
+         * @description Returns the finished work that has not faded from the main chat, oldest first.
+         */
+        get: operations["list_episodes_api_conversations_main_episodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/episodes/{episode_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Episode
+         * @description Returns the original of a line; opening it keeps the line in the chat for another while.
+         */
+        post: operations["open_episode_api_conversations_main_episodes__episode_id__open_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3054,7 +3162,7 @@ export interface paths {
         };
         /**
          * List Runtime Tasks
-         * @description Return one newest-first page of the user's trigger runs and delegated tasks.
+         * @description Return one newest-first page of the user's trigger runs and delegated tasks; cancelled ones only on request.
          */
         get: operations["list_runtime_tasks_api_runtime_tasks__get"];
         put?: never;
@@ -3079,7 +3187,11 @@ export interface paths {
         get: operations["get_trigger_task_api_runtime_tasks_triggers__trigger_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Trigger Task
+         * @description Take a trigger run that is not running out of the queue; it never runs. A running or finished one is a 409.
+         */
+        delete: operations["delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3099,7 +3211,11 @@ export interface paths {
         get: operations["get_delegated_task_api_runtime_tasks_delegations__delegation_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Delegated Task
+         * @description Take a delegated task that has not started out of the queue; a running or finished one is a 409.
+         */
+        delete: operations["delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4673,6 +4789,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suggestions/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Suggestions
+         * @description Returns how many suggestions of each kind await the user's review.
+         */
+        get: operations["count_suggestions_api_suggestions_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coaches": {
         parameters: {
             query?: never;
@@ -4875,6 +5011,70 @@ export interface paths {
          * @description Put one shortened target back, unless the owner has changed it since.
          */
         post: operations["undo_change_api_coaches__coach_id__changes__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description Returns whether the user's history timeline is switched on.
+         */
+        get: operations["get_settings_api_history_settings_get"];
+        /**
+         * Put Settings
+         * @description Switches the user's history timeline on or off; what was noted so far stays.
+         */
+        put: operations["put_settings_api_history_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeline
+         * @description Returns the user's topics of the last ``days`` days with their decisions; 404 while switched off.
+         */
+        get: operations["get_timeline_api_history_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/decisions/{decision_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decision Context
+         * @description Returns a decision of the user with the messages around it.
+         */
+        get: operations["get_decision_context_api_history_decisions__decision_id__context_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5606,6 +5806,25 @@ export interface components {
             chat_tools: components["schemas"]["DecisionStats"];
             character: components["schemas"]["DecisionStats"];
         };
+        /**
+         * AttachmentResponse
+         * @description A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``.
+         */
+        AttachmentResponse: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "document";
+            /** Name */
+            name: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /** Body_transcribe_api_speech_transcribe_post */
         Body_transcribe_api_speech_transcribe_post: {
             /**
@@ -5615,6 +5834,14 @@ export interface components {
             audio: string;
             /** Conversation Id */
             conversation_id?: number | null;
+        };
+        /** Body_upload_attachment_api_chat_attachments_post */
+        Body_upload_attachment_api_chat_attachments_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_document_api_knowledge_uploads_post */
         Body_upload_document_api_knowledge_uploads_post: {
@@ -5707,6 +5934,25 @@ export interface components {
             system_prompt: string;
             /** Memory Instructions */
             memory_instructions: string;
+        };
+        /**
+         * CharacterSampleRequest
+         * @description A draft character and the message its sample reply answers.
+         */
+        CharacterSampleRequest: {
+            character: components["schemas"]["CharacterProfilePayload"];
+            /** Message */
+            message: string;
+        };
+        /**
+         * CharacterSampleResponse
+         * @description How the draft character answers, or why there is no answer.
+         */
+        CharacterSampleResponse: {
+            /** Reply */
+            reply?: string | null;
+            /** Error */
+            error?: string | null;
         };
         /**
          * CharacterStateChangeResponse
@@ -6346,6 +6592,7 @@ export interface components {
             parent_id?: number | null;
             /** Brief */
             brief?: string | null;
+            work_steps?: components["schemas"]["ThreadSteps"] | null;
             /** Done At */
             done_at?: string | null;
             /** State */
@@ -6364,6 +6611,8 @@ export interface components {
              * @default false
              */
             close_asked: boolean;
+            /** Seen At */
+            seen_at?: string | null;
         };
         /**
          * ConversationSummary
@@ -6405,6 +6654,7 @@ export interface components {
             parent_id?: number | null;
             /** Brief */
             brief?: string | null;
+            work_steps?: components["schemas"]["ThreadSteps"] | null;
             /** Done At */
             done_at?: string | null;
             /** State */
@@ -6423,6 +6673,8 @@ export interface components {
              * @default false
              */
             close_asked: boolean;
+            /** Seen At */
+            seen_at?: string | null;
         };
         /**
          * DashboardData
@@ -6518,6 +6770,19 @@ export interface components {
             sleep?: ("good" | "medium" | "bad") | null;
             /** Stress */
             stress?: ("low" | "medium" | "high") | null;
+        };
+        /**
+         * DecisionContext
+         * @description A decision with the messages around the one it was made in.
+         */
+        DecisionContext: {
+            decision: components["schemas"]["TimelineDecision"];
+            /** Conversation Id */
+            conversation_id: number;
+            /** Message Id */
+            message_id: number;
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
         };
         /**
          * DecisionStats
@@ -6784,6 +7049,50 @@ export interface components {
             status: components["schemas"]["TopicStatus"];
             /** Pinned */
             pinned: boolean;
+        };
+        /**
+         * Episode
+         * @description One line of finished work. ``title`` and ``result`` are model output: plain text for display only.
+         */
+        Episode: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "section";
+            /** Title */
+            title: string;
+            /** Result */
+            result: string;
+            /**
+             * Happened At
+             * Format: date-time
+             */
+            happened_at: string;
+            /** Thread Id */
+            thread_id: number | null;
+            /** First Message Id */
+            first_message_id: number | null;
+            /** Last Message Id */
+            last_message_id: number | null;
+            /** Fade */
+            fade: number;
+            /**
+             * Fades At
+             * Format: date-time
+             */
+            fades_at: string;
+        };
+        /**
+         * EpisodeOriginal
+         * @description A line with the messages of the main chat it stands for (none for a thread: the client opens it).
+         */
+        EpisodeOriginal: {
+            episode: components["schemas"]["Episode"];
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
         };
         /**
          * ErrorGroupResponse
@@ -8073,6 +8382,11 @@ export interface components {
              * @default []
              */
             ui_blocks: components["schemas"]["UIBlockResponse"][];
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["AttachmentResponse"][];
         };
         /**
          * MessagingDay
@@ -8918,7 +9232,7 @@ export interface components {
          * @description Persisted lifecycle state for one delegated child task (JAN-200).
          * @enum {string}
          */
-        RuntimeDelegationStatus: "queued" | "running" | "completed" | "failed";
+        RuntimeDelegationStatus: "queued" | "running" | "completed" | "failed" | "cancelled";
         /**
          * RuntimeStepTrace
          * @description The tool trace recorded for one executed step (decoded from its audit header).
@@ -9004,6 +9318,13 @@ export interface components {
             definition_name?: string | null;
             /** Conversation Id */
             conversation_id?: number | null;
+            /** Conversation Title */
+            conversation_title?: string | null;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
             /**
              * Child Count
              * @default 0
@@ -9153,6 +9474,13 @@ export interface components {
             definition_name?: string | null;
             /** Conversation Id */
             conversation_id?: number | null;
+            /** Conversation Title */
+            conversation_title?: string | null;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
             /**
              * Child Count
              * @default 0
@@ -10044,6 +10372,22 @@ export interface components {
             components: components["schemas"]["StatusComponent"][];
         };
         /**
+         * SuggestionCounts
+         * @description Open suggestions by kind.
+         */
+        SuggestionCounts: {
+            /** Planner */
+            planner: number;
+            /** Skills */
+            skills: number;
+            /** Character */
+            character: number;
+            /** Wiki */
+            wiki: number;
+            /** Knowledge */
+            knowledge: number;
+        };
+        /**
          * SyncResult
          * @description Outcome of an on-demand planner sync.
          */
@@ -10174,6 +10518,11 @@ export interface components {
         ThreadCreate: {
             /** Text */
             text?: string | null;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: string[];
         };
         /**
          * ThreadReport
@@ -10195,6 +10544,18 @@ export interface components {
             ui_blocks: components["schemas"]["UIBlockResponse"][];
         };
         /**
+         * ThreadSteps
+         * @description How Janus goes about a thread's work; plain text it wrote itself.
+         */
+        ThreadSteps: {
+            /** Approach */
+            approach: string;
+            /** Steps */
+            steps: string[];
+            /** Done */
+            done: number;
+        };
+        /**
          * ThreadTodo
          * @description The local task a thread is linked to.
          */
@@ -10213,6 +10574,74 @@ export interface components {
         ThreadUpdate: {
             /** Done */
             done: boolean;
+        };
+        /**
+         * Timeline
+         * @description The topics of the asked days, open ones first, then newest first.
+         */
+        Timeline: {
+            /** Days */
+            days: number;
+            /** Topics */
+            topics: components["schemas"]["TimelineTopic"][];
+        };
+        /**
+         * TimelineDecision
+         * @description A decision the utility model noted. ``text`` is model output: plain text for display only.
+         */
+        TimelineDecision: {
+            /** Id */
+            id: number;
+            /** Text */
+            text: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+        };
+        /**
+         * TimelineSettings
+         * @description Whether the user's history timeline is switched on.
+         */
+        TimelineSettings: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * TimelineTopic
+         * @description One bar of the timeline. ``title`` and ``result`` are model output: plain text for display only.
+         */
+        TimelineTopic: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "section" | "main";
+            /** Title */
+            title: string;
+            /** Result */
+            result: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "finished" | "faded";
+            /** Thread Id */
+            thread_id: number | null;
+            /** Episode Id */
+            episode_id: number | null;
+            /** Decisions */
+            decisions: components["schemas"]["TimelineDecision"][];
         };
         /**
          * ToneDimension
@@ -11091,7 +11520,7 @@ export interface components {
              * Ui Version
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4";
+            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
         };
         /**
          * User
@@ -11119,7 +11548,7 @@ export interface components {
              * @default v1
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4";
+            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
         };
         /**
          * UserCreate
@@ -12734,6 +13163,44 @@ export interface operations {
             };
         };
     };
+    sample_character_reply_api_character_sample_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterSampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterSampleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_character_state_api_character_state_get: {
         parameters: {
             query?: never;
@@ -13454,6 +13921,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DelegationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_attachment_api_chat_attachments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_attachment_api_chat_attachments_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_attachment_api_chat_attachments__attachment_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                attachment_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_attachment_api_chat_attachments__attachment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                attachment_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_episodes_api_conversations_main_episodes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Episode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_episode_api_conversations_main_episodes__episode_id__open_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                episode_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeOriginal"];
                 };
             };
             /** @description Validation Error */
@@ -18671,6 +19314,40 @@ export interface operations {
             };
         };
     };
+    delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_delegated_task_api_runtime_tasks_delegations__delegation_id__get: {
         parameters: {
             query?: never;
@@ -18695,6 +19372,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RuntimeTaskDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                delegation_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -22134,6 +22845,40 @@ export interface operations {
             };
         };
     };
+    count_suggestions_api_suggestions_counts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_coaches_api_coaches_get: {
         parameters: {
             query?: never;
@@ -22567,6 +23312,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_history_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_history_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timeline_api_history_timeline_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decision_context_api_history_decisions__decision_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                decision_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionContext"];
                 };
             };
             /** @description Validation Error */

@@ -7,7 +7,7 @@ test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true
 
 const TOOLS = ['core', 'mail', 'calendar', 'planner.local', 'reminders', 'dashboard', 'docs', 'ui_blocks', 'threads'];
 
-for (const shell of ['v1', 'v2', 'v3', 'v4']) {
+for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
   test(`the chat stays readable while Janus replies (${shell})`, async ({ page }) => {
     await page.routeWebSocket(/\/ws\/chat/, (ws) => {
       resumeStubbedChat(ws);
@@ -53,3 +53,44 @@ for (const shell of ['v1', 'v2', 'v3', 'v4']) {
     expect((await chat.getByLabel('Conversation history').boundingBox())!.height).toBe(transcript!.height);
   });
 }
+
+test('a long chat opens at its newest message, without scrolling through the older ones', async ({ page }) => {
+  // Only the main chat: threads other tests left would stand after its last message.
+  await page.route('**/api/conversations/', async (route) => {
+    const response = await route.fetch();
+    const conversations: Array<{ is_main: boolean }> = await response.json();
+    await route.fulfill({ response, json: conversations.filter((conversation) => conversation.is_main) });
+  });
+  await page.route(/\/api\/conversations\/\d+\?message_limit=/, async (route) => {
+    const response = await route.fetch();
+    const messages = Array.from({ length: 50 }, (_, index) => ({
+      id: index + 1,
+      role: index % 2 ? 'assistant' : 'user',
+      content: `Message ${index + 1} of a long chat`,
+      created_at: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+    }));
+    await route.fulfill({ response, json: { ...(await response.json()), messages, has_earlier: false } });
+  });
+  // How far from its end the transcript was at every scroll step.
+  await page.addInitScript(() => {
+    const distances: number[] = [];
+    Object.assign(window, { __distances: distances });
+    document.addEventListener(
+      'scroll',
+      ({ target }) => {
+        if (target instanceof HTMLElement && target.getAttribute('aria-label') === 'Conversation history')
+          distances.push(target.scrollHeight - target.scrollTop - target.clientHeight);
+      },
+      true
+    );
+  });
+  // The stub's history is shown as loaded: no socket replaces it.
+  await page.routeWebSocket(/\/ws\/chat/, resumeStubbedChat);
+  await page.goto('/chat');
+
+  await expect(page.getByText('Message 50 of a long chat')).toBeInViewport();
+  const distances = await page.evaluate(() => (window as unknown as { __distances: number[] }).__distances);
+  expect(distances.length).toBeGreaterThan(0);
+  expect(Math.max(...distances)).toBeLessThan(100);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

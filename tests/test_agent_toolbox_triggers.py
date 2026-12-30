@@ -575,3 +575,24 @@ def test_a_failed_enqueue_removes_the_follow_up_definition(db, monkeypatch):
 
     db.expire_all()
     assert db.query(models.TriggerDefinition).filter_by(user_id=user.id).count() == 0
+
+
+def test_a_follow_up_knows_the_chat_it_was_scheduled_in(db):
+    """Scheduled in a chat it belongs there; one a run schedules belongs to the chat of that run."""
+    user = _make_user(db, "chat-owner")
+    context = ToolContext(db=db, user=user, conversation_id=41)
+    in_chat = {tool.name: tool for tool in build_trigger_tools(context)}
+    first = in_chat["create_scheduled_trigger"].invoke(
+        {"due_at": _due_in(hours=1), "objective": "Ask Ada", "task_id": "ask"}
+    )
+    run = {
+        tool.name: tool
+        for tool in build_trigger_tools(
+            ToolContext(db=db, user=user), task_mode="trigger", run_trigger_id=first["trigger_id"]
+        )
+    }
+    second = run["create_scheduled_trigger"].invoke(
+        {"due_at": _due_in(hours=2), "objective": "Ask Ada again", "task_id": "ask"}
+    )
+    rows = {row.trigger_id: row.conversation_id for row in db.query(models.RuntimeTrigger)}
+    assert rows == {first["trigger_id"]: 41, second["trigger_id"]: 41}

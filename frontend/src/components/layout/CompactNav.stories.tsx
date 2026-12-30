@@ -18,7 +18,7 @@ const items: NavItem[] = [
 const meta = {
   title: 'Layout/CompactNav',
   component: CompactNav,
-  args: { items, pathname: '/chat' },
+  args: { shell: 'v1', items, pathname: '/chat' },
   // The row only exists below `lg`, so the stories show it at phone width.
   parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'mobile1' } },
   decorators: [

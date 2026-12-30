@@ -189,6 +189,7 @@ source_modules = [
   "janus.llm_usage",
   "janus.models",
   "janus.models_character",
+  "janus.models_history",
   "janus.models_images",
   "janus.models_knowledge",
   "janus.models_safety",
@@ -224,6 +225,7 @@ source_modules = [
   "janus.trigger_adapters",
   "janus.trigger_approval",
   "janus.trigger_contexts",
+  "janus.trigger_cancellation",
   "janus.trigger_definition_service",
   "janus.trigger_event_filters",
   "janus.trigger_events",
@@ -268,6 +270,7 @@ source_modules = [
   "janus.database",
   "janus.models",
   "janus.models_character",
+  "janus.models_history",
   "janus.models_images",
   "janus.models_knowledge",
   "janus.models_safety",
@@ -343,7 +346,19 @@ expires = 2027-03-26
 [[tool.janus.dependency_audit.exceptions]]
 id = "RUSTSEC-2026-0724"
 package = "zbus"
-reason = "No compatible fix: 6.9.0 is patched, but the newest tauri-plugin-single-instance needs zbus ^5.9 and keyring 3 pulls in 4.4.0 through secret-service. A local user on the same D-Bus can cut the Todo Chat sidebar off from the bus; no data is exposed. Revisit when both dependencies accept zbus 6.9; the exception expires so it cannot be forgotten."
+reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.2, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
+expires = 2027-01-31
+
+[[tool.janus.dependency_audit.exceptions]]
+id = "RUSTSEC-2026-0740"
+package = "zbus"
+reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.2, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
+expires = 2027-01-31
+
+[[tool.janus.dependency_audit.exceptions]]
+id = "RUSTSEC-2026-0741"
+package = "zvariant"
+reason = "No fix exists for the 4.x line, and it is never compiled: zvariant 4.2.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zvariant@4.2.0` prints nothing). The zvariant that is compiled, 5.15.2, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
 expires = 2027-01-31
 
 [[tool.janus.semgrep.exceptions]]
@@ -550,6 +565,7 @@ files = [
   "src/janus/request_origin.py",
   "src/janus/schemas",
   "src/janus/services/image_generation.py",
+  "src/janus/services/agent_events.py",
   "src/janus/services/llm_messages.py",
   "src/janus/services/page_context.py",
   "src/janus/services/ui_actions.py",

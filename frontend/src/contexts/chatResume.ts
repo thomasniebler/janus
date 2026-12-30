@@ -1,3 +1,4 @@
+import { toChatAttachments, type ChatAttachment } from '../lib/chatAttachments';
 import type { ChatMessage } from './chatSession';
 
 /** Sent when a socket opens a conversation: where it stands on the server, which works on without a browser. */
@@ -13,7 +14,7 @@ export interface ResumeState {
   /** The newest stored message. */
   last_message_id: number | null;
   /** Messages waiting on the server for the running reply to end. */
-  queued: Array<{ id: string; text: string }>;
+  queued: Array<{ id: string; text: string; attachments?: number }>;
   /** Why a reply nobody watched failed. */
   error: string | null;
 }
@@ -42,10 +43,10 @@ export const parseResume = (message: string): ResumeState => {
   };
 };
 
-export const parseUserMessage = (message: string): { id: string | null; text: string } | null => {
+export const parseUserMessage = (message: string): { id: string | null; text: string; attachments: ChatAttachment[] } | null => {
   const value = parse(message.slice(USER_MESSAGE_PREFIX.length));
   if (typeof value?.text !== 'string') return null;
-  return { id: typeof value.id === 'string' ? value.id : null, text: value.text };
+  return { id: typeof value.id === 'string' ? value.id : null, text: value.text, attachments: toChatAttachments(value.attachments) };
 };
 
 /** The newest message a transcript must end with before the frames after `__RESUME__` are applied. */

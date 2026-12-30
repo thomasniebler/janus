@@ -12,8 +12,8 @@ type Shell = React.ComponentType<{ children: React.ReactNode; currentUser: User 
 const currentUser: User = { id: 1, username: 'janus-admin', is_admin: true, google_linked: false };
 
 /**
- * Shared JAN-248 placement contract for every app shell: exactly one chat view
- * is mounted (docked on desktop, inline on narrow screens, none on `/chat`).
+ * Shared JAN-248 placement contract for every app shell: at most one chat view
+ * is mounted, docked on desktop; none on narrow screens, where `/chat` has the whole screen, or on `/chat`.
  * The old shells rendered a CSS-hidden sidebar copy and a mobile copy at once,
  * which meant two sockets and two diverging transcripts.
  *
@@ -48,14 +48,12 @@ export const describeShellChatPlacement = (name: string, ShellComponent: Shell) 
       expect(within(sidebar).getByText('Mock briefing chat')).toBeInTheDocument();
     });
 
-    it('renders a single chat view inline below the page on narrow widths', () => {
+    it('renders no chat view on narrow widths', () => {
       stubMatchMedia(false);
       renderShell('/now');
 
-      expect(screen.getAllByText('Mock briefing chat')).toHaveLength(1);
-      expect(screen.queryByRole('complementary', { name: 'Chat with Janus' })).not.toBeInTheDocument();
-      const inline = screen.getByRole('region', { name: 'Chat with Janus' });
-      expect(within(inline).getByText('Mock briefing chat')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Page content' })).toBeInTheDocument();
+      expect(screen.queryByText('Mock briefing chat')).not.toBeInTheDocument();
     });
 
     it.each([true, false])('renders no shell chat view on /chat (desktop=%s)', (isDesktop) => {

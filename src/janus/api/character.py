@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from janus import agent_runtime, database, models, security
 from janus.schemas import character as character_schemas
 from janus.schemas import character_state as state_schemas
+from janus.services import character_sample, memory_curation
 from janus.services import character_state_service as state_service
-from janus.services import memory_curation
 from janus.services.character_service import (
     DEFAULT_CHARACTER,
     DEFAULT_MEMORY_INSTRUCTIONS,
@@ -84,6 +84,23 @@ def preview_character_prompt(
         ),
         memory_instructions=payload.memory_instructions or DEFAULT_MEMORY_INSTRUCTIONS,
     )
+
+
+@router.post("/sample", response_model=character_schemas.CharacterSampleResponse)
+def sample_character_reply(
+    payload: character_schemas.CharacterSampleRequest,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Answer one message as this (draft) character, with the chat model and an invented day."""
+    constitution = constitution_from_payload(user.id, payload.character)
+    system_prompt = agent_runtime.build_janus_system_prompt(
+        constitution,
+        character_state=state_service.runtime_state(db, user.id, constitution),
+        progress_updates=True,
+        situation=character_sample.SAMPLE_SITUATION,
+    )
+    return character_sample.sample_reply(db, user.id, system_prompt, payload.message)
 
 
 # --- Adaptive character state (JAN-301): owner-only; Janus can only propose from chat. ---

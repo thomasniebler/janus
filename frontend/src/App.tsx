@@ -7,6 +7,9 @@ import { ChatSessionProvider } from './contexts/ChatSessionContext';
 import { PageContextProvider } from './contexts/PageContextProvider';
 import { UIActionProvider } from './contexts/UIActionProvider';
 import { useDomainChangeSync } from './hooks/useDomainChangeSync';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { PhoneChatFrame } from './components/layout/PhoneChatFrame';
+import { isChatRoute } from './components/layout/useNavItems';
 import { WhatsNewFlash } from './components/features/WhatsNewFlash';
 import { UIVersionProvider } from './contexts/UIVersionContext';
 import { useSyncUIVersionFromServer, useUIVersion, type UIVersion } from './contexts/uiVersion';
@@ -26,6 +29,7 @@ const Login = lazy(withStaleChunkReload(() => import('./pages/Login')));
 const Emails = lazy(withStaleChunkReload(() => import('./pages/Emails')));
 const DayPage = lazy(withStaleChunkReload(() => import('./pages/DayPage')));
 const CoachesPage = lazy(withStaleChunkReload(() => import('./pages/CoachesPage')));
+const HistoryPage = lazy(withStaleChunkReload(() => import('./pages/HistoryPage')));
 const Settings = lazy(withStaleChunkReload(() => import('./pages/Settings')));
 const MorningBriefing = lazy(withStaleChunkReload(() => import('./pages/MorningBriefing')));
 const MemoryPage = lazy(withStaleChunkReload(() => import('./pages/MemoryPage')));
@@ -52,9 +56,12 @@ interface AppShellHostProps extends AppShellProps {
   version: UIVersion;
 }
 
-/** Renders the lazily loaded shell for `version` around the routed page. */
+/** Renders the lazily loaded shell for `version` around the routed page; a phone's chat has the screen for itself. */
 const AppShellHost: React.FC<AppShellHostProps> = ({ version, currentUser, children }) => {
   const Shell = useAppShell(version);
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const { pathname } = useLocation();
+  if (isPhone && isChatRoute(pathname)) return <PhoneChatFrame>{children}</PhoneChatFrame>;
   if (!Shell) {
     return <FullScreenLoader />;
   }
@@ -168,6 +175,7 @@ const AppRouter: React.FC = () => {
                 <Route path="/day" element={<DayPage />} />
                 <Route path="/planner" element={<Navigate to="/day" replace />} />
                 <Route path="/coaches" element={<CoachesPage />} />
+                <Route path="/history" element={<HistoryPage />} />
                 <Route path="/emails" element={<Emails />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/docs/*" element={<Documentation />} />

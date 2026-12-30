@@ -19,6 +19,16 @@ Everything here is per user, except the skill library, which every user on the i
 
 ## Agent memory
 
+Janus keeps everything and reads little. What it knows sits in three layers:
+
+| Layer | What is in it | When Janus reads it |
+| --- | --- | --- |
+| History | every message of every chat | only when it opens a thread or an older part on purpose |
+| Searchable memory | your facts, one line for each finished piece of work, documents and chats in the knowledge search | when it searches |
+| Active memory | the [memory index](#the-memory-index), the newest part of the chat, notes on what is still open, finished work of the last 30 days | always |
+
+Facts stay until you or the [memory review](#memory-review) change them. Finished work fades: see [What Janus remembers of the main chat](chat.md#what-janus-remembers-of-the-main-chat).
+
 A memory fact is one short summary, with optional detail. Janus reads your facts in chat and in trigger runs.
 
 Facts come from three places:
@@ -291,7 +301,9 @@ Settings → Character holds two things: the stable **character profile** and th
 
 ### Character profile
 
-The character profile is Janus's constitution. It is rendered into every system prompt, in chat and in trigger runs.
+The character profile is Janus's constitution. It is rendered into every system prompt, in chat and in trigger runs. Your identity text and additional instructions come back at the very end of the prompt, after all tool and safety rules, so they shape how every message sounds. A character text longer than 1,500 characters is not repeated there, so keep what matters for the voice short.
+
+The voice applies to what Janus says to you. Mail, messages and documents it writes for others stay neutral unless you ask for something else.
 
 | Field | What it does |
 |---|---|
@@ -299,6 +311,8 @@ The character profile is Janus's constitution. It is rendered into every system 
 | Values and boundaries | Core values and non-negotiables, one per line |
 | Additional instructions | Free text appended to the constitution |
 | Memory instructions | Replaces the built-in rules for which chat facts get remembered |
+
+**Hear a sample** answers a message of your choice as the character you are editing, before you save. It makes one call to your chat model, talks about an invented day, and reads none of your data. It uses the saved character state, so save a new tone first.
 
 **Prompt preview** shows the rendered system prompt and the effective memory rules before you save.
 
@@ -312,6 +326,8 @@ The character state is the part Janus may adapt:
 | Verbosity | brief, balanced, detailed |
 | Proactivity | reactive, balanced, proactive |
 | Current focus | One line of free text, up to 200 characters |
+
+**Neutral** and **balanced** add nothing to the prompt: your character text alone decides. Every other value is explained to the model in a sentence, for example what playful means and when to drop the jokes.
 
 You control it in four places:
 

@@ -81,6 +81,8 @@ class Conversation(database.Base):
     parent_message_id = Column(Integer, nullable=True)
     #: The task Janus wrote for a thread it started. Never stored as a message: the user did not write it.
     brief = Column(Text, nullable=True)
+    #: How Janus goes about a thread's work and which steps are done (``services/work_steps.py``).
+    work_steps = Column(JSON, nullable=True)
     #: The thread's message the main chat shows: what Janus opened it with, or its newest reply nobody watched.
     reported_message_id = Column(Integer, nullable=True)
     #: When the thread was marked as done; a new message in it reopens it.
@@ -94,6 +96,8 @@ class Conversation(database.Base):
     #: The condensed older part of a main chat, up to and including message ``summary_until_id``.
     summary = Column(Text, nullable=True)
     summary_until_id = Column(Integer, nullable=True)
+    #: When its owner last looked at the main chat; what came later is shown as new (``services/chat_episodes.py``).
+    seen_at = Column(DateTime, nullable=True)
 
     messages = relationship(
         "ConversationMessage",
@@ -132,6 +136,13 @@ class ConversationMessage(database.Base):
         back_populates="message",
         order_by="ConversationUIBlock.position",
         cascade="all, delete-orphan",
+    )
+    #: What the user attached to it (``services/chat_attachments.py``).
+    attachments = relationship(
+        "ChatAttachment",
+        secondary="conversation_message_attachments",
+        back_populates="messages",
+        order_by="ChatAttachment.created_at",
     )
 
 
@@ -206,6 +217,39 @@ class ChatHandover(database.Base):
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     thread = relationship("Conversation", back_populates="handovers")
+
+
+class ChatEpisode(database.Base):
+    """Finished work as one line of memory: a done thread, or a finished subject of the main chat.
+
+    The line stands for its original in the chat and in what the model is told, and fades from both
+    (``services/chat_episodes.py``). The original messages are never touched.
+    """
+
+    __tablename__ = "chat_episodes"
+    __table_args__ = (
+        # One line per thread (``first_message_id`` 0) and per place in the main chat.
+        Index("uq_chat_episodes_place", "conversation_id", "first_message_id", unique=True),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: ``thread``: ``conversation_id`` is the done thread. ``section``: it is the main chat, with a message range.
+    kind = Column(String(16), nullable=False)
+    conversation_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: The first and last message of a section; 0 for a thread, which is the original as a whole.
+    first_message_id = Column(Integer, nullable=False, default=0, server_default="0")
+    last_message_id = Column(Integer, nullable=False, default=0, server_default="0")
+    title = Column(String, nullable=False)
+    #: The outcome on one line. Model output about text that can quote mail or web pages: untrusted.
+    result = Column(Text, nullable=False, default="", server_default="")
+    #: ``preview``: the start of the last reply stands in until the utility model wrote the line (``model``).
+    result_by = Column(String(8), nullable=False, default="preview", server_default="preview")
+    happened_at = Column(DateTime, nullable=False)
+    #: When the original was last opened, by Janus or the user; that starts the fading again.
+    recalled_at = Column(DateTime, nullable=True)
+    recall_count = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
 
 class JanusNote(database.Base):

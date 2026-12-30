@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
-from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadTodo
-from janus.services import chat_threads, live_chats, thread_todos
+from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadSteps, ThreadTodo
+from janus.services import chat_attachments, chat_episodes, chat_threads, live_chats, page_context, thread_todos
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
 
@@ -47,6 +47,8 @@ class ConversationSummary(BaseModel):
     parent_id: int | None = None
     #: The task Janus wrote for a thread it started; ``None`` when the user started it.
     brief: str | None = None
+    #: How Janus goes about a thread's work, and the steps it ticks off.
+    work_steps: ThreadSteps | None = None
     done_at: datetime | None = None
     #: What a thread (or the main chat) is doing; ``None`` for a chat outside the main chat.
     state: chat_threads.ThreadState | None = None
@@ -60,6 +62,8 @@ class ConversationSummary(BaseModel):
     todo: ThreadTodo | None = None
     #: That task was ticked off while the thread still worked: ask whether to stop it (``POST /{id}/close``).
     close_asked: bool = False
+    #: When the owner last looked at the main chat (``POST /{id}/read``); what came later is new to them.
+    seen_at: datetime | None = None
 
     @classmethod
     def of(cls, db: Session, user_id: int, rows: list[models.Conversation]) -> "list[ConversationSummary]":
@@ -99,6 +103,8 @@ class ThreadCreate(BaseModel):
 
     #: The user's first message there, answered at once; without it the thread starts empty.
     text: str | None = Field(default=None, min_length=1, max_length=chat_threads.MAX_THREAD_MESSAGE_CHARS)
+    #: Files of that message, by id; it may consist of files alone.
+    attachments: list[str] = Field(default=[], max_length=page_context.MAX_ATTACHMENTS)
 
 
 class ThreadUpdate(BaseModel):
@@ -187,7 +193,9 @@ def create_thread(
 ):
     """Starts a thread of the main chat; with ``text`` Janus answers it at once, also with no browser open."""
     try:
-        thread = ChatThreadService(db).start_by_user(user.id, payload.text)
+        thread = ChatThreadService(db).start_by_user(
+            user.id, payload.text, chat_attachments.owned(db, user.id, payload.attachments)
+        )
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return ConversationSummary.of(db, user.id, [thread])[0]
@@ -214,8 +222,8 @@ def mark_conversation_read(
     db: Session = Depends(database.get_db),
     _user: models.User = Depends(security.get_current_user),
 ):
-    """Clears the *new* marker: the user saw the thread's report in the main chat."""
-    ConversationService(db).mark_read_for_user(conversation)
+    """Clears the *new* marker: the user saw the thread's report, or looks at the main chat now."""
+    ConversationService(db).mark_seen_for_user(conversation)
 
 
 @router.post("/{conversation_id}/continue", status_code=status.HTTP_202_ACCEPTED)
@@ -254,9 +262,13 @@ def get_conversation(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read."""
+    """Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.
+
+    Opening a done thread also keeps its line of finished work in the main chat for another while.
+    """
     service = ConversationService(db)
     service.mark_read_for_user(conversation)
+    chat_episodes.recall_thread(db, conversation)
     if message_limit is None:
         messages, has_earlier = list(conversation.messages), False
     else:

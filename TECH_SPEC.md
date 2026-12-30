@@ -9,6 +9,7 @@ Janus is a local-first personal AI agent: one always-on agent per user, a plan-d
 | [`auth-security.md`](docs/docs/tech-spec/auth-security.md) | Sessions, JWT, CSRF, setup, device tokens, proxy/host/origin policy, tenant isolation, secrets, dependency audit and Semgrep. |
 | [`background-workers-runtime.md`](docs/docs/tech-spec/background-workers-runtime.md) | Plan-driven runtime, tool registry and toolsets, task modes, tool policy mechanics, triggers, the durable worker, definitions, events, built-ins, proposals, delegation, connector workers. |
 | [`llm-agent-safety.md`](docs/docs/tech-spec/llm-agent-safety.md) | LLM providers, prompt assembly, prompt-injection defenses, unattended fences, locked tools, chain guard, delegation limits, approval fingerprint, shell and coding-agent guards, self-evolution gates. |
+| [`memory.md`](docs/docs/tech-spec/memory.md) | The three memory layers, what a prompt carries and its bounds, lines of finished work and their fading, the short main chat. |
 | [`data-model-migrations.md`](docs/docs/tech-spec/data-model-migrations.md) | Table groups, ownership columns, Alembic, startup migration, SQLite settings, PostgreSQL. |
 | [`coaches.md`](docs/docs/tech-spec/coaches.md) | Coaches: plan sources, questions, weekly verdict, limits, writing into the owner's Google Sheet, API. |
 | [`frontend.md`](docs/docs/tech-spec/frontend.md) | React app: shells, routing, chat session, state, API client, generated types, tests, in-app docs reader. |

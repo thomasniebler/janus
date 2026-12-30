@@ -743,7 +743,7 @@ describe('BriefingChat', () => {
     // The page is bounded by the viewport, and its grid row cannot grow to fit
     // the transcript, so the history scrolls instead of running under the footer.
     const page = screen.getByTestId('chat-page');
-    expect(page.className).toMatch(/(^|\s)h-\[calc\(100dvh-/);
+    expect(page.className).toMatch(/(^|\s)md:h-\[calc\(100dvh-/);
     expect(page.querySelector('.grid')?.className).toContain('grid-rows-[minmax(0,1fr)]');
 
     const history = screen.getByRole('region', { name: 'Conversation history' });

@@ -1506,6 +1506,98 @@
         }
       }
     },
+    "/api/character/sample": {
+      "post": {
+        "tags": [
+          "character"
+        ],
+        "summary": "Sample Character Reply",
+        "description": "Answer one message as this (draft) character, with the chat model and an invented day.",
+        "operationId": "sample_character_reply_api_character_sample_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterSampleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterSampleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/character/state": {
       "get": {
         "tags": [
@@ -2799,7 +2891,7 @@
           "conversations"
         ],
         "summary": "Get Conversation",
-        "description": "Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.",
+        "description": "Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.\n\nOpening a done thread also keeps its line of finished work in the main chat for another while.",
         "operationId": "get_conversation_api_conversations__conversation_id__get",
         "parameters": [
           {
@@ -2990,7 +3082,7 @@
           "conversations"
         ],
         "summary": "Mark Conversation Read",
-        "description": "Clears the *new* marker: the user saw the thread's report in the main chat.",
+        "description": "Clears the *new* marker: the user saw the thread's report, or looks at the main chat now.",
         "operationId": "mark_conversation_read_api_conversations__conversation_id__read_post",
         "parameters": [
           {
@@ -3382,6 +3474,441 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DelegationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/attachments": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Upload Attachment",
+        "description": "Uploads one image or document for a chat message that is sent later; unsent files go after a day.\n\nA plain ``def`` route, so FastAPI reads the document in its thread pool instead of on the event loop.",
+        "operationId": "upload_attachment_api_chat_attachments_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_attachment_api_chat_attachments_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/attachments/{attachment_id}": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Get Attachment",
+        "description": "Returns one of the current user's files: an image to show, a document as a download.",
+        "operationId": "get_attachment_api_chat_attachments__attachment_id__get",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Delete Attachment",
+        "description": "Removes a file that was not sent yet.",
+        "operationId": "delete_attachment_api_chat_attachments__attachment_id__delete",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/episodes": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Episodes",
+        "description": "Returns the finished work that has not faded from the main chat, oldest first.",
+        "operationId": "list_episodes_api_conversations_main_episodes_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Episode"
+                  },
+                  "title": "Response List Episodes Api Conversations Main Episodes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/episodes/{episode_id}/open": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Open Episode",
+        "description": "Returns the original of a line; opening it keeps the line in the chat for another while.",
+        "operationId": "open_episode_api_conversations_main_episodes__episode_id__open_post",
+        "parameters": [
+          {
+            "name": "episode_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Episode Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeOriginal"
                 }
               }
             }
@@ -16403,7 +16930,7 @@
           "runtime-tasks"
         ],
         "summary": "List Runtime Tasks",
-        "description": "Return one newest-first page of the user's trigger runs and delegated tasks.",
+        "description": "Return one newest-first page of the user's trigger runs and delegated tasks; cancelled ones only on request.",
         "operationId": "list_runtime_tasks_api_runtime_tasks__get",
         "parameters": [
           {
@@ -16639,6 +17166,88 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Delete Trigger Task",
+        "description": "Take a trigger run that is not running out of the queue; it never runs. A running or finished one is a 409.",
+        "operationId": "delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete",
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trigger Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/runtime/tasks/delegations/{delegation_id}": {
@@ -16718,6 +17327,88 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Delete Delegated Task",
+        "description": "Take a delegated task that has not started out of the queue; a running or finished one is a 409.",
+        "operationId": "delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete",
+        "parameters": [
+          {
+            "name": "delegation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Delegation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -25654,6 +26345,88 @@
         }
       }
     },
+    "/api/suggestions/counts": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Count Suggestions",
+        "description": "Returns how many suggestions of each kind await the user's review.",
+        "operationId": "count_suggestions_api_suggestions_counts_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionCounts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/coaches": {
       "get": {
         "tags": [
@@ -26792,6 +27565,363 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CoachInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/settings": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Get Settings",
+        "description": "Returns whether the user's history timeline is switched on.",
+        "operationId": "get_settings_api_history_settings_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Put Settings",
+        "description": "Switches the user's history timeline on or off; what was noted so far stays.",
+        "operationId": "put_settings_api_history_settings_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimelineSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/timeline": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Get Timeline",
+        "description": "Returns the user's topics of the last ``days`` days with their decisions; 404 while switched off.",
+        "operationId": "get_timeline_api_history_timeline_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 366,
+              "minimum": 1,
+              "default": 90,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/decisions/{decision_id}/context": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Get Decision Context",
+        "description": "Returns a decision of the user with the messages around it.",
+        "operationId": "get_decision_context_api_history_decisions__decision_id__context_get",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionContext"
                 }
               }
             }
@@ -29105,6 +30235,44 @@
         "title": "ApprovalStats",
         "description": "How often the user accepts what Janus proposes.\n\n``automations``: proposed/approved/rejected/withdrawn/superseded trigger definitions\nJanus drafted. ``chat_tools``: approved/denied/timeout/disconnected/unavailable/stopped chat\napproval cards (no decision time is recorded). ``character``: proposed/approved/rejected\ncharacter state proposals."
       },
+      "AttachmentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "document"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mime_type": {
+            "type": "string",
+            "title": "Mime Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "mime_type",
+          "size_bytes"
+        ],
+        "title": "AttachmentResponse",
+        "description": "A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``."
+      },
       "Body_transcribe_api_speech_transcribe_post": {
         "properties": {
           "audio": {
@@ -29130,6 +30298,21 @@
           "audio"
         ],
         "title": "Body_transcribe_api_speech_transcribe_post"
+      },
+      "Body_upload_attachment_api_chat_attachments_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_attachment_api_chat_attachments_post"
       },
       "Body_upload_document_api_knowledge_uploads_post": {
         "properties": {
@@ -29426,6 +30609,55 @@
         ],
         "title": "CharacterPromptPreview",
         "description": "What the runtime would actually send for a (saved or draft) character."
+      },
+      "CharacterSampleRequest": {
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/CharacterProfilePayload"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "character",
+          "message"
+        ],
+        "title": "CharacterSampleRequest",
+        "description": "A draft character and the message its sample reply answers."
+      },
+      "CharacterSampleResponse": {
+        "properties": {
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "title": "CharacterSampleResponse",
+        "description": "How the draft character answers, or why there is no answer."
       },
       "CharacterStateChangeResponse": {
         "properties": {
@@ -30985,6 +32217,16 @@
             ],
             "title": "Brief"
           },
+          "work_steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadSteps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "done_at": {
             "anyOf": [
               {
@@ -31057,6 +32299,18 @@
             "type": "boolean",
             "title": "Close Asked",
             "default": false
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
           }
         },
         "type": "object",
@@ -31149,6 +32403,16 @@
             ],
             "title": "Brief"
           },
+          "work_steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadSteps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "done_at": {
             "anyOf": [
               {
@@ -31221,6 +32485,18 @@
             "type": "boolean",
             "title": "Close Asked",
             "default": false
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
           }
         },
         "type": "object",
@@ -31514,6 +32790,37 @@
         "type": "object",
         "title": "DayReport",
         "description": "How a day went. ``result`` may only be missing when just the weekly questions are answered."
+      },
+      "DecisionContext": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/TimelineDecision"
+          },
+          "conversation_id": {
+            "type": "integer",
+            "title": "Conversation Id"
+          },
+          "message_id": {
+            "type": "integer",
+            "title": "Message Id"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageResponse"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "conversation_id",
+          "message_id",
+          "messages"
+        ],
+        "title": "DecisionContext",
+        "description": "A decision with the messages around the one it was made in."
       },
       "DecisionStats": {
         "properties": {
@@ -32155,6 +33462,113 @@
         ],
         "title": "EmailTopicBadge",
         "description": "Compact tracked-topic metadata attached to an email surface."
+      },
+      "Episode": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thread",
+              "section"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          },
+          "happened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Happened At"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "first_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Message Id"
+          },
+          "last_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Id"
+          },
+          "fade": {
+            "type": "number",
+            "title": "Fade"
+          },
+          "fades_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fades At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "result",
+          "happened_at",
+          "thread_id",
+          "first_message_id",
+          "last_message_id",
+          "fade",
+          "fades_at"
+        ],
+        "title": "Episode",
+        "description": "One line of finished work. ``title`` and ``result`` are model output: plain text for display only."
+      },
+      "EpisodeOriginal": {
+        "properties": {
+          "episode": {
+            "$ref": "#/components/schemas/Episode"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageResponse"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episode",
+          "messages"
+        ],
+        "title": "EpisodeOriginal",
+        "description": "A line with the messages of the main chat it stands for (none for a thread: the client opens it)."
       },
       "ErrorGroupResponse": {
         "properties": {
@@ -35199,6 +36613,14 @@
             "type": "array",
             "title": "Ui Blocks",
             "default": []
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentResponse"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "default": []
           }
         },
         "type": "object",
@@ -37553,7 +38975,8 @@
           "queued",
           "running",
           "completed",
-          "failed"
+          "failed",
+          "cancelled"
         ],
         "title": "RuntimeDelegationStatus",
         "description": "Persisted lifecycle state for one delegated child task (JAN-200)."
@@ -37769,6 +39192,22 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "conversation_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Title"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "default": false
           },
           "child_count": {
             "type": "integer",
@@ -38175,6 +39614,22 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "conversation_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Title"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "default": false
           },
           "child_count": {
             "type": "integer",
@@ -40856,6 +42311,40 @@
         "title": "StatusService",
         "description": "A top-level service group shown on the status page."
       },
+      "SuggestionCounts": {
+        "properties": {
+          "planner": {
+            "type": "integer",
+            "title": "Planner"
+          },
+          "skills": {
+            "type": "integer",
+            "title": "Skills"
+          },
+          "character": {
+            "type": "integer",
+            "title": "Character"
+          },
+          "wiki": {
+            "type": "integer",
+            "title": "Wiki"
+          },
+          "knowledge": {
+            "type": "integer",
+            "title": "Knowledge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planner",
+          "skills",
+          "character",
+          "wiki",
+          "knowledge"
+        ],
+        "title": "SuggestionCounts",
+        "description": "Open suggestions by kind."
+      },
       "SyncResult": {
         "properties": {
           "synced_accounts": {
@@ -41156,6 +42645,15 @@
               }
             ],
             "title": "Text"
+          },
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Attachments",
+            "default": []
           }
         },
         "type": "object",
@@ -41200,6 +42698,33 @@
         "title": "ThreadReport",
         "description": "A message of a thread as the main chat shows it."
       },
+      "ThreadSteps": {
+        "properties": {
+          "approach": {
+            "type": "string",
+            "title": "Approach"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approach",
+          "steps",
+          "done"
+        ],
+        "title": "ThreadSteps",
+        "description": "How Janus goes about a thread's work; plain text it wrote itself."
+      },
       "ThreadTodo": {
         "properties": {
           "id": {
@@ -41237,6 +42762,162 @@
         ],
         "title": "ThreadUpdate",
         "description": "Request schema for marking a thread as done, or opening it again."
+      },
+      "Timeline": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "topics"
+        ],
+        "title": "Timeline",
+        "description": "The topics of the asked days, open ones first, then newest first."
+      },
+      "TimelineDecision": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "decided_at"
+        ],
+        "title": "TimelineDecision",
+        "description": "A decision the utility model noted. ``text`` is model output: plain text for display only."
+      },
+      "TimelineSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "TimelineSettings",
+        "description": "Whether the user's history timeline is switched on."
+      },
+      "TimelineTopic": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thread",
+              "section",
+              "main"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "finished",
+              "faded"
+            ],
+            "title": "State"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "episode_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode Id"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "result",
+          "started_at",
+          "ended_at",
+          "state",
+          "thread_id",
+          "episode_id",
+          "decisions"
+        ],
+        "title": "TimelineTopic",
+        "description": "One bar of the timeline. ``title`` and ``result`` are model output: plain text for display only."
       },
       "ToneDimension": {
         "properties": {
@@ -43743,7 +45424,8 @@
               "v1",
               "v2",
               "v3",
-              "v4"
+              "v4",
+              "v5"
             ],
             "title": "Ui Version"
           }
@@ -43793,7 +45475,8 @@
               "v1",
               "v2",
               "v3",
-              "v4"
+              "v4",
+              "v5"
             ],
             "title": "Ui Version",
             "default": "v1"

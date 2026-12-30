@@ -15,6 +15,7 @@ import { useConversations } from './janusConversations';
 import { ConversationList } from './ConversationList';
 import { isDone, isThread, useStartThread } from './chatThreads';
 import { conversationTitle } from './conversationTitle';
+import { PhoneMenu } from '../layout/PhoneMenu';
 import { ShellRail } from '../layout-v2/ShellRail';
 import { useHasShellRail } from '../layout-v2/shellRailsContext';
 import type { ConversationSummary } from '../../types';
@@ -25,14 +26,17 @@ import type { ConversationSummary } from '../../types';
 // drawer still be too short, the compact view scrolls as a whole instead of clipping.
 const COMPACT_SIDEBAR_PANEL_CLASS = 'flex-1 min-h-[10rem]';
 // Fills the grid row it sits in; the row is bounded (`minmax(0,1fr)`) so the
-// transcript below scrolls instead of growing the page (JAN-273). The floor only
-// applies where the parent is unbounded (the inline chat below page content).
-const FULL_PAGE_PANEL_CLASS = 'h-full min-h-[18rem]';
+// transcript below scrolls instead of growing the page (JAN-273). On a phone it
+// reaches the edges of the screen.
+const FULL_PAGE_PANEL_CLASS =
+  'h-full md:min-h-[18rem] max-md:rounded-none! max-md:border-x-0! max-md:border-b-0! max-md:shadow-none!';
 
 interface ChatHeaderProps {
   title: string;
   /** The phone's switch between chat and threads; it names the chat, so it takes the title's place. */
   tabs?: React.ReactNode;
+  /** Leads to the other pages, where the chat has the screen for itself. */
+  hasMenu?: boolean;
   /** Keeps the title in sight beside `tabs`, for an older chat they do not name. */
   isOutside?: boolean;
   isStartingThread: boolean;
@@ -48,9 +52,21 @@ const WideLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => <sp
 
 const HEADER_BUTTON = 'h-10 whitespace-nowrap px-2.5 @xl:h-auto @xl:px-3';
 
-const ChatHeader: React.FC<ChatHeaderProps> = ({ title, tabs, isOutside, isStartingThread, onNewThread, onBack, onSubmitIdea }) => (
-  <div className="relative z-20 @container">
-    <div className="flex items-center justify-between gap-2">
+const ChatHeader: React.FC<ChatHeaderProps> = ({ title, tabs, hasMenu, isOutside, isStartingThread, onNewThread, onBack, onSubmitIdea }) => (
+  <div className="relative z-20 @container max-md:px-1.5 max-md:pt-1.5">
+    <div className="flex items-center justify-between gap-1 md:gap-2">
+      {hasMenu && (
+        <PhoneMenu>
+          {(rowClass) =>
+            onSubmitIdea && (
+              <button type="button" onClick={onSubmitIdea} className={rowClass}>
+                <ExternalLink size={20} aria-hidden="true" />
+                Submit idea
+              </button>
+            )
+          }
+        </PhoneMenu>
+      )}
       {tabs ? (
         <h2 className="sr-only">{title}</h2>
       ) : (
@@ -67,7 +83,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ title, tabs, isOutside, isStart
             Back to the main chat
           </Button>
         )}
-        {onSubmitIdea && (
+        {onSubmitIdea && !hasMenu && (
           <Button
             type="button"
             variant="ghost"
@@ -118,7 +134,7 @@ const PhoneTabs: React.FC<{ showsList: boolean; active?: ConversationSummary; co
       type="button"
       aria-pressed={selected}
       onClick={() => onChange(list)}
-      className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+      className={`flex-1 truncate rounded-lg px-1.5 py-2 text-sm font-medium transition-colors ${
         selected
           ? 'bg-white text-primary shadow-sm dark:bg-gray-900 uiv2:text-v2-accent uiv3:text-v3-accent'
           : 'text-gray-600 dark:text-gray-300'
@@ -229,6 +245,7 @@ export const BriefingChat: React.FC<BriefingChatProps> = ({ variant = 'fullPage'
       <ChatHeader
         title={head.title}
         isOutside={head.isOutside}
+        hasMenu={isPhonePage}
         tabs={
           isPhonePage && (
             <PhoneTabs showsList={listOnPhone} active={active} conversations={conversations} onChange={changePhoneView} />

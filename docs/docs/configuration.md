@@ -62,7 +62,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | CLI login token | `~/.config/janus/token.json` | `XDG_CONFIG_HOME` |
 | Database (SQLite) | `~/.local/share/janus/janus.db` | `database_url` |
 | Encryption key | `~/.local/share/janus/.janus_key` | `fernet_key_path` |
-| Generated images | `~/.local/share/janus/images/` | `image_storage_dir` |
+| Generated images, files attached in chat | `~/.local/share/janus/images/` | `image_storage_dir` |
 | Log file | `~/.local/state/janus/janus.log` | `log_file_path` |
 | Instance lock | `janus.lock` next to the log file | follows `log_file_path` |
 | Pre-update database snapshot | `janus.pre-release.db` next to `janus.db` | follows `database_url` |
@@ -103,8 +103,8 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `chat_ui_action_timeout_seconds` | `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` | `10` | How long Janus waits for the page to confirm a page action or answer a page question. |
 | `tool_selection_enabled` | `JANUS_TOOL_SELECTION_ENABLED` | `true` | Lets the utility model narrow the offered tools to what a task needs. See [Tools and permissions](tools.md). |
 | `tool_selection_timeout_seconds` | `JANUS_TOOL_SELECTION_TIMEOUT_SECONDS` | `10` | After this, every allowed tool is offered. |
-| `image_storage_dir` | `JANUS_IMAGE_STORAGE_DIR` | `~/.local/share/janus/images` | Generated images, one folder per user. |
-| `image_storage_limit_mb` | `JANUS_IMAGE_STORAGE_LIMIT_MB` | `200` | Per-user image storage cap. |
+| `image_storage_dir` | `JANUS_IMAGE_STORAGE_DIR` | `~/.local/share/janus/images` | Generated images and files attached in chat, one folder per user. |
+| `image_storage_limit_mb` | `JANUS_IMAGE_STORAGE_LIMIT_MB` | `200` | Per-user cap for generated images and files attached in chat. |
 
 ### Shell and coding-agent tools
 
@@ -213,7 +213,7 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | Triggers | | Trigger definitions, built-in triggers, suggested automations | Per user |
 | Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
 | Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |
-| Appearance | | Classic, Terminal, Rusty Console or Owl look | Per user |
+| Appearance | | Classic, Terminal, Rusty Console, Owl or Plain look; the switch of the [History](history.md) page | Per user |
 | System Status, Stats, System Events, Error Groups | | Monitoring; see [Operations](operations.md#monitoring) | Error Groups is admin only |
 
 Links to the earlier tabs (`?tab=accounts`, `whatsapp`, `mail-ingestion`, `github`, `linear`) open the matching Connections sub-tab.

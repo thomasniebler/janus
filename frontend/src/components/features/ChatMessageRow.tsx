@@ -6,7 +6,8 @@ import { DEFAULT_AGENT_COLOR } from '../../lib/agentColors';
 import { JanusBubble } from './JanusBubble';
 import { JanusMarkdown } from './JanusMarkdown';
 import { ToolCallInspector } from './ToolCallInspector';
-import { startedThreadId } from './chatThreads';
+import { MessageAttachments } from './ChatAttachments';
+import { startedThreadId, type ThreadStart } from './chatThreads';
 import { handoverIdOf } from './handovers';
 import { TypingDots } from './TypingDots';
 import { UIBlockList } from './ui-blocks/UIBlockView';
@@ -74,7 +75,7 @@ interface ChatMessageRowProps {
   /** Whether this is the reply Janus is writing. */
   isActive: boolean;
   /** Moves a message of the user into a thread of its own (main chat only). */
-  onContinueInThread?: (text: string) => void;
+  onContinueInThread?: (start: ThreadStart) => void;
   /** Where Janus passed a message of the user on to. */
   handovers?: React.ReactNode;
 }
@@ -87,14 +88,15 @@ const UserMessage: React.FC<Omit<ChatMessageRowProps, 'isActive'>> = ({ message,
       <User size={16} />
     </div>
     <div className="flex max-w-[85%] flex-col items-end">
-      <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
+      {message.attachments && <MessageAttachments attachments={message.attachments} />}
+      {message.content && <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
         <span className="whitespace-pre-wrap">{message.content}</span>
-      </div>
+      </div>}
       {handovers}
       {onContinueInThread && !handovers && (
         <button
           type="button"
-          onClick={() => onContinueInThread(message.content)}
+          onClick={() => onContinueInThread({ text: message.content, attachments: message.attachments })}
           className="mt-0.5 flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-gray-500 transition-opacity hover:text-primary focus-visible:opacity-100 dark:text-gray-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/message:opacity-100"
         >
           <MessagesSquare size={11} aria-hidden="true" />

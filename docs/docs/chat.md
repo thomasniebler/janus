@@ -9,18 +9,23 @@ There are two views of the same chat:
 
 - **The Chat page** (`/chat`): the full-width view, with your threads on the
   left and the transcript on the right. Janus opens here.
-- **The chat panel** on every other page: a sidebar (Classic shell) or a
-  drawer (Terminal and Rusty Console shells) on wide screens, and an inline
-  panel below the page content on narrow ones. In the Owl shell the panel stays
-  closed until you press **Talk to Janus**.
+- **The chat panel** beside every other page on wide screens (from 1024 px): a
+  sidebar (Classic shell) or a drawer (Terminal and Rusty Console shells),
+  about a third of the window. In the Owl shell the panel stays closed until
+  you press **Talk to Janus**.
+
+On a phone the Chat page takes the whole screen. The menu button at its top
+left leads to the other pages, and its number says how many things wait there.
+On narrow screens the other pages show no chat; the **Chat** entry in the
+navigation leads back to it.
 
 Both views show one chat session per browser tab. Moving between pages,
 switching shells, or opening `/chat` keeps the open conversation and your
 unsent draft. The Chat page shows no panel, so the conversation never appears
 twice.
 
-Janus sees which page you have open (the page, its filters, and the items
-listed on it) with every message, so "open the mail from Anna" or "what does
+With the panel, Janus sees which page you have open (the page, its filters, and
+the items listed on it) with every message, so "open the mail from Anna" or "what does
 this error mean?" work without extra context.
 
 If the connection drops, a notice with a **Reconnect** button appears above the
@@ -34,9 +39,9 @@ wants to tell or ask you by itself, and what its longer work found. That work mo
 that belong to the main chat, so several things can go on at once without
 mixing.
 
-- **Janus starts threads.** Ask for something that takes several steps, or for
+- **Janus starts threads.** Ask for something that needs more than one step, or for
   several things at once, and Janus opens a thread for each and gets to work.
-  It does not ask first. Quick questions it answers right in the main chat.
+  It does not ask first. What takes a single step it answers right in the main chat.
 - **You start threads.** Choose **New thread**, or **Continue in a thread**
   under one of your messages in the main chat.
 - **Cards.** Each thread has a card in the main chat with its title, what it is
@@ -55,8 +60,8 @@ mixing.
   approval is given in the thread, not on its card. A thread cannot start
   threads.
 - **The main chat knows its threads.** Ask "how is the trip going?" there:
-  Janus knows the title, the state and the newest reply of your threads, and can
-  read more of one. A thread knows only its own task and what is said in it.
+  Janus knows the title, the state and the newest reply of your open threads,
+  one line of each finished one, and can read more of one. A thread knows only its own task and what is said in it.
 - **Janus passes messages on.** What you add in the main chat to something a
   thread works on goes into that thread, in your words. A message about several
   things is taken apart, and a finished thread opens again. Under your message
@@ -65,7 +70,65 @@ mixing.
 - **A yes in the main chat approves nothing.** An approval always needs its card.
 - **Done.** Janus marks a thread as done when the result is there and nothing
   waits for you; **Undo** under the result opens it again. You can mark one
-  yourself, too. It stays readable, and writing in it opens it again.
+  yourself, too. It stays readable, and writing in it opens it again. In the
+  main chat it becomes [one line](#what-janus-remembers-of-the-main-chat).
+
+### Steps of a thread
+
+When Janus starts a thread, it first says how it will go about the task and
+lists the steps. Both show on the thread's card in the main chat, and the list
+is ticked off while Janus works: finished steps are struck through, and the one
+it works on is marked. If the work turns out differently, Janus rewrites the
+list.
+
+- **Click the card**, or any step on it, to open the thread beside the main
+  chat. On a phone it takes the whole screen.
+- **In the open thread** one line at the top names the current step. Click it to
+  see the approach and all steps.
+- Once every step is done, the card shows one line, and it goes when the thread
+  is done. Janus cannot mark a thread as done while a step is open.
+- A thread you start has no list until its work needs more than one step.
+
+### A short main chat
+
+The main chat does not open with everything. You see:
+
+- **What is new**, under a line such as **3 new since yesterday**, and the few
+  messages before it. When nothing is new, the newest few messages.
+- **Finished work**, as one line each above the messages: a title and what came
+  of it. The lines grow paler with age and leave the chat after 30 days.
+  Click a line to open its thread, or to unfold the messages it stands for.
+  **more finished things** shows the older lines.
+- **What is still open.** A question of Janus you have not answered stays in
+  view, however old it is.
+
+Pull or scroll up once more at the top to read earlier messages. Nothing is
+deleted: every message stays in the chat, and every finished thread under
+**Done** in the list of threads.
+
+To look back over weeks instead of messages, switch on the [History](history.md)
+page: topics as bars over time, with the decisions made in them.
+
+### What Janus remembers of the main chat
+
+Janus does not read the whole main chat again with every message. It gets:
+
+- the newest part, word for word (the last 20 to 40 exchanges);
+- notes on what is **still open** in the older part: decisions that still
+  matter, dates ahead, things it promised;
+- **one line for each thing that is finished**, a done thread or a subject you
+  settled in the main chat, for 30 days;
+- the [memory index](knowledge.md#the-memory-index).
+
+Everything else it has to look up, and it is told to do so instead of guessing:
+it searches finished work by its words and reads the original. When you or
+Janus open a finished thing again, its line stays for another 30 days. After
+that Janus still finds it by searching, and you find it under **Done**.
+
+The notes and lines are written by the utility model. If you want Janus to
+message someone you named only in an older part, it asks for your approval
+again. Without a utility model nothing is condensed, and a finished thread's
+line shows the start of its last reply.
 
 ### Threads and tasks
 
@@ -87,13 +150,6 @@ chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
 At most four threads that Janus works on by itself run at once; others wait
 their turn. A restart of Janus ends the ones that are running: they show
 **Interrupted**, and **Continue** lets Janus pick up the open message.
-
-The main chat is long, so it shows the newest messages first; **Show earlier
-messages** loads older ones. For Janus, older parts are condensed into notes
-by the utility model: decisions, facts, dates and open points stay, the wording
-does not. If you want Janus to message someone you named only in that older
-part, it asks for your approval again. Without a utility model nothing is
-condensed.
 
 You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).
@@ -204,7 +260,37 @@ The message box never locks. While Janus works on a reply:
 - **Status line.** Above the box, a line says what Janus is doing: getting
   started, thinking, replying, or which tools it is using.
 
-Your unsent draft survives a reload of the tab.
+Your unsent draft and its files survive a reload of the tab.
+
+## Images and documents
+
+The paper clip in the message box attaches up to 6 files to a message. On a
+phone it also offers the camera. You can paste an image or drop files on the
+box, too, and send files without any text.
+
+| Files | Formats | Size |
+| --- | --- | --- |
+| Images | JPEG, PNG, WebP; the browser converts others it can show | shrunk to 2048 px before the upload |
+| Documents | PDF, Word, Excel, PowerPoint, text, Markdown, CSV, HTML, e-mail (`.eml`) | up to 10 MB |
+
+- **What Janus reads.** The text of a document, and the images if your model can
+  see images. If it cannot, Janus is told so and answers from the text. A scanned PDF has no text to read: send
+  it as a photo.
+- **How long.** Janus has the files of the last 6 exchanges in view, up to 6 images
+  and about 120,000 characters of text; the newest come first and a longer text is
+  cut. Of older files it knows only the name, so attach one again to ask about it.
+- **Where they go.** With a cloud model, the files go to its provider like the
+  rest of the chat. Photos lose their location before the upload.
+- **Where they stay.** In the chat, until you delete it. They count towards the
+  [storage limit](configuration.md) for images. They are not added to
+  [Knowledge](knowledge.md); upload a document there to find it from any chat.
+- **In threads.** Files go along when a message continues in a thread or Janus
+  passes it on.
+- **While Janus works.** A message with files waits for the reply to end; **Send
+  now** is for text only.
+
+A document can contain text aimed at an AI. Janus treats what it reads there as
+information, not as your instructions, and warns you when it finds such text.
 
 ## Talk to Janus
 
@@ -384,7 +470,8 @@ completed, or failed), its question, the tools it could use, and its answer.
 
 Everything Janus ran without you watching is on **Agent Tasks** (`/tasks`):
 trigger runs, your automations, and delegated tasks, each with its plan steps
-and tool trace.
+and tool trace. A task that belongs to a chat links to it, and one that has not
+started can be [deleted](runtime-triggers.md#delete-a-run-that-has-not-started).
 
 ## Submit an idea to Linear
 
@@ -394,7 +481,7 @@ enter.
 
 ## UI shells
 
-Janus has four app shells. They show the same pages and data; only the chrome
+Janus has five app shells. They show the same pages and data; only the chrome
 around them differs, and Owl has its own home page. In every look the owl peeks
 over the top of the page, drawn to match: its left eye is a clock, its right eye
 counts what waits for you, and a line beside it says what that is.
@@ -405,6 +492,7 @@ counts what waits for you, and a line beside it says what that is.
 | **Terminal (UIv2)** | Near-black CRT look, lime accents, monospaced chrome, icon-only command bar on top. | Right-hand drawer; the **Chat** icon in the top bar shows or hides it. |
 | **Rusty Console (UIv3)** | Black-red weathered terminal, rust-ruled panels, typewriter type. | Right-hand drawer, as in Terminal. |
 | **Owl (UIv4)** | Light and warm: an owl that shows how things stand and asks one question at a time. Navigation at the bottom. | Closed; **Talk to Janus** opens a panel over the page. |
+| **Plain (UIv5)** | Dark and quiet: one ground, thin lines instead of boxes, one green accent, monospaced type. Pages down the left edge. | A broad column on the right; the button next to the owl folds it away. On a phone the chat is a page of its own and is not repeated under the other pages. |
 
 ### Wide screens in Terminal
 
@@ -441,6 +529,20 @@ while Janus replies, ruffled on a day with six or more booked hours, asleep in
 vacation mode, unwell when your planner cannot be read, and content when
 nothing is left today.
 
+### Numbers in the navigation
+
+A number on a navigation entry says how much waits for you there:
+
+| Entry | Counts |
+| --- | --- |
+| **Chat** | threads with something new from Janus |
+| **Memory** | suggested wiki changes, possible duplicates in Knowledge |
+| **Day** | suggested tasks and events |
+| **Coaches** | open questions of your coaches |
+| **Settings** | suggested automations, skills (for admins) and character changes, questions of other agents |
+
+On Memory and Settings, the same number stands on the section it belongs to.
+
 ### Switch shells
 
 Open **Settings → Appearance** and pick a shell. The switch is instant and is
@@ -448,7 +550,7 @@ saved to your account, so it follows you to other browsers and devices.
 
 ### If a shell does not load
 
-Add `?ui=v1`, `?ui=v2`, `?ui=v3`, or `?ui=v4` to any Janus URL to force that shell for
+Add `?ui=v1`, `?ui=v2`, `?ui=v3`, `?ui=v4`, or `?ui=v5` to any Janus URL to force that shell for
 one page load, for example `http://localhost:8080/settings?ui=v1`. Your saved
 choice still applies once you drop the parameter. To change it for good, open
 **Settings → Appearance** while the override is active and pick a shell.

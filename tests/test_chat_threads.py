@@ -22,7 +22,7 @@ from thread_fixtures import wait_until as _wait_until
 from janus import models, prompt_injection, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.runtime_adapter import RuntimeAdapter
-from janus.services import chat_condense, chat_threads, live_chats
+from janus.services import chat_condense, chat_threads, live_chats, thread_notes
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
@@ -202,7 +202,10 @@ def test_an_approval_waits_in_the_thread(client, model, user, db):
 
 
 def test_the_main_chat_sees_the_state_of_its_threads(client, model, user, db):
-    """Each message comes with the threads as marked outside text; a suspicious reply is left out, not flagged."""
+    """Each message comes with the open threads as marked outside text, and a done one as a line of finished work.
+
+    A suspicious reply is left out, not flagged.
+    """
     main = _main(client)
     now = utcnow()
     for title, reply, done in (("Trip", "Train at 9", None), ("Bad", INJECTION, None), ("Old", "Bought", now)):
@@ -215,9 +218,11 @@ def test_the_main_chat_sees_the_state_of_its_threads(client, model, user, db):
     _say(client, main, "news?")
     message = model.turns[0]["message"]
     assert message.endswith("news?") and "untrusted" in message
-    assert '"state": "open", "newest_reply": "Train at 9"' in message
-    assert '"title": "Old", "state": "done"' in message
-    assert "evil.example" not in message and chat_threads.WITHHELD in message
+    assert '"state": "open", "progress": null, "newest_reply": "Train at 9"' in message
+    threads, finished = message.split("Work finished lately")
+    assert '"title": "Old"' not in threads and '"state": "done"' not in threads
+    assert '"title": "Old", "result": "Bought"' in finished
+    assert "evil.example" not in message and thread_notes.WITHHELD in message
     assert "New" in [thread["title"] for thread in _threads(client)]  # the tools stay usable
     # The stored message is only what the user wrote.
     assert client.get(f"/api/conversations/{main}").json()["messages"][0]["content"] == "news?"
@@ -230,7 +235,7 @@ def test_a_condensed_main_chat_goes_on_with_the_summary(client, model, user, db,
     monkeypatch.setattr(chat_condense, "KEEP_TURNS", 1)
 
     async def ainvoke(prompt):
-        return AIMessage(content="The user counts.")
+        return AIMessage(content='{"summary": "The user counts.", "finished": []}')
 
     utility = SimpleNamespace(llm=SimpleNamespace(ainvoke=ainvoke))
     monkeypatch.setattr(chat_condense.toolset_selection, "utility_service", lambda db, timeout: utility)
@@ -396,7 +401,7 @@ def test_without_an_event_loop_no_thread_starts(user, db, monkeypatch):
     service = ChatThreadService(db)
     main = service.main_chat(user.id)
     with pytest.raises(ChatThreadError):
-        service.start_by_janus(user.id, main.id, title="A", brief="B")
+        service.start_by_janus(user.id, main.id, title="A", brief="B", approach="C", steps=["D"])
     with pytest.raises(ChatThreadError):
         service.start_by_user(user.id, "hi")
     assert db.query(models.Conversation).count() == 1
@@ -425,7 +430,7 @@ def test_the_thread_tools_belong_to_the_main_chat_only(user, db):
 
     assert offered(main.id)
     assert not offered(ordinary.id) and not offered(None) and not offered(main.id, "trigger")
-    assert chat_threads.system_note(main, can_start=False) == ""
+    assert thread_notes.system_note(main, can_start=False) == ""
 
 
 def test_previews_are_plain_single_lines():

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { ChatAttachment } from '../lib/chatAttachments';
 import type { PlanStepRecord } from '../lib/planSteps';
 import type { MailUIBlock, QuestionAnswers, RepliesUIBlock } from '../lib/uiBlocks';
 import type { ToolCallRecord } from '../types';
@@ -14,6 +15,8 @@ export interface ChatMessage {
   content: string;
   /** When it was stored, or shown live. */
   createdAt?: string;
+  /** Files the user attached. */
+  attachments?: ChatAttachment[];
   /** Tool calls of an assistant message, in call order (JAN-249). */
   toolCalls?: ToolCallRecord[];
   /** Raw UI blocks of an assistant message, in render order (JAN-252); validated when they render. */
@@ -31,6 +34,19 @@ export interface SendOptions {
   inputMode?: InputMode;
   /** The answer to a question that is already shown as settled: while it waits it cannot be edited or removed. */
   isAnswer?: boolean;
+  /** Uploaded files that go with the message; then its text may be empty. */
+  attachments?: ChatAttachment[];
+}
+
+/** A file picked for the message being written. */
+export interface DraftAttachment {
+  key: string;
+  name: string;
+  status: 'uploading' | 'ready' | 'error';
+  /** Once uploaded. */
+  file?: ChatAttachment;
+  /** Why it cannot be sent. */
+  error?: string;
 }
 
 /** Messages that may wait while Janus works on a reply; one more is refused. */
@@ -48,6 +64,9 @@ export interface QueuedMessage {
   status: 'queued' | 'steering' | 'sent';
   inputMode?: InputMode;
   isAnswer?: boolean;
+  attachments?: ChatAttachment[];
+  /** How many files a message that waits on the server carries. */
+  fileCount?: number;
 }
 
 // Backend runtime-adapter tool-lifecycle event (JAN-163/JAN-167): the plan-driven
@@ -87,6 +106,10 @@ export interface ChatSessionValue {
   messages: ChatMessage[];
   draft: string;
   setDraft: (value: string) => void;
+  /** Files picked for the message being written, uploaded as soon as they are picked. */
+  draftAttachments: DraftAttachment[];
+  addFiles: (files: File[]) => void;
+  removeFile: (key: string) => void;
   /** True while a reply streams (`__START__` .. `__END__`). */
   isChatting: boolean;
   /** True from sending a message until its reply ended: new messages queue meanwhile. */
@@ -104,9 +127,9 @@ export interface ChatSessionValue {
   /** The conversation whose delete request is in flight, if any. */
   deletingConversationId: number | null;
   /**
-   * Sends the current draft with the current page's snapshot as `page_context`
+   * Sends the current draft and its files with the current page's snapshot as `page_context`
    * (JAN-250), or queues it while a reply runs or the socket is not open yet; returns
-   * false when there is nothing to send or the queue is full.
+   * false when there is nothing to send, a file still uploads, or the queue is full.
    */
   sendMessage: () => boolean;
   /**
@@ -157,6 +180,9 @@ export const useChatSession = (): ChatSessionValue => {
 
 /** sessionStorage key holding a user's unsent chat draft for this tab. */
 export const chatDraftStorageKey = (userId: number | string) => `janus.chat.draft.${userId}`;
+
+/** sessionStorage key holding the uploaded files of that draft. */
+export const chatDraftFilesStorageKey = (userId: number | string) => `janus.chat.draftFiles.${userId}`;
 
 /** sessionStorage key holding the thread a user has open beside the main chat in this tab. */
 export const threadPaneStorageKey = (userId: number | string) => `janus.chat.threadPane.${userId}`;

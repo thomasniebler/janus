@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { chatThread, mainChat } from '../../test/chatFixtures';
+import { chatThread, mainChat, workSteps } from '../../test/chatFixtures';
 import { InterruptedNotice, ThreadBar } from './ThreadBar';
 
 const meta: Meta<typeof ThreadBar> = {
@@ -29,6 +29,16 @@ export const BesideTheMainChat: Story = { args: { isPane: true } };
 /** Janus started it: the task it was given can be unfolded. */
 export const WithTask: Story = {
   args: { isPane: true, thread: chatThread({ brief: 'Find trains to Hamburg on January 9, arriving before noon.' }) },
+};
+
+/** One line with the current step; it unfolds to the approach and all steps. */
+export const WithSteps: Story = {
+  args: { isPane: true, thread: chatThread({ state: 'running', work_steps: workSteps }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Step 3 of 4: Compare prices'));
+    await expect(canvas.getByText('Suggest one')).toBeVisible();
+  },
 };
 
 export const Done: Story = { args: { thread: chatThread({ state: 'done', done_at: '2026-12-26T10:00:00Z' }) } };

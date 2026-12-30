@@ -115,6 +115,9 @@ class TurnControl:
         self._pending: list[SteerMessage] = []
         self._placed: list[tuple[int, SteerMessage]] = []
         self._unannounced: list[SteerMessage] = []
+        #: What :meth:`remind` placed, by its position in the scratchpad like ``_placed``.
+        self._reminder: Callable[[Sequence[Any]], str | None] | None = None
+        self._reminded: tuple[int, str] | None = None
         self._on_stop: list[Callable[[], None]] = []
         #: Steers a turn did not reach, as message frames; they run before anything else is read (event loop only).
         self.carried_over: deque[str] = deque()
@@ -135,6 +138,8 @@ class TurnControl:
             self._pending.clear()
             self._placed.clear()
             self._unannounced.clear()
+            self._reminder = None
+            self._reminded = None
         self._open_calls.clear()
         self._stop_event.clear()
         self.stopped = False
@@ -231,6 +236,14 @@ class TurnControl:
             self._pending.append(steer)
         return True
 
+    def remind(self, reminder: Callable[[Sequence[Any]], str | None]) -> None:
+        """Let ``reminder`` look at this turn's steps before each new one; its first text is told to the model once.
+
+        Janus's own words: neither stored, nor announced, nor taken for the user's.
+        """
+        with self._lock:
+            self._reminder = reminder
+
     # -- worker-thread side --------------------------------------------------
 
     def format_scratchpad(self, steps: Sequence[Any]) -> list[BaseMessage]:
@@ -246,13 +259,18 @@ class TurnControl:
                     self._placed.append((len(steps), steer))
                     self._unannounced.append(steer)
                 self._pending.clear()
-            placed = list(self._placed)
+            if self._reminder is not None and self._reminded is None and (text := self._reminder(steps)):
+                self._reminded = (len(steps), text)
+            placed = [(position, steer_prompt(steer.text)) for position, steer in self._placed]
+            if self._reminded is not None:
+                placed.append(self._reminded)
+                placed.sort(key=lambda item: item[0])
         messages: list[BaseMessage] = []
         start = 0
-        for position, steer in placed:
+        for position, text in placed:
             end = min(position, len(steps))
             messages.extend(format_to_tool_messages(list(steps[start:end])))
-            messages.append(HumanMessage(content=steer_prompt(steer.text)))
+            messages.append(HumanMessage(content=text))
             start = max(start, end)
         messages.extend(format_to_tool_messages(list(steps[start:])))
         return messages

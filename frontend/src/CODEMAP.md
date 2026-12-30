@@ -20,5 +20,6 @@ Tests and stories sit next to their sources.
 
 - `ApiValidationError`: `lib/schemas.ts` and siblings, then `lib/apiValidation.ts`
 - Tab title and the owl per shell: `../index.html`, `../public/assets/janus-v*.svg`, `UI_VERSION_ICONS` in `contexts/uiVersion.ts`, `components/ui/JanusMark.tsx`; guarded by `pageHead.test.ts`
+- Short main chat (what is new, finished work): `lib/chatVisit.ts`, `lib/episodeApi.ts`, `components/features/chatWindow.ts`, `components/features/FinishedWork.tsx`
 - Live cache invalidation: `lib/domainChanges.ts`, `hooks/useDomainChangeSync.ts`
 - Web Push: `lib/webPush.ts` (browser), `lib/pushApi.ts`, `components/features/PushNotificationsSettings.tsx`; the worker is `../public/sw.js`

@@ -31,6 +31,7 @@ import json
 import logging
 import uuid
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -198,15 +199,17 @@ class ChatInbox:
         if self._turn is None:
             self.rest()
 
-    def post(self, text: str) -> bool:
+    def post(self, text: str, attachments: Sequence[str] = ()) -> bool:
         """Take a message of the user from outside a socket (``live_chats.LiveChat.post``)."""
-        return asyncio.run_coroutine_threadsafe(self._post(text), self._loop).result(_POST_SECONDS)
+        return asyncio.run_coroutine_threadsafe(self._post(text, attachments), self._loop).result(_POST_SECONDS)
 
-    async def _post(self, text: str) -> bool:
+    async def _post(self, text: str, attachments: Sequence[str]) -> bool:
         if self.ended:
             return False
-        message = {"id": uuid.uuid4().hex, "text": text}
-        if self._control is not None and self._control.handle_frame(json.dumps({"type": "steer", **message})):
+        message: dict[str, object] = {"id": uuid.uuid4().hex, "text": text}
+        if attachments:  # a running reply takes text only
+            message["attachments"] = list(attachments)
+        elif self._control is not None and self._control.handle_frame(json.dumps({"type": "steer", **message})):
             return True
         self._queue.append((json.dumps({"type": "message", **message}), None))
         self.idle.clear()
@@ -217,11 +220,16 @@ class ChatInbox:
         if self.key is not None:
             live_chats.announce(self.key[0])
 
-    async def begin_turn(self, user_message_id: int | None, message: page_context.MessageFrame) -> None:
+    async def begin_turn(
+        self,
+        user_message_id: int | None,
+        message: page_context.MessageFrame,
+        attachments: Sequence[dict[str, object]] = (),
+    ) -> None:
         """Record the turn's frames from here on, and announce its message.
 
         A steer that runs as a message of its own is announced to every client as ``__STEERED__``,
-        any other message to the clients that did not send it.
+        any other message to the clients that did not send it, with the files it carries (``attachments``).
         """
         self._turn = _Turn(user_message_id)
         self.idle.clear()
@@ -232,7 +240,10 @@ class ChatInbox:
         if message.steer_id is not None:
             frame, listeners = steer_marker(message.steer_id, STEER_NEXT, message.text), list(self._clients)
         else:
-            frame = USER_MESSAGE_PREFIX + json.dumps({"id": message.message_id, "text": message.text})
+            said: dict[str, object] = {"id": message.message_id, "text": message.text}
+            if attachments:
+                said["attachments"] = list(attachments)
+            frame = USER_MESSAGE_PREFIX + json.dumps(said)
             listeners = [client for client in self._clients if client.resume and client is not self._speaker]
         for client in listeners:
             await self._send_to(client, frame)
@@ -335,7 +346,12 @@ class ChatInbox:
                 "running": turn is not None,
                 "user_message_id": turn.user_message_id if turn is not None else None,
                 "last_message_id": self.last_message_id,
-                "queued": [{"id": frame.message_id, "text": frame.text} for frame in queued if frame.message_id],
+                "queued": [
+                    {"id": frame.message_id, "text": frame.text}
+                    | ({"attachments": len(frame.attachments)} if frame.attachments else {})
+                    for frame in queued
+                    if frame.message_id
+                ],
                 "error": error,
             }
         )

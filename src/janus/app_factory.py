@@ -20,6 +20,8 @@ from janus.api import (
     auth,
     capture,
     character,
+    chat_attachments,
+    chat_episodes,
     chat_handovers,
     chat_questions,
     coaches,
@@ -33,6 +35,7 @@ from janus.api import (
     errors,
     events,
     github,
+    history,
     images,
     inbox,
     knowledge,
@@ -51,6 +54,7 @@ from janus.api import (
     skills,
     speech,
     stats,
+    suggestions,
     telegram,
     tools,
     topics,
@@ -169,6 +173,8 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(auth.router, dependencies=csrf_dependencies)
     api.include_router(character.router, dependencies=csrf_dependencies)
     api.include_router(conversations.router, dependencies=csrf_dependencies)
+    api.include_router(chat_attachments.router, dependencies=csrf_dependencies)
+    api.include_router(chat_episodes.router, dependencies=csrf_dependencies)
     api.include_router(chat_handovers.router, dependencies=csrf_dependencies)
     api.include_router(chat_questions.router, dependencies=csrf_dependencies)
     api.include_router(dashboard.router, dependencies=csrf_dependencies)
@@ -213,7 +219,9 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(telegram.router, dependencies=csrf_dependencies)
     api.include_router(speech.router, dependencies=csrf_dependencies)
     api.include_router(vacation.router, dependencies=csrf_dependencies)
+    api.include_router(suggestions.router, dependencies=csrf_dependencies)
     api.include_router(coaches.router, dependencies=csrf_dependencies)
+    api.include_router(history.router, dependencies=csrf_dependencies)
     # Its public delivery URL sends no session cookie, so the cookie-only CSRF check never applies to it.
     api.include_router(webhooks.router, dependencies=csrf_dependencies)
     api.include_router(docs.router, dependencies=csrf_dependencies)
