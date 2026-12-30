@@ -61,6 +61,7 @@ def test_daily_schedule_later_today_and_interval():
         {"type": "daily", "time": "07:00", "days": [7]},
         {"type": "interval", "minutes": 1},
         {"type": "weekly"},
+        None,
     ],
 )
 def test_invalid_schedules_are_rejected(schedule):

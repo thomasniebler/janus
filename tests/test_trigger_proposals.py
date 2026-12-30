@@ -183,6 +183,16 @@ def test_revise_and_withdraw_only_touch_open_drafts(db):
         proposals.withdraw_proposal(db, user.id, approved.id)
 
 
+def test_an_automation_of_the_user_is_no_suggestion(db):
+    """What the user wrote can neither be approved nor rejected like something Janus suggested."""
+    user = _user(db)
+    own = definitions.create_definition(db, user.id, **_fields())
+    with pytest.raises(definitions.TriggerDefinitionConflict, match="not a suggested automation"):
+        proposals.approve_proposal(db, own, user.id, now=NOW)
+    db.refresh(own)
+    assert (own.approved_at, own.proposal_status) == (None, None)
+
+
 def test_other_users_proposals_read_as_not_found(db):
     """Other users proposals read as not found."""
     owner = _user(db)
