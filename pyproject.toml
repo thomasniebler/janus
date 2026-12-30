@@ -235,6 +235,7 @@ source_modules = [
   "janus.triggers",
   "janus.unattended_execution",
   "janus.vacation_triggers",
+  "janus.whatsapp_names",
   "janus.whatsapp_neonize",
   "janus.whatsapp_translate",
   "janus.whatsapp_trigger_events",

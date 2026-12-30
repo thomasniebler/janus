@@ -188,8 +188,9 @@ class WhatsAppService(BaseService):
             )
             self.db.add(conversation)
         conversation.conversation_type = payload.conversation_type
-        conversation.title = payload.title
-        conversation.participant_summary = payload.participant_summary
+        if payload.title_known or not conversation.title:
+            conversation.title = payload.title
+        conversation.participant_summary = payload.participant_summary or conversation.participant_summary
         conversation.unread_count = payload.unread_count
         conversation.updated_at = time_utils.utcnow()
         self.db.flush()
@@ -235,7 +236,7 @@ class WhatsAppService(BaseService):
         message.provider_timestamp = payload.provider_timestamp
         message.direction = payload.direction
         message.sender_identifier = payload.sender_identifier
-        message.sender_display_name = payload.sender_display_name
+        message.sender_display_name = payload.sender_display_name or message.sender_display_name
         message.body = payload.body
         message.snippet = payload.snippet
         message.message_type = payload.message_type
