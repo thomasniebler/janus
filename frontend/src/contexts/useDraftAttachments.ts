@@ -31,7 +31,7 @@ export const useDraftAttachments = (storageKey: string) => {
         update((current) => current.map((item) => (item.key === key ? { ...item, ...result } : item)));
       try {
         const file = (await chatAttachmentApi.upload(await prepareAttachment(original))).data;
-        if (itemsRef.current.some((item) => item.key === key)) settle({ status: 'ready', file });
+        if (itemsRef.current.some((item) => item.key === key)) settle({ status: 'ready', name: file.name, file });
         else void chatAttachmentApi.remove(file.id).catch(() => {}); // taken out while it uploaded
       } catch (error) {
         settle({ status: 'error', error: requestErrorMessage(error, 'The upload failed.') });

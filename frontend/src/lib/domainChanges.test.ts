@@ -116,6 +116,7 @@ describe('startDomainChangeSync', () => {
       ['year-review'],
       ['skills'],
       ['skill-suggestions'],
+      ['suggestion-counts'],
     ]);
     stop();
   });

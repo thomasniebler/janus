@@ -7,6 +7,9 @@ import { ChatSessionProvider } from './contexts/ChatSessionContext';
 import { PageContextProvider } from './contexts/PageContextProvider';
 import { UIActionProvider } from './contexts/UIActionProvider';
 import { useDomainChangeSync } from './hooks/useDomainChangeSync';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { PhoneChatFrame } from './components/layout/PhoneChatFrame';
+import { isChatRoute } from './components/layout/useNavItems';
 import { WhatsNewFlash } from './components/features/WhatsNewFlash';
 import { UIVersionProvider } from './contexts/UIVersionContext';
 import { useSyncUIVersionFromServer, useUIVersion, type UIVersion } from './contexts/uiVersion';
@@ -52,9 +55,12 @@ interface AppShellHostProps extends AppShellProps {
   version: UIVersion;
 }
 
-/** Renders the lazily loaded shell for `version` around the routed page. */
+/** Renders the lazily loaded shell for `version` around the routed page; a phone's chat has the screen for itself. */
 const AppShellHost: React.FC<AppShellHostProps> = ({ version, currentUser, children }) => {
   const Shell = useAppShell(version);
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const { pathname } = useLocation();
+  if (isPhone && isChatRoute(pathname)) return <PhoneChatFrame>{children}</PhoneChatFrame>;
   if (!Shell) {
     return <FullScreenLoader />;
   }

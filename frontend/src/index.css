@@ -93,6 +93,8 @@
   /* Tighter cards on a phone; the full padding from Tailwind's `md`. */
   --janus-card-pad: 1rem;
   --janus-card-head-pad: 0.75rem;
+  /* The chat beside a page: wider than a sidebar, never half the screen. */
+  --janus-side-chat: clamp(24rem, 36vw, 44rem);
 }
 
 @media (min-width: 48rem) {

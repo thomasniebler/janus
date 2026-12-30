@@ -71,6 +71,8 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret); `pending` answers still awaited; `{id}/inbound` lets a paired Janus ask back over a connection |
 | `/api/a2a/peers` | `a2a_peers.py` | paired A2A peers: pair, share tools, answer tier, rotate secret, switch off, unpair; `questions` with approve and decline |
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc`, `/api/a2a/connect` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC, long poll of peers that cannot be called (bearer token) |
+| `/api/chat/attachments` | `chat_attachments.py` | files for chat messages: upload before sending (`POST`, multipart), show or download (`GET /{id}`), take back an unsent one (`DELETE /{id}`) |
+| `/api/suggestions/counts` | `suggestions.py` | open suggestions by kind (planner, skills, character, wiki, knowledge) for the navigation's counts |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
 | `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model; `POST /wrapped` adds a story with texts by the chat model, not stored |
@@ -123,13 +125,15 @@ Each browser tab watches one conversation at a time (`websocket/chat.py`; socket
 | `__UI_ACTION__:<json>` | a page action for the client to perform |
 | `__UI_INTROSPECT__:<json>` | a request for the page outline or element styles |
 | `__UI_BLOCK__:<json>` | a structured block for the reply |
-| `__RESUME__:<json>` | with `resume=1`, after `__CONVERSATION_ID__` of a stored conversation: `running`, `user_message_id` (the message the running reply answers), `last_message_id`, `queued` (`id`, `text` of messages waiting on the server) and `error` (why an unwatched reply failed). The frames of the running turn so far follow |
-| `__USER_MESSAGE__:{"id","text"}` | with `resume=1`: a message this socket did not send is answered next |
+| `__RESUME__:<json>` | with `resume=1`, after `__CONVERSATION_ID__` of a stored conversation: `running`, `user_message_id` (the message the running reply answers), `last_message_id`, `queued` (`id`, `text` and, with files, the number of `attachments` of messages waiting on the server) and `error` (why an unwatched reply failed). The frames of the running turn so far follow |
+| `__USER_MESSAGE__:{"id","text"}` | with `resume=1`: a message this socket did not send is answered next; with files also `attachments` |
 | `__STEERED__:{"id","mode","text"}` | a `steer` message was read by the running reply (`inline`) or runs as the next turn (`next`) |
 | `__STOPPED__` | the reply was stopped; its `__END__` follows |
 | `__ERROR__:<message>` | the turn failed; the socket closes |
 
 The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context`, an optional client `id` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
+
+A message frame may name up to 6 uploaded files in `attachments` (ids from `POST /api/chat/attachments`); its `text` may then be empty. Unknown and foreign ids are ignored.
 
 A conversation runs one turn at a time; different conversations run side by side. A message sent during a turn is queued and runs after it (the web client holds its own queue, sends the next message once `__END__` arrived, and hands the rest over when the user leaves the chat). `stop` ends the running turn: a call waiting for approval is refused (`stopped`), calls that have not started are refused, and a call already running finishes first; the partial reply is stored with a closing `_Stopped._`. `steer` adds a message to the running turn: the agent reads it at its next step, and it is stored as a user message before the reply; one the turn did not reach runs as the next message. Outside a turn, `steer` is an ordinary message. The runtime side of every frame is in [Background workers and runtime](background-workers-runtime.md#chat).
 

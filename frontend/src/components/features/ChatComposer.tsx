@@ -279,21 +279,22 @@ export const ChatComposerView: React.FC<ChatComposerViewProps> = ({
         </p>
       )}
       <div className="flex items-end gap-2">
-        <div className="flex min-w-0 flex-1 items-end rounded-xl border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg">
-        <AttachButton onAddFiles={onAddFiles} />
-        <textarea
-          ref={inputRef}
-          rows={1}
-          value={dictation.listening && dictation.interim ? `${draft}${draft ? ' ' : ''}${dictation.interim}` : draft}
-          onChange={(event) => onDraftChange(event.target.value)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          readOnly={dictation.listening}
-          placeholder="Ask a question..."
-          aria-label="Message"
-          className="min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm leading-6 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap [@media(pointer:coarse)]:text-base focus:outline-none focus:ring-0"
-        />
-        <DictationButton dictation={dictation} />
+        {/* One field for the eye and for the focus ring: the text is bare, whatever the shell gives form fields. */}
+        <div className="flex min-w-0 flex-1 items-end rounded-xl border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg uiv2:border-v2-border uiv2:bg-[#070c11] uiv2:focus-within:ring-v2-accent/60 uiv3:border-v3-border uiv3:bg-[#100705] uiv3:focus-within:ring-v3-accent/60 uiv4:border-gray-300 uiv4:bg-[#fffdf8] uiv4:focus-within:ring-v4-ink">
+          <AttachButton onAddFiles={onAddFiles} />
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={dictation.listening && dictation.interim ? `${draft}${draft ? ' ' : ''}${dictation.interim}` : draft}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            readOnly={dictation.listening}
+            placeholder="Ask a question..."
+            aria-label="Message"
+            className="min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent! shadow-none! outline-none! px-1 py-2 text-sm leading-6 placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap [@media(pointer:coarse)]:text-base"
+          />
+          <DictationButton dictation={dictation} />
         </div>
         {onStartTalk && (
           <button type="button" onClick={onStartTalk} aria-label="Talk to Janus" title="Talk to Janus" className={`${ICON_BUTTON} ${isBusy || hasContent ? 'max-sm:hidden' : ''}`}>

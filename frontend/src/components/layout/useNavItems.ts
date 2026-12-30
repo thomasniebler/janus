@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
 import { coachQuestionBadgeLabel, useOpenCoachQuestionCount } from '../features/coaches/coachQuestions';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
+import { badgeOf, suggestionCount, useSuggestionCounts, type NavCount } from '../features/suggestionCounts';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features/peerQuestionCount';
 
 export interface NavItem {
@@ -34,37 +35,32 @@ export const proposalBadgeLabel = (count: number): string =>
   `${count} suggested automation${count === 1 ? '' : 's'} awaiting review`;
 
 /**
- * Shared primary navigation used by all shells. Settings carries the
- * count of automations Janus suggested that await review (they live on
- * Settings -> Triggers) plus peer questions awaiting approval (Settings ->
- * Tools & Safety); Chat carries the count of threads with something new
- * from Janus (JAN-319); Coaches carries the coaches' open questions.
+ * Shared primary navigation used by all shells. Each entry carries the number of things that wait
+ * for the user on its page: threads with something new from Janus (Chat), suggested tasks and events
+ * (Day), wiki changes and duplicates (Memory), coaches' questions (Coaches), and on Settings the
+ * suggested automations, skills and character changes plus questions from peers.
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
   const newConversations = useNewJanusConversationCount();
   const waitingQuestions = useWaitingPeerQuestionCount();
   const coachQuestions = useOpenCoachQuestionCount();
-  return useMemo(
-    () =>
-      NAV_ITEMS.map((item) => {
-        if (item.path === '/settings' && openProposals + waitingQuestions > 0) {
-          const labels = [
-            ...(openProposals > 0 ? [proposalBadgeLabel(openProposals)] : []),
-            ...(waitingQuestions > 0 ? [peerQuestionBadgeLabel(waitingQuestions)] : []),
-          ];
-          return { ...item, badge: openProposals + waitingQuestions, badgeLabel: labels.join(', ') };
-        }
-        if (item.path === '/chat' && newConversations > 0) {
-          return { ...item, badge: newConversations, badgeLabel: newConversationsBadgeLabel(newConversations) };
-        }
-        if (item.path === '/coaches' && coachQuestions > 0) {
-          return { ...item, badge: coachQuestions, badgeLabel: coachQuestionBadgeLabel(coachQuestions) };
-        }
-        return item;
-      }),
-    [openProposals, newConversations, waitingQuestions, coachQuestions]
-  );
+  const suggestions = useSuggestionCounts();
+  return useMemo(() => {
+    const waiting: Record<string, NavCount[]> = {
+      '/chat': [{ count: newConversations, label: newConversationsBadgeLabel(newConversations) }],
+      '/memory': [suggestionCount(suggestions, 'wiki'), suggestionCount(suggestions, 'knowledge')],
+      '/day': [suggestionCount(suggestions, 'planner')],
+      '/coaches': [{ count: coachQuestions, label: coachQuestionBadgeLabel(coachQuestions) }],
+      '/settings': [
+        { count: openProposals, label: proposalBadgeLabel(openProposals) },
+        { count: waitingQuestions, label: peerQuestionBadgeLabel(waitingQuestions) },
+        suggestionCount(suggestions, 'skills'),
+        suggestionCount(suggestions, 'character'),
+      ],
+    };
+    return NAV_ITEMS.map((item) => ({ ...item, ...badgeOf(...(waiting[item.path] ?? [])) }));
+  }, [openProposals, newConversations, waitingQuestions, coachQuestions, suggestions]);
 };
 
 /** True when `pathname` is inside the route owned by `item`. */

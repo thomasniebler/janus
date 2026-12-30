@@ -62,6 +62,27 @@ export const WithDraft: Story = {
   },
 };
 
+/** Files go with the message, also without any text. */
+export const WithFiles: Story = {
+  args: {
+    files: [
+      {
+        key: 'a',
+        name: 'contract.pdf',
+        status: 'ready',
+        file: { id: 'a', kind: 'document', name: 'contract.pdf', mime_type: 'application/pdf', size_bytes: 82000 },
+      },
+    ],
+    queued: [{ id: 'q-1', text: '', status: 'sent', fileCount: 2 }],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('2 files')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Send message' }));
+    await expect(args.onSend).toHaveBeenCalled();
+  },
+};
+
 /** Janus is working: the input stays usable, Send queues, and Stop ends the reply. */
 export const WhileJanusWorks: Story = {
   args: { isBusy: true, activity: 'Janus is using search emails…', draft: 'One more thing' },
