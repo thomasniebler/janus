@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.38.0](https://github.com/thomasniebler/janus/compare/v1.37.0...v1.38.0) (2026-12-30)
+
+
+### Features
+
+* **planner:** one place for all tasks, and events that name their calendar ([#132](https://github.com/thomasniebler/janus/issues/132)) ([4001568](https://github.com/thomasniebler/janus/commit/400156811c9f7b0fcf9b2ab326085a16d4bd41e1))
+* **ui:** one word for one thing, and one Automations page ([#133](https://github.com/thomasniebler/janus/issues/133)) ([aa010ad](https://github.com/thomasniebler/janus/commit/aa010ad6f7cc1e7c23c0dd9ef63fd28c0279c3d6))
+
 ## [1.37.0](https://github.com/thomasniebler/janus/compare/v1.36.0...v1.37.0) (2026-12-30)
 
 
