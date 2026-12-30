@@ -10,16 +10,28 @@ const newKey = () => `file-${(sequence += 1)}`;
 
 const ready = (file: ChatAttachment): DraftAttachment => ({ key: file.id, name: file.name, status: 'ready', file });
 
+const TOO_MANY = `A message takes ${MAX_ATTACHMENTS} files at most.`;
+
+/** Uploaded files beyond the limit wait, marked, until there is room: a queued message may bring its own back. */
+const capped = (items: DraftAttachment[]): DraftAttachment[] => {
+  let count = 0;
+  return items.map((item) => {
+    if (!item.file) return item;
+    count += 1;
+    return count > MAX_ATTACHMENTS ? { ...item, status: 'error', error: TOO_MANY } : { ...item, status: 'ready', error: undefined };
+  });
+};
+
 /**
  * The files the user picked for the message they are writing. Each is uploaded at once, so sending
  * is instant and a reload of the tab (a phone does that after the camera) keeps them.
  */
 export const useDraftAttachments = (storageKey: string) => {
-  const [items, setItems] = useState<DraftAttachment[]>(() => readStoredFiles(storageKey).map(ready));
+  const [items, setItems] = useState<DraftAttachment[]>(() => capped(readStoredFiles(storageKey).map(ready)));
   // The source of truth, updated synchronously, so an upload that ends sees a removal in the same tick.
   const itemsRef = useRef(items);
   const update = useCallback((change: (current: DraftAttachment[]) => DraftAttachment[]) => {
-    itemsRef.current = change(itemsRef.current);
+    itemsRef.current = capped(change(itemsRef.current));
     setItems(itemsRef.current);
   }, []);
 
@@ -49,7 +61,7 @@ export const useDraftAttachments = (storageKey: string) => {
         ...added.map(({ file, key, fits }): DraftAttachment =>
           fits
             ? { key, name: file.name, status: 'uploading' }
-            : { key, name: file.name, status: 'error', error: `A message takes ${MAX_ATTACHMENTS} files at most.` }
+            : { key, name: file.name, status: 'error', error: TOO_MANY }
         ),
       ]);
       added.filter(({ fits }) => fits).forEach(({ file, key }) => void upload(key, file));
@@ -69,7 +81,7 @@ export const useDraftAttachments = (storageKey: string) => {
 
   /** Puts the files of a queued message back, in front of what was picked since. */
   const restoreFiles = useCallback((files: ChatAttachment[]) => update((current) => [...files.map(ready), ...current]), [update]);
-  /** The uploaded files went with a message; one that failed stays, so nobody thinks it was sent. */
+  /** The uploaded files went with a message; one that failed or did not fit stays, so nobody thinks it was sent. */
   const clearFiles = useCallback(() => update((current) => current.filter((item) => item.status === 'error')), [update]);
 
   return useMemo(

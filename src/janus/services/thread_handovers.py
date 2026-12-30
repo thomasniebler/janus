@@ -91,7 +91,7 @@ def _deliver(db: Session, thread: models.Conversation, text: str, attachments: S
 
 
 def _attached_to(db: Session, thread: models.Conversation, text: str) -> list[models.ChatAttachment]:
-    """The files that came into the thread with these words."""
+    """The files that came with these words: into the thread, or, while they wait there, into the main chat."""
     message = models.ConversationMessage
     row = (
         db.query(message)
@@ -99,6 +99,14 @@ def _attached_to(db: Session, thread: models.Conversation, text: str) -> list[mo
         .order_by(message.id.desc())
         .first()
     )
+    if row is None:
+        said = db.query(message).filter(
+            message.conversation_id == thread.parent_id,
+            message.role == models.MessageRole.USER,
+            message.attachments.any(),
+        )
+        newest = said.order_by(message.id.desc()).limit(MAX_LISTED)
+        row = next((source for source in newest if _is_whole(source.content, text)), None)
     return list(row.attachments) if row is not None else []
 
 

@@ -16,7 +16,7 @@ export const useDraft = (scope: number | string) => {
   const sendDraft = useCallback(
     (send: (text: string, options?: SendOptions) => boolean) => {
       if (draftAttachments.some((item) => item.status === 'uploading')) return false;
-      const attachments = draftAttachments.flatMap((item) => item.file ?? []);
+      const attachments = draftAttachments.flatMap((item) => (item.status === 'ready' && item.file) || []);
       if (!send(draft, attachments.length > 0 ? { attachments } : undefined)) return false;
       setDraft('');
       clearFiles();
