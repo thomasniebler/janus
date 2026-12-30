@@ -198,7 +198,8 @@ def _build_janus_system_prompt(
         character_state=state,
         progress_updates=True,
         memory_index=memory_curation.index_facts(db, user.id),
-    ) + thread_notes.system_note(conversation, can_start=can_start_threads)
+        situation=thread_notes.system_note(conversation, can_start=can_start_threads),
+    )
 
 
 def _safety_notice(prepared: PreparedStep) -> str:

@@ -1506,6 +1506,98 @@
         }
       }
     },
+    "/api/character/sample": {
+      "post": {
+        "tags": [
+          "character"
+        ],
+        "summary": "Sample Character Reply",
+        "description": "Answer one message as this (draft) character, with the chat model and an invented day.",
+        "operationId": "sample_character_reply_api_character_sample_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterSampleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterSampleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/character/state": {
       "get": {
         "tags": [
@@ -30517,6 +30609,55 @@
         ],
         "title": "CharacterPromptPreview",
         "description": "What the runtime would actually send for a (saved or draft) character."
+      },
+      "CharacterSampleRequest": {
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/CharacterProfilePayload"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "character",
+          "message"
+        ],
+        "title": "CharacterSampleRequest",
+        "description": "A draft character and the message its sample reply answers."
+      },
+      "CharacterSampleResponse": {
+        "properties": {
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "title": "CharacterSampleResponse",
+        "description": "How the draft character answers, or why there is no answer."
       },
       "CharacterStateChangeResponse": {
         "properties": {

@@ -318,6 +318,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/character/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sample Character Reply
+         * @description Answer one message as this (draft) character, with the chat model and an invented day.
+         */
+        post: operations["sample_character_reply_api_character_sample_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/character/state": {
         parameters: {
             query?: never;
@@ -5914,6 +5934,25 @@ export interface components {
             system_prompt: string;
             /** Memory Instructions */
             memory_instructions: string;
+        };
+        /**
+         * CharacterSampleRequest
+         * @description A draft character and the message its sample reply answers.
+         */
+        CharacterSampleRequest: {
+            character: components["schemas"]["CharacterProfilePayload"];
+            /** Message */
+            message: string;
+        };
+        /**
+         * CharacterSampleResponse
+         * @description How the draft character answers, or why there is no answer.
+         */
+        CharacterSampleResponse: {
+            /** Reply */
+            reply?: string | null;
+            /** Error */
+            error?: string | null;
         };
         /**
          * CharacterStateChangeResponse
@@ -13111,6 +13150,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CharacterPromptPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_character_reply_api_character_sample_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterSampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterSampleResponse"];
                 };
             };
             /** @description Validation Error */
