@@ -38,10 +38,10 @@ def choose_task_backend(
 @router.get("/reminders", response_model=list[planner_schemas.ReminderItem])
 def get_reminders(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Returns the caller's open reminders, the next one first, each with the mail it came from."""
-    return [
-        planner_schemas.ReminderItem.from_reminder(row, db.get(models.EmailRecord, row.source_email_id))
-        for row in ReminderService(db).get_active_reminders(user.id)
-    ]
+    service = ReminderService(db)
+    reminders = service.get_active_reminders(user.id)
+    mails = service.source_mails(user.id, reminders)
+    return [planner_schemas.ReminderItem.from_reminder(row, mails.get(row.source_email_id)) for row in reminders]
 
 
 @router.post("/reminders/{reminder_id}/complete", status_code=status.HTTP_204_NO_CONTENT)
