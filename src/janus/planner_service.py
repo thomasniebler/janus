@@ -6,7 +6,14 @@ from datetime import UTC, datetime, timedelta
 from janus import database, event_logger, models, planner_trigger_events, reminder_service, status_service
 from janus.connectors import google, google_errors, jira, microsoft_calendar
 from janus.planner_trigger_events import CALENDAR_EVENT_FIELDS, TASK_FIELDS, PendingPlannerEvent
-from janus.services import microsoft_connect_service, oauth_connection_service, task_backends, task_sync, topic_service
+from janus.services import (
+    event_calendars,
+    microsoft_connect_service,
+    oauth_connection_service,
+    task_backends,
+    task_sync,
+    topic_service,
+)
 from janus.services.local_planner_service import LocalPlannerService
 from janus.time_utils import format_english_month_day, normalize_timestamp, to_naive_utc
 from janus.trigger_events import TriggerEvent
@@ -203,6 +210,7 @@ class PlannerService:
         self._sync_tasks(account, connector.fetch_tasks(), pending, now)
         fetched_events = connector.fetch_events(start_time, end_time)
         self._sync_events(account, fetched_events, pending)
+        event_calendars.refresh(account, connector)
         self._remove_missing_events(account, {event["external_id"] for event in fetched_events}, start_time, end_time)
         account.baselined_calendar_ids = list(account.selected_calendar_ids or [])
         return True

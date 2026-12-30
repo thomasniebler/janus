@@ -52,6 +52,10 @@ class PlannerAccount(database.Base):
     #: The selection at the last sync over the whole calendar window; ``None`` before the first one.
     #: The first sync over a calendar stores its events without emitting ``planner.*`` events.
     baselined_calendar_ids = Column(JSON, nullable=True)
+    #: The provider's calendars as of the last sync (``services/event_calendars.py``); ``None`` before it.
+    calendars = Column(JSON, nullable=True)
+    #: Google only: where the owner's new events go; ``None`` keeps them in Janus.
+    write_calendar_id = Column(String, nullable=True)
 
 
 class TaskRecord(database.Base):

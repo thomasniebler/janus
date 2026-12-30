@@ -134,6 +134,8 @@ const GRANTED_SCOPES = [
 const TASKS_WRITE_SCOPE = 'https://www.googleapis.com/auth/tasks';
 /** What the user ticks on Google's consent page. */
 let grantedScopes = GRANTED_SCOPES;
+/** The user's access to the shared calendar. */
+let teamAccess: 'reader' | 'writer' = 'reader';
 
 /** The tasks in the fake Google Tasks list; a test that changes them starts from this one. */
 const googleTasks = new Map<string, Record<string, unknown>>();
@@ -190,8 +192,8 @@ const fakeGoogleAndJira: FakeHandler = (request: RecordedRequest) => {
       return {
         json: {
           items: [
-            { id: PRIMARY_CALENDAR, summary: 'E2E Personal', primary: true, accessRole: 'owner' },
-            { id: TEAM_CALENDAR, summary: 'E2E Team', accessRole: 'reader' },
+            { id: PRIMARY_CALENDAR, summary: 'E2E Personal', primary: true, accessRole: 'owner', backgroundColor: '#4285f4' },
+            { id: TEAM_CALENDAR, summary: 'E2E Team', accessRole: teamAccess, backgroundColor: '#ef6c00' },
           ],
         },
       };
@@ -223,6 +225,10 @@ const fakeGoogleAndJira: FakeHandler = (request: RecordedRequest) => {
           ],
         },
       };
+    case `GET /google/calendar/v3/calendars/${TEAM_CALENDAR}`:
+      return { json: { id: TEAM_CALENDAR, timeZone: 'Europe/Berlin' } };
+    case `POST /google/calendar/v3/calendars/${TEAM_CALENDAR}/events`:
+      return { json: { ...JSON.parse(request.body), id: 'added' } };
     case 'GET /google/tasks/v1/users/@me/lists':
       return { json: { items: [{ id: 'e2e-list', title: 'E2E list' }] } };
     case 'GET /google/tasks/v1/users/@me/lists/@default':
@@ -299,6 +305,7 @@ test.afterAll(async () => {
 test.describe('Planner: Google Calendar and Tasks', () => {
   test.beforeEach(() => {
     grantedScopes = GRANTED_SCOPES;
+    teamAccess = 'reader';
     resetGoogleTasks();
   });
   test.afterEach(async ({ page }) => {
@@ -378,10 +385,10 @@ test.describe('Planner: Google Calendar and Tasks', () => {
 
     await page.goto('/now');
     const schedule = page.getByTestId('dashboard-widget-schedule');
-    for (const title of ['E2E Google standup', 'E2E Team review']) {
+    for (const [title, calendar] of [['E2E Google standup', 'E2E Personal'], ['E2E Team review', 'E2E Team']]) {
       const item = schedule.locator('[data-ui-item]').filter({ hasText: title });
       await expect(item).toBeVisible();
-      await expect(item).toContainText('Google Calendar');
+      await expect(item).toContainText(calendar);
     }
     await expect(schedule.getByText('Room 4')).toBeVisible();
     const tasks = page.getByTestId('dashboard-widget-tasks');
@@ -439,6 +446,33 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     await expect(page.getByRole('button', { name: 'Connect Google' })).toBeVisible();
     // Nothing was exchanged with Google.
     expect(upstream.requests.filter((request) => request.url.startsWith('/google/token'))).toEqual([]);
+  });
+
+  test('adds an event to the Google calendar the user picked for new events', async ({ page }) => {
+    grantedScopes = `${GRANTED_SCOPES} https://www.googleapis.com/auth/calendar.events`;
+    teamAccess = 'writer';
+    await mockGoogleConsent(page, 'e2e-auth-code');
+    await page.goto('/settings?tab=connections&sub=calendar');
+    await page.getByRole('button', { name: 'Connect Google' }).click();
+    await expect(page.getByText(`Connected as ${PRIMARY_CALENDAR}`)).toBeVisible();
+    await page.getByRole('checkbox', { name: /E2E Team/ }).check();
+    await page.getByRole('button', { name: 'Save selection' }).click();
+    await expect(page.getByText('Calendar selection saved.')).toBeVisible();
+    const target = page.getByLabel('New events go into');
+    await expect(target).toHaveValue('');
+    await target.selectOption({ label: 'E2E Team' });
+    await expect(target).toBeEnabled();
+
+    const title = `E2E outing ${Date.now()}`;
+    await page.goto('/day');
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('When').fill(`${todayUtc()}T23:00`);
+    await expect(page.getByLabel('Calendar for the event')).toHaveValue(TEAM_CALENDAR);
+    await page.getByRole('button', { name: 'Add event' }).click();
+
+    await expect(page.getByRole('listitem').filter({ hasText: title })).toContainText('E2E Team');
+    const sent = upstream.requests.find((request) => request.method === 'POST' && request.body.includes(title));
+    expect(decodeURIComponent(sent!.url)).toContain(`/calendars/${TEAM_CALENDAR}/events`);
   });
 
   // Last here: afterwards the shared admin has chosen Janus, so Google Tasks are no longer listed.
@@ -643,7 +677,7 @@ test.describe('Planner: local items on the Dashboard', () => {
     const event = await (await createdEvent).json();
     expect(event.start_time).toContain(`${day}T15:00`);
     const eventRow = schedule.locator('[data-ui-item]').filter({ hasText: eventTitle });
-    await expect(eventRow).toContainText('Manual', { timeout: 15_000 });
+    await expect(eventRow).toContainText('Janus', { timeout: 15_000 });
     await expect(eventRow).toContainText('15:00');
 
     // The Dashboard has no event editor; an edit through the API shows up there.

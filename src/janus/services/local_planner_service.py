@@ -6,8 +6,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from janus import llm_service, models, time_utils
+from janus.services import event_calendars, task_backends, thread_todos
 from janus.services import planner_suggestion_review as review
-from janus.services import task_backends, thread_todos
 from janus.services.base import BaseService
 from janus.services.email_service import EmailService
 from janus.services.topic_service import TopicService
@@ -125,28 +125,7 @@ class LocalPlannerService(BaseService):
             "location": event.location,
             "all_day": event.all_day,
             "confidence": event.confidence.value if event.confidence else None,
-        }
-
-    def _serialize_imported_event(
-        self,
-        event: models.CalendarEvent,
-        account_name: str | None = None,
-    ) -> dict[str, Any]:
-        return {
-            "id": event.id,
-            "kind": models.PlannerItemKind.EVENT.value,
-            "source": models.PlannerItemSource.IMPORTED.value,
-            "source_label": account_name or "Imported",
-            "read_only": True,
-            "title": event.summary,
-            "description": event.description,
-            "start_time": event.start_time,
-            "end_time": event.end_time,
-            "location": event.location,
-            "all_day": False,
-            "confidence": None,
-            "external_id": event.external_id,
-            "planner_account_id": event.planner_account_id,
+            "calendar_name": event_calendars.JANUS,
         }
 
     def _serialize_suggestion(self, suggestion: models.PlannerSuggestion) -> dict[str, Any]:
@@ -343,8 +322,8 @@ class LocalPlannerService(BaseService):
         if include_imported:
             account_ids = self._user_account_ids(user_id)
             if account_ids:
-                account_names = {
-                    account.id: account.name
+                accounts = {
+                    account.id: account
                     for account in self.db.query(models.PlannerAccount)
                     .filter(models.PlannerAccount.id.in_(account_ids))
                     .all()
@@ -360,7 +339,7 @@ class LocalPlannerService(BaseService):
                     .all()
                 )
                 items.extend(
-                    self._serialize_imported_event(row, account_names.get(row.planner_account_id))
+                    event_calendars.serialize_imported(row, accounts.get(row.planner_account_id))
                     for row in imported_rows
                 )
         items.sort(key=lambda item: item["start_time"])

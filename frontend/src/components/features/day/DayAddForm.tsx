@@ -5,6 +5,9 @@ import { plannerApi } from '../../../api';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
+import { useEventTarget } from '../../../lib/eventCalendars';
+import { requestErrorMessage } from '../../../lib/requestErrors';
+import { EventTargetSelect } from '../planner/EventTargetSelect';
 import { PLAN_QUERY_KEYS } from './dayQueries';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -25,6 +28,7 @@ export const DayAddForm: React.FC = () => {
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState('');
   const [until, setUntil] = useState('');
+  const { calendars, target, setTarget } = useEventTarget();
 
   const add = useMutation({
     mutationFn: async (kind: 'task' | 'event') => {
@@ -34,6 +38,7 @@ export const DayAddForm: React.FC = () => {
           title: title.trim(),
           start_time: start.toISOString(),
           end_time: eventEnd(start, until).toISOString(),
+          calendar_id: target,
         });
       } else {
         await plannerApi.createLocalTask({ title: title.trim(), due_at: start?.toISOString() ?? null });
@@ -74,6 +79,11 @@ export const DayAddForm: React.FC = () => {
             <Button type="submit" disabled={add.isPending}>
               Add task
             </Button>
+            {when && calendars.length > 0 && (
+              <div className="min-w-[10rem] flex-1">
+                <EventTargetSelect calendars={calendars} value={target} onChange={setTarget} />
+              </div>
+            )}
             <Button
               type="button"
               variant="secondary"
@@ -88,7 +98,7 @@ export const DayAddForm: React.FC = () => {
       </form>
       {add.isError && (
         <p role="alert" className="px-1 pt-2 text-sm text-red-600 dark:text-red-400">
-          That could not be saved. Please try again.
+          {requestErrorMessage(add.error, 'That could not be saved. Please try again.')}
         </p>
       )}
     </Card>

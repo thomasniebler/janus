@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { HelpTip } from '../ui/HelpTip';
+import { NewEventsCard } from './planner/NewEventsCard';
 import { ProviderCalendars } from './planner/ProviderCalendars';
 import { TaskHomeCard } from './planner/TaskHomeCard';
 import { AllowDriveButton } from './coaches/AllowDriveButton';
@@ -272,6 +273,7 @@ export const ConnectionsConfig: React.FC = () => {
         <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
       )}
       {overview.google.connected && <ProviderCalendars provider="google" />}
+      {overview.google.connected && <NewEventsCard />}
       {isOffered(overview.microsoft) && <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />}
       {overview.microsoft.connected && <ProviderCalendars provider="microsoft" />}
       <TaskHomeCard />

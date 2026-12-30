@@ -2864,10 +2864,10 @@ export interface paths {
         get: operations["get_local_events_api_planner_local_events_get"];
         put?: never;
         /**
-         * Create Local Event
-         * @description Create a Janus-owned planner event.
+         * Create Event
+         * @description Creates an event in Janus, or in the Google calendar named by ``calendar_id``; 502 when Google refuses.
          */
-        post: operations["create_local_event_api_planner_local_events_post"];
+        post: operations["create_event_api_planner_local_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3062,6 +3062,30 @@ export interface paths {
          *     A task of Google Tasks or Microsoft To Do is deleted there too; 502 when the service refuses, and it is kept.
          */
         delete: operations["delete_local_item_api_planner_local__kind___item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/event-calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event Calendars
+         * @description Returns the calendars the caller's new events can go into, and the one they chose.
+         */
+        get: operations["get_event_calendars_api_planner_event_calendars_get"];
+        /**
+         * Choose Event Calendar
+         * @description Chooses the calendar for the caller's new events.
+         */
+        put: operations["choose_event_calendar_api_planner_event_calendars_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7131,6 +7155,36 @@ export interface components {
             created_at: string;
         };
         /**
+         * EventCalendarChoice
+         * @description The calendar for new events; ``None`` keeps them in Janus.
+         */
+        EventCalendarChoice: {
+            /** Calendar Id */
+            calendar_id: string | null;
+        };
+        /**
+         * EventCalendarOption
+         * @description A Google calendar that a new event can go into.
+         */
+        EventCalendarOption: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color?: string | null;
+        };
+        /**
+         * EventCalendars
+         * @description Where new events can go, besides Janus itself.
+         */
+        EventCalendars: {
+            /** Default Id */
+            default_id?: string | null;
+            /** Calendars */
+            calendars: components["schemas"]["EventCalendarOption"][];
+        };
+        /**
          * EventType
          * @description Enumeration for event logging types.
          * @enum {string}
@@ -7200,6 +7254,8 @@ export interface components {
             primary: boolean;
             /** Access Role */
             access_role: string;
+            /** Color */
+            color?: string | null;
             /** Selected */
             selected: boolean;
         };
@@ -7832,11 +7888,13 @@ export interface components {
         };
         /**
          * LocalPlannerEventCreate
-         * @description Payload for creating a Janus-owned planner event.
+         * @description Payload for creating an event, in Janus or in one of the user's Google calendars.
          */
         LocalPlannerEventCreate: {
             /** Title */
             title: string;
+            /** Calendar Id */
+            calendar_id?: string | null;
             /** Description */
             description?: string | null;
             /**
@@ -8633,6 +8691,10 @@ export interface components {
             external_id?: string | null;
             /** Planner Account Id */
             planner_account_id?: number | null;
+            /** Calendar Name */
+            calendar_name?: string | null;
+            /** Calendar Color */
+            calendar_color?: string | null;
         };
         /**
          * PlannerItemKind
@@ -18662,7 +18724,7 @@ export interface operations {
             };
         };
     };
-    create_local_event_api_planner_local_events_post: {
+    create_event_api_planner_local_events_post: {
         parameters: {
             query?: never;
             header?: {
@@ -19093,6 +19155,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_calendars_api_planner_event_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCalendars"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_event_calendar_api_planner_event_calendars_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCalendarChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCalendars"];
+                };
             };
             /** @description Validation Error */
             422: {

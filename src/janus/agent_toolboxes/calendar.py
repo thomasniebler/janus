@@ -11,9 +11,9 @@ from langchain_core.tools import BaseTool, tool
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Query, Session
 
-from janus import models, time_utils
+from janus import database, models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
-from janus.services import google_calendar_service
+from janus.services import event_calendars, google_calendar_service
 from janus.services.google_calendar_service import GoogleCalendarWriter
 from janus.tool_registry import ToolRegistryEntry
 
@@ -48,9 +48,17 @@ def build_calendar_tools(context: ToolContext) -> list[BaseTool]:
     db = context.db
     user_id = context.user.id
 
+    accounts = {
+        account.id: account
+        for account in db.query(models.PlannerAccount).filter(models.PlannerAccount.user_id == user_id)
+    }
+
+    def _calendar_name(row: models.CalendarEvent) -> str | None:
+        return event_calendars.of_event(accounts.get(row.planner_account_id), row.external_id)["calendar_name"]
+
     @tool("list_calendar_events")
     def list_calendar_events(date: str | None = None, lookahead_days: int = 0) -> list[dict[str, Any]]:
-        """Lists CalendarEvent rows for a date range."""
+        """Lists the user's calendar events for a date range, each with the name of the calendar it is in."""
         base_date = date_type.fromisoformat(date) if date else time_utils.utcnow().date()
         start = datetime.combine(base_date, datetime.min.time())
         end = start + timedelta(days=max(0, lookahead_days) + 1)
@@ -67,6 +75,7 @@ def build_calendar_tools(context: ToolContext) -> list[BaseTool]:
                 "start_time": iso(row.start_time),
                 "end_time": iso(row.end_time),
                 "location": row.location,
+                "calendar": _calendar_name(row),
             }
             for row in rows
         ]
@@ -88,6 +97,7 @@ def build_calendar_tools(context: ToolContext) -> list[BaseTool]:
             "location": row.location,
             "description": row.description,
             "source_type": row.source_type.value,
+            "calendar": _calendar_name(row),
         }
 
     @tool("calendar_change_permission")
@@ -125,11 +135,14 @@ def build_calendar_write_tools(context: ToolContext) -> list[BaseTool]:
         ``start`` and ``end`` are local wall-clock times such as ``2027-03-05T14:00``, read in the calendar's own
         timezone; add an offset only when another one is meant. A plain date such as ``2027-03-05`` makes an all-day
         event, and ``end`` is then its last day. Without ``end`` it takes one hour or one day. ``calendar`` is a
-        calendar's name, the main one if left out. Guests and repeating events are not supported.
+        calendar's name; left out, the event goes where the user wants new events, or into the main calendar.
+        Guests and repeating events are not supported.
         """
+        default = event_calendars.default(context.db, user_id)
+        target = calendar or (default.id if default else None)
         return _write(
             lambda writer: writer.create(
-                title=title, start=start, end=end, location=location, description=description, calendar=calendar
+                title=title, start=start, end=end, location=location, description=description, calendar=target
             )
         )
 
@@ -173,6 +186,15 @@ def build_calendar_write_tools(context: ToolContext) -> list[BaseTool]:
     return [create_calendar_event, update_calendar_event, delete_calendar_event]
 
 
+def _approval_note(user_id: int, tool_name: str, args: dict[str, Any]) -> str | None:
+    """Name the calendar a call would change on its approval card."""
+    db = database.SessionLocal()
+    try:
+        return event_calendars.approval_note(db, user_id, tool_name, args)
+    finally:
+        db.close()
+
+
 CALENDAR_WRITE_ENTRY = ToolRegistryEntry(
     id="calendar.write",
     # The answer is Google's current event: on a shared calendar others may have written its text.
@@ -184,6 +206,7 @@ CALENDAR_WRITE_ENTRY = ToolRegistryEntry(
     risk_level="medium",
     confirmation="required",
     docs_ref="tools.md#change-google-calendar",
+    approval_note=_approval_note,
     builder=lambda context: build_calendar_write_tools(context.tool_context),
     enabled_when=lambda context: "calendar.write" in context.tool_context.connected_capabilities,
 )

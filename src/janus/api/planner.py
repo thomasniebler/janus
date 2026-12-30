@@ -228,16 +228,6 @@ def get_local_events(
     return LocalPlannerService(db).list_events(user.id, start=start, end=end, include_imported=False)
 
 
-@router.post("/local/events", response_model=planner_schemas.PlannerEventItem)
-def create_local_event(
-    payload: planner_schemas.LocalPlannerEventCreate,
-    db: Session = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
-):
-    """Create a Janus-owned planner event."""
-    return LocalPlannerService(db).create_event(user.id, payload.model_dump())
-
-
 @router.patch("/local/events/{event_id}", response_model=planner_schemas.PlannerEventItem)
 def update_local_event(
     event_id: int,

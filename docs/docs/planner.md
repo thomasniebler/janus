@@ -15,8 +15,9 @@ and proposes new tasks and events for you to approve.
 | **Jira** | Open issues assigned to you, as tasks | `janus planner add` (below) |
 | **Janus planner** | Your own tasks and events | Built in; nothing to connect |
 
-Janus can create, change and delete events in your Google Calendar once you
-[allow it](integrations.md#calendar-changes); ask for it in chat. Tasks can be
+Janus can write to your Google Calendar once you
+[allow it](integrations.md#calendar-changes): add events [to the calendar you
+pick](#where-new-events-go), and change or delete them when you ask in chat. Tasks can be
 changed in the place [you choose for them](#where-your-tasks-live). Outlook
 calendars and Jira are never written to. The Janus planner can be edited by you
 and by Janus.
@@ -108,11 +109,12 @@ The **Day** page (`/day`) shows the next two weeks on one page.
   tasks come first, today is always shown, other days only when something is
   planned, and tasks due after two weeks are under **Later**. An event over
   several days stands on each of them. Tasks without a
-  date have their own card. Tick a task to complete it; **Undo** brings it back.
+  date have their own card. Each event names its [calendar](#choose-calendars). Tick a task to complete it; **Undo** brings it back.
   The trash icon deletes a task, also at the service it lives in, or a local
   event. Items Janus cannot change have no checkbox and name their source.
 - **Add.** Type a title, then choose **Add task** (with or without a time) or
-  **Add event** (needs a time; without an end it lasts one hour).
+  **Add event** (needs a time; without an end it lasts one hour). The field
+  beside it shows [the calendar the event goes into](#where-new-events-go).
 - **Suggestions.** What Janus found in your mail waits under **Shall I add
   this?**. A suggested change of an event is shown under that event. **Skip**
   dismisses it. To edit a suggestion before you accept it, use the Dashboard.
@@ -135,11 +137,34 @@ ones Janus should sync and press **Save selection**. The card shows the last
 sync time and the latest sync error. Unticking a calendar removes its imported
 events.
 
+Every imported event shows the name of its calendar with a dot in the colour it
+has in Google or Outlook, on the Day page, the Dashboard and the owl's home
+page, so you can tell work from family at a glance. Events that exist only in
+Janus then say **Janus**. A new name or colour arrives with the next sync. Until
+a calendar's name was read once, its events name the source, such as Google
+Calendar.
+
+### Where new events go
+
+Once Janus [may change your Google Calendar](integrations.md#calendar-changes),
+the card **New events** in the same place asks where new events go: **Only in
+Janus**, which is the default, or one of the ticked Google calendars you may
+write to. The forms on the Day page and the Dashboard start with your choice, and
+you can pick another calendar for each event.
+
+In chat, name the calendar if you want a certain one. Otherwise Janus uses your
+choice, or your main Google calendar if you chose none. The approval card says
+which calendar an event goes into or is in.
+
+Outlook calendars are read-only and not offered. An event from a
+[suggestion](#planner-suggestions) you accept stays in Janus.
+
 ## Dashboard
 
 Two Dashboard widgets show the planner:
 
-- **Schedule**: today's events, local and imported, one row per event.
+- **Schedule**: today's events, local and imported, one row per event with its
+  calendar.
 - **Active Tasks**: your tasks as a tree (a parent with open subtasks
   becomes a group heading), followed by those Janus can only read.
 

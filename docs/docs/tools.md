@@ -308,7 +308,9 @@ Google Calendar, it tells you here how to allow it.
 
 `calendar.write` · required, Unattended Off. `create_calendar_event`,
 `update_calendar_event` and `delete_calendar_event` work on the Google calendars
-you may edit; a new event goes into your main one unless you name another. Janus
+you may edit; a new event goes into the one you name, else where
+[new events go](planner.md#where-new-events-go), else into your main one. The
+approval card names the calendar. Janus
 cannot invite guests, does not notify the guests an event already has, and does
 not create repeating events; of an existing series it changes one occurrence.
 Needs [calendar changes](integrations.md#calendar-changes) to be allowed.

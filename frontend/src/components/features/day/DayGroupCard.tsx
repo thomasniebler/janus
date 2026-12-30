@@ -6,6 +6,7 @@ import { formatServerDate, formatServerTime } from '../../../lib/serverTime';
 import type { CalendarEvent, PlannerSuggestion, Task } from '../../../types';
 import { placeOf, type PlannerDeleteTarget } from '../../../hooks/usePlannerItemDelete';
 import { Card } from '../../ui/Card';
+import { EventCalendarName } from '../planner/EventCalendarName';
 import { TaskDetails } from '../planner/TaskOrigin';
 import { endOnDay, isContinued, taskDate, type DayGroup } from './dayPlan';
 import { SuggestionRow, type SuggestionAnswer } from './SuggestionRow';
@@ -33,16 +34,23 @@ const eventWhen = (event: CalendarEvent, day: Date | undefined): string | null =
   return time ? `until ${time.replace(/\s/g, '\u00a0')}` : 'All day';
 };
 
-const EventRow: React.FC<{ event: CalendarEvent; day?: Date; onDelete: () => void; children?: React.ReactNode }> = ({ event, day, onDelete, children }) => (
+interface EventRowProps {
+  event: CalendarEvent;
+  day?: Date;
+  showCalendar: boolean;
+  onDelete: () => void;
+  children?: React.ReactNode;
+}
+
+const EventRow: React.FC<EventRowProps> = ({ event, day, showCalendar, onDelete, children }) => (
   <li data-ui-item={`calendar_event:${calendarEventItemId(event)}`} className="flex gap-3 py-2">
     <span className="w-[4.6rem] shrink-0 text-[15px] font-semibold tabular-nums">
       {eventWhen(event, day)}
     </span>
     <div className="min-w-0 flex-1">
       <p className="break-words text-[15px] font-semibold">{event.title}</p>
-      <p className={mutedClass}>
-        {[event.location, event.read_only ? event.source_label : null].filter(Boolean).join(' · ')}
-      </p>
+      {event.location && <p className={mutedClass}>{event.location}</p>}
+      {(showCalendar || event.read_only) && <p className={mutedClass}><EventCalendarName event={event} /></p>}
       {children}
     </div>
     {!event.read_only && <DeleteButton title={event.title} onClick={onDelete} />}
@@ -100,12 +108,14 @@ interface DayGroupCardProps {
   isAnswering?: boolean;
   /** Tasks from several places are on the page, so each one says where it lives. */
   showOrigin?: boolean;
+  /** Events from several calendars are on the page, so Janus's own say so too. */
+  showCalendars?: boolean;
   onDone: (task: Task) => void;
   onDelete: (target: PlannerDeleteTarget) => void;
 }
 
 /** One day (or "Overdue", "Later", "No date"): its events by time, then its tasks to tick off. */
-export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, suggestions = [], onAnswer, isAnswering, showOrigin = false, onDone, onDelete }) => {
+export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, suggestions = [], onAnswer, isAnswering, showOrigin = false, showCalendars = false, onDone, onDelete }) => {
   const headingId = `day-group-${group.key}`;
   return (
     <Card className="px-5 py-4" role="region" aria-labelledby={headingId}>
@@ -117,6 +127,7 @@ export const DayGroupCard: React.FC<DayGroupCardProps> = ({ group, emptyText, su
             key={calendarEventItemId(event)}
             event={event}
             day={group.day}
+            showCalendar={showCalendars}
             onDelete={() => onDelete({ kind: 'event', id: event.id, title: event.title })}
           >
             {onAnswer &&

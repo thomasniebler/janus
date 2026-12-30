@@ -15371,9 +15371,9 @@
         "tags": [
           "planner"
         ],
-        "summary": "Create Local Event",
-        "description": "Create a Janus-owned planner event.",
-        "operationId": "create_local_event_api_planner_local_events_post",
+        "summary": "Create Event",
+        "description": "Creates an event in Janus, or in the Google calendar named by ``calendar_id``; 502 when Google refuses.",
+        "operationId": "create_event_api_planner_local_events_post",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -16473,6 +16473,178 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/event-calendars": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Event Calendars",
+        "description": "Returns the calendars the caller's new events can go into, and the one they chose.",
+        "operationId": "get_event_calendars_api_planner_event_calendars_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCalendars"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Choose Event Calendar",
+        "description": "Chooses the calendar for the caller's new events.",
+        "operationId": "choose_event_calendar_api_planner_event_calendars_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventCalendarChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCalendars"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -33508,6 +33680,85 @@
         "title": "ErrorGroupResponse",
         "description": "Serialized response for an error group."
       },
+      "EventCalendarChoice": {
+        "properties": {
+          "calendar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calendar_id"
+        ],
+        "title": "EventCalendarChoice",
+        "description": "The calendar for new events; ``None`` keeps them in Janus."
+      },
+      "EventCalendarOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "EventCalendarOption",
+        "description": "A Google calendar that a new event can go into."
+      },
+      "EventCalendars": {
+        "properties": {
+          "default_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Id"
+          },
+          "calendars": {
+            "items": {
+              "$ref": "#/components/schemas/EventCalendarOption"
+            },
+            "type": "array",
+            "title": "Calendars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calendars"
+        ],
+        "title": "EventCalendars",
+        "description": "Where new events can go, besides Janus itself."
+      },
       "EventType": {
         "type": "string",
         "enum": [
@@ -33664,6 +33915,17 @@
           "access_role": {
             "type": "string",
             "title": "Access Role"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
           },
           "selected": {
             "type": "boolean",
@@ -35149,6 +35411,17 @@
             "type": "string",
             "title": "Title"
           },
+          "calendar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
           "description": {
             "anyOf": [
               {
@@ -35194,7 +35467,7 @@
           "end_time"
         ],
         "title": "LocalPlannerEventCreate",
-        "description": "Payload for creating a Janus-owned planner event."
+        "description": "Payload for creating an event, in Janus or in one of the user's Google calendars."
       },
       "LocalPlannerEventUpdate": {
         "properties": {
@@ -37122,6 +37395,28 @@
               }
             ],
             "title": "Planner Account Id"
+          },
+          "calendar_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Name"
+          },
+          "calendar_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Color"
           }
         },
         "type": "object",

@@ -83,7 +83,7 @@ class GoogleCalendarConnector(base.Connector):
         """Lists calendars visible to this account (owned, shared, and subscribed).
 
         Returns:
-            List[dict]: Each entry has ``id``, ``summary``, ``primary``, and ``access_role``.
+            List[dict]: Each entry has ``id``, ``summary``, ``primary``, ``access_role`` and ``color``.
         """
         creds = self._get_credentials()
         service = build_service("calendar", "v3", creds)
@@ -95,9 +95,10 @@ class GoogleCalendarConnector(base.Connector):
                 calendars.append(
                     {
                         "id": entry["id"],
-                        "summary": entry.get("summary", entry["id"]),
+                        "summary": entry.get("summaryOverride") or entry.get("summary", entry["id"]),
                         "primary": bool(entry.get("primary", False)),
                         "access_role": entry.get("accessRole", "reader"),
+                        "color": entry.get("backgroundColor"),
                     }
                 )
             page_token = page.get("nextPageToken")

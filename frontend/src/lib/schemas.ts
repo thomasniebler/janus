@@ -123,6 +123,8 @@ export const calendarEventSchema = z.looseObject({
   confidence: z.enum(['high', 'medium', 'low']).nullable().optional(),
   external_id: z.string().nullable().optional(),
   planner_account_id: z.number().nullable().optional(),
+  calendar_name: z.string().nullable().optional(),
+  calendar_color: z.string().nullable().optional(),
 });
 
 export const calendarEventListSchema = z.array(calendarEventSchema);

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { EventCalendarName } from '../planner/EventCalendarName';
 import type { DayAheadItem } from './dayAhead';
 
 const TONES: Record<DayAheadItem['tone'], string> = {
@@ -25,6 +26,7 @@ export const DayBranch: React.FC<DayBranchProps> = ({ items, variant }) => {
             <span aria-hidden="true" className="absolute -left-8 top-7 h-[5px] w-8 bg-v4-ink" />
             <span className="block text-lg font-semibold">{item.when}</span>
             <span className="block text-base leading-snug [overflow-wrap:anywhere]">{item.title}</span>
+            {item.inCalendar && <EventCalendarName event={item.inCalendar} className="text-sm" />}
           </li>
         ))}
       </ol>
@@ -38,6 +40,7 @@ export const DayBranch: React.FC<DayBranchProps> = ({ items, variant }) => {
           <span className={`block w-full max-w-52 rounded-[26px] px-4 py-3 text-center ${TONES[item.tone]}`}>
             <span className="block text-2xl font-semibold">{item.when}</span>
             <span className="line-clamp-2 text-base leading-snug [overflow-wrap:anywhere]">{item.title}</span>
+            {item.inCalendar && <EventCalendarName event={item.inCalendar} className="text-sm" />}
           </span>
         </li>
       ))}

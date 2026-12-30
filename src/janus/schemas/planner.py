@@ -75,6 +75,7 @@ class GoogleCalendarOption(BaseModel):
     summary: str
     primary: bool = False
     access_role: str
+    color: str | None = None
     selected: bool
 
 
@@ -171,6 +172,31 @@ class PlannerEventItem(BaseModel):
     confidence: ConfidenceLevel | None = None
     external_id: str | None = None
     planner_account_id: int | None = None
+    #: The calendar the event is in; ``None`` for an imported one until a sync has read the names.
+    calendar_name: str | None = None
+    calendar_color: str | None = None
+
+
+class EventCalendarOption(BaseModel):
+    """A Google calendar that a new event can go into."""
+
+    id: str
+    name: str
+    color: str | None = None
+
+
+class EventCalendars(BaseModel):
+    """Where new events can go, besides Janus itself."""
+
+    #: The calendar the user chose for new events; ``None`` is Janus itself.
+    default_id: str | None = None
+    calendars: list[EventCalendarOption]
+
+
+class EventCalendarChoice(BaseModel):
+    """The calendar for new events; ``None`` keeps them in Janus."""
+
+    calendar_id: str | None
 
 
 class LocalPlannerTaskCreate(BaseModel):
@@ -220,9 +246,11 @@ PlannerTaskTreeItem.model_rebuild()
 
 
 class LocalPlannerEventCreate(BaseModel):
-    """Payload for creating a Janus-owned planner event."""
+    """Payload for creating an event, in Janus or in one of the user's Google calendars."""
 
     title: str
+    #: One of ``GET /event-calendars``; left out, the event exists only in Janus.
+    calendar_id: str | None = None
     description: str | None = None
     start_time: datetime
     end_time: datetime

@@ -118,6 +118,8 @@ class ToolRegistryEntry:
     #: Shown as the approval card's "why" instead of ``description`` (JAN-343): remote MCP tools put the
     #: server-written description there only as quoted, untrusted text.
     approval_reason: str | None = None
+    #: ``approval_note(user_id, tool_name, args)``: what the arguments of one call leave open, added to the "why".
+    approval_note: Callable[[int, str, dict[str, Any]], str | None] | None = None
     #: A ``confirmation="required"`` entry that runs in chat without an approval card unless the user sets
     #: *Ask every time*: its writes stay inside Janus and delete nothing. Unattended runs still need the switch.
     always_allowed_in_chat: bool = False

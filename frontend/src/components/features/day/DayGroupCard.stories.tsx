@@ -13,7 +13,7 @@ const meta = {
       label: 'Tomorrow, Mon, Dec 28',
       events: [
         event(1, 'Dentist', '2026-12-28T09:00:00', '2026-12-28T10:00:00', { location: 'Dr. White' }),
-        event(2, 'Team meeting', '2026-12-28T14:00:00', '2026-12-28T15:00:00', { read_only: true, source: 'imported', source_label: 'Google Calendar' }),
+        event(2, 'Team meeting', '2026-12-28T14:00:00', '2026-12-28T15:00:00', { read_only: true, source: 'imported', source_label: 'Google Calendar', calendar_name: 'Work', calendar_color: '#4285f4' }),
       ],
       tasks: [
         task(3, 'Slides for the meeting', '2026-12-28T13:00:00'),

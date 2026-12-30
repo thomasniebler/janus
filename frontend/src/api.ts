@@ -252,6 +252,8 @@ export const plannerApi = {
     end_time: string;
     location?: string | null;
     all_day?: boolean;
+    /** One of the user's Google calendars; left out, the event exists only in Janus. */
+    calendar_id?: string | null;
   }): Promise<{ data: CalendarEvent }> => {
     const response = await parseResponse(schemas.calendarEventSchema)(api.post('/api/planner/local/events', data));
     return { data: response.data };

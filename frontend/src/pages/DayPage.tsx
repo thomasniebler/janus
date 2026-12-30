@@ -16,6 +16,7 @@ import { conversationsQueryKey, useConversations } from '../components/features/
 import { Card } from '../components/ui/Card';
 import { useDayPageContext } from '../hooks/pageContextSections';
 import { usePlannerItemDelete } from '../hooks/usePlannerItemDelete';
+import { haveSeveralCalendars } from '../lib/eventCalendars';
 import { haveSeveralOrigins } from '../lib/taskTree';
 import type { PlannerSuggestion, Task } from '../types';
 
@@ -89,6 +90,7 @@ const DayPage: React.FC = () => {
   const onAnswer = (suggestion: PlannerSuggestion, accept: boolean) => answer.mutate({ suggestion, accept });
   const onDone = (task: Task) => setStatus.mutate({ task, status: 'Done' });
   const showOrigin = haveSeveralOrigins(tasks.data);
+  const showCalendars = haveSeveralCalendars(events.data);
   const isLoading = events.isLoading || tasks.isLoading;
   const hasFailed = events.isError || tasks.isError;
 
@@ -129,6 +131,7 @@ const DayPage: React.FC = () => {
                 onAnswer={onAnswer}
                 isAnswering={answer.isPending}
                 showOrigin={showOrigin}
+                showCalendars={showCalendars}
                 onDone={onDone}
                 onDelete={requestDelete}
               />

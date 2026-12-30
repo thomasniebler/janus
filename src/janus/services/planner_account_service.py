@@ -106,6 +106,7 @@ def calendar_options(calendars: list[dict], selected: set[str]) -> list[planner_
             summary=cal["summary"],
             primary=cal["primary"],
             access_role=cal["access_role"],
+            color=cal.get("color"),
             selected=cal["id"] in selected,
         )
         for cal in calendars

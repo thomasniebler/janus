@@ -47,7 +47,7 @@ Then each user clicks **Connect** on the Google card in Settings → Connections
 
 **Connect Google** also asks for permission to change calendar events. It is optional: without it Janus only reads. The Google card in Settings → Connections → Calendar & tasks says whether changes are allowed; if not, press **Allow calendar changes** and leave the calendar boxes ticked on Google's page. If the operator's consent screen lists its scopes, it needs `https://www.googleapis.com/auth/calendar.events` as well.
 
-Janus then creates, changes and deletes events when you ask for it in chat, after you approve each one. See [Change Google Calendar](tools.md#change-google-calendar) for the limits.
+Janus then creates, changes and deletes events when you ask for it in chat, after you approve each one, and adds events from the Day page and the Dashboard to [the calendar you pick](planner.md#where-new-events-go). See [Change Google Calendar](tools.md#change-google-calendar) for the limits.
 
 ### Changing Google Tasks
 
