@@ -20,6 +20,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -155,7 +156,9 @@ class ChatThreadService(BaseService):
             .first()
         )
 
-    def start_by_user(self, user_id: int, text: str | None = None) -> models.Conversation:
+    def start_by_user(
+        self, user_id: int, text: str | None = None, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> models.Conversation:
         """A new thread; with ``text`` Janus answers it at once, as the user's first message there."""
         message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text") if text is not None else None
         if message is not None and runner is None:
@@ -165,7 +168,12 @@ class ChatThreadService(BaseService):
         if message is not None:  # stored before it waits for a free slot, so a restart cannot lose it
             self.db.flush()
             self.db.add(
-                models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+                models.ConversationMessage(
+                    conversation_id=thread.id,
+                    role=models.MessageRole.USER,
+                    content=message,
+                    attachments=list(attachments),
+                )
             )
         self.db.commit()
         self.db.refresh(thread)
@@ -206,10 +214,17 @@ class ChatThreadService(BaseService):
         self.check_can_say(thread)
         self.add_message(thread, _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text"))
 
-    def add_message(self, thread: models.Conversation, message: str) -> None:
+    def add_message(
+        self, thread: models.Conversation, message: str, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> None:
         """Store a message of the user in a thread that nobody works in, and let Janus answer it."""
         self.db.add(
-            models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+            models.ConversationMessage(
+                conversation_id=thread.id,
+                role=models.MessageRole.USER,
+                content=message,
+                attachments=list(attachments),
+            )
         )
         thread.done_at = None
         thread.unread = False
@@ -373,7 +388,8 @@ _MAIN_CHAT_NOTE = """
 The user steers everything from here. Answer questions and do quick things yourself, here. Start a thread with
 start_thread for work that takes several steps, needs research, or is a subject of its own; when one message asks
 for several such things, start one thread for each. Do not start a thread for something you can answer now. A thread
-knows nothing of this chat, so write its task complete: goal, dates, names, wishes. After starting threads, say in one
+knows nothing of this chat, so write its task complete: goal, dates, names, wishes. Files attached to the user's newest
+message go along with start_thread and send_to_thread. After starting threads, say in one
 short sentence what you started; the user sees a card for each. What a thread found, and what you ask or tell the user
 by yourself, appears here as a message of that thread. You get the state of the open threads with every message;
 read_thread shows what was said in one.

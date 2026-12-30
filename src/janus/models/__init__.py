@@ -19,6 +19,7 @@ from janus.models.agents import (
     AgentSkill,
     CharacterProfile,
 )
+from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
     DeviceToken,
     OAuthConnection,
@@ -227,6 +228,7 @@ __all__ = [
     "ConversationOrigin",
     "ConversationToolCall",
     "ConversationUIBlock",
+    "ChatAttachment",
     "ChatEpisode",
     "ChatHandover",
     "JanusNote",
