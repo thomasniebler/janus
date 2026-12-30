@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { countOpenDescendants } from '../../lib/taskTree';
 import type { Task } from '../../types';
+import { TaskOrigin } from './planner/TaskOrigin';
 
 const TASK_STATUSES = ['Todo', 'In Progress', 'Done'] as const;
 
@@ -38,7 +39,7 @@ function DeleteTaskButton({ task, onDelete }: Pick<TaskNodeProps, 'task' | 'onDe
 }
 
 /**
- * Imported deadlines are calendar dates: Google Tasks keeps only the date and sends it as
+ * Read-only deadlines are calendar dates: Google Tasks keeps only the date and sends it as
  * midnight UTC, so shown in local time it would fall on the previous day west of UTC (JAN-394).
  */
 const IMPORTED_DUE_FORMAT: Intl.DateTimeFormatOptions = { timeZone: 'UTC' };
@@ -47,12 +48,14 @@ function TaskMeta({ task }: { task: Task }) {
   return (
     <>
       <div className="mt-1 flex flex-wrap items-center gap-2">
-        <Badge variant={task.read_only ? 'secondary' : 'primary'}>{task.source_label}</Badge>
+        <Badge variant={task.read_only ? 'secondary' : 'primary'}>
+          <TaskOrigin task={task} />
+        </Badge>
         {task.description ? <span className="text-xs text-gray-500">{task.description}</span> : null}
       </div>
       {task.due_at && (
         <span className="text-[10px] text-accent font-bold uppercase mt-1 block">
-          Due {formatServerDate(task.due_at, task.source === 'imported' ? IMPORTED_DUE_FORMAT : undefined) ?? task.due_at}
+          Due {formatServerDate(task.due_at, task.read_only ? IMPORTED_DUE_FORMAT : undefined) ?? task.due_at}
         </span>
       )}
     </>

@@ -387,6 +387,7 @@ class MicrosoftGraphClient:
                 "name": item.get("name") or item.get("id"),
                 "is_default": bool(item.get("isDefaultCalendar")),
                 "can_edit": bool(item.get("canEdit")),
+                "color": item.get("hexColor") or None,
                 "owner": (item.get("owner") or {}).get("address"),
             }
             for item in items

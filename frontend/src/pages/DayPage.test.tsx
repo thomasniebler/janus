@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { AxiosResponse } from 'axios';
+import { AxiosError, type AxiosResponse } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { connectionsApi, dashboardApi, plannerApi } from '../api';
 import { suggestion } from '../components/features/day/dayFixtures';
+import { eventCalendars } from '../components/features/planner/eventCalendarFixtures';
+import { EVENT_CALENDARS_KEY } from '../lib/eventCalendars';
 import { chatThread } from '../test/chatFixtures';
 import { email, event, task } from '../components/features/now/nowFixtures';
 import DayPage from './DayPage';
@@ -142,8 +144,44 @@ describe('DayPage', () => {
     await waitFor(() =>
       expect(plannerApi.createLocalEvent).toHaveBeenCalledWith({
         title: 'Lunch', start_time: new Date('2027-01-02T23:30').toISOString(), end_time: new Date('2027-01-03T00:15').toISOString(),
+        calendar_id: null,
       })
     );
+  });
+
+  it('says which calendar each event is in once there are several, and adds an event to the chosen one', async () => {
+    const google = { read_only: true, source: 'imported', source_label: 'Google Calendar' } as const;
+    vi.mocked(plannerApi.getEvents).mockResolvedValue(
+      response([
+        event(1, 'Own', at(1, 8), at(1, 9), { calendar_name: 'Janus' }),
+        event(2, 'Zoo', at(1, 10), at(1, 11), { ...google, calendar_name: 'Family', calendar_color: '#ff8800' }),
+        event(3, 'Unnamed', at(1, 12), at(1, 13), google),
+      ])
+    );
+    vi.mocked(plannerApi.createLocalEvent).mockRejectedValueOnce(
+      Object.assign(new AxiosError('x'), { response: { data: { detail: 'Google is busy right now.' } } })
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    queryClient.setQueryData(EVENT_CALENDARS_KEY, eventCalendars('family'));
+    const user = userEvent.setup();
+    renderPage(queryClient);
+
+    const row = (title: string) => screen.getByText(title).closest('li')!;
+    await screen.findByText('Zoo');
+    expect(row('Own')).toHaveTextContent('Calendar: Janus');
+    expect(row('Zoo')).toHaveTextContent('Calendar: Family');
+    expect(row('Unnamed')).toHaveTextContent('Calendar: Google Calendar');
+
+    await user.type(screen.getByLabelText('Title'), 'Lunch');
+    await user.type(screen.getByLabelText('When'), '2027-01-02T12:00');
+    const target = screen.getByLabelText('Calendar for the event');
+    expect(target).toHaveDisplayValue('Calendar: Family');
+    await user.selectOptions(target, 'Calendar: Work');
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
+    expect(vi.mocked(plannerApi.createLocalEvent).mock.lastCall?.[0].calendar_id).toBe('work');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Google is busy right now.');
+    // Nothing the user typed is lost.
+    expect(screen.getByLabelText('Title')).toHaveValue('Lunch');
   });
 
   it('shows the mail that matters without its address, and offers a calendar only when none is connected', async () => {

@@ -32,6 +32,8 @@ class User(database.Base):
     session_generation = Column(Integer, default=0, server_default="0", nullable=False)
     google_id = Column(String, nullable=True, unique=True, index=True)
     ui_version = Column(String, default="v1", server_default="v1", nullable=False)
+    #: A ``TaskBackend`` value; ``None`` until the owner chose where their tasks live.
+    task_backend = Column(String(16), nullable=True)
 
     @property
     def google_linked(self) -> bool:

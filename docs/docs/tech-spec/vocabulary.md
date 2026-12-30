@@ -5,7 +5,7 @@ The app, the user guide and Janus itself use one word for one thing. Code, table
 | Word in the app | Meaning | Technical names |
 | --- | --- | --- |
 | **Topic** | A lasting subject in the user's life, such as a move or a club. | `TrackedTopic`, `topics` toolbox |
-| **Task** | Something the user has to do, their own or imported from Google Tasks or Jira. Never Janus's work. | `TaskRecord`, `PlannerTask`, `planner.local` |
+| **Task** | Something the user has to do, kept in Janus, Google Tasks or Microsoft To Do, or read from Jira. Never Janus's work. | `TaskRecord`, `PlannerTask`, `planner.local` |
 | **Thread** | One piece of Janus's work, with its own chat below the main chat. | `Conversation` with a `parent_id` |
 | **Main chat**, **chat** | The one lasting chat with Janus; any saved chat. | `Conversation`, `/api/conversations` |
 | **Step** | One line of the visible list of what Janus does in a thread or run. | `PlanState` step |

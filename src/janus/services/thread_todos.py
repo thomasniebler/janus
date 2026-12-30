@@ -5,7 +5,7 @@ in the thread, or a tick on the task anywhere (:func:`follow_task`, called by ``
 off while its thread still works, or waits for an approval, stops nothing by itself: ``conversations.close_asked``
 makes the app ask, and :func:`answer_close` takes the answer. Undo opens both again.
 
-Only Janus's own tasks can be linked: imported ones are changed where they came from.
+Every task of the user can be linked, whichever backend holds it; Jira issues and other read-only ones cannot.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import models
-from janus.services import chat_threads, live_chats, work_steps
+from janus.services import chat_threads, live_chats, task_backends, work_steps
 from janus.services.chat_threads import ChatThreadError
 from janus.time_utils import utcnow
 
@@ -76,6 +76,7 @@ def set_done(db: Session, thread: models.Conversation, done: bool) -> None:
         if thread.done_at is not None and todo is not None and todo.status == models.TaskStatus.DONE:
             todo.status = models.TaskStatus.TODO
             todo.completed_at = None
+            task_backends.reopen(db, todo)
         thread.done_at = None
     flag_modified(thread, "updated_at")
     db.commit()

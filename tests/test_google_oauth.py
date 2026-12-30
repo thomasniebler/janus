@@ -140,6 +140,7 @@ def test_auth_url_returns_url(auth_client, db):
         "https://www.googleapis.com/auth/calendar.readonly",
         "https://www.googleapis.com/auth/tasks.readonly",
         "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/tasks",
         "https://mail.google.com/",
     ]
 
@@ -1255,7 +1256,8 @@ def test_list_calendars_returns_owned_and_shared_calendars():
     mock_service = MagicMock()
     mock_service.calendarList.return_value.list.return_value.execute.return_value = {
         "items": [
-            {"id": "primary", "summary": "thomas@example.com", "primary": True, "accessRole": "owner"},
+            {"id": "primary", "summary": "thomas@example.com", "primary": True, "accessRole": "owner"}
+            | {"backgroundColor": "#0088ff"},
             {
                 "id": "shared-calendar@group.calendar.google.com",
                 "summary": "Team Calendar",
@@ -1271,12 +1273,13 @@ def test_list_calendars_returns_owned_and_shared_calendars():
         calendars = connector.list_calendars()
 
     assert calendars == [
-        {"id": "primary", "summary": "thomas@example.com", "primary": True, "access_role": "owner"},
+        {"id": "primary", "summary": "thomas@example.com", "primary": True, "access_role": "owner", "color": "#0088ff"},
         {
             "id": "shared-calendar@group.calendar.google.com",
             "summary": "Team Calendar",
             "primary": False,
             "access_role": "reader",
+            "color": None,
         },
     ]
 
@@ -1306,8 +1309,10 @@ def test_get_google_calendars_endpoint_returns_selection_state(auth_client, db):
     assert response.status_code == 200
     data = response.json()
     assert data == [
-        {"id": "primary", "summary": "Primary", "primary": True, "access_role": "owner", "selected": True},
-        {"id": "shared-cal", "summary": "Shared", "primary": False, "access_role": "reader", "selected": False},
+        {"id": "primary", "summary": "Primary", "primary": True, "access_role": "owner", "selected": True}
+        | {"color": None},
+        {"id": "shared-cal", "summary": "Shared", "primary": False, "access_role": "reader", "selected": False}
+        | {"color": None},
     ]
 
 

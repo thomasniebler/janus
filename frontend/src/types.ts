@@ -56,6 +56,9 @@ export interface CalendarEvent {
   confidence?: ConfidenceLevel | null;
   external_id?: string | null;
   planner_account_id?: number | null;
+  /** The calendar the event is in; missing for an imported one until a sync has read the names. */
+  calendar_name?: string | null;
+  calendar_color?: string | null;
 }
 
 export interface PlannerSuggestion {
@@ -334,6 +337,7 @@ export interface GoogleCalendarOption {
   summary: string;
   primary: boolean;
   access_role: string;
+  color?: string | null;
   selected: boolean;
 }
 

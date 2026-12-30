@@ -123,6 +123,8 @@ export const calendarEventSchema = z.looseObject({
   confidence: z.enum(['high', 'medium', 'low']).nullable().optional(),
   external_id: z.string().nullable().optional(),
   planner_account_id: z.number().nullable().optional(),
+  calendar_name: z.string().nullable().optional(),
+  calendar_color: z.string().nullable().optional(),
 });
 
 export const calendarEventListSchema = z.array(calendarEventSchema);
@@ -132,6 +134,9 @@ const taskBaseSchema = z.looseObject({
   kind: z.literal('task'),
   source: z.enum(['manual', 'email_agent', 'digest_agent', 'janus_agent', 'imported']),
   source_label: z.string(),
+  backend: z.string().nullable().optional(),
+  list_name: z.string().nullable().optional(),
+  external_url: z.string().nullable().optional(),
   read_only: z.boolean(),
   title: z.string(),
   description: z.string().nullable().optional(),

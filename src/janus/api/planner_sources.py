@@ -13,7 +13,7 @@ from janus.connectors import google_errors, microsoft_calendar
 from janus.planner_service import PlannerService
 from janus.schemas import connections as connection_schemas
 from janus.schemas import planner as planner_schemas
-from janus.services import microsoft_connect_service, oauth_connection_service, planner_account_service
+from janus.services import event_calendars, microsoft_connect_service, oauth_connection_service, planner_account_service
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
 
@@ -50,6 +50,7 @@ def _outlook_options(calendars: list[dict], selected: set[str]) -> list[planner_
             summary=cal["name"],
             primary=cal["is_default"],
             access_role="owner" if cal["can_edit"] else "reader",
+            color=cal.get("color"),
             selected=cal["id"] in (selected or {c["id"] for c in calendars if c["is_default"]}),
         )
         for cal in calendars
@@ -102,8 +103,11 @@ def list_calendars(
     user: models.User = Depends(security.get_current_user),
 ):
     """Lists the connected account's calendars (owned, shared, subscribed) with the current selection."""
-    source, _, connector = _source(db, user, provider)
-    return source.options(_list_calendars(source, connector), set(connector.selected_calendar_ids()))
+    source, account, connector = _source(db, user, provider)
+    calendars = _list_calendars(source, connector)
+    event_calendars.remember(account, calendars)
+    db.commit()
+    return source.options(calendars, set(connector.selected_calendar_ids()))
 
 
 @router.put("/{provider}/calendars", response_model=list[planner_schemas.GoogleCalendarOption])
@@ -130,6 +134,7 @@ def update_calendars(
             models.CalendarEvent.external_id.like(f"{calendar_id}:%"),
         ).delete(synchronize_session=False)
     account.selected_calendar_ids = chosen
+    event_calendars.remember(account, calendars)
     db.commit()
     return source.options(calendars, set(chosen))
 

@@ -20,6 +20,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from typer.testing import CliRunner
 
+import janus
 from janus import database, models, runtime
 from janus.security import security_service
 
@@ -37,7 +38,10 @@ def test_main_import_and_tray_creation_are_safe_without_pystray_in_headless_mode
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     monkeypatch.delitem(sys.modules, "pystray", raising=False)
     monkeypatch.setattr(builtins, "__import__", guarded_import)
-    sys.modules.pop("janus.main", None)
+    # Restored afterwards, in sys.modules and on the package: a second copy of the app must not
+    # leak into later tests, which would then override and patch a different `api` than conftest.
+    monkeypatch.setattr(janus, "main", sys.modules["janus.main"])
+    monkeypatch.delitem(sys.modules, "janus.main")
 
     main = importlib.import_module("janus.main")
 

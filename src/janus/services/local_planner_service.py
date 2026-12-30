@@ -6,8 +6,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from janus import llm_service, models, time_utils
+from janus.services import event_calendars, task_backends, thread_todos
 from janus.services import planner_suggestion_review as review
-from janus.services import thread_todos
 from janus.services.base import BaseService
 from janus.services.email_service import EmailService
 from janus.services.topic_service import TopicService
@@ -70,7 +70,7 @@ class LocalPlannerService(BaseService):
             "id": task.id,
             "kind": models.PlannerItemKind.TASK.value,
             "source": self._source_value(task.source),
-            "source_label": task.source.value.replace("_", " ").title() if task.source else "Manual",
+            **task_backends.origin(task),
             "read_only": False,
             "title": task.title,
             "description": task.description,
@@ -125,28 +125,7 @@ class LocalPlannerService(BaseService):
             "location": event.location,
             "all_day": event.all_day,
             "confidence": event.confidence.value if event.confidence else None,
-        }
-
-    def _serialize_imported_event(
-        self,
-        event: models.CalendarEvent,
-        account_name: str | None = None,
-    ) -> dict[str, Any]:
-        return {
-            "id": event.id,
-            "kind": models.PlannerItemKind.EVENT.value,
-            "source": models.PlannerItemSource.IMPORTED.value,
-            "source_label": account_name or "Imported",
-            "read_only": True,
-            "title": event.summary,
-            "description": event.description,
-            "start_time": event.start_time,
-            "end_time": event.end_time,
-            "location": event.location,
-            "all_day": False,
-            "confidence": None,
-            "external_id": event.external_id,
-            "planner_account_id": event.planner_account_id,
+            "calendar_name": event_calendars.JANUS,
         }
 
     def _serialize_suggestion(self, suggestion: models.PlannerSuggestion) -> dict[str, Any]:
@@ -207,8 +186,8 @@ class LocalPlannerService(BaseService):
         due_before: datetime | str | None = None,
         due_after: datetime | str | None = None,
     ) -> list[dict[str, Any]]:
-        """Return local tasks plus optional imported read-only task context."""
-        local_query = self.db.query(models.PlannerTask).filter(models.PlannerTask.user_id == user_id)
+        """Return the user's tasks in the current backend plus optional imported read-only task context."""
+        local_query = task_backends.visible_tasks(self.db, user_id)
         if not include_completed:
             local_query = local_query.filter(models.PlannerTask.status != models.TaskStatus.DONE)
         if root_only:
@@ -235,7 +214,7 @@ class LocalPlannerService(BaseService):
     def list_imported_tasks(
         self, user_id: int, *, include_completed: bool = False, limit: int | None = None
     ) -> list[dict[str, Any]]:
-        """Return the user's read-only imported planner tasks (Jira, Google Tasks, ...)."""
+        """Return the user's read-only tasks: Jira issues, and Google Tasks until a task backend is chosen."""
         account_ids = self._user_account_ids(user_id)
         if not account_ids:
             return []
@@ -286,7 +265,7 @@ class LocalPlannerService(BaseService):
         urgency: models.TaskUrgency | None = None,
     ) -> list[dict[str, Any]]:
         """Return a recursively nested, user-scoped local task tree."""
-        rows = self._sort_tasks(self.db.query(models.PlannerTask).filter(models.PlannerTask.user_id == user_id).all())
+        rows = self._sort_tasks(task_backends.visible_tasks(self.db, user_id).all())
         by_id = {row.id: row for row in rows}
 
         def matches_filters(row: models.PlannerTask) -> bool:
@@ -343,8 +322,8 @@ class LocalPlannerService(BaseService):
         if include_imported:
             account_ids = self._user_account_ids(user_id)
             if account_ids:
-                account_names = {
-                    account.id: account.name
+                accounts = {
+                    account.id: account
                     for account in self.db.query(models.PlannerAccount)
                     .filter(models.PlannerAccount.id.in_(account_ids))
                     .all()
@@ -360,7 +339,7 @@ class LocalPlannerService(BaseService):
                     .all()
                 )
                 items.extend(
-                    self._serialize_imported_event(row, account_names.get(row.planner_account_id))
+                    event_calendars.serialize_imported(row, accounts.get(row.planner_account_id))
                     for row in imported_rows
                 )
         items.sort(key=lambda item: item["start_time"])
@@ -421,6 +400,7 @@ class LocalPlannerService(BaseService):
             scheduled_for=_utc_naive(payload.get("scheduled_for")),
             source=payload.get("source") or models.PlannerItemSource.MANUAL,
             confidence=payload.get("confidence"),
+            backend=task_backends.current(self.db, user_id),
         )
         if task.status == models.TaskStatus.DONE:
             task.completed_at = _utc_naive(payload.get("completed_at")) or self._now()
@@ -456,8 +436,8 @@ class LocalPlannerService(BaseService):
             thread_todos.follow_task(self.db, task, was_done=was_done)
             if task.status == models.TaskStatus.DONE:
                 task.completed_at = _utc_naive(payload.get("completed_at")) or task.completed_at or self._now()
-            else:
-                task.completed_at = None
+            elif was_done:
+                task_backends.reopen(self.db, task)
         if "urgency" in payload and payload["urgency"] is not None:
             task.urgency = payload["urgency"]
         if "parent_task_id" in payload:

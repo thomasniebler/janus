@@ -76,17 +76,23 @@ class PendingPlannerEvent:
     """One event to publish after the account's sync committed."""
 
     event: TriggerEvent
-    record: models.TaskRecord | models.CalendarEvent
+    record: models.TaskRecord | models.PlannerTask | models.CalendarEvent
     changes: list[str] = field(default_factory=list)
 
 
-def _task_data(task: models.TaskRecord) -> dict[str, Any]:
+def task_state(task: models.PlannerTask) -> dict[str, Any]:
+    """The tracked fields of a user's task, under the names that events use."""
+    return {"title": task.title, "status": _comparable(task.status), "due_date": _comparable(task.due_at)}
+
+
+def _task_data(task: models.TaskRecord | models.PlannerTask) -> dict[str, Any]:
+    is_own = isinstance(task, models.PlannerTask)
     return {
         "task_id": task.id,
-        "external_id": task.external_id,
+        "external_id": task.remote_id if is_own else task.external_id,
         "title": task.title,
         "status": _display(task.status),
-        "due_date": _display(task.due_date),
+        "due_date": _display(task.due_at if is_own else task.due_date),
     }
 
 
@@ -113,10 +119,10 @@ def publish(
     """
     for item in pending:
         try:
-            is_task = isinstance(item.record, models.TaskRecord)
+            is_event = isinstance(item.record, models.CalendarEvent)
             data = {"account": account.name, "provider": _display(account.provider)}
-            data.update(_task_data(item.record) if is_task else _calendar_event_data(item.record))
-            event_id = f"{account.id}:{item.record.external_id}"
+            data.update(_calendar_event_data(item.record) if is_event else _task_data(item.record))
+            event_id = f"{account.id}:{data['external_id']}"
             if item.changes:
                 data["changes"] = "\n".join(item.changes)
                 digest = hashlib.sha256(data["changes"].encode()).hexdigest()[:16]

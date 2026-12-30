@@ -35,6 +35,7 @@ def test_microsoft_module_lists_the_permissions_and_the_callback():
         *microsoft_connect_service.GRAPH_SCOPES,
         microsoft_connect_service.MAIL_SCOPE,
         microsoft_connect_service.MAIL_SEND_SCOPE,
+        microsoft_connect_service.TASKS_SCOPE,
     ]
     for scope in scopes:
         assert f'"{scope.rsplit("/", 1)[1]}"' in module

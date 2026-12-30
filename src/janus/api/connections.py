@@ -74,12 +74,16 @@ def auth_url(
     provider: str,
     request: Request,
     files: bool = False,
+    tasks: bool = False,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Starts "Connect <provider>" and returns the provider's sign-in URL; ``files`` also asks for Google Drive."""
+    """Starts "Connect <provider>" and returns the provider's sign-in URL.
+
+    ``files`` also asks for Google Drive, ``tasks`` for changing the owner's tasks.
+    """
     chosen = _provider(provider)
-    begin = chosen.begin_with_files if files else chosen.begin
+    begin = chosen.begin_with_files if files else chosen.begin_with_tasks if tasks else chosen.begin
     if begin is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{provider.title()} files are not supported.")
     if not chosen.is_configured():

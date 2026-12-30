@@ -100,7 +100,7 @@ SUBSYSTEMS: dict[TriggerSubsystem, SubsystemSpec] = {
         subsystem=TriggerSubsystem.PLANNER,
         label="Planner",
         description=(
-            "Changes the planner sync (Google Calendar, Google Tasks, Jira) finds. "
+            "Changes the planner sync (calendars, Google Tasks, Microsoft To Do, Jira) finds. "
             "An account's first sync is a baseline and emits nothing."
         ),
     ),
@@ -198,7 +198,7 @@ EVENTS: dict[TriggerEvent, EventSpec] = {
         event=TriggerEvent.PLANNER_TASK_CREATED,
         subsystem=TriggerSubsystem.PLANNER,
         label="New task",
-        description="The planner sync saw a Google Tasks or Jira task for the first time.",
+        description="The planner sync saw a Google Tasks, Microsoft To Do or Jira task for the first time.",
         payload=_TASK_PAYLOAD,
     ),
     TriggerEvent.PLANNER_TASK_CHANGED: EventSpec(

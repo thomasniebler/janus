@@ -117,6 +117,19 @@ def google_credentials(db: Session, connection: models.OAuthConnection) -> Crede
     return creds
 
 
+def _keep_tasks(db: Session, user_id: int, provider: str) -> None:
+    """When the owner's tasks live at ``provider``, they go on as local ones; no commit."""
+    task = models.PlannerTask
+    unlinked = {column: None for column in (task.remote_id, task.remote_list_id, task.remote_list_name)}
+    unlinked |= {task.remote_url: None, task.remote_snapshot: None, task.backend: models.TaskBackend.LOCAL.value}
+    user = db.get(models.User, user_id)
+    if user is not None and user.task_backend == provider:
+        user.task_backend = models.TaskBackend.LOCAL.value
+        db.query(task).filter(task.user_id == user_id, task.backend == provider).update(
+            {**unlinked, task.updated_at: task.updated_at}, synchronize_session=False
+        )
+
+
 def delete_connection(db: Session, user_id: int, provider: str) -> bool:
     """Removes the connection and everything that depended on it, and commits.
 
@@ -137,8 +150,9 @@ def delete_connection(db: Session, user_id: int, provider: str) -> bool:
             account.last_error = f"{provider.title()} was disconnected."
     providers = {
         GOOGLE: [models.Provider.GOOGLE_CALENDAR, models.Provider.GOOGLE_TASKS],
-        MICROSOFT: [models.Provider.MICROSOFT_CALENDAR],
+        MICROSOFT: [models.Provider.MICROSOFT_CALENDAR, models.Provider.MICROSOFT_TODO],
     }[provider]
+    _keep_tasks(db, user_id, provider)
     planner_ids = [
         row.id
         for row in db.query(models.PlannerAccount).filter(

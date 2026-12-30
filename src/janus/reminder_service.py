@@ -113,6 +113,18 @@ class ReminderService:
         reminders.sort(key=lambda reminder: normalize_timestamp(reminder.prepare_for_at or reminder.due_at) or now)
         return reminders
 
+    def source_mails(self, user_id: int, reminders: list[models.ReminderMemory]) -> dict[int, models.EmailRecord]:
+        """Returns the mails the reminders came from, by id, only those in ``user_id``'s own mailboxes."""
+        mails = (
+            self.db.query(models.EmailRecord)
+            .join(models.EmailAccount, models.EmailRecord.account_id == models.EmailAccount.id)
+            .filter(
+                models.EmailAccount.user_id == user_id,
+                models.EmailRecord.id.in_([reminder.source_email_id for reminder in reminders]),
+            )
+        )
+        return {mail.id: mail for mail in mails}
+
     def get_preparation_outlook(self, user_id: int | None, now: datetime | None = None) -> list[models.CalendarEvent]:
         """Returns the next 6 weeks of events imported from ``user_id``'s own planner accounts."""
         if user_id is None:
@@ -164,15 +176,23 @@ class ReminderService:
                 self.db.delete(event)
                 reminder.synthetic_calendar_event_id = None
 
+    def _owned(self, user_id: int, reminder_id: int, status: models.ReminderStatus) -> models.ReminderMemory | None:
+        wanted = (models.ReminderMemory.id == reminder_id, models.ReminderMemory.status == status)
+        return self._reminders_for_user(user_id).filter(*wanted).first()
+
+    def reopen(self, user_id: int, reminder_id: int) -> models.ReminderMemory | None:
+        """Opens ``user_id``'s completed reminder again and returns it; ``None`` when they have no such one."""
+        reminder = self._owned(user_id, reminder_id, models.ReminderStatus.COMPLETED)
+        if reminder is None:
+            return None
+        reminder.status = models.ReminderStatus.ACTIVE
+        self._sync_synthetic_calendar_entry(reminder)
+        self.db.commit()
+        return reminder
+
     def complete(self, user_id: int, reminder_id: int) -> models.ReminderMemory | None:
         """Closes ``user_id``'s open reminder as done and returns it; ``None`` when they have no such open one."""
-        reminder = (
-            self._reminders_for_user(user_id)
-            .filter(
-                models.ReminderMemory.id == reminder_id, models.ReminderMemory.status == models.ReminderStatus.ACTIVE
-            )
-            .first()
-        )
+        reminder = self._owned(user_id, reminder_id, models.ReminderStatus.ACTIVE)
         if reminder is None:
             return None
         reminder.status = models.ReminderStatus.COMPLETED

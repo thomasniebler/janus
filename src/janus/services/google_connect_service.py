@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from janus import models, security
-from janus.services import google_client, google_oauth, planner_account_service
+from janus.services import google_client, google_oauth, planner_account_service, task_backends
 from janus.services import oauth_connection_service as connections
 
 logger = logging.getLogger(__name__)
@@ -81,6 +81,7 @@ def complete_login(
             credentials=blob,
             scopes=scopes,
         )
+        task_backends.align_accounts(db, user_id)
         google_oauth.link_sign_in(db, user_id, userinfo.get("sub"))
         db.commit()
     except SQLAlchemyError as exc:

@@ -7,7 +7,9 @@ import { Card, CardContent, CardHeader } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { HelpTip } from '../ui/HelpTip';
+import { NewEventsCard } from './planner/NewEventsCard';
 import { ProviderCalendars } from './planner/ProviderCalendars';
+import { TaskHomeCard } from './planner/TaskHomeCard';
 import { AllowDriveButton } from './coaches/AllowDriveButton';
 import type { ConnectionProvider, ConnectionStatus } from '../../types';
 
@@ -23,7 +25,7 @@ const PROVIDER_COPY: Record<ConnectionProvider, { title: string; blurb: string; 
   },
   microsoft: {
     title: 'Microsoft',
-    blurb: 'Outlook calendars and Outlook / Microsoft 365 mail.',
+    blurb: 'Outlook calendars, Microsoft To Do and Outlook / Microsoft 365 mail.',
     uses: 'Calendars appear on the Day page. Mailboxes are added under Connections → Mail.',
   },
 };
@@ -101,7 +103,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
       if (status.provider === 'google') await Promise.allSettled([authApi.unlinkGoogle()]);
     },
     onSuccess: () => {
-      for (const key of ['connections', 'planner-accounts', 'me', 'email-accounts']) {
+      for (const key of ['connections', 'planner', 'planner-accounts', 'me', 'email-accounts']) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       onFeedback({ status: 'success', message: `${copy.title} disconnected.` });
@@ -271,8 +273,10 @@ export const ConnectionsConfig: React.FC = () => {
         <ProviderCard status={overview.google} signInLinked={currentUser?.google_linked ?? false} onFeedback={setFeedback} />
       )}
       {overview.google.connected && <ProviderCalendars provider="google" />}
+      {overview.google.connected && <NewEventsCard />}
       {isOffered(overview.microsoft) && <ProviderCard status={overview.microsoft} onFeedback={setFeedback} />}
       {overview.microsoft.connected && <ProviderCalendars provider="microsoft" />}
+      <TaskHomeCard />
       {feedback && (
         <div
           role="status"

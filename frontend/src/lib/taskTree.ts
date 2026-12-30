@@ -10,6 +10,12 @@ export interface Task {
   kind: 'task';
   source: PlannerItemSource;
   source_label: string;
+  /** Where the task lives: `local`, `google` or `microsoft`; `null` for a read-only task of another source. */
+  backend?: string | null;
+  /** The list it is in at the service. */
+  list_name?: string | null;
+  /** Its page at the service. */
+  external_url?: string | null;
   read_only: boolean;
   title: string;
   description?: string | null;
@@ -42,3 +48,7 @@ export const countOpenDescendants = (task: Task): number =>
     (total, child) => total + (child.status === 'Done' ? 0 : 1) + countOpenDescendants(child),
     0
   );
+
+/** Whether the tasks come from more than Janus itself, so that each one has to say where it lives. */
+export const haveSeveralOrigins = (tasks: readonly Task[] = []): boolean =>
+  tasks.some((task) => task.read_only || (task.backend ?? 'local') !== 'local');

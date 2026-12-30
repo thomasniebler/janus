@@ -6,7 +6,7 @@ import { DayBranch } from './DayBranch';
 import { event, NOW, task } from './nowFixtures';
 
 const items = dayAhead(
-  [event(1, 'Team meeting', '2026-12-28T09:00:00Z', '2026-12-28T10:00:00Z'), event(2, 'Dentist', '2026-12-28T14:30:00Z', '2026-12-28T15:00:00Z')],
+  [event(1, 'Team meeting', '2026-12-28T09:00:00Z', '2026-12-28T10:00:00Z'), event(2, 'Dentist', '2026-12-28T14:30:00Z', '2026-12-28T15:00:00Z', { read_only: true, calendar_name: 'Family', calendar_color: '#ef6c00' })],
   [task(3, 'Start the tax return', '2026-12-27T10:00:00Z'), task(4, 'Send the signed contract and the annex to Anna', '2026-12-30T10:00:00Z')],
   NOW
 );

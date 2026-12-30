@@ -23,6 +23,8 @@ class Provider(enum.Enum):
     GOOGLE_CALENDAR = "google_calendar"
     GOOGLE_TASKS = "google_tasks"
     MICROSOFT_CALENDAR = "microsoft_calendar"
+    #: Exists once the owner chose Microsoft To Do for their tasks (``services/task_backends.py``).
+    MICROSOFT_TODO = "microsoft_todo"
     # O365 and ADO have no connector. They stay in the stored enum so existing rows still load,
     # but Janus no longer offers them (see CONNECTED_PLANNER_PROVIDERS).
     O365 = "o365"
@@ -78,6 +80,14 @@ class TaskUrgency(str, enum.Enum):
     NORMAL = "normal"
     HIGH = "high"
     CRITICAL = "critical"
+
+
+class TaskBackend(str, enum.Enum):
+    """Where the owner's tasks live: only in Janus, or in the to-do service of a connected account."""
+
+    LOCAL = "local"
+    GOOGLE = "google"
+    MICROSOFT = "microsoft"
 
 
 class CalendarEventSource(str, enum.Enum):

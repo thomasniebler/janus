@@ -26,7 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection
-from janus.services import janus_notes
+from janus.services import janus_notes, task_backends
 
 #: A run that has nothing to say ends with exactly this, so history and the UI can tell it from a finding.
 QUIET_OUTPUT = "NOTHING_TO_REPORT"
@@ -195,14 +195,14 @@ def planner_fingerprint(db: Session, user_id: int, *, now: datetime | None = Non
         .all()
     )
     local_tasks = (
-        db.query(
+        task_backends.visible_tasks(db, user_id)
+        .with_entities(
             models.PlannerTask.id,
             models.PlannerTask.title,
             models.PlannerTask.status,
             models.PlannerTask.due_at,
             models.PlannerTask.scheduled_for,
         )
-        .filter(models.PlannerTask.user_id == user_id)
         .order_by(models.PlannerTask.id)
         .all()
     )

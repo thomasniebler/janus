@@ -57,7 +57,7 @@ Click **New automation** and fill in:
 | `whatsapp.direct_message_received` | Someone sent you a message in a one-to-one chat. | WhatsApp fields (below) |
 | `whatsapp.group_message_received` | Someone sent a message in a group you are in. | WhatsApp fields |
 | `whatsapp.group_mention` | Someone @-mentioned you, or replied to you, in a group. The message also fires *New group message*. | WhatsApp fields |
-| `planner.task_created` | The planner sync saw a Google Tasks or Jira task for the first time. | Task fields (below) |
+| `planner.task_created` | The planner sync saw a Google Tasks, Microsoft To Do or Jira task for the first time. | Task fields (below) |
 | `planner.task_changed` | A synced task's title, status or due date changed. | Task fields + `changes` |
 | `planner.calendar_event_created` | The planner sync saw a calendar event for the first time. | Calendar fields (below) |
 | `planner.calendar_event_changed` | A synced event's title, start, end or location changed. | Calendar fields + `changes` |
