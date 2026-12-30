@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.39.0](https://github.com/thomasniebler/janus/compare/v1.38.0...v1.39.0) (2026-12-30)
+
+
+### Features
+
+* **artifacts:** keep what Janus makes, with versions ([#139](https://github.com/thomasniebler/janus/issues/139)) ([0066141](https://github.com/thomasniebler/janus/commit/006614178ba44b69e1418deb180e02e89533620d))
+* **topics:** a page for each topic, with its threads, tasks and automations ([#137](https://github.com/thomasniebler/janus/issues/137)) ([2cacaea](https://github.com/thomasniebler/janus/commit/2cacaeae7b42e307e61804087aa9a2d472531bbe))
+
 ## [1.38.0](https://github.com/thomasniebler/janus/compare/v1.37.0...v1.38.0) (2026-12-30)
 
 
