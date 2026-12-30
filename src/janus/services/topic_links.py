@@ -1,7 +1,8 @@
-"""What belongs to a topic: threads, tasks and automations, and the mail and events about it.
+"""What belongs to a topic: threads, tasks, automations and artifacts, and the mail and events about it.
 
-A thread, a task and an automation each have one topic at most (``topic_id`` on their row), set by the user or by
-Janus. A run has no topic of its own: it takes that of its automation, else that of its chat (:func:`topic_of_run`).
+A thread, a task, an automation and an artifact each have one topic at most (``topic_id`` on their row), set by
+the user or by Janus. A run has no topic of its own: it takes that of its automation, else that of its chat
+(:func:`topic_of_run`).
 Mail belongs to a topic as its evidence, and an event through the mail or the topic it was made from.
 """
 
@@ -17,7 +18,7 @@ from janus import models
 from janus.services import task_backends
 from janus.services.chat_threads import ChatThreadError, ChatThreadService, check_topic
 
-LinkKind = Literal["thread", "task", "automation"]
+LinkKind = Literal["thread", "task", "automation", "artifact"]
 
 #: How many of each kind the topic page lists, newest first.
 MAX_LISTED = 50
@@ -37,6 +38,7 @@ def _item(db: Session, user_id: int, kind: LinkKind, item_id: int) -> Any:
         "thread": models.Conversation,
         "task": models.PlannerTask,
         "automation": models.TriggerDefinition,
+        "artifact": models.Artifact,
     }[kind]
     query = db.query(model).filter(model.id == item_id, model.user_id == user_id)
     if kind == "thread":
@@ -67,6 +69,7 @@ def detach_topic(db: Session, topic_id: int) -> None:
         models.Conversation.topic_id,
         models.PlannerTask.topic_id,
         models.TriggerDefinition.topic_id,
+        models.Artifact.topic_id,
         models.TopicSuggestion.topic_id,
         models.PlannerSuggestion.source_topic_id,
     ):

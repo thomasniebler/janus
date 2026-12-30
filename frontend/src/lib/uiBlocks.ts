@@ -164,6 +164,17 @@ const imageBlock = z.strictObject({
   alt: required(300),
   url: z.string().regex(IMAGE_URL_PATTERN).optional(),
   caption: text(300).optional(),
+  artifact_id: z.number().int().min(1).optional(),
+});
+
+/** The card of an artifact; its title and version are those of this reply. */
+const artifactBlock = z.strictObject({
+  ...base,
+  type: z.literal('artifact'),
+  title: required(120),
+  artifact_id: z.number().int().min(1),
+  kind: required(16),
+  artifact_version: z.number().int().min(1),
 });
 
 const uiBlockSchema = z.discriminatedUnion('type', [
@@ -176,6 +187,7 @@ const uiBlockSchema = z.discriminatedUnion('type', [
   repliesBlock,
   mailBlock,
   imageBlock,
+  artifactBlock,
 ]);
 
 export type UIBlock = z.infer<typeof uiBlockSchema>;
@@ -188,6 +200,7 @@ export type ActionsUIBlock = z.infer<typeof actionsBlock>;
 export type RepliesUIBlock = z.infer<typeof repliesBlock>;
 export type MailUIBlock = z.infer<typeof mailBlock>;
 export type ImageUIBlock = z.infer<typeof imageBlock>;
+export type ArtifactUIBlock = z.infer<typeof artifactBlock>;
 export type UIBlockAction = ActionsUIBlock['buttons'][number];
 
 const byteLength = (value: unknown): number => {

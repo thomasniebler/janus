@@ -44,6 +44,8 @@ export const DOMAIN_QUERY_KEYS = {
   vacation: [['vacation']],
   // A coach's question, its week and what it changed: the Coaches page, the owl's question and the nav badge.
   coaches: [['coaches']],
+  // What Janus made: the cards in the chat, the Artifacts tab and the topic page.
+  artifacts: [['artifacts'], ['topic-contents']],
 } satisfies Record<string, QueryKey[]>;
 
 type DomainName = keyof typeof DOMAIN_QUERY_KEYS;

@@ -441,7 +441,14 @@ conversation as its source, and stays unverified until the
 ## Topic tools
 
 `topics` · recommended. List, search, create and update topics, and put
-threads, tasks and automations under [the topic they are about](knowledge.md#the-topic-page).
+threads, tasks, automations and artifacts under [the topic they are about](knowledge.md#the-topic-page).
+
+## Artifacts
+
+`artifacts` · never. `save_artifact` keeps a text, a table or a chart Janus
+made for you as an [artifact](knowledge.md#artifacts), or adds a new version to
+one; `list_artifacts` and `read_artifact` find it again. Images and Google files
+Janus creates are kept without it. Nothing in this toolbox deletes anything.
 
 ## Knowledge search
 
@@ -586,8 +593,9 @@ message, **Skip** sends nothing, and a drafted reply leaves only when you press
 
 `images` · recommended. `generate_image` sends a prompt to the image provider
 an administrator chose and shows the picture in chat. Each image is a paid
-request. Images are stored per user (200 MB by default) and deleted with
-their conversation. Chat only (locked) unless Unattended is set to **Allow
+request. Images are stored per user (200 MB by default) and kept as
+[artifacts](knowledge.md#artifacts) until you delete them there; a changed image
+is a new version. Chat only (locked) unless Unattended is set to **Allow
 everything**. Needs an image provider set up by an administrator.
 
 ## Self-evolution tools

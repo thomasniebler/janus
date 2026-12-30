@@ -61,9 +61,9 @@ class TopicDetail(TopicSummary):
 
 
 class TopicLink(BaseModel):
-    """Puts a thread, a task or an automation under a topic; ``topic_id`` null takes it out."""
+    """Puts a thread, a task, an automation or an artifact under a topic; ``topic_id`` null takes it out."""
 
-    kind: Literal["thread", "task", "automation"]
+    kind: Literal["thread", "task", "automation", "artifact"]
     item_id: int
     topic_id: int | None
 
@@ -112,12 +112,29 @@ class TopicMention(BaseModel):
     all_day: bool = False
 
 
+class ArtifactSummary(BaseModel):
+    """Something Janus made for the user, with its newest version."""
+
+    id: int
+    kind: Literal["text", "table", "chart", "image", "google_doc", "google_sheet"]
+    title: str
+    version: int
+    #: What the newest version changed.
+    note: str | None = None
+    image_url: str | None = None
+    #: The Google file.
+    external_url: str | None = None
+    topic: TopicRef | None = None
+    updated_at: datetime
+
+
 class TopicContents(BaseModel):
     """Everything that belongs to one topic."""
 
     threads: list[TopicThread]
     tasks: list[TopicTask]
     automations: list[TopicAutomation]
+    artifacts: list[ArtifactSummary]
     #: The newest mentions; ``mention_count`` counts all of them.
     mentions: list[TopicMention]
     mention_count: int

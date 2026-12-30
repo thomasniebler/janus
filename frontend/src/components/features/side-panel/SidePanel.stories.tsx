@@ -4,6 +4,8 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { chatThread, withStillChat } from '../../../test/chatFixtures';
 import { withQueryData } from '../../../test/storybookQueryClient';
+import { comparisonContent, comparisonDetail } from '../artifacts/artifactFixtures';
+import { artifactQueryKey, artifactVersionQueryKey } from '../artifacts/artifactWords';
 import type { TaskChange } from './panelTasks';
 import { SidePanel, SidePanelFold, SidePanelOverlay } from './SidePanel';
 import { panelTask, relevantMail } from './panelFixtures';
@@ -26,7 +28,7 @@ const linkedThreads = [
 const Shown = (value: Partial<SidePanelValue>) => (
   <SidePanelContext.Provider
     value={{
-      tab: 'tasks', isOpen: true, isBeside: true, open: () => {}, close: () => {}, adopt: () => {},
+      tab: 'tasks', isOpen: true, isBeside: true, open: () => {}, artifactId: null, openArtifact: () => {}, close: () => {}, adopt: () => {},
       tasks, tasksState: 'ready', changes: new Map(), ...value,
     }}
   >
@@ -56,6 +58,8 @@ const meta = {
     withQueryData((queryClient) => {
       queryClient.setQueryData(['relevant-mail'], relevantMail);
       queryClient.setQueryData(['conversations'], linkedThreads);
+      queryClient.setQueryData(artifactQueryKey(51), comparisonDetail);
+      queryClient.setQueryData(artifactVersionQueryKey(51, 3), comparisonContent);
     }),
   ],
 } satisfies Meta<typeof Shown>;
@@ -83,6 +87,8 @@ export const Mail: Story = {
     await expect(within(canvasElement).getByRole('region', { name: 'Needs your answer' })).toBeInTheDocument();
   },
 };
+
+export const Artifact: Story = { args: { tab: 'artifact', artifactId: 51 } };
 
 /** On a phone: one line above the composer. */
 export const Folded: Story = { args: { isBeside: false, isOpen: false } };

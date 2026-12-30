@@ -1,4 +1,5 @@
 import type { TopicContents } from '../../../lib/topicLinksApi';
+import { floorPlan, quoteComparison } from '../artifacts/artifactFixtures';
 import type { TopicDetail } from '../../../types';
 
 export const kitchenTopic: TopicDetail = {
@@ -30,7 +31,7 @@ export const kitchenTopic: TopicDetail = {
   ],
 };
 
-export const emptyContents: TopicContents = { threads: [], tasks: [], automations: [], mentions: [], mention_count: 0 };
+export const emptyContents: TopicContents = { threads: [], tasks: [], automations: [], artifacts: [], mentions: [], mention_count: 0 };
 
 const thread = { step: null, step_count: null, preview: null, updated_at: '2026-12-30T08:00:00Z' };
 
@@ -49,6 +50,7 @@ export const kitchenContents: TopicContents = {
     { id: 31, name: 'Watch for mail from the fitter', enabled: true, kind: 'event', last_run_at: '2026-12-30T07:40:00Z', next_run_at: null },
     { id: 32, name: 'Weekly budget check', enabled: false, kind: 'schedule', last_run_at: null, next_run_at: null },
   ],
+  artifacts: [quoteComparison, floorPlan],
   mentions: [
     { kind: 'event', id: 41, title: 'Fitter visits the flat', at: '2027-01-07T10:00:00Z', all_day: false },
     { kind: 'email', id: 42, title: 'Quote no. 2 with delivery times', at: '2026-12-30T07:38:00Z', all_day: false },

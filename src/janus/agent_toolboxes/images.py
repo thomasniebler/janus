@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import image_generation, image_store, ui_blocks
+from janus.services import artifacts, image_generation, image_store, ui_blocks
 from janus.services.ui_blocks import UIBlockTurn
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
@@ -51,7 +51,10 @@ _DESCRIPTION = (
     "self-contained description. Arguments: prompt (what to draw, at most "
     f"{image_generation.MAX_PROMPT_CHARS} characters; never include private data the user did not ask to send), "
     "aspect ('square', 'landscape', or 'portrait'; default square), style (optional short hint such as "
-    "'watercolor' or 'flat vector icon'). The image is shown automatically: do not call render_ui for it and do "
+    "'watercolor' or 'flat vector icon'), title (a short name), artifact_id (when the user wants an image you made "
+    "changed: the id of its artifact; the new picture becomes its next "
+    "version, drawn from the prompt alone). The image is shown automatically: "
+    "do not call render_ui for it and do "
     "not describe it at length afterwards. If the answer is an error, tell the user why instead of retrying."
 )
 
@@ -89,12 +92,39 @@ def _injection_refusal() -> str:
     )
 
 
-def _block_for(image_id: str, prompt: str, choice: image_generation.ImageChoice) -> dict[str, Any]:
+def _block_for(image_id: str, prompt: str, choice: image_generation.ImageChoice, artifact_id: int) -> dict[str, Any]:
     alt = prompt if len(prompt) <= _MAX_ALT_CHARS else prompt[: _MAX_ALT_CHARS - 1] + "…"
     caption = f"Generated with {choice.label}"
     return ui_blocks.validate_block(
-        {"type": "image", "alt": alt, "url": image_store.image_url(image_id), "caption": caption}
+        {
+            "type": "image",
+            "alt": alt,
+            "url": image_store.image_url(image_id),
+            "caption": caption,
+            "artifact_id": artifact_id,
+        }
     )
+
+
+def _keep(context: ToolContext, db: Session, image_id: str, title: str, artifact_id: int | None) -> int:
+    """Make the stored image a new artifact, or the next version of one; an unusable id makes a new one."""
+    known = None
+    if artifact_id is not None:
+        try:
+            known = artifacts.get(db, context.user.id, artifact_id)
+        except artifacts.ArtifactError:
+            known = None
+    saved = artifacts.save(
+        db,
+        context.user.id,
+        kind="image",
+        title=title or (known.title if known is not None else "Image"),
+        artifact=known if known is not None and known.kind == "image" else None,
+        image_id=image_id,
+        conversation_id=context.conversation_id,
+        trigger_id=context.trigger_id,
+    )
+    return int(saved.id)
 
 
 def _configured(context: ToolContext) -> tuple[models.Settings, image_generation.ImageChoice]:
@@ -122,7 +152,11 @@ def build_image_tools(context: ToolContext, *, unattended: bool = False) -> list
 
     @tool(GENERATE_IMAGE_TOOL_NAME, description=_UNATTENDED_DESCRIPTION if unattended else _DESCRIPTION)
     def generate_image(
-        prompt: str, aspect: Literal["square", "landscape", "portrait"] = "square", style: str | None = None
+        prompt: str,
+        aspect: Literal["square", "landscape", "portrait"] = "square",
+        style: str | None = None,
+        title: str | None = None,
+        artifact_id: int | None = None,
     ) -> str:
         turn = None if unattended else context.ui_blocks
         conversation_id = context.conversation_id
@@ -162,6 +196,7 @@ def build_image_tools(context: ToolContext, *, unattended: bool = False) -> list
                     sniffed=sniffed,
                 )
                 image_id, size_bytes, mime_type = image.id, image.size_bytes, image.mime_type
+                artifact = _keep(context, db, image_id, title or ("" if artifact_id else prompt), artifact_id)
         except image_store.ImageStorageFull as error:
             # Re-checked with this image's size under the user's lock (a concurrent turn may have filled it).
             _log(context, models.EventType.WARNING, "Image generation refused: storage full", audit)
@@ -173,8 +208,8 @@ def build_image_tools(context: ToolContext, *, unattended: bool = False) -> list
                 "Generated an image in an unattended run",
                 {**audit, "image_id": image_id, "size_bytes": size_bytes, "mime_type": mime_type},
             )
-            return f"Generated and stored image {image_id}: {image_store.image_url(image_id)}"
-        block = _block_for(image_id, prompt.strip(), choice)
+            return f"Generated and stored image {image_id} (artifact {artifact}): {image_store.image_url(image_id)}"
+        block = _block_for(image_id, prompt.strip(), choice, artifact)
         turn.add(block)
         _log(
             context,
@@ -184,8 +219,8 @@ def build_image_tools(context: ToolContext, *, unattended: bool = False) -> list
         )
         return (
             f"Generated and shown to the user: image {image_id} (block {block['id']}, "
-            f"{image_store.image_url(image_id)}). Do not call render_ui for it again and do not describe it at "
-            "length; add only what the picture does not say."
+            f"artifact {artifact}, {image_store.image_url(image_id)}). Do not call render_ui for it again and do not "
+            "describe it at length; add only what the picture does not say."
         )
 
     return [generate_image]

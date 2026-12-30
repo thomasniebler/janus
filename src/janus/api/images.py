@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
-from janus.services import image_store
+from janus.services import artifacts, image_store
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
@@ -49,5 +49,6 @@ def delete_image(
     user: models.User = Depends(security.get_current_user),
 ):
     """Delete one of the current user's generated images (row and file)."""
+    artifacts.forget_image(db, user.id, image_id)
     if not image_store.delete_image_for_user(db, image_id, user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found.")

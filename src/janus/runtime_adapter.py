@@ -100,6 +100,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "web_fetch",  # One explicit web page (JAN-329); confirmation="required", so each call is approved.
             "memory",
             "topics",
+            "artifacts",  # What Janus made for the owner, with its versions.
             "knowledge",
             "wiki",
             "wiki.propose",
@@ -342,6 +343,7 @@ class RuntimeAdapter:
             page_actions=page_actions,
             ui_blocks=ui_blocks,
             ui_introspection=ui_introspection,
+            trigger_id=trigger_id,
         )
         build_context = ToolBuildContext(
             tool_context=tool_context,

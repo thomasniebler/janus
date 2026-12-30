@@ -81,10 +81,10 @@ def build_topic_tools(context: ToolContext) -> list[BaseTool]:
 
     @tool("link_to_topic")
     def link_to_topic(kind: topic_links.LinkKind, item_id: int, topic_id: int | None) -> dict[str, Any]:
-        """Put one of the user's threads, local tasks or automations under the topic it is about.
+        """Put one of the user's threads, tasks, automations or artifacts under the topic it is about.
 
-        The user sees everything about a topic on its page. ``item_id`` is the thread_id, the id of a local task or
-        the id of an automation. ``topic_id`` null takes it out of its topic again.
+        The user sees everything about a topic on its page. ``item_id`` is the thread_id, or the id of the task,
+        automation or artifact. ``topic_id`` null takes it out of its topic again.
         """
         topic = run_isolated_tool_mutation(
             context, lambda db: db, lambda db: topic_links.set_topic(db, user_id, kind, item_id, topic_id)

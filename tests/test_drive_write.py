@@ -49,7 +49,7 @@ def test_a_document_is_created_from_markdown(call):
     """Google converts the Markdown; the user gets the link."""
     answer, requests = call("create_google_doc", {"name": " Trip  notes ", "text": "# Plan"}, DOC)
 
-    assert answer == {"id": FILE_ID, "name": "Trip notes", "link": "https://docs.google.com/d"}
+    assert answer == {"id": FILE_ID, "name": "Trip notes", "link": "https://docs.google.com/d", "artifact_id": 1}
     uri, method, body, _headers = requests[0]
     sent = body.decode() if isinstance(body, bytes) else body
     assert method == "POST" and "/upload/drive/v3/files" in uri

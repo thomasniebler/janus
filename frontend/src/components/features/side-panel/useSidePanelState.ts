@@ -98,10 +98,18 @@ export const useSidePanelState = (isBeside: boolean): SidePanelValue => {
     },
     [setIsOpen]
   );
+  const [artifactId, setArtifactId] = useState<number | null>(null);
+  const openArtifact = useCallback(
+    (id: number) => {
+      setArtifactId(id);
+      open('artifact');
+    },
+    [open]
+  );
   const close = useCallback(() => setIsOpen(false), [setIsOpen]);
   const isOpen = isBeside ? isOpenBeside : isUnfolded;
   return useMemo(
-    () => ({ tab, isOpen, isBeside, open, close, tasks, tasksState, changes, adopt }),
-    [tab, isOpen, isBeside, open, close, tasks, tasksState, changes, adopt]
+    () => ({ tab, isOpen, isBeside, open, artifactId, openArtifact, close, tasks, tasksState, changes, adopt }),
+    [tab, isOpen, isBeside, open, artifactId, openArtifact, close, tasks, tasksState, changes, adopt]
   );
 };

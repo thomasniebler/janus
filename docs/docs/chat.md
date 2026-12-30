@@ -162,8 +162,8 @@ chat under **Earlier chats**. The chat panel shows no list.
 
 - Click a chat in the list to reopen it and continue where you left off.
 - The trash icon next to a chat deletes it after you confirm.
-  Deleting a chat also deletes the images in it. The main chat cannot
-  be deleted.
+  The pictures Janus drew in it stay with your
+  [artifacts](knowledge.md#artifacts). The main chat cannot be deleted.
 - Janus names a chat after your first message (a short title from the
   utility model, or the start of your message if that fails).
 
@@ -434,6 +434,8 @@ unfold the panel over the chat.
 - **Mail** shows **Needs your answer** first, for 14 days, and **Good to know**, the
   important mail of the last two days. **Reply** asks Janus for a draft; **Skip**
   takes the mail off the list. Everything else is one link to the full list.
+- **Artifact** is there once you open an [artifact](knowledge.md#artifacts) from
+  its card. It shows what Janus made and its versions.
 
 Janus notes that a mail needs an answer while the [Mail processing
 automation](inbox.md#how-new-mail-is-sorted) handles it. Mail that came in earlier, or
@@ -457,7 +459,11 @@ one exception; see [Tools](tools.md#how-permissions-work)).
   approval. Questions have [buttons of their own](#answer-with-a-button).
 - **Images**: Janus can draw a picture when you ask, once an administrator has
   set an image provider. The picture appears in the reply with a **Download**
-  link and is deleted with its chat.
+  link and is kept with your [artifacts](knowledge.md#artifacts), also when you
+  delete the chat.
+- **Artifacts**: a text, table or chart you will want again, and every Google file
+  Janus creates, shows as a card. **Open** shows it [beside the
+  chat](#tasks-and-mail-beside-the-chat), with its earlier versions.
 
 Details and limits are in [Tools](tools.md).
 

@@ -138,6 +138,7 @@ def test_default_registry_preserves_existing_toolbox_order():
         "web_fetch",
         "memory",
         "topics",
+        "artifacts",
         "knowledge",
         "wiki",
         "wiki.propose",

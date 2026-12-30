@@ -120,6 +120,8 @@ class ToolContext:
     #: ``RuntimeAdapter.prepare_step`` for ``/ws/chat`` only; ``None``
     #: everywhere else, where the ``ui_introspection`` tools answer an error.
     ui_introspection: Any = field(default=None, compare=False)
+    #: The ``RuntimeTrigger.trigger_id`` of the run this step belongs to; ``None`` in chat.
+    trigger_id: str | None = None
 
     def turn_tool_ids(self) -> tuple[str, ...]:
         """Return the ids of the tools that ran successfully earlier in this step."""

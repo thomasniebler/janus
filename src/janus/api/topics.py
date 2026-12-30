@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
-from janus.services import topic_links
+from janus.services import artifacts, topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -59,7 +59,8 @@ def get_topic_contents(
 ):
     """Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it."""
     try:
-        return topic_links.contents(db, user.id, topic_id)
+        found = topic_links.contents(db, user.id, topic_id)
+        return {**found, "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id)}
     except topic_links.TopicLinkError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

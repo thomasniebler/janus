@@ -1,10 +1,11 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, Brain, Database, FileText, History, Network, Scale, Tags } from 'lucide-react';
+import { BookOpen, Brain, Database, FileText, History, Network, Scale, Shapes, Tags } from 'lucide-react';
 import { PageSectionNav } from '../components/layout/PageSectionNav';
 import { KnowledgeGraphManager } from '../components/features/KnowledgeGraphManager';
 import { KnowledgeSourcesManager } from '../components/features/KnowledgeSourcesManager';
 import { WikiManager } from '../components/features/WikiManager';
+import { ArtifactsTab } from '../components/features/artifacts/ArtifactsTab';
 import { AboutYou } from '../components/features/memory/AboutYou';
 import { MemoryManager } from '../components/features/MemoryManager';
 import { TopicManager } from '../components/features/TopicManager';
@@ -15,12 +16,13 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { HelpTip } from '../components/ui/HelpTip';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 
-type TabId = 'about' | 'facts' | 'topics' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
+type TabId = 'about' | 'facts' | 'topics' | 'artifacts' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
 
 const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
   about: { tabId: 'memory-tab-about', panelId: 'memory-panel-about' },
   facts: { tabId: 'memory-tab-facts', panelId: 'memory-panel-facts' },
   topics: { tabId: 'memory-tab-topics', panelId: 'memory-panel-topics' },
+  artifacts: { tabId: 'memory-tab-artifacts', panelId: 'memory-panel-artifacts' },
   documents: { tabId: 'memory-tab-documents', panelId: 'memory-panel-documents' },
   knowledge: { tabId: 'memory-tab-knowledge', panelId: 'memory-panel-knowledge' },
   wiki: { tabId: 'memory-tab-wiki', panelId: 'memory-panel-wiki' },
@@ -31,6 +33,7 @@ const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
 const TABS = [
   { id: 'about' as const, name: 'About you', icon: Brain, isMain: true, ...MEMORY_SECTION_IDS.about },
   { id: 'topics' as const, name: 'Topics', icon: Tags, isMain: true, ...MEMORY_SECTION_IDS.topics },
+  { id: 'artifacts' as const, name: 'Artifacts', icon: Shapes, isMain: true, ...MEMORY_SECTION_IDS.artifacts },
   { id: 'documents' as const, name: 'Documents', icon: FileText, isMain: true, ...MEMORY_SECTION_IDS.documents },
   { id: 'wiki' as const, name: 'Wiki', icon: BookOpen, isMain: true, ...MEMORY_SECTION_IDS.wiki },
   { id: 'review' as const, name: 'Year in Review', icon: History, isMain: true, ...MEMORY_SECTION_IDS.review },
@@ -116,6 +119,12 @@ const MemoryPage: React.FC = () => {
           <TabPanel id="topics" activeTab={activeTab}>
             <ErrorBoundary title="Topic manager crashed">
               <TopicManager />
+            </ErrorBoundary>
+          </TabPanel>
+
+          <TabPanel id="artifacts" activeTab={activeTab}>
+            <ErrorBoundary title="Artifacts crashed">
+              <ArtifactsTab />
             </ErrorBoundary>
           </TabPanel>
 

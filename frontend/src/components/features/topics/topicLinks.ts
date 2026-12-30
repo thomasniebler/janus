@@ -8,9 +8,9 @@ export const topicContentsQueryKey = (topicId: number) => ['topic-contents', top
 export const topicPath = (topicId: number): string => `/memory?tab=topics&topic=${topicId}`;
 
 /** Every query that shows which topic something belongs to. */
-const LINKED_VIEWS = [['topic-contents'], ['planner'], ['conversations'], ['trigger-definitions'], ['runtime-task']];
+const LINKED_VIEWS = [['topic-contents'], ['planner'], ['conversations'], ['trigger-definitions'], ['runtime-task'], ['artifacts']];
 
-/** Puts a thread, a task or an automation under a topic, or takes it out. */
+/** Puts a thread, a task, an automation or an artifact under a topic, or takes it out. */
 export const useSetTopic = () => {
   const queryClient = useQueryClient();
   return useMutation({

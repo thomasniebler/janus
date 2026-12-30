@@ -464,6 +464,7 @@ def test_unattended_defaults_allow_everything_but_confirmation_required_tools(db
             "web_search",
             "memory",
             "topics",
+            "artifacts",
             "knowledge",
             "wiki",
             "rules",

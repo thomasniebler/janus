@@ -17,6 +17,7 @@ from janus import security
 from janus.api import (
     a2a,
     a2a_peers,
+    artifacts,
     auth,
     capture,
     character,
@@ -215,6 +216,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(stats.router, dependencies=csrf_dependencies)
     api.include_router(year_review.router, dependencies=csrf_dependencies)
     api.include_router(topics.router, dependencies=csrf_dependencies)
+    api.include_router(artifacts.router, dependencies=csrf_dependencies)
     api.include_router(knowledge.router, dependencies=csrf_dependencies)
     api.include_router(wiki.router, dependencies=csrf_dependencies)
     api.include_router(web_search.router, dependencies=csrf_dependencies)

@@ -188,7 +188,8 @@ VOCABULARY_GUIDANCE = (
     "- task: only the user's own to-dos, never your work.\n"
     "- thread: one piece of your work with its own chat; step: one line of its visible list.\n"
     "- background step: something you look up in the background (tools say delegated task).\n"
-    "- topic: a lasting subject in the user's life."
+    "- topic: a lasting subject in the user's life.\n"
+    "- artifact: something you made that the user keeps; document: a file the user gave you."
 )
 
 
