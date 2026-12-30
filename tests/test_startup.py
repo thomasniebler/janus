@@ -130,7 +130,7 @@ def test_ensure_runtime_initialized_skips_trigger_toolbox_import_when_disabled(m
     """
     monkeypatch.setattr(settings, "runtime_trigger_worker_enabled", False)
     _stub_unrelated_startup_steps(monkeypatch)
-    sys.modules.pop("janus.trigger_runtime", None)
+    monkeypatch.delitem(sys.modules, "janus.trigger_runtime", raising=False)  # restored for later tests
 
     startup.ensure_runtime_initialized()
 

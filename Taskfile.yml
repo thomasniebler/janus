@@ -49,7 +49,9 @@ tasks:
     cmds:
       # -rs lists every skipped test with its reason; --durations=30 the slowest setup, call and
       # teardown phases, so CI logs show where the suite spends its time (JAN-311).
-      - uv run pytest -rs --durations=30 --cov=src/janus --cov-branch --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=json --cov-report=html
+      # -n logical runs one worker per CPU thread, each with its own in-memory database; loadfile
+      # keeps a file's tests together and in order. pytest-cov combines the workers' coverage.
+      - uv run pytest -n logical --dist loadfile -rs --durations=30 --cov=src/janus --cov-branch --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=json --cov-report=html
       - uv run python scripts/coverage_gate.py coverage.json
 
   coverage:diff:
