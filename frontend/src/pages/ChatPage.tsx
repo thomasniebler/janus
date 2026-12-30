@@ -16,21 +16,18 @@ import { useThreadPane } from '../hooks/useThreadPane';
 import { ShellRail } from '../components/layout-v2/ShellRail';
 import { useHasShellRail } from '../components/layout-v2/shellRailsContext';
 
-// Viewport height minus each shell's chrome (measured in a browser): UIv1's 56px
-// header (plus its 56px nav row below `lg`), UIv2's/UIv3's taller top nav (plus its compact nav row below `md`),
-// the owl's band (56px, 84px from `md`), the
-// `<main>` padding and the footer. `dvh` keeps mobile browser toolbars from
-// pushing the composer off screen; the floor keeps the panel usable on very short
-// viewports (the page then scrolls as a whole, but still never overlaps the
-// footer). On a phone the shells hide their footer on this page and the page eats most of the
-// `<main>` padding, so the transcript gets the room. Update these offsets when a shell's header, padding or footer changes.
+// On a phone the page fills the frame that stands in for the shell (`PhoneChatFrame`). Above it, its height is the
+// viewport minus each shell's chrome (measured in a browser): UIv1's 56px header (plus its 56px nav row below `lg`),
+// UIv2's/UIv3's taller top nav, the owl's band (84px), the `<main>` padding and the footer. `dvh` keeps browser
+// toolbars from pushing the composer off screen; the floor keeps the panel usable on very short viewports (the page
+// then scrolls as a whole, but still never overlaps the footer). Update these offsets when a shell's header, padding
+// or footer changes.
 const CHAT_PAGE_HEIGHT_CLASS = [
-  'flex min-h-[22rem] flex-col gap-4 md:min-h-[32rem] max-md:-my-1 max-md:uiv4:-mt-3 max-md:uiv4:mb-0',
-  'h-[calc(100dvh-12.25rem)] md:h-[calc(100dvh-20rem)] lg:h-[calc(100dvh-15.25rem)]',
-  'uiv2:h-[calc(100dvh-12.125rem)] md:uiv2:h-[calc(100dvh-16.25rem)]',
-  'uiv3:h-[calc(100dvh-12.75rem)] md:uiv3:h-[calc(100dvh-16.875rem)]',
-  'uiv5:h-[calc(100dvh-7.5rem)] md:uiv5:h-[calc(100dvh-9rem)] lg:uiv5:h-[calc(100dvh-6.5rem)]',
-  'uiv4:h-[calc(100dvh-12.75rem)] lg:uiv4:h-[calc(100dvh-13.5rem)] uiv4:min-h-[22rem] md:uiv4:h-[calc(100dvh-13.5rem)] md:uiv4:min-h-[24rem]',
+  'flex flex-col gap-4 max-md:min-h-0 max-md:flex-1 md:min-h-[32rem]',
+  'md:h-[calc(100dvh-20rem)] lg:h-[calc(100dvh-15.25rem)]',
+  'md:uiv2:h-[calc(100dvh-16.25rem)] md:uiv3:h-[calc(100dvh-16.875rem)]',
+  'md:uiv4:h-[calc(100dvh-13.5rem)] md:uiv4:min-h-[24rem]',
+  'md:uiv5:h-[calc(100dvh-9rem)] lg:uiv5:h-[calc(100dvh-6.5rem)]',
 ].join(' ');
 
 /** Tailwind's `xl` breakpoint: wide enough for a thread beside the transcript. */
@@ -61,7 +58,7 @@ const useShownPanel = (isBeside: boolean, inShell: boolean, paneThreadId: number
 /**
  * The full-width chat surface (JAN-248): conversation list plus transcript, a
  * view of the same tab-wide session the shell sidebar shows elsewhere. The
- * shells render no sidebar/inline chat on this route, so the session is never
+ * shells render no side chat on this route, so the session is never
  * shown twice.
  *
  * The page is pinned to the viewport (JAN-273): its height is the viewport minus

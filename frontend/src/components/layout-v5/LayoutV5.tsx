@@ -142,7 +142,7 @@ const LayoutV5: React.FC<LayoutV5Props> = ({ children, currentUser }) => {
             <aside
               aria-label="Chat with Janus"
               data-janus-chat=""
-              className="sticky top-14 flex h-[calc(100dvh-3.5rem)] w-[30rem] shrink-0 flex-col overflow-hidden border-l border-v5-line p-4 2xl:w-[36rem]"
+              className="sticky top-14 flex h-[calc(100dvh-3.5rem)] w-(--janus-side-chat) shrink-0 flex-col overflow-hidden border-l border-v5-line p-4"
             >
               <ErrorBoundary title="The chat panel crashed">
                 <BriefingChat variant="compactSidebar" />

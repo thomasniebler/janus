@@ -9,18 +9,23 @@ There are two views of the same chat:
 
 - **The Chat page** (`/chat`): the full-width view, with your threads on the
   left and the transcript on the right. Janus opens here.
-- **The chat panel** on every other page: a sidebar (Classic shell) or a
-  drawer (Terminal and Rusty Console shells) on wide screens, and an inline
-  panel below the page content on narrow ones. In the Owl shell the panel stays
-  closed until you press **Talk to Janus**.
+- **The chat panel** beside every other page on wide screens (from 1024 px): a
+  sidebar (Classic shell) or a drawer (Terminal and Rusty Console shells),
+  about a third of the window. In the Owl shell the panel stays closed until
+  you press **Talk to Janus**.
+
+On a phone the Chat page takes the whole screen. The menu button at its top
+left leads to the other pages, and its number says how many things wait there.
+On narrow screens the other pages show no chat; the **Chat** entry in the
+navigation leads back to it.
 
 Both views show one chat session per browser tab. Moving between pages,
 switching shells, or opening `/chat` keeps the open conversation and your
 unsent draft. The Chat page shows no panel, so the conversation never appears
 twice.
 
-Janus sees which page you have open (the page, its filters, and the items
-listed on it) with every message, so "open the mail from Anna" or "what does
+With the panel, Janus sees which page you have open (the page, its filters, and
+the items listed on it) with every message, so "open the mail from Anna" or "what does
 this error mean?" work without extra context.
 
 If the connection drops, a notice with a **Reconnect** button appears above the
@@ -34,9 +39,9 @@ wants to tell or ask you by itself, and what its longer work found. That work mo
 that belong to the main chat, so several things can go on at once without
 mixing.
 
-- **Janus starts threads.** Ask for something that takes several steps, or for
+- **Janus starts threads.** Ask for something that needs more than one step, or for
   several things at once, and Janus opens a thread for each and gets to work.
-  It does not ask first. Quick questions it answers right in the main chat.
+  It does not ask first. What takes a single step it answers right in the main chat.
 - **You start threads.** Choose **New thread**, or **Continue in a thread**
   under one of your messages in the main chat.
 - **Cards.** Each thread has a card in the main chat with its title, what it is
@@ -67,6 +72,22 @@ mixing.
   waits for you; **Undo** under the result opens it again. You can mark one
   yourself, too. It stays readable, and writing in it opens it again. In the
   main chat it becomes [one line](#what-janus-remembers-of-the-main-chat).
+
+### Steps of a thread
+
+When Janus starts a thread, it first says how it will go about the task and
+lists the steps. Both show on the thread's card in the main chat, and the list
+is ticked off while Janus works: finished steps are struck through, and the one
+it works on is marked. If the work turns out differently, Janus rewrites the
+list.
+
+- **Click the card**, or any step on it, to open the thread beside the main
+  chat. On a phone it takes the whole screen.
+- **In the open thread** one line at the top names the current step. Click it to
+  see the approach and all steps.
+- Once every step is done, the card shows one line, and it goes when the thread
+  is done. Janus cannot mark a thread as done while a step is open.
+- A thread you start has no list until its work needs more than one step.
 
 ### A short main chat
 
@@ -239,7 +260,37 @@ The message box never locks. While Janus works on a reply:
 - **Status line.** Above the box, a line says what Janus is doing: getting
   started, thinking, replying, or which tools it is using.
 
-Your unsent draft survives a reload of the tab.
+Your unsent draft and its files survive a reload of the tab.
+
+## Images and documents
+
+The paper clip in the message box attaches up to 6 files to a message. On a
+phone it also offers the camera. You can paste an image or drop files on the
+box, too, and send files without any text.
+
+| Files | Formats | Size |
+| --- | --- | --- |
+| Images | JPEG, PNG, WebP; the browser converts others it can show | shrunk to 2048 px before the upload |
+| Documents | PDF, Word, Excel, PowerPoint, text, Markdown, CSV, HTML, e-mail (`.eml`) | up to 10 MB |
+
+- **What Janus reads.** The text of a document, and the images if your model can
+  see images. If it cannot, Janus is told so and answers from the text. A scanned PDF has no text to read: send
+  it as a photo.
+- **How long.** Janus has the files of the last 6 exchanges in view, up to 6 images
+  and about 120,000 characters of text; the newest come first and a longer text is
+  cut. Of older files it knows only the name, so attach one again to ask about it.
+- **Where they go.** With a cloud model, the files go to its provider like the
+  rest of the chat. Photos lose their location before the upload.
+- **Where they stay.** In the chat, until you delete it. They count towards the
+  [storage limit](configuration.md) for images. They are not added to
+  [Knowledge](knowledge.md); upload a document there to find it from any chat.
+- **In threads.** Files go along when a message continues in a thread or Janus
+  passes it on.
+- **While Janus works.** A message with files waits for the reply to end; **Send
+  now** is for text only.
+
+A document can contain text aimed at an AI. Janus treats what it reads there as
+information, not as your instructions, and warns you when it finds such text.
 
 ## Talk to Janus
 
@@ -419,7 +470,8 @@ completed, or failed), its question, the tools it could use, and its answer.
 
 Everything Janus ran without you watching is on **Agent Tasks** (`/tasks`):
 trigger runs, your automations, and delegated tasks, each with its plan steps
-and tool trace.
+and tool trace. A task that belongs to a chat links to it, and one that has not
+started can be [deleted](runtime-triggers.md#delete-a-run-that-has-not-started).
 
 ## Submit an idea to Linear
 
@@ -476,6 +528,20 @@ The owl changes with the situation: alert when it needs your approval, thinking
 while Janus replies, ruffled on a day with six or more booked hours, asleep in
 vacation mode, unwell when your planner cannot be read, and content when
 nothing is left today.
+
+### Numbers in the navigation
+
+A number on a navigation entry says how much waits for you there:
+
+| Entry | Counts |
+| --- | --- |
+| **Chat** | threads with something new from Janus |
+| **Memory** | suggested wiki changes, possible duplicates in Knowledge |
+| **Day** | suggested tasks and events |
+| **Coaches** | open questions of your coaches |
+| **Settings** | suggested automations, skills (for admins) and character changes, questions of other agents |
+
+On Memory and Settings, the same number stands on the section it belongs to.
 
 ### Switch shells
 

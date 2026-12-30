@@ -44,7 +44,8 @@ from janus.tool_registry import ToolRegistryEntry
 #: ``start_conversation`` (JAN-319), ``start_thread``, ``send_to_thread`` and
 #: ``delegate_task`` (a thread or child run would carry the injected task on with
 #: a clean trace), and ``web_search`` (the query is model-chosen text sent to a
-#: third party). ``finish_thread``, ``link_todo``, ``complete_reminder`` and
+#: third party). ``update_steps`` writes what the thread's next replies are told.
+#: ``finish_thread``, ``link_todo``, ``complete_reminder`` and
 #: ``dismiss_planner_suggestions`` would let injected mail hide what it is about.
 INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozenset(
     {
@@ -61,6 +62,7 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "send_to_thread",
         "finish_thread",
         "link_todo",
+        "update_steps",
         "notify_me_on_whatsapp",
         "notify_me_on_telegram",
         "delegate_task",
@@ -91,6 +93,7 @@ OWN_OUTPUT_TOOL_NAMES: frozenset[str] = frozenset(
         "send_to_thread",
         "finish_thread",
         "link_todo",
+        "update_steps",
         "calendar_change_permission",
     }
 )

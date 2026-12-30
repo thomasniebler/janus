@@ -4,10 +4,13 @@ import pytest
 from runtime_task_fixtures import add_definition, add_delegation, add_trigger, save_plan, step_result
 
 from janus import models, security
+from janus.delegation_service import CANCELLED_ERROR, TERMINAL_DELEGATION_STATUSES, claim_delegation
 from janus.plan_graph import PlanStepStatus
 from janus.runtime_adapter import ToolCallRecord
 from janus.services import runtime_task_service
+from janus.services.conversation_service import ConversationService
 from janus.toolset_selection import ToolsetChoice
+from janus.trigger_service import claim_trigger, get_owned_trigger
 from janus.unattended_execution import format_step_result
 
 
@@ -205,7 +208,7 @@ def test_a_deleted_definitions_runs_keep_their_provenance(db, fk_enforced):
     assert detail.definition_id is None
     assert detail.definition_name == detail.title == "Weekly review"
 
-    definitions = runtime_task_service.list_tasks_for_user(db, alice.id, source="definition")
+    definitions = runtime_task_service.list_tasks_for_user(db, alice.id, source="definition", status="cancelled")
     assert [item.ref_id for item in definitions.items] == [record.trigger_id]
     adhoc = runtime_task_service.list_tasks_for_user(db, alice.id, source="trigger")
     assert [item.ref_id for item in adhoc.items] == ["adhoc"]
@@ -224,7 +227,7 @@ def test_tasks_api_keeps_a_deleted_definitions_run_in_the_definition_filter(clie
     trigger_id = run.json()["trigger_id"]
     assert client.delete(f"/api/runtime/definitions/{definition_id}").status_code in (200, 204)
 
-    listed = client.get("/api/runtime/tasks/", params={"source": "definition"}).json()
+    listed = client.get("/api/runtime/tasks/", params={"source": "definition", "status": "cancelled"}).json()
     assert [(item["ref_id"], item["definition_name"], item["definition_id"]) for item in listed["items"]] == [
         (trigger_id, "Inbox sweep", None)
     ]
@@ -422,3 +425,103 @@ def test_tasks_api_returns_404_for_unknown_ids(client, db):
     _login(client, db, "alice")
     assert client.get("/api/runtime/tasks/triggers/missing").status_code == 404
     assert client.get("/api/runtime/tasks/delegations/missing").status_code == 404
+
+
+# --- deleting what has not started, and the chat a task belongs to -------------
+
+
+@pytest.mark.parametrize("status", ["queued", "waiting", "failed"])
+def test_a_queued_run_can_be_deleted(client, db, status):
+    """It never runs and leaves the list; its row stays, so the scheduler does not queue the occurrence again."""
+    alice = _login(client, db, "alice")
+    record = add_trigger(db, alice.id, "soon", status=status)
+    assert client.get("/api/runtime/tasks/").json()["items"][0]["can_delete"] is True
+
+    assert client.delete("/api/runtime/tasks/triggers/soon").status_code == 204
+    assert client.get("/api/runtime/tasks/").json()["total"] == 0
+    [kept] = client.get("/api/runtime/tasks/", params={"status": "cancelled"}).json()["items"]
+    assert (kept["ref_id"], kept["can_delete"]) == ("soon", False)
+    assert claim_trigger(db, record.id) is None
+    assert client.delete("/api/runtime/tasks/triggers/soon").status_code == 409
+
+
+@pytest.mark.parametrize("status", ["running", "completed", "exhausted"])
+def test_a_started_or_finished_run_cannot_be_deleted(client, db, status):
+    """Deleting stops nothing and hides no history."""
+    alice = _login(client, db, "alice")
+    add_trigger(db, alice.id, "run", status=status)
+    assert client.get("/api/runtime/tasks/").json()["items"][0]["can_delete"] is False
+    assert client.delete("/api/runtime/tasks/triggers/run").status_code == 409
+    assert client.get("/api/runtime/tasks/").json()["items"][0]["status"] == status
+
+
+def test_deleting_a_follow_up_switches_its_one_time_definition_off(client, db):
+    """The definition of a follow-up has only this run; a recurring one goes on."""
+    alice = _login(client, db, "alice")
+    once = add_definition(db, alice.id, "Follow-up: ask again")
+    once.origin = models.TriggerDefinitionOrigin.AGENT.value
+    once.schedule = {"type": "once", "at": "2030-01-01T09:00:00+00:00"}
+    weekly = add_definition(db, alice.id)
+    db.commit()
+    add_trigger(db, alice.id, "again", status="queued", definition_id=once.id)
+    add_trigger(db, alice.id, "week", status="queued", definition_id=weekly.id)
+    for trigger_id in ("again", "week"):
+        assert client.delete(f"/api/runtime/tasks/triggers/{trigger_id}").status_code == 204
+    db.expire_all()
+    assert (once.enabled, weekly.enabled) == (False, True)
+
+
+def test_a_waiting_delegation_can_be_deleted_and_a_started_one_not(client, db):
+    """The run that asked for it reads that the user deleted it, instead of waiting forever."""
+    alice = _login(client, db, "alice")
+    parent = add_trigger(db, alice.id, "parent", status="waiting")
+    queued = add_delegation(db, alice.id, "queued", parent_task_id=parent.task_id, status="queued")
+    running = add_delegation(db, alice.id, "running", parent_task_id=parent.task_id, status="running")
+    running.claimed_at = running.created_at
+    db.commit()
+    assert client.delete("/api/runtime/tasks/delegations/queued").status_code == 204
+    assert client.delete("/api/runtime/tasks/delegations/running").status_code == 409
+    db.refresh(queued)
+    assert queued.status == "cancelled" and queued.status in TERMINAL_DELEGATION_STATUSES
+    assert claim_delegation(db, queued.id) is None
+    assert CANCELLED_ERROR in client.get("/api/runtime/tasks/delegations/queued").json()["delegation_error"]
+
+
+def test_nobody_deletes_the_tasks_of_another_user(client, db):
+    """A foreign task reads as missing and stays queued."""
+    bob = _user(db, "bob")
+    run = add_trigger(db, bob.id, "bobs", status="queued")
+    child = add_delegation(db, bob.id, "bobs-child", parent_task_id="x", status="queued")
+    _login(client, db, "alice")
+    assert client.delete("/api/runtime/tasks/triggers/bobs").status_code == 404
+    assert client.delete("/api/runtime/tasks/delegations/bobs-child").status_code == 404
+    db.expire_all()
+    assert (run.status, child.status) == ("queued", "queued")
+
+
+def test_a_task_names_the_chat_it_belongs_to(db):
+    """Where it was asked for comes first, then the chat its run opened, then the one that brought its note."""
+    alice, bob = _user(db, "alice"), _user(db, "bob")
+    asked = models.Conversation(user_id=alice.id, title="Trip")
+    opened = models.Conversation(user_id=alice.id, title="Bill", origin="janus", origin_trigger_id="opener")
+    digest = models.Conversation(user_id=alice.id, title="Notes")
+    foreign = models.Conversation(user_id=bob.id, title="Secret")
+    db.add_all([asked, opened, digest, foreign])
+    db.flush()
+    db.add(models.JanusNote(user_id=alice.id, title="n", message="m", trigger_id="noter", conversation_id=digest.id))
+    for trigger_id, chat in (("asker", asked.id), ("opener", None), ("noter", None), ("odd", foreign.id), ("x", None)):
+        add_trigger(db, alice.id, trigger_id, status="queued").conversation_id = chat
+    db.commit()
+    items = runtime_task_service.list_tasks_for_user(db, alice.id).items
+    assert {item.ref_id: item.conversation_title for item in items} == {
+        "asker": "Trip",
+        "opener": "Bill",
+        "noter": "Notes",
+        "odd": None,
+        "x": None,
+    }
+    assert next(item for item in items if item.ref_id == "odd").conversation_id is None
+
+    ConversationService(db).delete_conversation_for_user(asked.id, alice.id)
+    db.expire_all()
+    assert get_owned_trigger(db, alice.id, "asker").conversation_id is None  # a reused id inherits no runs

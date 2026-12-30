@@ -631,7 +631,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
     ]
     assert captured["executor_args"] == ("fake-agent", ["tool-a"], False)
     assert captured["astream_version"] == "v2"
-    assert captured["astream_payload"]["input"] == "What should I do next?"
+    assert [message.content for message in captured["astream_payload"]["input"]] == ["What should I do next?"]
     assert captured["astream_payload"]["system_prompt"] == "You are Janus."
     history_messages = captured["astream_payload"]["history"]
     assert len(history_messages) == 2

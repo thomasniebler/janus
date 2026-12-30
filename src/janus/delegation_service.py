@@ -87,12 +87,15 @@ ACTIVE_DELEGATION_STATUSES: tuple[str, ...] = (
 TERMINAL_DELEGATION_STATUSES: tuple[str, ...] = (
     models.RuntimeDelegationStatus.COMPLETED.value,
     models.RuntimeDelegationStatus.FAILED.value,
+    models.RuntimeDelegationStatus.CANCELLED.value,
 )
 
 _INTERRUPTED_ERROR = (
     "delegation was interrupted again after its one automatic re-run "
     "(Janus stopped or the run outlived its lease); it is not retried again"
 )
+#: What the parent reads as the outcome of a delegation the user deleted.
+CANCELLED_ERROR = "the user deleted this task before it started"
 _TRUNCATION_MARKER = "\n[truncated]"
 
 
@@ -394,6 +397,25 @@ def claim_delegation(db: Session, record_id: int, *, now: datetime | None = None
     return claim_token if result.rowcount == 1 else None
 
 
+def cancel_owned_delegation(db: Session, owner_id: int, delegation_id: str) -> bool:
+    """Atomically cancel one owner's delegation that has not started; ``False`` when it has, or is not theirs."""
+    result = db.execute(
+        update(models.RuntimeDelegation)
+        .where(
+            models.RuntimeDelegation.delegation_id == delegation_id,
+            models.RuntimeDelegation.user_id == owner_id,
+            models.RuntimeDelegation.status == models.RuntimeDelegationStatus.QUEUED.value,
+        )
+        .values(
+            status=models.RuntimeDelegationStatus.CANCELLED.value,
+            error=CANCELLED_ERROR,
+            completed_at=_database_time(),
+        )
+    )
+    db.commit()
+    return result.rowcount == 1
+
+
 def _finish(
     db: Session,
     record_id: int,
@@ -452,6 +474,7 @@ def fail_delegation(db: Session, record_id: int, claim_token: str, error: str) -
 
 __all__ = [
     "ACTIVE_DELEGATION_STATUSES",
+    "CANCELLED_ERROR",
     "DELEGATED_TASK_MODE",
     "PEER_TASK_PREFIX",
     "DELEGATION_LEASE_SECONDS",
@@ -463,6 +486,7 @@ __all__ = [
     "MAX_DELEGATION_RESULT_CHARS",
     "MAX_PEER_RESULT_CHARS",
     "TERMINAL_DELEGATION_STATUSES",
+    "cancel_owned_delegation",
     "claim_delegation",
     "complete_delegation",
     "count_active_delegations",

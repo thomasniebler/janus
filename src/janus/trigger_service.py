@@ -68,6 +68,7 @@ def enqueue_trigger(
     definition_id: int | None = None,
     parent_trigger_id: str | None = None,
     chain_depth: int = 0,
+    conversation_id: int | None = None,
 ) -> tuple[models.RuntimeTrigger, bool]:
     """Persist a trigger or return the existing task-scoped duplicate.
 
@@ -75,9 +76,8 @@ def enqueue_trigger(
     so a worker can never claim the row before the link exists; the
     definition's current name is snapshotted into ``definition_name`` so the
     run keeps its provenance after the definition is deleted (JAN-204).
-    ``parent_trigger_id``/``chain_depth`` record the unattended run that
-    scheduled this one (JAN-274); the store records them, the ``triggers``
-    toolbox decides whether the chain may grow.
+    ``parent_trigger_id``/``chain_depth`` record the unattended run that scheduled this one (JAN-274); the
+    ``triggers`` toolbox decides whether the chain may grow. ``conversation_id``: the chat it was scheduled in.
     """
     definition = db.get(models.TriggerDefinition, definition_id) if definition_id is not None else None
     record = models.RuntimeTrigger(
@@ -93,6 +93,7 @@ def enqueue_trigger(
         definition_name=definition.name if definition is not None else None,
         parent_trigger_id=parent_trigger_id,
         chain_depth=chain_depth,
+        conversation_id=conversation_id,
     )
     db.add(record)
     try:

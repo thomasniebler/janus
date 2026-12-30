@@ -35,6 +35,8 @@ describe('queryKeysForDomains', () => {
       ['trigger-definitions'],
       ['trigger-proposals'],
       ['runtime-triggers'],
+      ['runtime-tasks'],
+      ['runtime-task'],
     ]);
   });
 
@@ -116,6 +118,7 @@ describe('startDomainChangeSync', () => {
       ['year-review'],
       ['skills'],
       ['skill-suggestions'],
+      ['suggestion-counts'],
     ]);
     stop();
   });

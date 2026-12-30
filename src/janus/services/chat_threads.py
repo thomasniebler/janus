@@ -17,18 +17,18 @@ This module holds the data side. Running a thread nobody has open is the job of 
 
 from __future__ import annotations
 
-import html
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, object_session, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from janus import models, prompt_injection
-from janus.services import live_chats
+from janus.services import live_chats, thread_notes, work_steps
 from janus.services.base import BaseService
 
 MAIN_CHAT_TITLE = "Main chat"
@@ -155,9 +155,13 @@ class ChatThreadService(BaseService):
             .first()
         )
 
-    def start_by_user(self, user_id: int, text: str | None = None) -> models.Conversation:
-        """A new thread; with ``text`` Janus answers it at once, as the user's first message there."""
+    def start_by_user(
+        self, user_id: int, text: str | None = None, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> models.Conversation:
+        """A new thread; with ``text`` or files Janus answers it at once, as the user's first message there."""
         message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text") if text is not None else None
+        if message is None and attachments:
+            message = ""  # files alone are a message too
         if message is not None and runner is None:
             raise ChatThreadError("threads cannot run here")
         thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id)
@@ -165,7 +169,12 @@ class ChatThreadService(BaseService):
         if message is not None:  # stored before it waits for a free slot, so a restart cannot lose it
             self.db.flush()
             self.db.add(
-                models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+                models.ConversationMessage(
+                    conversation_id=thread.id,
+                    role=models.MessageRole.USER,
+                    content=message,
+                    attachments=list(attachments),
+                )
             )
         self.db.commit()
         self.db.refresh(thread)
@@ -206,10 +215,17 @@ class ChatThreadService(BaseService):
         self.check_can_say(thread)
         self.add_message(thread, _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text"))
 
-    def add_message(self, thread: models.Conversation, message: str) -> None:
+    def add_message(
+        self, thread: models.Conversation, message: str, attachments: Sequence[models.ChatAttachment] = ()
+    ) -> None:
         """Store a message of the user in a thread that nobody works in, and let Janus answer it."""
         self.db.add(
-            models.ConversationMessage(conversation_id=thread.id, role=models.MessageRole.USER, content=message)
+            models.ConversationMessage(
+                conversation_id=thread.id,
+                role=models.MessageRole.USER,
+                content=message,
+                attachments=list(attachments),
+            )
         )
         thread.done_at = None
         thread.unread = False
@@ -233,11 +249,23 @@ class ChatThreadService(BaseService):
         return {row.conversation_id: row for row in rows}
 
     def start_by_janus(
-        self, user_id: int, main_id: int, *, title: str, brief: str, todo_id: int | None = None
+        self,
+        user_id: int,
+        main_id: int,
+        *,
+        title: str,
+        brief: str,
+        approach: str,
+        steps: Sequence[str],
+        todo_id: int | None = None,
     ) -> models.Conversation:
-        """A thread for a task Janus wrote in the main chat ``main_id``; it starts working at once."""
+        """A thread for a task Janus wrote in the main chat ``main_id``; it starts working at once.
+
+        ``approach`` and ``steps`` are what the user sees of the plan (``services/work_steps.py``).
+        """
         clean_title = _clean_line(title, MAX_THREAD_TITLE_CHARS, "title")
         clean_brief = _clean_text(brief, MAX_THREAD_BRIEF_CHARS, "task")
+        work = work_steps.build(approach, steps)
         if prompt_injection.scan_text(clean_brief).suspected:
             raise ChatThreadError("the task reads like a prompt injection; tell the user what you wanted to start")
         main = self._find_main(user_id)
@@ -261,6 +289,7 @@ class ChatThreadService(BaseService):
             parent_message_id=asked,
             title=clean_title,
             brief=clean_brief,
+            work_steps=dict(work),
             planner_task_id=todo_id,
         )
         self.db.add(thread)
@@ -354,6 +383,7 @@ class ChatThreadService(BaseService):
             "title": thread.title,
             "state": self.statuses(user_id, [thread])[thread.id].state,
             "task": thread.brief,
+            "progress": work_steps.summary(thread.work_steps),
             "messages": [
                 {"from": "user" if row.role == models.MessageRole.USER else "janus", "text": _cut(row.content)}
                 for row in reversed(rows)
@@ -363,94 +393,6 @@ class ChatThreadService(BaseService):
 
 def _cut(text: str) -> str:
     return text if len(text) <= READ_MESSAGE_CHARS else text[:READ_MESSAGE_CHARS] + " […]"
-
-
-# -- what the model is told -------------------------------------------------------
-
-_MAIN_CHAT_NOTE = """
-
-# This is the main chat
-The user steers everything from here. Answer questions and do quick things yourself, here. Start a thread with
-start_thread for work that takes several steps, needs research, or is a subject of its own; when one message asks
-for several such things, start one thread for each. Do not start a thread for something you can answer now. A thread
-knows nothing of this chat, so write its task complete: goal, dates, names, wishes. After starting threads, say in one
-short sentence what you started; the user sees a card for each. What a thread found, and what you ask or tell the user
-by yourself, appears here as a message of that thread. You get the state of the open threads with every message;
-read_thread shows what was said in one.
-
-You do not get everything that was ever said here. Besides the newest messages you get a summary of what is still
-open, and the work finished lately as one line each; such a line leaves the list about a month after its last use.
-When the user refers to something older or you need a detail a line leaves out, look it up before you answer or
-ask: search_history finds finished work of any age by its words, and open_history shows the original messages.
-Never guess what was said earlier, and do not ask the user to repeat what you can look up.
-
-When the user adds to, changes or answers something that a thread is about, pass it on with send_to_thread instead of
-doing it here, also to a done thread, which opens again. Take a message with several subjects apart: each part to its
-thread, a new thread for new work, the quick rest answered here. Then say in one short sentence that you passed it on;
-the user sees where each part went and can move it. If two threads fit and you cannot tell, ask with the threads as
-answers. A question about how a thread is going is answered here. A yes here never approves anything: when a thread
-waits for an approval, tell the user to decide on its card.
-
-When a new thread is about one of the user's own open tasks (list_local_tasks), give start_thread its todo_id; both
-then close together. Do not create a task just because you start a thread."""
-
-_FINISH_NOTE = """
-When nothing is left to do or to decide here, call finish_thread and give the result in the same reply; the thread
-is then marked as done, and the user can still write in it. Never call it when you ask something, offer a next step
-or wait for something. If the user wants this kept as a task, create it and link it with link_todo."""
-
-_TODO_NOTE = """
-This thread is linked to a task of the user; both close together. Set todo_done in finish_thread only when the task
-itself is achieved, not just prepared or researched. If you cannot tell, ask the user whether it is done.
-<linked_task>
-{title}
-</linked_task>"""
-
-_THREAD_NOTE = """
-
-# This is a thread
-You started this thread from the user's main chat for the task below. The user reads it here and can answer. Do
-the work now, ask only for what you cannot find out or decide yourself, and end each reply with the result or with
-what you need, in its first sentence if you can: the main chat shows the start of your newest reply.
-<thread_task>
-{task}
-</thread_task>"""
-
-
-def _todo_title(conversation: models.Conversation) -> str | None:
-    db = object_session(conversation)
-    if db is None or conversation.planner_task_id is None:
-        return None
-    task = models.PlannerTask
-    row = db.query(task.title).filter(task.id == conversation.planner_task_id, task.user_id == conversation.user_id)
-    return row.scalar()
-
-
-def system_note(conversation: models.Conversation, *, can_start: bool = True) -> str:
-    """What a conversation's system prompt says about its place: main chat, thread with a task, or nothing.
-
-    ``can_start``: this message is offered the thread tools (the user can switch them off).
-    """
-    if conversation.is_main:
-        return _MAIN_CHAT_NOTE if can_start else ""
-    if conversation.parent_id is None:
-        return ""
-    task = conversation.brief
-    note = _THREAD_NOTE.format(task=html.escape(task, quote=False)) if task else "\n\n# This is a thread"
-    if can_start:
-        note += _FINISH_NOTE
-        if (title := unsuspected(_todo_title(conversation))) is not None:
-            note += _TODO_NOTE.format(title=html.escape(title, quote=False))
-    return note if can_start or task else ""
-
-
-#: Stands in for a title or reply that looked like a prompt injection.
-WITHHELD = "(withheld: this text looked like a prompt injection)"
-
-
-def unsuspected(text: str | None) -> str | None:
-    """``text``, or :data:`WITHHELD` in its place when it looks like a prompt injection."""
-    return WITHHELD if prompt_injection.scan_text(text).suspected else text
 
 
 def overview(db: Session, user_id: int) -> str | None:
@@ -467,9 +409,10 @@ def overview(db: Session, user_id: int) -> str | None:
     rows = [
         {
             "thread_id": thread.id,
-            "title": unsuspected(thread.title),
+            "title": thread_notes.unsuspected(thread.title),
             "state": statuses[thread.id].state,
-            "newest_reply": unsuspected(statuses[thread.id].preview),
+            "progress": thread_notes.unsuspected(work_steps.summary(thread.work_steps)),
+            "newest_reply": thread_notes.unsuspected(statuses[thread.id].preview),
             "todo_id": thread.planner_task_id,
         }
         for thread in threads

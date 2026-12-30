@@ -48,6 +48,8 @@ test.describe('Plain shell (UIv5)', () => {
 
     test('gives the chat the whole screen and keeps it off the other pages', async ({ page }) => {
       await page.goto('/chat');
+      await expect(page.getByTestId('owl-band')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Menu' }).tap();
       const nav = page.getByRole('navigation', { name: 'Primary' });
       for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
       const chat = await page.getByTestId('chat-page').boundingBox();
@@ -57,6 +59,7 @@ test.describe('Plain shell (UIv5)', () => {
       await nav.getByRole('link', { name: 'Day' }).tap();
       await expect(page).toHaveURL(/\/day/);
       await expect(page.getByTestId('owl-band')).toBeInViewport();
+      for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('complementary', { name: 'Chat with Janus' })).toHaveCount(0);
       await expect(page.locator('[data-janus-chat]')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

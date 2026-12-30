@@ -1,7 +1,7 @@
 import { parseServerDate } from '../../lib/serverTime';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Clock, GitBranch, Loader2 } from 'lucide-react';
+import { AlertCircle, Ban, CheckCircle2, Clock, GitBranch, Loader2 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { delegatedTasksApi } from '../../lib/delegatedTasks';
 import type { DelegatedTask, DelegatedTaskPage, DelegatedTaskStatus } from '../../lib/delegatedTasks';
@@ -21,6 +21,7 @@ const STATUS_STYLE: Record<
   running: { label: 'Running', variant: 'primary', icon: <Loader2 size={11} className="animate-spin" aria-hidden="true" /> },
   completed: { label: 'Completed', variant: 'success', icon: <CheckCircle2 size={11} aria-hidden="true" /> },
   failed: { label: 'Failed', variant: 'danger', icon: <AlertCircle size={11} aria-hidden="true" /> },
+  cancelled: { label: 'Deleted', variant: 'gray', icon: <Ban size={11} aria-hidden="true" /> },
 };
 
 const isActive = (task: DelegatedTask) => task.status === 'queued' || task.status === 'running';

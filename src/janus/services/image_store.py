@@ -45,7 +45,8 @@ _user_locks: dict[int, threading.Lock] = {}
 _user_locks_guard = threading.Lock()
 
 
-def _user_lock(user_id: int) -> threading.Lock:
+def user_lock(user_id: int) -> threading.Lock:
+    """Return the lock that serializes checking the user's allowance and writing a file."""
     with _user_locks_guard:
         return _user_locks.setdefault(user_id, threading.Lock())
 
@@ -53,7 +54,7 @@ def _user_lock(user_id: int) -> threading.Lock:
 def _full_message(used: int, limit: int) -> str:
     return (
         f"image storage is full ({used // (1024 * 1024)} of {limit // (1024 * 1024)} MB used); "
-        "delete conversations with images to free space"
+        "delete conversations with images or files to free space"
     )
 
 
@@ -78,23 +79,21 @@ def image_url(image_id: str) -> str:
 
 
 def usage_bytes(db: Session, user_id: int) -> int:
-    """Return the total size of ``user_id``'s stored images."""
-    total = (
-        db.query(func.coalesce(func.sum(GeneratedImage.size_bytes), 0))
-        .filter(GeneratedImage.user_id == user_id)
-        .scalar()
+    """Return the total size of ``user_id``'s stored images and chat attachments."""
+    return sum(
+        int(db.query(func.coalesce(func.sum(table.size_bytes), 0)).filter(table.user_id == user_id).scalar() or 0)
+        for table in (GeneratedImage, models.ChatAttachment)
     )
-    return int(total or 0)
 
 
-def ensure_capacity(db: Session, user_id: int) -> None:
-    """Raise :class:`ImageStorageFull` when ``user_id`` is at or over the allowance.
+def ensure_capacity(db: Session, user_id: int, size: int = 1) -> None:
+    """Raise :class:`ImageStorageFull` when ``size`` more bytes would exceed ``user_id``'s allowance.
 
     A cheap pre-check before a provider is paid; :func:`store_image` checks again,
     with the new image's size, under the user's lock.
     """
     used, limit = usage_bytes(db, user_id), limit_bytes()
-    if used >= limit:
+    if used + size > limit:
         raise ImageStorageFull(_full_message(used, limit))
 
 
@@ -124,10 +123,8 @@ def store_image(
     images plus ``data`` would exceed the allowance; the check, the write, and the
     commit run under the user's lock so concurrent turns cannot overshoot it.
     """
-    with _user_lock(user_id):
-        used, limit = usage_bytes(db, user_id), limit_bytes()
-        if used + len(data) > limit:
-            raise ImageStorageFull(_full_message(used, limit))
+    with user_lock(user_id):
+        ensure_capacity(db, user_id, len(data))
         return _write_image(
             db,
             user_id=user_id,
@@ -280,4 +277,5 @@ __all__ = [
     "resolve_path",
     "store_image",
     "usage_bytes",
+    "user_lock",
 ]

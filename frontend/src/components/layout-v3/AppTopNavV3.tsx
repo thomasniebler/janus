@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { CompactNav } from '../layout/CompactNav';
 import { NavBadge } from '../layout/NavBadge';
 import { LogOut, PanelRightClose, PanelRightOpen } from 'lucide-react';
 
@@ -119,30 +120,7 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
         </div>
       </div>
 
-      <nav
-        aria-label="Primary (compact)"
-        className="flex items-center gap-1.5 overflow-x-auto border-t border-v3-border px-4 py-2 md:hidden"
-      >
-        {items.map((item) => {
-          const isActive = isNavItemActive(item, pathname);
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-1.5 border px-2.5 py-1.5 font-typewriter text-[10px] font-bold uppercase tracking-[0.12em] ${
-                isActive
-                  ? 'border-v3-accent bg-v3-accent-soft text-v3-accent-bright'
-                  : 'border-v3-border/70 text-v3-text-muted'
-              }`}
-            >
-              <item.icon size={13} />
-              {item.name}
-              <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
-            </Link>
-          );
-        })}
-      </nav>
+      <CompactNav shell="v3" items={items} pathname={pathname} />
       {children}
     </header>
   );

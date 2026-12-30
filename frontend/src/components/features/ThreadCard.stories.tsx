@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { chatThread } from '../../test/chatFixtures';
+import { chatThread, workSteps } from '../../test/chatFixtures';
 import { ThreadCard } from './ThreadCard';
 
 const meta: Meta<typeof ThreadCard> = {
@@ -30,6 +30,14 @@ export const Answered: Story = {
 export const NewReply: Story = { args: { thread: chatThread({ unread: true }) } };
 
 export const Working: Story = { args: { thread: chatThread({ state: 'running', preview: null }) } };
+
+/** The approach and the steps show while there is work left; the current one turns. */
+export const WorkingThroughSteps: Story = {
+  args: { thread: chatThread({ state: 'running', preview: null, work_steps: workSteps }) },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('Compare prices')).toBeVisible();
+  },
+};
 
 /** Four threads work already; this one starts when one of them ends. */
 export const WaitingToStart: Story = { args: { thread: chatThread({ state: 'waiting', preview: null }) } };

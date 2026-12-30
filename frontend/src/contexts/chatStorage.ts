@@ -1,6 +1,8 @@
+import { toChatAttachments, type ChatAttachment } from '../lib/chatAttachments';
+
 /**
  * What the chat session keeps in sessionStorage for the tab: the active conversation
- * and the unsent draft. Storage can be missing or throw (private mode, blocked
+ * and the unsent draft with its files. Storage can be missing or throw (private mode, blocked
  * storage); the session then simply does not survive a reload.
  */
 
@@ -43,3 +45,14 @@ export const writeStoredConversationId = (key: string, conversationId: number | 
     // Ignore: persistence is a convenience, not a requirement.
   }
 };
+
+export const readStoredFiles = (key: string): ChatAttachment[] => {
+  try {
+    return toChatAttachments(JSON.parse(window.sessionStorage.getItem(key) ?? '[]'));
+  } catch {
+    return [];
+  }
+};
+
+export const writeStoredFiles = (key: string, files: ChatAttachment[]) =>
+  writeStoredDraft(key, files.length > 0 ? JSON.stringify(files) : '');

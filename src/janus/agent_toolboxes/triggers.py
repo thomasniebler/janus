@@ -49,9 +49,9 @@ from janus import trigger_definition_service as definitions
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
 from janus.tool_policy import UNATTENDED_TASK_MODES
 from janus.trigger_adapters import ScheduledTriggerSpec
+from janus.trigger_cancellation import cancel_run
 from janus.trigger_service import (
     MAX_ACTIVE_TRIGGERS_PER_OWNER,
-    cancel_owned_trigger,
     count_active_triggers,
     count_follow_ups_of,
     count_unattended_follow_ups_since,
@@ -196,6 +196,14 @@ def _schedule_id(owner_id: int, task_id: str, objective: str) -> str:
     existing row instead of stacking duplicates.
     """
     return str(uuid5(NAMESPACE_URL, f"janus://agent-schedule/{owner_id}/{task_id}/{objective}"))
+
+
+def _chat_of(db: Session, owner_id: int, context: ToolContext, parent_trigger_id: str | None) -> int | None:
+    """The chat a follow-up belongs to: the one it is scheduled in, or that of the run that schedules it."""
+    if parent_trigger_id is None:
+        return context.conversation_id
+    parent = get_owned_trigger(db, owner_id, parent_trigger_id)
+    return parent.conversation_id if parent is not None else None
 
 
 #: Longest definition name derived from a follow-up's objective.
@@ -350,6 +358,7 @@ def build_trigger_tools(  # noqa: C901
                     definition_id=definition.id,
                     parent_trigger_id=parent_trigger_id,
                     chain_depth=chain_depth,
+                    conversation_id=_chat_of(db, user_id, context, parent_trigger_id),
                 )
             except Exception:
                 db.rollback()
@@ -396,15 +405,10 @@ def build_trigger_tools(  # noqa: C901
                     raise ValueError(f"no trigger of yours has the ID: {cleaned_id}")
                 if target.source != AGENT_TRIGGER_SOURCE:
                     raise PermissionError("an automation may only cancel follow-ups Janus scheduled itself")
-            cancelled = cancel_owned_trigger(db, user_id, cleaned_id)
+            cancelled = cancel_run(db, user_id, cleaned_id)
             record = get_owned_trigger(db, user_id, cleaned_id)
             if record is None:
                 raise ValueError(f"no trigger of yours has the ID: {cleaned_id}")
-            if cancelled and record.definition_id is not None:
-                # Keep a follow-up's definition in step with its only run.
-                definition = definitions.get_owned_definition(db, user_id, record.definition_id)
-                if definitions.is_agent_follow_up(definition) and definition.enabled:
-                    definitions.update_definition(db, definition, enabled=False)
             if not cancelled:
                 raise ValueError(
                     f"trigger {cleaned_id} cannot be cancelled while it is {record.status}; "
