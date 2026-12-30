@@ -34,9 +34,15 @@ test.describe('Phone navigation', () => {
 
   for (const shell of ['v1', 'v2', 'v3']) {
     test(`shell ${shell} shows every page at once`, async ({ page }) => {
+      // The optional history page is on: the longest row there is.
+      await page.route('**/api/history/settings', (route) => route.fulfill({ json: { enabled: true } }));
       await page.goto(`/now?ui=${shell}`);
       const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
-      await expect(nav.getByRole('link')).toHaveCount(8);
+      await expect(nav.getByRole('link')).toHaveCount(9);
+      const names = await nav.locator('a > span[aria-hidden]').evaluateAll((spans) =>
+        spans.map((span) => span.getBoundingClientRect()).map(({ left, right }) => ({ left, right }))
+      );
+      for (const [index, name] of names.slice(1).entries()) expect(name.left).toBeGreaterThanOrEqual(names[index].right);
       for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
       // The owl looks over the edge of every page, once.
       await expect(page.getByTestId('owl-band')).toHaveCount(1);

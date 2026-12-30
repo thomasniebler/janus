@@ -107,7 +107,8 @@ def _is_active(now: datetime):
 # -- lines of threads ----------------------------------------------------------------
 
 
-def _thread_title(db: Session, thread_id: int, title: str | None) -> str:
+def thread_title(db: Session, thread_id: int, title: str | None) -> str:
+    """A thread's title as one line, or the start of its first message when it has none."""
     if title and title.strip():
         return one_line(title, TITLE_CHARS)
     message = models.ConversationMessage
@@ -160,7 +161,7 @@ def sync_threads(db: Session, user_id: int) -> bool:
         if line is None:
             line = models.ChatEpisode(user_id=user_id, kind=THREAD, conversation_id=thread_id)
             db.add(line)
-        line.title = _thread_title(db, thread_id, thread.title)
+        line.title = thread_title(db, thread_id, thread.title)
         line.result = _thread_preview(db, thread_id)
         line.result_by = PREVIEW
         line.happened_at = done_at

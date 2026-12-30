@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings, Target } from 'lucide-react';
+import { Book, Brain, CalendarDays, History, LayoutDashboard, ListChecks, MessageSquare, Settings, Target } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
+import { useHistoryEnabled } from '../features/history/timelineLayout';
 import { coachQuestionBadgeLabel, useOpenCoachQuestionCount } from '../features/coaches/coachQuestions';
 import { newConversationsBadgeLabel, useNewJanusConversationCount } from '../features/janusConversations';
 import { badgeOf, suggestionCount, useSuggestionCounts, type NavCount } from '../features/suggestionCounts';
@@ -19,6 +20,9 @@ export interface NavItem {
   badgeLabel?: string;
 }
 
+/** An optional page: listed only while the user has it switched on. */
+const HISTORY_PATH = '/history';
+
 const NAV_ITEMS: NavItem[] = [
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
   { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
@@ -26,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },
   { name: 'Agent Tasks', shortName: 'Tasks', path: '/tasks', icon: ListChecks },
   { name: 'Coaches', shortName: 'Coaches', path: '/coaches', icon: Target },
+  { name: 'History', shortName: 'History', path: HISTORY_PATH, icon: History },
   { name: 'Settings', shortName: 'Settings', path: '/settings', icon: Settings },
   { name: 'Documentation', shortName: 'Docs', path: '/docs', icon: Book },
 ];
@@ -38,7 +43,7 @@ export const proposalBadgeLabel = (count: number): string =>
  * Shared primary navigation used by all shells. Each entry carries the number of things that wait
  * for the user on its page: threads with something new from Janus (Chat), suggested tasks and events
  * (Day), wiki changes and duplicates (Memory), coaches' questions (Coaches), and on Settings the
- * suggested automations, skills and character changes plus questions from peers.
+ * suggested automations, skills and character changes plus questions from peers. History is listed only while it is switched on.
  */
 export const useNavItems = (): NavItem[] => {
   const openProposals = useOpenProposalCount();
@@ -46,6 +51,7 @@ export const useNavItems = (): NavItem[] => {
   const waitingQuestions = useWaitingPeerQuestionCount();
   const coachQuestions = useOpenCoachQuestionCount();
   const suggestions = useSuggestionCounts();
+  const hasHistory = useHistoryEnabled();
   return useMemo(() => {
     const waiting: Record<string, NavCount[]> = {
       '/chat': [{ count: newConversations, label: newConversationsBadgeLabel(newConversations) }],
@@ -59,8 +65,11 @@ export const useNavItems = (): NavItem[] => {
         suggestionCount(suggestions, 'character'),
       ],
     };
-    return NAV_ITEMS.map((item) => ({ ...item, ...badgeOf(...(waiting[item.path] ?? [])) }));
-  }, [openProposals, newConversations, waitingQuestions, coachQuestions, suggestions]);
+    return NAV_ITEMS.filter((item) => item.path !== HISTORY_PATH || hasHistory).map((item) => ({
+      ...item,
+      ...badgeOf(...(waiting[item.path] ?? [])),
+    }));
+  }, [openProposals, newConversations, waitingQuestions, coachQuestions, suggestions, hasHistory]);
 };
 
 /** True when `pathname` is inside the route owned by `item`. */

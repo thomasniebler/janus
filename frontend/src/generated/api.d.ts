@@ -4989,6 +4989,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/history/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description Returns whether the user's history timeline is switched on.
+         */
+        get: operations["get_settings_api_history_settings_get"];
+        /**
+         * Put Settings
+         * @description Switches the user's history timeline on or off; what was noted so far stays.
+         */
+        put: operations["put_settings_api_history_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeline
+         * @description Returns the user's topics of the last ``days`` days with their decisions; 404 while switched off.
+         */
+        get: operations["get_timeline_api_history_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/decisions/{decision_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decision Context
+         * @description Returns a decision of the user with the messages around it.
+         */
+        get: operations["get_decision_context_api_history_decisions__decision_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/webhooks": {
         parameters: {
             query?: never;
@@ -6657,6 +6721,19 @@ export interface components {
             sleep?: ("good" | "medium" | "bad") | null;
             /** Stress */
             stress?: ("low" | "medium" | "high") | null;
+        };
+        /**
+         * DecisionContext
+         * @description A decision with the messages around the one it was made in.
+         */
+        DecisionContext: {
+            decision: components["schemas"]["TimelineDecision"];
+            /** Conversation Id */
+            conversation_id: number;
+            /** Message Id */
+            message_id: number;
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
         };
         /**
          * DecisionStats
@@ -10422,6 +10499,74 @@ export interface components {
         ThreadUpdate: {
             /** Done */
             done: boolean;
+        };
+        /**
+         * Timeline
+         * @description The topics of the asked days, open ones first, then newest first.
+         */
+        Timeline: {
+            /** Days */
+            days: number;
+            /** Topics */
+            topics: components["schemas"]["TimelineTopic"][];
+        };
+        /**
+         * TimelineDecision
+         * @description A decision the utility model noted. ``text`` is model output: plain text for display only.
+         */
+        TimelineDecision: {
+            /** Id */
+            id: number;
+            /** Text */
+            text: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+        };
+        /**
+         * TimelineSettings
+         * @description Whether the user's history timeline is switched on.
+         */
+        TimelineSettings: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * TimelineTopic
+         * @description One bar of the timeline. ``title`` and ``result`` are model output: plain text for display only.
+         */
+        TimelineTopic: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "section" | "main";
+            /** Title */
+            title: string;
+            /** Result */
+            result: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "finished" | "faded";
+            /** Thread Id */
+            thread_id: number | null;
+            /** Episode Id */
+            episode_id: number | null;
+            /** Decisions */
+            decisions: components["schemas"]["TimelineDecision"][];
         };
         /**
          * ToneDimension
@@ -22986,6 +23131,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_history_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_history_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timeline_api_history_timeline_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decision_context_api_history_decisions__decision_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                decision_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionContext"];
                 };
             };
             /** @description Validation Error */

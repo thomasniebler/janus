@@ -13,13 +13,13 @@ const LOOKS = {
   },
   v2: {
     row: 'border-v2-border md:hidden',
-    link: 'font-terminal font-bold',
+    link: 'font-terminal font-bold max-sm:text-[9px] max-sm:tracking-tighter',
     active: 'bg-v2-accent-soft text-v2-accent',
     idle: 'text-v2-text-muted',
   },
   v3: {
     row: 'border-v3-border md:hidden',
-    link: 'font-typewriter font-bold',
+    link: 'font-typewriter font-bold max-sm:text-[9px] max-sm:tracking-tighter',
     active: 'bg-v3-accent-soft text-v3-accent-bright',
     idle: 'text-v3-text-muted',
   },

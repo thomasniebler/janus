@@ -90,6 +90,9 @@ Pull or scroll up once more at the top to read earlier messages. Nothing is
 deleted: every message stays in the chat, and every finished thread under
 **Done** in the list of threads.
 
+To look back over weeks instead of messages, switch on the [History](history.md)
+page: topics as bars over time, with the decisions made in them.
+
 ### What Janus remembers of the main chat
 
 Janus does not read the whole main chat again with every message. It gets:
