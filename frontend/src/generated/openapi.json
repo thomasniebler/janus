@@ -2799,7 +2799,7 @@
           "conversations"
         ],
         "summary": "Get Conversation",
-        "description": "Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.",
+        "description": "Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.\n\nOpening a done thread also keeps its line of finished work in the main chat for another while.",
         "operationId": "get_conversation_api_conversations__conversation_id__get",
         "parameters": [
           {
@@ -2990,7 +2990,7 @@
           "conversations"
         ],
         "summary": "Mark Conversation Read",
-        "description": "Clears the *new* marker: the user saw the thread's report in the main chat.",
+        "description": "Clears the *new* marker: the user saw the thread's report, or looks at the main chat now.",
         "operationId": "mark_conversation_read_api_conversations__conversation_id__read_post",
         "parameters": [
           {
@@ -3382,6 +3382,183 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DelegationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/episodes": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Episodes",
+        "description": "Returns the finished work that has not faded from the main chat, oldest first.",
+        "operationId": "list_episodes_api_conversations_main_episodes_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Episode"
+                  },
+                  "title": "Response List Episodes Api Conversations Main Episodes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/main/episodes/{episode_id}/open": {
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Open Episode",
+        "description": "Returns the original of a line; opening it keeps the line in the chat for another while.",
+        "operationId": "open_episode_api_conversations_main_episodes__episode_id__open_post",
+        "parameters": [
+          {
+            "name": "episode_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Episode Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeOriginal"
                 }
               }
             }
@@ -31057,6 +31234,18 @@
             "type": "boolean",
             "title": "Close Asked",
             "default": false
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
           }
         },
         "type": "object",
@@ -31221,6 +31410,18 @@
             "type": "boolean",
             "title": "Close Asked",
             "default": false
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
           }
         },
         "type": "object",
@@ -32155,6 +32356,113 @@
         ],
         "title": "EmailTopicBadge",
         "description": "Compact tracked-topic metadata attached to an email surface."
+      },
+      "Episode": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thread",
+              "section"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          },
+          "happened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Happened At"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "first_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Message Id"
+          },
+          "last_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Id"
+          },
+          "fade": {
+            "type": "number",
+            "title": "Fade"
+          },
+          "fades_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fades At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "result",
+          "happened_at",
+          "thread_id",
+          "first_message_id",
+          "last_message_id",
+          "fade",
+          "fades_at"
+        ],
+        "title": "Episode",
+        "description": "One line of finished work. ``title`` and ``result`` are model output: plain text for display only."
+      },
+      "EpisodeOriginal": {
+        "properties": {
+          "episode": {
+            "$ref": "#/components/schemas/Episode"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageResponse"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episode",
+          "messages"
+        ],
+        "title": "EpisodeOriginal",
+        "description": "A line with the messages of the main chat it stands for (none for a thread: the client opens it)."
       },
       "ErrorGroupResponse": {
         "properties": {

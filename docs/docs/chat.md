@@ -55,8 +55,8 @@ mixing.
   approval is given in the thread, not on its card. A thread cannot start
   threads.
 - **The main chat knows its threads.** Ask "how is the trip going?" there:
-  Janus knows the title, the state and the newest reply of your threads, and can
-  read more of one. A thread knows only its own task and what is said in it.
+  Janus knows the title, the state and the newest reply of your open threads,
+  one line of each finished one, and can read more of one. A thread knows only its own task and what is said in it.
 - **Janus passes messages on.** What you add in the main chat to something a
   thread works on goes into that thread, in your words. A message about several
   things is taken apart, and a finished thread opens again. Under your message
@@ -65,7 +65,46 @@ mixing.
 - **A yes in the main chat approves nothing.** An approval always needs its card.
 - **Done.** Janus marks a thread as done when the result is there and nothing
   waits for you; **Undo** under the result opens it again. You can mark one
-  yourself, too. It stays readable, and writing in it opens it again.
+  yourself, too. It stays readable, and writing in it opens it again. In the
+  main chat it becomes [one line](#what-janus-remembers-of-the-main-chat).
+
+### A short main chat
+
+The main chat does not open with everything. You see:
+
+- **What is new**, under a line such as **3 new since yesterday**, and the few
+  messages before it. When nothing is new, the newest few messages.
+- **Finished work**, as one line each above the messages: a title and what came
+  of it. The lines grow paler with age and leave the chat after 30 days.
+  Click a line to open its thread, or to unfold the messages it stands for.
+  **more finished things** shows the older lines.
+- **What is still open.** A question of Janus you have not answered stays in
+  view, however old it is.
+
+Pull or scroll up once more at the top to read earlier messages. Nothing is
+deleted: every message stays in the chat, and every finished thread under
+**Done** in the list of threads.
+
+### What Janus remembers of the main chat
+
+Janus does not read the whole main chat again with every message. It gets:
+
+- the newest part, word for word (the last 20 to 40 exchanges);
+- notes on what is **still open** in the older part: decisions that still
+  matter, dates ahead, things it promised;
+- **one line for each thing that is finished**, a done thread or a subject you
+  settled in the main chat, for 30 days;
+- the [memory index](knowledge.md#the-memory-index).
+
+Everything else it has to look up, and it is told to do so instead of guessing:
+it searches finished work by its words and reads the original. When you or
+Janus open a finished thing again, its line stays for another 30 days. After
+that Janus still finds it by searching, and you find it under **Done**.
+
+The notes and lines are written by the utility model. If you want Janus to
+message someone you named only in an older part, it asks for your approval
+again. Without a utility model nothing is condensed, and a finished thread's
+line shows the start of its last reply.
 
 ### Threads and tasks
 
@@ -87,13 +126,6 @@ chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
 At most four threads that Janus works on by itself run at once; others wait
 their turn. A restart of Janus ends the ones that are running: they show
 **Interrupted**, and **Continue** lets Janus pick up the open message.
-
-The main chat is long, so it shows the newest messages first; **Show earlier
-messages** loads older ones. For Janus, older parts are condensed into notes
-by the utility model: decisions, facts, dates and open points stay, the wording
-does not. If you want Janus to message someone you named only in that older
-part, it asks for your approval again. Without a utility model nothing is
-condensed.
 
 You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).

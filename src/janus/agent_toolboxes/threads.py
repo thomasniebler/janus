@@ -1,5 +1,9 @@
 """Threads of the main chat: start one for a task, pass the user's words on to one, read one, finish one.
 
+The main chat also looks up finished work here: ``search_history`` and ``open_history`` reach the lines of done
+threads and finished subjects (``services/chat_episodes.py``), which is how Janus gets at what is no longer told to
+it with every message.
+
 The entry exists only in the user's main chat and its threads, so an unattended run gets none of the tools. A thread
 gets only those about itself (``finish_thread``, ``link_todo``), so it cannot start or steer threads.
 
@@ -8,10 +12,10 @@ gets only those about itself (``finish_thread``, ``link_todo``), so it cannot st
 * ``send_to_thread`` passes on only whole sentences the user just wrote (``services/thread_handovers.py``), and never
   answers an approval.
 * ``finish_thread`` takes effect when the reply is stored (``services/thread_todos.py``).
-* ``read_thread`` returns outside text (a thread may quote mail or web pages), so its answer is scanned and marked
-  like any untrusted read.
+* ``read_thread``, ``search_history`` and ``open_history`` return outside text (a thread may quote mail or web
+  pages), so their answers are scanned and marked like any untrusted read.
 
-All but ``read_thread`` are in ``injection_guard.INJECTION_ESCALATED_TOOL_NAMES``: after a suspected prompt injection
+All but these three reads are in ``injection_guard.INJECTION_ESCALATED_TOOL_NAMES``: after a suspected prompt injection
 they do nothing, because a thread would carry the injected task on with a clean trace.
 """
 
@@ -24,8 +28,9 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import ToolContext, run_isolated_tool_mutation
-from janus.services import chat_threads, live_chats, thread_handovers, thread_todos
+from janus.services import chat_episodes, chat_threads, live_chats, thread_handovers, thread_todos
 from janus.services.chat_threads import MAX_THREADS_PER_TURN, ChatThreadService
+from janus.time_utils import utcnow
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
 THREADS_TOOL_ID = chat_threads.TOOL_ID
@@ -34,6 +39,8 @@ READ_THREAD_TOOL_NAME = "read_thread"
 SEND_TO_THREAD_TOOL_NAME = "send_to_thread"
 FINISH_THREAD_TOOL_NAME = "finish_thread"
 LINK_TODO_TOOL_NAME = "link_todo"
+SEARCH_HISTORY_TOOL_NAME = "search_history"
+OPEN_HISTORY_TOOL_NAME = "open_history"
 _LOG_SOURCE = "ChatThreads"
 
 
@@ -110,7 +117,28 @@ def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         """Link a thread to the user's open local task it is about; both then close together."""
         return _link(context, thread_id, todo_id)
 
-    return [start_thread, read_thread, send_to_thread, link_todo]
+    @tool(SEARCH_HISTORY_TOOL_NAME)
+    def search_history(query: str) -> dict[str, Any]:
+        """Find finished work of any age: done threads and finished subjects of this chat, one line each.
+
+        ``query`` is a few words that the work was about (a name, a thing, a place); a line matches when it or its
+        original messages have one of them. Use it when the user refers to something that is not in the messages
+        and lines you were given. ``open_history`` shows the original of a line. For mail, documents and facts
+        about the user, use the mail, knowledge and memory tools instead.
+        """
+        rows = chat_episodes.search(context.db, user_id, query)
+        return {"finished_work": [chat_episodes.describe(row) for row in rows]}
+
+    @tool(OPEN_HISTORY_TOOL_NAME)
+    def open_history(memory_id: int) -> dict[str, Any]:
+        """Read the original messages of one line of finished work, by its ``memory_id``.
+
+        For a thread these are its newest messages; send_to_thread with its ``thread_id`` opens it again when the
+        user wants to go on with it.
+        """
+        return chat_episodes.open_original(context.db, user_id, memory_id, utcnow())
+
+    return [start_thread, read_thread, send_to_thread, link_todo, search_history, open_history]
 
 
 def _build_own_tools(context: ToolContext, thread_id: int) -> list[BaseTool]:
@@ -177,7 +205,9 @@ THREADS_ENTRY = ToolRegistryEntry(
 __all__ = [
     "FINISH_THREAD_TOOL_NAME",
     "LINK_TODO_TOOL_NAME",
+    "OPEN_HISTORY_TOOL_NAME",
     "READ_THREAD_TOOL_NAME",
+    "SEARCH_HISTORY_TOOL_NAME",
     "SEND_TO_THREAD_TOOL_NAME",
     "START_THREAD_TOOL_NAME",
     "THREADS_ENTRY",

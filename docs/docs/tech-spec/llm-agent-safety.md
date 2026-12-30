@@ -64,7 +64,8 @@ Outside text reaches the model only inside an escaped, labelled boundary, preced
 | `<page_context>` | the chat page snapshot (2 KB) |
 | `<character_focus>` | the adaptive state's free-text focus |
 | `<memory_index>` | the pinned and review-confirmed memory facts in every system prompt |
-| `<untrusted_tool_output tool="threads">` | titles, states and newest replies of the threads, with every message in the main chat; a suspicious title or reply is withheld |
+| `<untrusted_tool_output tool="threads">` | titles, states and newest replies of the open threads, with every message in the main chat; a suspicious title or reply is withheld |
+| `<untrusted_tool_output tool="finished_work">` | the lines of finished work of the last 30 days, with every message in the main chat; a suspicious line is withheld ([Memory](memory.md#in-the-prompt)) |
 | `<fact>`, `<transcript>` | a memory fact and its source conversation in the memory review prompt |
 | `<untrusted_tool_output>` | output of every `reads_untrusted_content` entry |
 | `<web_search_result>`, `<web_page>`, `<chunk>`, `<shell_output>`, `<coding_agent_output>`, `<remote_agent_output>` | tool-specific inner boundaries |

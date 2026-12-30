@@ -556,6 +556,8 @@ export interface paths {
         /**
          * Get Conversation
          * @description Returns a conversation with its messages (the newest ``message_limit``, or all); opening it marks it read.
+         *
+         *     Opening a done thread also keeps its line of finished work in the main chat for another while.
          */
         get: operations["get_conversation_api_conversations__conversation_id__get"];
         put?: never;
@@ -585,7 +587,7 @@ export interface paths {
         put?: never;
         /**
          * Mark Conversation Read
-         * @description Clears the *new* marker: the user saw the thread's report in the main chat.
+         * @description Clears the *new* marker: the user saw the thread's report, or looks at the main chat now.
          */
         post: operations["mark_conversation_read_api_conversations__conversation_id__read_post"];
         delete?: never;
@@ -650,6 +652,46 @@ export interface paths {
         get: operations["list_conversation_delegations_api_conversations__conversation_id__delegations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Episodes
+         * @description Returns the finished work that has not faded from the main chat, oldest first.
+         */
+        get: operations["list_episodes_api_conversations_main_episodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/main/episodes/{episode_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Episode
+         * @description Returns the original of a line; opening it keeps the line in the chat for another while.
+         */
+        post: operations["open_episode_api_conversations_main_episodes__episode_id__open_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6364,6 +6406,8 @@ export interface components {
              * @default false
              */
             close_asked: boolean;
+            /** Seen At */
+            seen_at?: string | null;
         };
         /**
          * ConversationSummary
@@ -6423,6 +6467,8 @@ export interface components {
              * @default false
              */
             close_asked: boolean;
+            /** Seen At */
+            seen_at?: string | null;
         };
         /**
          * DashboardData
@@ -6784,6 +6830,50 @@ export interface components {
             status: components["schemas"]["TopicStatus"];
             /** Pinned */
             pinned: boolean;
+        };
+        /**
+         * Episode
+         * @description One line of finished work. ``title`` and ``result`` are model output: plain text for display only.
+         */
+        Episode: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "section";
+            /** Title */
+            title: string;
+            /** Result */
+            result: string;
+            /**
+             * Happened At
+             * Format: date-time
+             */
+            happened_at: string;
+            /** Thread Id */
+            thread_id: number | null;
+            /** First Message Id */
+            first_message_id: number | null;
+            /** Last Message Id */
+            last_message_id: number | null;
+            /** Fade */
+            fade: number;
+            /**
+             * Fades At
+             * Format: date-time
+             */
+            fades_at: string;
+        };
+        /**
+         * EpisodeOriginal
+         * @description A line with the messages of the main chat it stands for (none for a thread: the client opens it).
+         */
+        EpisodeOriginal: {
+            episode: components["schemas"]["Episode"];
+            /** Messages */
+            messages: components["schemas"]["MessageResponse"][];
         };
         /**
          * ErrorGroupResponse
@@ -13454,6 +13544,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DelegationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_episodes_api_conversations_main_episodes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Episode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_episode_api_conversations_main_episodes__episode_id__open_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                episode_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeOriginal"];
                 };
             };
             /** @description Validation Error */

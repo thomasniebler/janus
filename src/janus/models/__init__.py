@@ -33,6 +33,7 @@ from janus.models.coaches import (
     CoachReview,
 )
 from janus.models.conversations import (
+    ChatEpisode,
     ChatHandover,
     Conversation,
     ConversationMessage,
@@ -226,6 +227,7 @@ __all__ = [
     "ConversationOrigin",
     "ConversationToolCall",
     "ConversationUIBlock",
+    "ChatEpisode",
     "ChatHandover",
     "JanusNote",
     "DashboardWidgetKey",

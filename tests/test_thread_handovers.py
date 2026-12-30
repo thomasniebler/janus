@@ -335,7 +335,14 @@ def test_only_a_thread_can_finish_itself(user, db, client):
         )
         return set(prepared.tool_ids_by_name)
 
-    assert tools(main_chat(client)) == {"start_thread", "read_thread", "send_to_thread", "link_todo"}
+    assert tools(main_chat(client)) == {
+        "start_thread",
+        "read_thread",
+        "send_to_thread",
+        "link_todo",
+        "search_history",
+        "open_history",
+    }
     assert tools(_thread(client, db, user).id) == {"finish_thread", "link_todo"}
 
 

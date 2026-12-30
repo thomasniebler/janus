@@ -47,7 +47,6 @@ MAX_REPORTS = 40
 MAX_REPORT_CHARS = 1200
 #: Threads the main chat's model is told about with every message.
 OVERVIEW_OPEN = 15
-OVERVIEW_DONE = 5
 #: Newest messages ``read_thread`` returns, and how much of each.
 READ_MESSAGES = 12
 READ_MESSAGE_CHARS = 4000
@@ -376,8 +375,14 @@ start_thread for work that takes several steps, needs research, or is a subject 
 for several such things, start one thread for each. Do not start a thread for something you can answer now. A thread
 knows nothing of this chat, so write its task complete: goal, dates, names, wishes. After starting threads, say in one
 short sentence what you started; the user sees a card for each. What a thread found, and what you ask or tell the user
-by yourself, appears here as a message of that thread. You get the state of all threads with every message;
+by yourself, appears here as a message of that thread. You get the state of the open threads with every message;
 read_thread shows what was said in one.
+
+You do not get everything that was ever said here. Besides the newest messages you get a summary of what is still
+open, and the work finished lately as one line each; such a line leaves the list about a month after its last use.
+When the user refers to something older or you need a detail a line leaves out, look it up before you answer or
+ask: search_history finds finished work of any age by its words, and open_history shows the original messages.
+Never guess what was said earlier, and do not ask the user to repeat what you can look up.
 
 When the user adds to, changes or answers something that a thread is about, pass it on with send_to_thread instead of
 doing it here, also to a done thread, which opens again. Take a message with several subjects apart: each part to its
@@ -434,7 +439,7 @@ def system_note(conversation: models.Conversation, *, can_start: bool = True) ->
     note = _THREAD_NOTE.format(task=html.escape(task, quote=False)) if task else "\n\n# This is a thread"
     if can_start:
         note += _FINISH_NOTE
-        if (title := _unsuspected(_todo_title(conversation))) is not None:
+        if (title := unsuspected(_todo_title(conversation))) is not None:
             note += _TODO_NOTE.format(title=html.escape(title, quote=False))
     return note if can_start or task else ""
 
@@ -443,28 +448,28 @@ def system_note(conversation: models.Conversation, *, can_start: bool = True) ->
 WITHHELD = "(withheld: this text looked like a prompt injection)"
 
 
-def _unsuspected(text: str | None) -> str | None:
+def unsuspected(text: str | None) -> str | None:
+    """``text``, or :data:`WITHHELD` in its place when it looks like a prompt injection."""
     return WITHHELD if prompt_injection.scan_text(text).suspected else text
 
 
 def overview(db: Session, user_id: int) -> str | None:
-    """The state of the user's threads as an untrusted block for the main chat's model, or ``None`` without any.
+    """The state of the user's open threads as an untrusted block for the main chat's model, or ``None`` without any.
+
+    Done threads are not listed: each is one line of finished work that fades (``chat_episodes.prompt_block``).
 
     Titles and replies can quote mail or web pages. A suspicious one is left out instead of flagged: the block comes
     with every message, so a flag would keep the main chat's tools blocked for as long as the thread is listed.
     """
     service = ChatThreadService(db)
-    threads = [
-        *service.threads(user_id, done=False, limit=OVERVIEW_OPEN),
-        *service.threads(user_id, done=True, limit=OVERVIEW_DONE),
-    ]
+    threads = service.threads(user_id, done=False, limit=OVERVIEW_OPEN)
     statuses = service.statuses(user_id, threads)
     rows = [
         {
             "thread_id": thread.id,
-            "title": _unsuspected(thread.title),
+            "title": unsuspected(thread.title),
             "state": statuses[thread.id].state,
-            "newest_reply": _unsuspected(statuses[thread.id].preview),
+            "newest_reply": unsuspected(statuses[thread.id].preview),
             "todo_id": thread.planner_task_id,
         }
         for thread in threads

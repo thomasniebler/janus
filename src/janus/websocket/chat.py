@@ -70,6 +70,7 @@ from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TO
 from janus.services import (
     character_state_service,
     chat_condense,
+    chat_episodes,
     chat_history,
     chat_questions,
     chat_threads,
@@ -328,13 +329,30 @@ _TELEGRAM_NOTE = (
 def _with_thread_overview(
     db: Session, conversation: models.Conversation, prepared: PreparedStep, model_msg: str, user_id: int
 ) -> str:
-    """Return the main chat's model message with the state of its threads in front, as an untrusted read."""
-    block = chat_threads.overview(db, user_id) if conversation.is_main else None
-    if block is None:
+    """Return the main chat's model message with its threads and the work finished lately in front.
+
+    Both are untrusted reads. The finished work is the fading part of the active memory
+    (``services/chat_episodes.py``): done threads and finished subjects, one line each.
+    """
+    if not conversation.is_main:
+        return model_msg
+    if chat_episodes.sync_threads(db, user_id):
+        chat_episodes.start_writing(user_id)
+    parts = []
+    if (block := chat_threads.overview(db, user_id)) is not None:
+        parts.append(f"The current state of the open threads:\n{block}")
+    if (block := chat_episodes.prompt_block(db, user_id, utcnow())) is not None:
+        parts.append(f"{_FINISHED_WORK_NOTE}\n{block}")
+    if not parts:
         return model_msg
     prepared.trace.record(TurnToolCall("threads", "threads_overview", True))
-    return f"The current state of the threads:\n{block}\n\n{model_msg}"
+    return "\n\n".join([*parts, model_msg])
 
+
+#: Stands over the lines of finished work in the main chat's model message.
+_FINISHED_WORK_NOTE = (
+    "Work finished lately, one line each (search_history finds older work, open_history shows the original):"
+)
 
 #: What the model reads as the message when a thread starts on its task (``conversations.brief``).
 _START_TASK = "(Start working on the task of this thread now.)"
