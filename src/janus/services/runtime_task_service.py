@@ -39,7 +39,7 @@ from janus.schemas.runtime_tasks import (
     RuntimeTaskStep,
     RuntimeTaskSummary,
 )
-from janus.services import run_chats
+from janus.services import run_chats, topic_links
 from janus.trigger_service import CANCELLABLE_TRIGGER_STATUSES
 
 #: ``source`` filter values; ``trigger`` means ad-hoc runs without a definition.
@@ -421,6 +421,9 @@ def get_trigger_task_for_user(db: Session, user_id: int, trigger_id: str) -> Run
             **summary.model_dump(),
             **_state_fields(state),
             "trigger_source": trigger.source,
+            "topic": topic_links.topic_of_run(
+                db, user_id, definition_id=summary.definition_id, conversation_id=summary.conversation_id
+            ),
             "attempt_count": trigger.attempt_count,
             "last_error": trigger.last_error,
             "parent": parent,
@@ -453,6 +456,12 @@ def get_delegated_task_for_user(db: Session, user_id: int, delegation_id: str) -
             "allowed_tool_ids": list(delegation.allowed_tool_ids or []),
             "delegation_result": delegation.result,
             "delegation_error": delegation.error,
+            "topic": topic_links.topic_of_run(
+                db,
+                user_id,
+                definition_id=parent_trigger.definition_id if parent_trigger else None,
+                conversation_id=summary.conversation_id,
+            ),
             "parent": RuntimeTaskRef(kind="trigger", ref_id=parent_trigger.trigger_id) if parent_trigger else None,
         }
     )

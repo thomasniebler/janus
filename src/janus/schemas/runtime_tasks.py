@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from janus.schemas.topics import TopicRef
+
 #: Where a task came from: an ad-hoc trigger run, a run of a saved trigger
 #: definition, or a delegated child task.
 RuntimeTaskSource = Literal["trigger", "definition", "delegated"]
@@ -118,6 +120,8 @@ class RuntimeTaskDetail(RuntimeTaskSummary):
     steps: list[RuntimeTaskStep] = []
     #: Trigger runs only: the trigger source, attempts, and the latest error.
     trigger_source: str | None = None
+    #: The topic of its automation, else of its chat.
+    topic: TopicRef | None = None
     attempt_count: int | None = None
     last_error: str | None = None
     #: Delegated tasks only: the tools the child was granted, its result or error.

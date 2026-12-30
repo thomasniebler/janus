@@ -96,8 +96,8 @@ const meta = {
   title: 'Features/TopicManager',
   component: TopicManager,
   decorators: [
-    (Story) => (
-      <MemoryRouter>
+    (Story, { parameters }) => (
+      <MemoryRouter initialEntries={[(parameters.route as string | undefined) ?? '/memory?tab=topics']}>
         <Story />
       </MemoryRouter>
     ),
@@ -123,23 +123,15 @@ export const WatchingCandidateTopic: Story = {
 export const SelectedAutoTopic: Story = {
   decorators: [
     withQueryData(seed({ selected: { id: 1, detail: hiringDetail } })),
-    (Story) => (
-      <MemoryRouter initialEntries={['/memory?tab=topics&topic=1']}>
-        <Story />
-      </MemoryRouter>
-    ),
   ],
+  parameters: { route: '/memory?tab=topics&topic=1' },
 };
 
 export const SelectedManualTopicEditable: Story = {
   decorators: [
     withQueryData(seed({ selected: { id: 2, detail: manualDetail } })),
-    (Story) => (
-      <MemoryRouter initialEntries={['/memory?tab=topics&topic=2']}>
-        <Story />
-      </MemoryRouter>
-    ),
   ],
+  parameters: { route: '/memory?tab=topics&topic=2' },
 };
 
 export const Loading: Story = {

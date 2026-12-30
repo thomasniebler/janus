@@ -20,6 +20,7 @@ import { HelpTip } from '../../ui/HelpTip';
 import { ModelChoiceFields } from '../ModelChoiceFields';
 import { useTriggerDefinitionsPageContext } from '../../../hooks/pageContextSections';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
+import { TopicChip } from '../topics/TopicChip';
 import { TriggerEventPicker } from './TriggerEventPicker';
 import { isLocked, isOfferedToTriggers } from '../toolPolicyShared';
 import { TriggerRunLimitsFields } from './TriggerRunLimitsFields';
@@ -406,14 +407,14 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-semibold">{definition.name}</h4>
-                    {originBadge(definition)}
-                    {followUp && <Badge variant="gray">Runs once</Badge>}
+                    {originBadge(definition)} {followUp && <Badge variant="gray">Runs once</Badge>}
                     {!definition.enabled && <Badge variant="gray">{followUp ? 'Cancelled' : 'Disabled'}</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     {describeActivation(definition, eventCatalog)}
                     {definition.next_run_at && ` · next run ${formatUtcTimestamp(definition.next_run_at)}`}
                   </p>
+                  <TopicChip className="mt-1" topic={definition.topic} item={{ kind: 'automation', id: definition.id }} />
                   <TriggerEventOptionsSummary definition={definition} />
                   {followUp ? (
                     <>

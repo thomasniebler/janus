@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
+from janus.services import topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -35,6 +36,32 @@ def list_topics(
     """List tracked topics for the authenticated user."""
     service = TopicService(db)
     return service.list_topics(user.id, query=query, status=_parse_status(status_value), limit=limit)
+
+
+@router.put("/links", response_model=topic_schemas.TopicRef | None)
+def set_link(
+    payload: topic_schemas.TopicLink,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Put a thread, a task or an automation under a topic, or take it out."""
+    try:
+        return topic_links.set_topic(db, user.id, payload.kind, payload.item_id, payload.topic_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/{topic_id}/contents", response_model=topic_schemas.TopicContents)
+def get_topic_contents(
+    topic_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it."""
+    try:
+        return topic_links.contents(db, user.id, topic_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.get("/{topic_id}", response_model=topic_schemas.TopicDetail)

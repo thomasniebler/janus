@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { topicApi } from '../../api';
+import { topicLinksApi } from '../../lib/topicLinksApi';
 import { TopicManager } from './TopicManager';
 
 vi.mock('../../api', async (importOriginal) => {
@@ -43,6 +44,7 @@ const renderManager = (initialEntry: string = '/memory?tab=topics') => {
 describe('TopicManager', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.spyOn(topicLinksApi, 'contents').mockResolvedValue(response({ threads: [], tasks: [], automations: [], mentions: [], mention_count: 0 }));
   });
 
   it('loads and clears the selected topic detail from the query string', async () => {
@@ -124,11 +126,11 @@ describe('TopicManager', () => {
 
     renderManager('/memory?tab=topics&topic=11');
 
-    expect(await screen.findByText('Selected topic')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hiring pipeline' })).toBeInTheDocument();
     expect(await screen.findByText('Candidate feedback is due tomorrow.')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /clear selection/i }));
+    await user.click(screen.getByRole('button', { name: 'All topics' }));
 
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/memory?tab=topics');
   });

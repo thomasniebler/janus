@@ -1,7 +1,7 @@
 import { formatServerDateTime } from '../../lib/serverTime';
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { ArrowRight, Pin, Plus, RefreshCw, Save, Search, Tags, Trash2, X } from 'lucide-react';
+import { ArrowRight, Pin, Plus, RefreshCw, Search, Tags, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { topicApi } from '../../api';
 import type { TopicDetail, TopicStatus, TopicSummary, TopicUpdate } from '../../types';
@@ -11,6 +11,8 @@ import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
+import { TopicPage } from './topics/TopicPage';
+import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topics/topicWords';
 import { useTopicsPageContext } from '../../hooks/pageContextSections';
 
 const statusOptions: Array<{ value: TopicStatus | 'all'; label: string }> = [
@@ -21,97 +23,6 @@ const statusOptions: Array<{ value: TopicStatus | 'all'; label: string }> = [
   { value: 'ignored', label: 'Ignored' },
   { value: 'all', label: 'All' },
 ];
-
-const statusLabels: Record<TopicStatus, string> = {
-  candidate: 'watching',
-  active: 'active',
-  snoozed: 'snoozed',
-  resolved: 'resolved',
-  ignored: 'ignored',
-};
-
-const statusBadgeVariant = (status: TopicStatus) => {
-  if (status === 'active') {
-    return 'success';
-  }
-  if (status === 'candidate') {
-    return 'secondary';
-  }
-  return 'gray';
-};
-
-const parseMarkerKeywords = (value: string) =>
-  value
-    .split(',')
-    .map((keyword) => keyword.trim())
-    .filter((keyword) => keyword.length > 0);
-
-const ManualTopicEditor: React.FC<{
-  topic: TopicDetail;
-  isSaving: boolean;
-  onSave: (data: TopicUpdate) => void;
-}> = ({ topic, isSaving, onSave }) => {
-  const [title, setTitle] = useState(topic.title);
-  const [summary, setSummary] = useState(topic.summary ?? '');
-  const [markerKeywords, setMarkerKeywords] = useState(topic.marker_keywords.join(', '));
-
-  const canSave =
-    title.trim().length > 0 &&
-    summary.trim().length > 0 &&
-    parseMarkerKeywords(markerKeywords).length > 0;
-
-  return (
-    <div className="space-y-4 rounded-2xl border border-gray-100 dark:border-gray-800 p-4">
-      <div className="flex items-center gap-2">
-        <Save size={16} className="text-primary" />
-        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Edit manual topic</h4>
-      </div>
-      <Input
-        label="Title"
-        aria-label="Edit manual topic title"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        placeholder="Topic title"
-      />
-      <div className="space-y-1">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
-        <textarea
-          aria-label="Edit manual topic description"
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-          rows={3}
-          placeholder="Explain what belongs to this topic."
-          className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y"
-        />
-      </div>
-      <Input
-        label="Marker keywords"
-        aria-label="Edit manual topic marker keywords"
-        value={markerKeywords}
-        onChange={(event) => setMarkerKeywords(event.target.value)}
-        placeholder="Comma-separated keywords, senders, or phrases"
-      />
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() =>
-            onSave({
-              title: title.trim(),
-              summary: summary.trim(),
-              marker_keywords: parseMarkerKeywords(markerKeywords),
-            })
-          }
-          isLoading={isSaving}
-          disabled={!canSave}
-          icon={<Save size={16} />}
-        >
-          Save changes
-        </Button>
-      </div>
-    </div>
-  );
-};
 
 /** Refreshes every view a topic edit changes: the lists, the dashboard, and the open topic. */
 const invalidateTopicViews = (queryClient: QueryClient) => {
@@ -158,7 +69,7 @@ export const TopicManager: React.FC = () => {
     retry: false,
   });
 
-  useTopicsPageContext(topics, selectedTopic, statusFilter, query, { setStatus: setStatusFilter, setSearch: setQuery, select: (id) => setSelectedTopicId(id), form: { title: [createTitle, setCreateTitle], summary: [createSummary, setCreateSummary], marker_keywords: [createMarkerKeywords, setCreateMarkerKeywords] } }); // what Janus sees and may drive in chat (JAN-250, JAN-251)
+  useTopicsPageContext(hasSelectedTopic ? [] : topics, selectedTopic, statusFilter, query, { setStatus: setStatusFilter, setSearch: setQuery, select: (id) => setSelectedTopicId(id), form: { title: [createTitle, setCreateTitle], summary: [createSummary, setCreateSummary], marker_keywords: [createMarkerKeywords, setCreateMarkerKeywords] } }); // what Janus sees and may drive in chat (JAN-250, JAN-251)
 
   const updateTopic = useMutation({
     mutationFn: ({ id, data }: { id: number; data: TopicUpdate }) => topicApi.update(id, data),
@@ -180,11 +91,6 @@ export const TopicManager: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setSelectedTopicId(response.data.id);
     },
-  });
-
-  const updateManualTopic = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: TopicUpdate }) => topicApi.update(id, data),
-    onSuccess: () => invalidateTopicViews(queryClient),
   });
 
   const deleteTopic = useMutation({
@@ -220,6 +126,24 @@ export const TopicManager: React.FC = () => {
     }
     setSearchParams(nextSearchParams);
   };
+
+  if (hasSelectedTopic) {
+    return (
+      <>
+        <TopicPage
+          topic={selectedTopic}
+          isLoading={isSelectedTopicLoading}
+          isError={selectedTopicError != null}
+          onLeave={() => setSelectedTopicId(null)}
+          onUpdate={(id, data) => updateTopic.mutate({ id, data })}
+          isSaving={updateTopic.isPending}
+          onDelete={confirmDeleteTopic}
+          isDeleting={deleteTopic.isPending}
+        />
+        {dialog}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -278,136 +202,6 @@ export const TopicManager: React.FC = () => {
           </Button>
         </div>
       </Card>
-
-      {hasSelectedTopic && (
-        <Card className="p-4 md:p-6 space-y-4 border-primary/20">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Selected topic</p>
-              {isSelectedTopicLoading ? (
-                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                  <RefreshCw size={16} className="animate-spin" />
-                  Loading topic details…
-                </div>
-              ) : selectedTopic ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-xl font-bold tracking-tight">{selectedTopic.title}</h3>
-                    {selectedTopic.pinned && <Badge variant="primary">Pinned</Badge>}
-                    <Badge variant={statusBadgeVariant(selectedTopic.status)}>{statusLabels[selectedTopic.status]}</Badge>
-                    <Badge variant={selectedTopic.origin === 'manual' ? 'secondary' : 'gray'}>{selectedTopic.origin}</Badge>
-                    {selectedTopic.confidence && <Badge variant="secondary">{selectedTopic.confidence}</Badge>}
-                  </div>
-                  {selectedTopic.summary && (
-                    <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{selectedTopic.summary}</p>
-                  )}
-                  {selectedTopic.marker_keywords.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedTopic.marker_keywords.map((keyword) => (
-                        <Badge key={keyword} variant="gray">
-                          {keyword}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-xs text-gray-400 dark:text-gray-500">
-                    {selectedTopic.evidence_count} evidence item{selectedTopic.evidence_count === 1 ? '' : 's'} • Last seen{' '}
-                    {formatServerDateTime(selectedTopic.last_seen_at)}
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-amber-700 dark:text-amber-300">
-                  {selectedTopicError ? 'This topic could not be loaded.' : 'No topic is currently selected.'}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {selectedTopic && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => confirmDeleteTopic(selectedTopic)}
-                  isLoading={deleteTopic.isPending && deleteTopic.variables === selectedTopic.id}
-                  icon={<Trash2 size={14} className="text-red-500" />}
-                >
-                  Delete
-                </Button>
-              )}
-              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedTopicId(null)} icon={<X size={14} />}>
-                Clear selection
-              </Button>
-            </div>
-          </div>
-
-          {selectedTopic && (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => updateTopic.mutate({ id: selectedTopic.id, data: { pinned: !selectedTopic.pinned } })}
-                  isLoading={updateTopic.isPending}
-                  icon={<Pin size={14} />}
-                >
-                  {selectedTopic.pinned ? 'Unpin' : 'Pin'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    updateTopic.mutate({
-                      id: selectedTopic.id,
-                      data: { status: selectedTopic.status === 'active' ? 'resolved' : 'active' },
-                    })
-                  }
-                  isLoading={updateTopic.isPending}
-                >
-                  {selectedTopic.status === 'active'
-                    ? 'Resolve'
-                    : selectedTopic.status === 'candidate'
-                      ? 'Confirm'
-                      : 'Reactivate'}
-                </Button>
-              </div>
-
-              {selectedTopic.origin === 'manual' && (
-                <ManualTopicEditor
-                  key={`${selectedTopic.id}:${selectedTopic.updated_at}`}
-                  topic={selectedTopic}
-                  isSaving={updateManualTopic.isPending}
-                  onSave={(data) => updateManualTopic.mutate({ id: selectedTopic.id, data })}
-                />
-              )}
-
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Recent evidence</h4>
-                {selectedTopic.evidence.length > 0 ? (
-                  <div className="space-y-3">
-                    {selectedTopic.evidence.slice(0, 3).map((evidence) => (
-                      <div key={evidence.id} className="rounded-2xl border border-gray-100 dark:border-gray-800 p-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="gray">{evidence.source_type}</Badge>
-                          <Badge variant="secondary">{evidence.evidence_role}</Badge>
-                        </div>
-                        {evidence.excerpt && (
-                          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{evidence.excerpt}</p>
-                        )}
-                        <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">{formatServerDateTime(evidence.created_at)}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No supporting evidence has been captured yet.</p>
-                )}
-              </div>
-            </>
-          )}
-        </Card>
-      )}
 
       <Card className="p-4 md:p-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
@@ -486,12 +280,12 @@ export const TopicManager: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        variant={hasSelectedTopic && selectedTopic?.id === topic.id ? 'secondary' : 'outline'}
+                        variant={'outline'}
                         size="sm"
                         onClick={() => setSelectedTopicId(topic.id)}
                         icon={<ArrowRight size={14} />}
                       >
-                        View details
+                        Open
                       </Button>
                       <Button
                         type="button"

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from janus import llm_service, models, reminder_service, time_utils
-from janus.services import knowledge_index, topic_text, wiki_hierarchy
+from janus.services import knowledge_index, topic_links, topic_text, wiki_hierarchy
 
 _CONFIDENCE_RANK = {
     models.ConfidenceLevel.LOW: 1,
@@ -599,12 +599,7 @@ class TopicService:
 
         wiki_hierarchy.detach_topic(self.db, topic)
         self.db.query(models.TopicEvidence).filter(models.TopicEvidence.topic_id == topic_id).delete()
-        self.db.query(models.TopicSuggestion).filter(models.TopicSuggestion.topic_id == topic_id).update(
-            {models.TopicSuggestion.topic_id: None}
-        )
-        self.db.query(models.PlannerSuggestion).filter(models.PlannerSuggestion.source_topic_id == topic_id).update(
-            {models.PlannerSuggestion.source_topic_id: None}
-        )
+        topic_links.detach_topic(self.db, topic_id)
         self.db.delete(topic)
         self.db.commit()
         return True

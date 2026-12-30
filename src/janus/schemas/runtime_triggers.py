@@ -12,6 +12,7 @@ from janus.models import (
     TriggerDefinitionOrigin,
     TriggerProposalStatus,
 )
+from janus.schemas.topics import TopicRef
 from janus.trigger_events import TriggerEvent, TriggerSubsystem
 
 
@@ -233,6 +234,8 @@ class TriggerDefinitionResponse(BaseModel):
     last_run_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    #: The topic it is about.
+    topic: TopicRef | None = None
     #: JAN-235: ``None`` unless Janus drafted this definition; only approved ones are listed here.
     proposal_status: TriggerProposalStatus | None = None
     #: Janus's reason for the draft -- untrusted text, render it escaped.

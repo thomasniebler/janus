@@ -30,7 +30,7 @@ Pages compose feature components; there are no monolithic pages. `src/components
 | `/chat` | full-page chat |
 | `/briefing` | Morning briefing |
 | `/automations` | Tabs `automations` (definitions, proposals, webhooks), `runs` (runs and background steps with step traces, a link to their chat, and Delete for one that has not started) and `briefing` (briefing, Secretary, vacation). `/tasks`, `/settings?tab=runtime` and `/settings?tab=briefing` redirect here |
-| `/memory` | Memory tabs: About you, Topics, Documents, Wiki, Year in Review. All facts, Knowledge and Mail Prioritization Rules are linked from About you and join the tab row while open |
+| `/memory` | Memory tabs: About you, Topics (the list, or one topic's page with `topic=<id>`), Documents, Wiki, Year in Review. All facts, Knowledge and Mail Prioritization Rules are linked from About you and join the tab row while open |
 | `/day` | the next 14 days: events and tasks by day, planner suggestions, important mail; `/planner` redirects here |
 | `/coaches` | [coaches](coaches.md): question, weeks, verdicts, settings, new coach |
 | `/emails` | every mail, list and detail; linked from the Day page, not in the navigation |

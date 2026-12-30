@@ -91,6 +91,13 @@ class Conversation(database.Base):
     done_by_janus = Column(Boolean, nullable=False, default=False, server_default="0")
     #: The user's local task this thread works on; both close together (``services/thread_todos.py``).
     planner_task_id = Column(Integer, nullable=True)
+    #: The topic this thread is about (``services/topic_links.py``).
+    topic_id = Column(
+        Integer,
+        ForeignKey("tracked_topics.id", name="fk_conversations_topic_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     #: The task was ticked off while the thread still worked: the user is asked whether to stop it.
     close_asked = Column(Boolean, nullable=False, default=False, server_default="0")
     #: The condensed older part of a main chat, up to and including message ``summary_until_id``.
@@ -111,6 +118,7 @@ class Conversation(database.Base):
     delegations = relationship("RuntimeDelegation", back_populates="conversation")
     handovers = relationship("ChatHandover", back_populates="thread", cascade="all, delete-orphan")
     user = relationship("User")
+    topic = relationship("TrackedTopic")
 
 
 class ConversationMessage(database.Base):

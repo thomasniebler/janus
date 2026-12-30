@@ -1,3 +1,4 @@
+import type { TopicRef } from './topicLinksApi';
 import type { ConfidenceLevel, PlannerItemSource } from '../types';
 
 /**
@@ -16,6 +17,8 @@ export interface Task {
   list_name?: string | null;
   /** Its page at the service. */
   external_url?: string | null;
+  /** The topic it belongs to. */
+  topic?: TopicRef | null;
   read_only: boolean;
   title: string;
   description?: string | null;

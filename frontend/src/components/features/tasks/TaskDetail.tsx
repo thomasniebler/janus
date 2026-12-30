@@ -17,6 +17,7 @@ import {
   type RuntimeTaskRef,
 } from '../../../lib/runtimeTasks';
 import { Card, CardContent } from '../../ui/Card';
+import { TopicChip } from '../topics/TopicChip';
 import { DeleteTaskButton } from './DeleteTaskButton';
 import { TaskStatusBadge } from './TaskStatusBadge';
 import { TaskStepList } from './TaskStepList';
@@ -28,7 +29,8 @@ const formatTime = (value: string | null): string => (value ? (formatServerDateT
 
 /** Where this task connects to the rest of Janus: its definition, chat, the run that spawned it. */
 const TaskLinks: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => (
-  <div className="flex flex-wrap gap-x-4 gap-y-2">
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    {task.topic && <TopicChip topic={task.topic} />}
     {task.definition_id != null && (
       <Link to="/automations" className={linkClassName}>
         <Settings2 size={14} aria-hidden /> Open the automation “{task.definition_name ?? 'deleted'}”

@@ -138,7 +138,7 @@ def _join(db: Session, twin: models.PlannerTask, task: models.PlannerTask) -> No
     """Give ``task`` everything its equal ``twin`` has, which is deleted afterwards (no commit)."""
     for name in ("remote_id", "remote_list_id", "remote_list_name", "remote_url", "remote_snapshot"):
         setattr(task, name, getattr(twin, name))
-    for name in ("description", "parent_task_id", "priority", "scheduled_for", "sort_order", "moved_from"):
+    for name in ("description", "parent_task_id", "priority", "scheduled_for", "sort_order", "moved_from", "topic_id"):
         if getattr(task, name) in (None, ""):
             setattr(task, name, getattr(twin, name))
     if task.urgency == models.TaskUrgency.NORMAL:

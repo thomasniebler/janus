@@ -114,6 +114,13 @@ class PlannerTask(database.Base):
     scheduled_for = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     source = Column(Enum(PlannerItemSource), default=PlannerItemSource.MANUAL, nullable=False)
+    #: The topic this task is about (``services/topic_links.py``).
+    topic_id = Column(
+        Integer,
+        ForeignKey("tracked_topics.id", name="fk_planner_tasks_topic_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     confidence = Column(Enum(ConfidenceLevel), nullable=True)
     #: A ``TaskBackend`` value.
     backend = Column(String(16), default="local", server_default="local", nullable=False, index=True)
@@ -130,6 +137,7 @@ class PlannerTask(database.Base):
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     user = relationship("User")
+    topic = relationship("TrackedTopic")
     parent = relationship("PlannerTask", remote_side=[id], back_populates="children")
     children = relationship("PlannerTask", back_populates="parent")
 

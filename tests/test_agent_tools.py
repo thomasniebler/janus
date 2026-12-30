@@ -105,6 +105,7 @@ def test_build_tool_set_gates_on_real_connections(db):
         "search_topics",
         "get_topic_detail",
         "update_topic_state",
+        "link_to_topic",
         "search_knowledge",
         "get_entity",
         "list_wiki",

@@ -13,15 +13,15 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  */
 export const DOMAIN_QUERY_KEYS = {
   memory: [['memory-facts'], ['memory-compaction-latest'], ['year-review']],
-  topics: [['topics'], ['topic-detail'], ['dashboard', 'topics'], ['year-review']],
+  topics: [['topics'], ['topic-detail'], ['topic-contents'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
   emails: [['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
-  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review'], ['suggestion-counts']],
+  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review'], ['suggestion-counts'], ['topic-contents']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
   skills: [['skills'], ['skill-suggestions'], ['suggestion-counts']],
   dashboard_widgets: [['dashboard', 'widgets']],
   // Janus's suggested automations are trigger_definitions rows too (JAN-235): list, history, and the nav-badge count.
-  trigger_definitions: [['trigger-definitions'], ['trigger-proposals']],
+  trigger_definitions: [['trigger-definitions'], ['trigger-proposals'], ['topic-contents']],
   trigger_runs: [['runtime-triggers'], ['runtime-tasks'], ['runtime-task'], ['trigger-definitions']],
   knowledge: [
     ['knowledge-sources'],
@@ -39,7 +39,7 @@ export const DOMAIN_QUERY_KEYS = {
   // Account rows too: the connector thread flips their connection status (JAN-223).
   whatsapp: [['dashboard', 'whatsapp-messages'], ['whatsapp-accounts']],
   // A conversation Janus started (JAN-319), or one opened elsewhere: the history list and the Chat badge.
-  conversations: [['conversations'], ['year-review']],
+  conversations: [['conversations'], ['year-review'], ['topic-contents']],
   // Vacation periods and what is held for their digest: the settings card and the Dashboard banner.
   vacation: [['vacation']],
   // A coach's question, its week and what it changed: the Coaches page, the owl's question and the nav badge.

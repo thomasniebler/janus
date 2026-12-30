@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 
 import type { Task } from '../../../types';
+import { TopicChip } from '../topics/TopicChip';
 
 /** Only web addresses become links; the address comes from the service. */
 const isWebAddress = (url: string | null | undefined): url is string => /^https:\/\//.test(url ?? '');
@@ -24,7 +25,7 @@ export const TaskOrigin: React.FC<{ task: Task }> = ({ task }) => {
   );
 };
 
-/** Below a task's title: its notes in one line, unless they only repeat the title, and where it lives. */
+/** Below a task's title: its notes in one line, unless they only repeat the title, where it lives, and its topic. */
 export const TaskDetails: React.FC<{ task: Task; showOrigin: boolean; className?: string }> = ({
   task,
   showOrigin,
@@ -35,6 +36,7 @@ export const TaskDetails: React.FC<{ task: Task; showOrigin: boolean; className?
     <>
       {notes && notes !== task.title && <p title={notes} className={`truncate ${className}`}>{notes}</p>}
       {showOrigin && <p className={className}><TaskOrigin task={task} /></p>}
+      {task.topic && <TopicChip topic={task.topic} item={{ kind: 'task', id: task.id }} className="mt-1" />}
     </>
   );
 };

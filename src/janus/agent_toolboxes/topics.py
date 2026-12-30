@@ -8,6 +8,7 @@ from langchain_core.tools import BaseTool, tool
 
 from janus import models
 from janus.agent_toolboxes.shared import ToolContext, run_isolated_tool_mutation
+from janus.services import topic_links
 from janus.services.topic_service import TopicService
 
 
@@ -78,4 +79,16 @@ def build_topic_tools(context: ToolContext) -> list[BaseTool]:
             ),
         )
 
-    return [list_topics, create_topic, search_topics, get_topic_detail, update_topic_state]
+    @tool("link_to_topic")
+    def link_to_topic(kind: topic_links.LinkKind, item_id: int, topic_id: int | None) -> dict[str, Any]:
+        """Put one of the user's threads, local tasks or automations under the topic it is about.
+
+        The user sees everything about a topic on its page. ``item_id`` is the thread_id, the id of a local task or
+        the id of an automation. ``topic_id`` null takes it out of its topic again.
+        """
+        topic = run_isolated_tool_mutation(
+            context, lambda db: db, lambda db: topic_links.set_topic(db, user_id, kind, item_id, topic_id)
+        )
+        return {"kind": kind, "item_id": item_id, "topic": topic}
+
+    return [list_topics, create_topic, search_topics, get_topic_detail, update_topic_state, link_to_topic]

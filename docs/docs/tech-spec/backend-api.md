@@ -58,7 +58,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/images` | `images.py` | generated images, owner-scoped, `no-store` |
 | `/api/memory` | `memory.py` | memory facts (with their review state and category; a `PATCH` that carries the summary confirms the fact, a category alone does not), compaction, `PUT /{id}/pin` (pin into or hide from the memory index) |
-| `/api/topics` | `topics.py` | tracked topics and their evidence |
+| `/api/topics` | `topics.py` | tracked topics and their evidence; `GET /{id}/contents` (threads, tasks, automations and mentions of one topic), `PUT /links` (puts a thread, a task or an automation under a topic, `topic_id` null takes it out) |
 | `/api/knowledge` | `knowledge.py` | uploads, sources, extraction settings, entities, merge suggestions, search, flagged passages, graph |
 | `/api/wiki` | `wiki.py` | wiki pages, revisions, proposals, provenance, the page tree (`PUT /pages/{id}/parent`, `POST /groups`) and backlinks |
 | `/api/planner` | `planner.py`, `planner_sources.py`, `planner_items.py`, `planner_events.py`, `planner_tasks.py`, `planner_suggestions.py`, `llm_models.py` | planner accounts and sync, imported events and tasks, tasks and local events, where new events go (`GET`/`PUT /event-calendars`; `POST /local/events` takes a `calendar_id`), where the tasks live (`GET /task-backends`, `PUT /task-backend`), reminders from mail (list, complete, reopen), suggestions and bulk dismissal, LLM settings, model listing and connection test |

@@ -178,7 +178,7 @@ test.describe('Memory page', () => {
     await page.getByRole('button', { name: /save topic/i }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
 
-    await page.locator('div.rounded-2xl').filter({ hasText: title }).getByRole('link', { name: 'Wiki page' }).first().click();
+    await page.getByTestId('topic-page').getByRole('link', { name: 'Wiki page' }).click();
     await expect(page).toHaveURL(/tab=wiki&topic=\d+/);
     await expect(page.getByText(/This topic has no wiki page yet/)).toBeVisible();
 

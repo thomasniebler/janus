@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.orm import relationship
 
 from janus import database
 from janus.time_utils import utcnow
@@ -158,6 +159,13 @@ class TriggerDefinition(database.Base):
     #: (``agent_task_runner``), ``0`` switches that limit off for this definition.
     max_tool_calls = Column(Integer, nullable=True)
     max_run_seconds = Column(Integer, nullable=True)
+    #: The topic this automation is about (``services/topic_links.py``).
+    topic_id = Column(
+        Integer,
+        ForeignKey("tracked_topics.id", name="fk_trigger_definitions_topic_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     next_run_at = Column(DateTime, nullable=True, index=True)
     last_run_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
@@ -178,6 +186,8 @@ class TriggerDefinition(database.Base):
     approval_fingerprint = Column(String(64), nullable=True)
     rejected_at = Column(DateTime, nullable=True)
     rejection_reason = Column(Text, nullable=True)
+
+    topic = relationship("TrackedTopic")
 
 
 class ToolPolicy(database.Base):
