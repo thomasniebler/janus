@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, ChevronRight, CircleAlert, Clock, Hand, MessageSquare, RefreshCw } from 'lucide-react';
 
 import type { ConversationSummary } from '../../types';
+import { WorkStepsPreview } from './WorkSteps';
 import { threadStateLabel } from './chatThreads';
 
 const QUIET = 'text-gray-500 dark:text-gray-400';
@@ -39,7 +40,7 @@ interface ThreadCardProps {
   onOpen: () => void;
 }
 
-/** A thread as the main chat shows it: title, what it is doing, and the start of its newest reply unless that stands in the chat as a message. */
+/** A thread as the main chat shows it: title, what it is doing, its steps, and the start of its newest reply unless that stands in the chat as a message. */
 export const ThreadCard: React.FC<ThreadCardProps> = ({ thread, title, isOpen = false, onOpen }) => (
   <button
     type="button"
@@ -56,6 +57,7 @@ export const ThreadCard: React.FC<ThreadCardProps> = ({ thread, title, isOpen = 
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold text-gray-800 dark:text-gray-100">{title}</span>
       <ThreadStateMarker thread={thread} className="mt-0.5" />
+      <WorkStepsPreview thread={thread} />
       {thread.preview && !thread.report && (
         <span className="mt-0.5 line-clamp-2 text-xs text-gray-600 dark:text-gray-300">{thread.preview}</span>
       )}

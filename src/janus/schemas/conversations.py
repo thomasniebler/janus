@@ -84,6 +84,15 @@ class ThreadReport(BaseModel):
         )
 
 
+class ThreadSteps(BaseModel):
+    """How Janus goes about a thread's work; plain text it wrote itself."""
+
+    approach: str
+    steps: list[str]
+    #: How many steps are finished, counted from the first; the next one is current.
+    done: int
+
+
 class ThreadTodo(BaseModel):
     """The local task a thread is linked to."""
 

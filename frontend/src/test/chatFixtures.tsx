@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react';
 
 import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
-import type { ConversationSummary, ThreadReport, ToolCallRecord } from '../types';
+import type { ConversationSummary, ThreadReport, ToolCallRecord, WorkSteps } from '../types';
 
 const nothing = () => {};
 
@@ -33,6 +33,13 @@ export const chatThread = (overrides: Partial<ConversationSummary> = {}): Conver
   preview: 'The 9:06 is direct and takes 2:15 h.',
   ...overrides,
 });
+
+/** A thread's steps with the first two finished. */
+export const workSteps: WorkSteps = {
+  approach: 'I compare direct trains first, because the meeting starts at noon, and then check the price.',
+  steps: ['Find trains that arrive before noon', 'Check the calendar for the day', 'Compare prices', 'Suggest one'],
+  done: 2,
+};
 
 /** What a thread says in the main chat. */
 export const threadReport = (overrides: Partial<ThreadReport> = {}): ThreadReport => ({

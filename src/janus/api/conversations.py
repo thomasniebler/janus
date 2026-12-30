@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
-from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadTodo
+from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadSteps, ThreadTodo
 from janus.services import chat_episodes, chat_threads, live_chats, thread_todos
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
@@ -47,6 +47,8 @@ class ConversationSummary(BaseModel):
     parent_id: int | None = None
     #: The task Janus wrote for a thread it started; ``None`` when the user started it.
     brief: str | None = None
+    #: How Janus goes about a thread's work, and the steps it ticks off.
+    work_steps: ThreadSteps | None = None
     done_at: datetime | None = None
     #: What a thread (or the main chat) is doing; ``None`` for a chat outside the main chat.
     state: chat_threads.ThreadState | None = None

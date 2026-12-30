@@ -100,6 +100,10 @@ export const conversationSummarySchema = z.looseObject({
   is_main: z.boolean().optional(),
   parent_id: z.number().int().nullable().optional(),
   brief: z.string().nullable().optional(),
+  work_steps: z
+    .looseObject({ approach: z.string(), steps: z.array(z.string()), done: z.number().int() })
+    .nullable()
+    .optional(),
   done_at: z.string().nullable().optional(),
   done_by_janus: z.boolean().optional(),
   // The local task a thread closes together with.

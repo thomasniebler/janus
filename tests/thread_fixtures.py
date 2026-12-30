@@ -128,6 +128,7 @@ def states(client) -> list[str]:
     return [thread["state"] for thread in threads(client)]
 
 
-def start(title: str, task: str) -> tuple[str, dict]:
+def start(title: str, task: str, **more) -> tuple[str, dict]:
     """A scripted ``start_thread`` call."""
-    return ("start_thread", {"title": title, "task": task})
+    work = {"approach": f"Look at {title} first", "steps": ["Look", "Compare", "Answer"]}
+    return ("start_thread", {"title": title, "task": task, **work, **more})

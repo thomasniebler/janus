@@ -3096,7 +3096,7 @@ export interface paths {
         };
         /**
          * List Runtime Tasks
-         * @description Return one newest-first page of the user's trigger runs and delegated tasks.
+         * @description Return one newest-first page of the user's trigger runs and delegated tasks; cancelled ones only on request.
          */
         get: operations["list_runtime_tasks_api_runtime_tasks__get"];
         put?: never;
@@ -3121,7 +3121,11 @@ export interface paths {
         get: operations["get_trigger_task_api_runtime_tasks_triggers__trigger_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Trigger Task
+         * @description Take a trigger run that is not running out of the queue; it never runs. A running or finished one is a 409.
+         */
+        delete: operations["delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3141,7 +3145,11 @@ export interface paths {
         get: operations["get_delegated_task_api_runtime_tasks_delegations__delegation_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Delegated Task
+         * @description Take a delegated task that has not started out of the queue; a running or finished one is a 409.
+         */
+        delete: operations["delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6388,6 +6396,7 @@ export interface components {
             parent_id?: number | null;
             /** Brief */
             brief?: string | null;
+            work_steps?: components["schemas"]["ThreadSteps"] | null;
             /** Done At */
             done_at?: string | null;
             /** State */
@@ -6449,6 +6458,7 @@ export interface components {
             parent_id?: number | null;
             /** Brief */
             brief?: string | null;
+            work_steps?: components["schemas"]["ThreadSteps"] | null;
             /** Done At */
             done_at?: string | null;
             /** State */
@@ -9008,7 +9018,7 @@ export interface components {
          * @description Persisted lifecycle state for one delegated child task (JAN-200).
          * @enum {string}
          */
-        RuntimeDelegationStatus: "queued" | "running" | "completed" | "failed";
+        RuntimeDelegationStatus: "queued" | "running" | "completed" | "failed" | "cancelled";
         /**
          * RuntimeStepTrace
          * @description The tool trace recorded for one executed step (decoded from its audit header).
@@ -9094,6 +9104,13 @@ export interface components {
             definition_name?: string | null;
             /** Conversation Id */
             conversation_id?: number | null;
+            /** Conversation Title */
+            conversation_title?: string | null;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
             /**
              * Child Count
              * @default 0
@@ -9243,6 +9260,13 @@ export interface components {
             definition_name?: string | null;
             /** Conversation Id */
             conversation_id?: number | null;
+            /** Conversation Title */
+            conversation_title?: string | null;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
             /**
              * Child Count
              * @default 0
@@ -10283,6 +10307,18 @@ export interface components {
             created_at: string;
             /** Ui Blocks */
             ui_blocks: components["schemas"]["UIBlockResponse"][];
+        };
+        /**
+         * ThreadSteps
+         * @description How Janus goes about a thread's work; plain text it wrote itself.
+         */
+        ThreadSteps: {
+            /** Approach */
+            approach: string;
+            /** Steps */
+            steps: string[];
+            /** Done */
+            done: number;
         };
         /**
          * ThreadTodo
@@ -18831,6 +18867,40 @@ export interface operations {
             };
         };
     };
+    delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_delegated_task_api_runtime_tasks_delegations__delegation_id__get: {
         parameters: {
             query?: never;
@@ -18855,6 +18925,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RuntimeTaskDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                delegation_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

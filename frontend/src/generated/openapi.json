@@ -16580,7 +16580,7 @@
           "runtime-tasks"
         ],
         "summary": "List Runtime Tasks",
-        "description": "Return one newest-first page of the user's trigger runs and delegated tasks.",
+        "description": "Return one newest-first page of the user's trigger runs and delegated tasks; cancelled ones only on request.",
         "operationId": "list_runtime_tasks_api_runtime_tasks__get",
         "parameters": [
           {
@@ -16816,6 +16816,88 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Delete Trigger Task",
+        "description": "Take a trigger run that is not running out of the queue; it never runs. A running or finished one is a 409.",
+        "operationId": "delete_trigger_task_api_runtime_tasks_triggers__trigger_id__delete",
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trigger Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/runtime/tasks/delegations/{delegation_id}": {
@@ -16895,6 +16977,88 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Delete Delegated Task",
+        "description": "Take a delegated task that has not started out of the queue; a running or finished one is a 409.",
+        "operationId": "delete_delegated_task_api_runtime_tasks_delegations__delegation_id__delete",
+        "parameters": [
+          {
+            "name": "delegation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Delegation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -31162,6 +31326,16 @@
             ],
             "title": "Brief"
           },
+          "work_steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadSteps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "done_at": {
             "anyOf": [
               {
@@ -31337,6 +31511,16 @@
               }
             ],
             "title": "Brief"
+          },
+          "work_steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadSteps"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "done_at": {
             "anyOf": [
@@ -37861,7 +38045,8 @@
           "queued",
           "running",
           "completed",
-          "failed"
+          "failed",
+          "cancelled"
         ],
         "title": "RuntimeDelegationStatus",
         "description": "Persisted lifecycle state for one delegated child task (JAN-200)."
@@ -38077,6 +38262,22 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "conversation_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Title"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "default": false
           },
           "child_count": {
             "type": "integer",
@@ -38483,6 +38684,22 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "conversation_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Title"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "default": false
           },
           "child_count": {
             "type": "integer",
@@ -41507,6 +41724,33 @@
         ],
         "title": "ThreadReport",
         "description": "A message of a thread as the main chat shows it."
+      },
+      "ThreadSteps": {
+        "properties": {
+          "approach": {
+            "type": "string",
+            "title": "Approach"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approach",
+          "steps",
+          "done"
+        ],
+        "title": "ThreadSteps",
+        "description": "How Janus goes about a thread's work; plain text it wrote itself."
       },
       "ThreadTodo": {
         "properties": {

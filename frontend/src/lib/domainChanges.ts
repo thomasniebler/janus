@@ -22,7 +22,7 @@ export const DOMAIN_QUERY_KEYS = {
   dashboard_widgets: [['dashboard', 'widgets']],
   // Janus's suggested automations are trigger_definitions rows too (JAN-235): list, history, and the nav-badge count.
   trigger_definitions: [['trigger-definitions'], ['trigger-proposals']],
-  trigger_runs: [['runtime-triggers'], ['trigger-definitions']],
+  trigger_runs: [['runtime-triggers'], ['runtime-tasks'], ['runtime-task'], ['trigger-definitions']],
   knowledge: [
     ['knowledge-sources'],
     ['knowledge-entities'],

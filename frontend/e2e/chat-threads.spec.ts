@@ -36,12 +36,14 @@ const script = (main: (request: StubRequest) => StubReply, thread: (request: Stu
     return isThread(request) ? thread(request) : main(request);
   });
 
+const PLAN = { approach: 'I look first and compare then.', steps: ['Look around', 'Compare', 'Suggest one'] };
+
 const startsThreads =
   (...tasks: { title: string; task: string }[]) =>
   (request: StubRequest): StubReply => {
     if (hasRunTool(request)) return { chunks: ['I started them.'] };
     if (!lastUserMessage(request).includes('plan it')) return { chunks: ['Main answer.'] };
-    return { chunks: [], toolCalls: tasks.map((task) => ({ name: 'start_thread', arguments: task })) };
+    return { chunks: [], toolCalls: tasks.map((task) => ({ name: 'start_thread', arguments: { ...PLAN, ...task } })) };
   };
 
 const openMain = async (page: Page) => {
@@ -103,6 +105,38 @@ test('Janus starts threads from the main chat and the user follows them there', 
   await expect(chat.getByRole('group', { name: 'Threads' }).getByText('Trip')).toBeVisible();
   await thread.getByRole('button', { name: 'Close thread' }).click();
   await expect(thread).toHaveCount(0);
+  await context.close();
+});
+
+test('the steps of a thread are ticked off on its card while it works', async ({ page: adminPage, browser }) => {
+  await stub.useAsBackendModel(adminPage);
+  const { context, page } = await signInAsNewUser(browser, adminPage);
+  const gate = deferred();
+  script(startsThreads({ title: 'Gift', task: 'Find a gift' }), (request) => {
+    const updates = request.messages.filter((message) => message.role === 'tool').length;
+    if (updates === 0) return { chunks: [], toolCalls: [{ name: 'update_steps', arguments: { done: 1 } }] };
+    if (updates === 1) return { chunks: [], toolCalls: [{ name: 'update_steps', arguments: { done: 3 } }], gate: gate.promise };
+    return { chunks: ['A paint box.'] };
+  });
+  const chat = await openMain(page);
+  await say(page, 'plan it');
+  const card = chat.getByTestId('thread-card');
+  await expect(card).toContainText(PLAN.approach);
+  const step = (name: string) => card.locator('[data-state]').filter({ hasText: name });
+  await expect(step('Look around')).toHaveAttribute('data-state', 'done');
+  await expect(step('Compare')).toHaveAttribute('data-state', 'working');
+  await expect(step('Suggest one')).toHaveAttribute('data-state', 'open');
+
+  // A click on the list opens the thread beside the chat, with the same list in its head.
+  await step('Compare').click();
+  const thread = chat.getByRole('region', { name: 'Thread', exact: true });
+  await thread.getByText('Step 2 of 3: Compare').click();
+  await expect(thread.getByText(PLAN.approach)).toBeVisible();
+
+  gate.release();
+  await expect(thread.getByText('A paint box.')).toBeVisible();
+  await expect(card).toContainText('All 3 steps done');
+  await expect(thread.getByText('All 3 steps done')).toBeVisible();
   await context.close();
 });
 

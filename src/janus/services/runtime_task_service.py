@@ -39,6 +39,8 @@ from janus.schemas.runtime_tasks import (
     RuntimeTaskStep,
     RuntimeTaskSummary,
 )
+from janus.services import run_chats
+from janus.trigger_service import CANCELLABLE_TRIGGER_STATUSES
 
 #: ``source`` filter values; ``trigger`` means ad-hoc runs without a definition.
 TASK_SOURCES = ("trigger", "definition", "delegated")
@@ -192,8 +194,10 @@ def _trigger_summaries(
     states = _load_states(db, user_id, (trigger.task_id for trigger in triggers))
     names = _definition_names(db, user_id, triggers)
     children = _child_counts(db, user_id, (trigger.task_id for trigger in triggers))
+    chats = run_chats.chats_of_runs(db, user_id, triggers)
     summaries: dict[int, RuntimeTaskSummary] = {}
     for trigger in triggers:
+        conversation_id, conversation_title = chats.get(trigger.id, (None, None))
         state = states.get(trigger.task_id)
         # The live name while the definition exists (it may have been renamed),
         # the enqueue-time snapshot once it was deleted.
@@ -214,6 +218,9 @@ def _trigger_summaries(
                 "definition_id": trigger.definition_id if live_name is not None else None,
                 "definition_name": definition_name,
                 "child_count": children.get(trigger.task_id, 0),
+                "conversation_id": conversation_id,
+                "conversation_title": conversation_title,
+                "can_delete": trigger.status in CANCELLABLE_TRIGGER_STATUSES,
                 **_plan_fields(state),
             }
         )
@@ -224,6 +231,7 @@ def _delegation_summaries(
     db: Session, user_id: int, delegations: Sequence[models.RuntimeDelegation]
 ) -> dict[int, RuntimeTaskSummary]:
     states = _load_states(db, user_id, (delegation.child_task_id for delegation in delegations))
+    titles = run_chats.chat_titles(db, user_id, (delegation.conversation_id for delegation in delegations))
     return {
         delegation.id: RuntimeTaskSummary.model_validate(
             {
@@ -234,12 +242,18 @@ def _delegation_summaries(
                 "status": delegation.status,
                 "created_at": delegation.created_at,
                 "completed_at": delegation.completed_at,
-                "conversation_id": delegation.conversation_id,
+                "conversation_id": delegation.conversation_id if delegation.conversation_id in titles else None,
+                "conversation_title": titles.get(delegation.conversation_id),
+                "can_delete": delegation.status == models.RuntimeDelegationStatus.QUEUED.value,
                 **_plan_fields(states.get(delegation.child_task_id)),
             }
         )
         for delegation in delegations
     }
+
+
+def _status_condition(column, status: str | None):
+    return column == status if status is not None else column != models.RuntimeTriggerStatus.CANCELLED.value
 
 
 def list_tasks_for_user(
@@ -251,7 +265,10 @@ def list_tasks_for_user(
     limit: int = 25,
     offset: int = 0,
 ) -> TaskListPage:
-    """Return one newest-first page of the owner's trigger runs and delegated tasks."""
+    """Return one newest-first page of the owner's trigger runs and delegated tasks.
+
+    Cancelled ones, which includes what the user deleted, are listed only when ``status`` asks for them.
+    """
     if limit < 1 or offset < 0:
         raise ValueError("limit must be at least 1 and offset at least 0")
     if source is not None and source not in TASK_SOURCES:
@@ -266,8 +283,7 @@ def list_tasks_for_user(
             trigger_conditions.append(_IS_AD_HOC_RUN)
         elif source == "definition":
             trigger_conditions.append(_IS_DEFINITION_RUN)
-        if status is not None:
-            trigger_conditions.append(models.RuntimeTrigger.status == status)
+        trigger_conditions.append(_status_condition(models.RuntimeTrigger.status, status))
         selects.append(
             select(
                 literal(_TRIGGER_KIND).label("kind"),
@@ -277,8 +293,7 @@ def list_tasks_for_user(
         )
     if source in (None, "delegated"):
         delegation_conditions = [models.RuntimeDelegation.user_id == user_id]
-        if status is not None:
-            delegation_conditions.append(models.RuntimeDelegation.status == status)
+        delegation_conditions.append(_status_condition(models.RuntimeDelegation.status, status))
         selects.append(
             select(
                 literal(_DELEGATED_KIND).label("kind"),

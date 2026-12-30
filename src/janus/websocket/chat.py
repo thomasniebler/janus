@@ -62,7 +62,7 @@ from janus import (
 )
 from janus.agent_toolboxes.remote_mcp import chat_allowed_tool_ids
 from janus.agent_toolboxes.shared import TurnToolCall
-from janus.agent_toolboxes.threads import FINISH_THREAD_TOOL_NAME
+from janus.agent_toolboxes.threads import FINISH_THREAD_TOOL_NAME, bigger_than_quick
 from janus.agent_tools import build_managed_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.offered_tools import OfferedTools
@@ -73,6 +73,7 @@ from janus.services import (
     chat_episodes,
     chat_history,
     chat_questions,
+    chat_thread_prompts,
     chat_threads,
     image_store,
     live_chats,
@@ -85,6 +86,7 @@ from janus.services import (
     tool_call_events,
     toolset_store,
     ui_blocks,
+    work_steps,
 )
 from janus.services.conversation_service import ConversationService
 from janus.services.llm_messages import HistoryTurn
@@ -193,7 +195,7 @@ def _build_janus_system_prompt(
         character_state=state,
         progress_updates=True,
         memory_index=memory_curation.index_facts(db, user.id),
-    ) + chat_threads.system_note(conversation, can_start=can_start_threads)
+    ) + chat_thread_prompts.system_note(conversation, can_start=can_start_threads)
 
 
 def _safety_notice(prepared: PreparedStep) -> str:
@@ -347,6 +349,21 @@ def _with_thread_overview(
         return model_msg
     prepared.trace.record(TurnToolCall("threads", "threads_overview", True))
     return "\n\n".join([*parts, model_msg])
+
+
+def _with_work_steps(conversation: models.Conversation, prepared: PreparedStep, model_msg: str) -> str:
+    """Return a thread's model message with its approach and steps in front, an untrusted read."""
+    block = work_steps.prompt_block(conversation)
+    if block is None:
+        return model_msg
+    prepared.trace.record(TurnToolCall(chat_threads.TOOL_ID, "work_steps", True))
+    return f"Your approach and steps here, with the number of finished steps:\n{block}\n\n{model_msg}"
+
+
+def _keep_main_chat_quick(turn_control: TurnControl, conversation: models.Conversation, prepared: PreparedStep) -> None:
+    """Have the main chat's model reminded to start a thread once its reply takes more than a quick step."""
+    if conversation.is_main and chat_threads.TOOL_ID in prepared.tool_ids_by_name.values():
+        turn_control.remind(bigger_than_quick)
 
 
 #: Stands over the lines of finished work in the main chat's model message.
@@ -712,6 +729,8 @@ async def ws_chat(  # noqa: C901
             # never in the history or objective (JAN-250).
             llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
             llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
+            llm_user_msg = _with_work_steps(conversation, prepared, llm_user_msg)
+            _keep_main_chat_quick(turn_control, conversation, prepared)
             llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
             llm_user_msg = mail_cards.with_outcomes(db, conversation_id, llm_user_msg)
             llm_user_msg = thread_handovers.with_moved(db, conversation, llm_user_msg)

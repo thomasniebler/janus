@@ -35,6 +35,8 @@ describe('queryKeysForDomains', () => {
       ['trigger-definitions'],
       ['trigger-proposals'],
       ['runtime-triggers'],
+      ['runtime-tasks'],
+      ['runtime-task'],
     ]);
   });
 

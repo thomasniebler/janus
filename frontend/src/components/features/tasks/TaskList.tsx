@@ -2,7 +2,7 @@ import { formatServerDateTime } from '../../../lib/serverTime';
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, GitBranch, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GitBranch, MessageSquare, RefreshCw } from 'lucide-react';
 
 import { usePageContextSection } from '../../../hooks/usePageContext';
 import { pageItem } from '../../../lib/pageContext';
@@ -12,6 +12,7 @@ import {
   isActiveTask,
   runtimeTaskApi,
   stepProgress,
+  taskChatPath,
   taskDetailPath,
   taskListQueryKey,
   taskRef,
@@ -24,6 +25,7 @@ import type { RuntimeTriggerStatus } from '../../../types';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { RUNTIME_TRIGGER_STATUSES, STATUS_PRESENTATION } from '../triggers/triggerPresentation';
+import { DeleteTaskButton } from './DeleteTaskButton';
 import { TaskStatusBadge } from './TaskStatusBadge';
 
 export const TASKS_PAGE_SIZE = 20;
@@ -37,14 +39,16 @@ const formatTime = (value: string): string => formatServerDateTime(value) ?? val
 const TaskRow: React.FC<{ task: RuntimeTaskSummary; selected: boolean }> = ({ task, selected }) => {
   const progress = stepProgress(task);
   return (
-    <li>
+    <li
+      className={`rounded-xl border transition-colors uiv2:rounded-none uiv3:rounded-none ${
+        selected ? 'border-primary bg-primary/10' : 'border-gray-200 hover:border-primary/60 dark:border-gray-700'
+      }`}
+    >
       <Link
         to={taskDetailPath(taskRef(task))}
         aria-current={selected ? 'true' : undefined}
         data-testid="task-row"
-        className={`block rounded-xl border px-3 py-2.5 transition-colors uiv2:rounded-none uiv3:rounded-none ${
-          selected ? 'border-primary bg-primary/10' : 'border-gray-200 hover:border-primary/60 dark:border-gray-700'
-        }`}
+        className="block rounded-xl px-3 py-2.5"
       >
         <div className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words font-medium">{task.title}</span>
@@ -63,6 +67,22 @@ const TaskRow: React.FC<{ task: RuntimeTaskSummary; selected: boolean }> = ({ ta
         </div>
         {task.current_step && <p className="mt-1 truncate text-xs text-primary">Now: {task.current_step}</p>}
       </Link>
+      {(task.conversation_id != null || task.can_delete) && (
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-xs">
+          {task.conversation_id != null ? (
+            <Link
+              to={taskChatPath(task.conversation_id)}
+              className="inline-flex min-w-0 items-center gap-1 py-1 font-medium text-primary hover:underline"
+            >
+              <MessageSquare size={12} className="shrink-0" aria-hidden />
+              <span className="truncate">{task.conversation_title ?? 'Open its chat'}</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          <DeleteTaskButton task={task} />
+        </div>
+      )}
     </li>
   );
 };
@@ -98,7 +118,7 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({ source, status, onSource, onS
         value={status}
         onChange={(event) => onStatus(event.target.value as RuntimeTriggerStatus | '')}
       >
-        <option value="">All statuses</option>
+        <option value="">All but cancelled</option>
         {RUNTIME_TRIGGER_STATUSES.map((value) => (
           <option key={value} value={value}>{STATUS_PRESENTATION[value].label}</option>
         ))}

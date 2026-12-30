@@ -346,6 +346,10 @@ class ConversationService(BaseService):
         image_paths = image_store.conversation_image_paths(self.db, conversation.id)
         # Its brain-selected toolsets (JAN-300) go too, so a reused id never inherits them.
         toolset_store.forget_task(self.db, user_id, f"chat-conversation-{conversation.id}")
+        runs = models.RuntimeTrigger  # a reused id must not inherit its runs either
+        self.db.query(runs).filter(runs.conversation_id == conversation.id).update(
+            {runs.conversation_id: None}, synchronize_session=False
+        )
         self.db.delete(conversation)
         self.db.commit()
         image_store.delete_files(image_paths)

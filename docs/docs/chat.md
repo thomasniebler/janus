@@ -34,9 +34,9 @@ wants to tell or ask you by itself, and what its longer work found. That work mo
 that belong to the main chat, so several things can go on at once without
 mixing.
 
-- **Janus starts threads.** Ask for something that takes several steps, or for
+- **Janus starts threads.** Ask for something that needs more than one step, or for
   several things at once, and Janus opens a thread for each and gets to work.
-  It does not ask first. Quick questions it answers right in the main chat.
+  It does not ask first. What takes a single step it answers right in the main chat.
 - **You start threads.** Choose **New thread**, or **Continue in a thread**
   under one of your messages in the main chat.
 - **Cards.** Each thread has a card in the main chat with its title, what it is
@@ -67,6 +67,22 @@ mixing.
   waits for you; **Undo** under the result opens it again. You can mark one
   yourself, too. It stays readable, and writing in it opens it again. In the
   main chat it becomes [one line](#what-janus-remembers-of-the-main-chat).
+
+### Steps of a thread
+
+When Janus starts a thread, it first says how it will go about the task and
+lists the steps. Both show on the thread's card in the main chat, and the list
+is ticked off while Janus works: finished steps are struck through, and the one
+it works on is marked. If the work turns out differently, Janus rewrites the
+list.
+
+- **Click the card**, or any step on it, to open the thread beside the main
+  chat. On a phone it takes the whole screen.
+- **In the open thread** one line at the top names the current step. Click it to
+  see the approach and all steps.
+- Once every step is done, the card shows one line, and it goes when the thread
+  is done. Janus cannot mark a thread as done while a step is open.
+- A thread you start has no list until its work needs more than one step.
 
 ### A short main chat
 
@@ -416,7 +432,8 @@ completed, or failed), its question, the tools it could use, and its answer.
 
 Everything Janus ran without you watching is on **Agent Tasks** (`/tasks`):
 trigger runs, your automations, and delegated tasks, each with its plan steps
-and tool trace.
+and tool trace. A task that belongs to a chat links to it, and one that has not
+started can be [deleted](runtime-triggers.md#delete-a-run-that-has-not-started).
 
 ## Submit an idea to Linear
 

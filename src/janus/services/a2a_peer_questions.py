@@ -44,6 +44,8 @@ EXPIRED = "expired"
 FAILED = "failed"
 STATUSES = (WORKING, AWAITING, ANSWERED, DECLINED, EXPIRED, FAILED)
 _SOURCE = "A2APeers"
+#: The run ended without an answer, or the user deleted it before it started.
+_UNANSWERED = (models.RuntimeDelegationStatus.FAILED.value, models.RuntimeDelegationStatus.CANCELLED.value)
 
 
 class QuestionError(ValueError):
@@ -192,7 +194,7 @@ def refresh(db: Session, question: models.A2APeerQuestion, *, now: datetime | No
             )
             .first()
         )
-        if record is None or record.status == models.RuntimeDelegationStatus.FAILED.value:
+        if record is None or record.status in _UNANSWERED:
             question.status = FAILED
             question.decided_at = moment
         elif record.status == models.RuntimeDelegationStatus.COMPLETED.value:

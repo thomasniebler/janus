@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
@@ -50,7 +50,7 @@ describe('TaskDetail (JAN-204)', () => {
   it('links a delegated task to its chat and the run that spawned it', async () => {
     renderDetail(delegatedTaskDetail);
     expect(await screen.findByText(/Two invoices are open: ACME/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open the chat that delegated it/ })).toHaveAttribute('href', '/chat?conversation=12');
+    expect(screen.getByRole('link', { name: 'Open its chat “Office”' })).toHaveAttribute('href', '/chat?conversation=12');
     expect(screen.getByRole('link', { name: /Open the run that delegated it/ })).toHaveAttribute(
       'href',
       '/tasks?kind=trigger&task=run-weekly'
@@ -63,6 +63,19 @@ describe('TaskDetail (JAN-204)', () => {
     expect(await screen.findByText('Last error: provider timed out')).toBeInTheDocument();
     expect(screen.getByText('Error: provider timed out')).toBeInTheDocument();
     expect(screen.getByText('Plan note: step failed')).toBeInTheDocument();
+  });
+
+  it('deletes a task that has not started, and only such a one', async () => {
+    const remove = vi.spyOn(runtimeTaskApi, 'remove').mockResolvedValue({} as Awaited<ReturnType<typeof runtimeTaskApi.remove>>);
+    const detail = renderDetail(queuedTaskDetail);
+    const button = await screen.findByRole('button', { name: `Delete ${queuedTaskDetail.title}` });
+    detail.mockResolvedValue({ data: { ...queuedTaskDetail, status: 'cancelled', can_delete: false } } as Awaited<
+      ReturnType<typeof runtimeTaskApi.detail>
+    >);
+    await userEvent.click(button);
+    expect(remove).toHaveBeenCalledWith({ kind: 'trigger', ref_id: 'run-live' });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument());
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
   });
 
   it('says when no plan was recorded yet', async () => {

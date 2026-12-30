@@ -13,7 +13,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `capture.py` | `../services/task_capture.py` (tasks from a phone, by device token) |
 | `coaches.py` | `../services/coach_service.py`, `../services/coach_rhythm.py` |
 | `connections.py` | `../services/connect_providers.py` (OAuth connect) |
-| `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py` |
+| `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
 | `tools.py` | `../services/mcp_service.py`, `../tool_policy.py` |
 | `knowledge.py` | `../services/knowledge_*.py` |
 | `skills.py`, `skill_suggestions.py` | `../services/skill_*.py` |
