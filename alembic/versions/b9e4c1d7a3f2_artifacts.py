@@ -32,6 +32,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("user_id", "external_id", name="uq_artifacts_user_external"),
+        sqlite_autoincrement=True,
     )
     op.create_index(op.f("ix_artifacts_user_id"), "artifacts", ["user_id"])
     op.create_index(op.f("ix_artifacts_topic_id"), "artifacts", ["topic_id"])

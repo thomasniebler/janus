@@ -136,6 +136,13 @@ def test_it_can_be_found_renamed_filed_and_deleted(client, db, tools):
     assert db.query(models.ArtifactVersion).count() == 0
 
 
+def test_the_id_of_a_deleted_artifact_is_not_given_away(db, user, tools):
+    """The card of a deleted artifact stays in the chat; it must not lead to a later one."""
+    first = _save_text(tools)["id"]
+    artifacts.delete(db, user.id, first)
+    assert _save_text(tools)["id"] > first
+
+
 def test_an_image_that_is_an_artifact_outlives_its_chat(client, db, user, chat, images):
     """Deleting the chat takes its other images; deleting the artifact then removes the file."""
     kept, lost = _image(db, user, chat.id), _image(db, user, chat.id)
@@ -217,6 +224,14 @@ def test_a_google_file_janus_made_gets_a_version_with_each_change(db, user, cont
     newest = artifacts.content(db, user.id, made)
     assert (newest["number"], newest["block"]) == (3, None)
     assert artifacts.detail(db, user.id, made)["external_url"] == file["link"]
+
+
+def test_a_sheet_google_left_empty_is_kept_without_the_rows(db, user, context):
+    """The file is there, but the rows never arrived: no version may show them."""
+    file = {"id": "file-2", "name": "Quotes", "error": "The sheet was created but is still empty: offline"}
+    answer = keep_file(context, "google_sheet", file, made_of=[["", "Quote 1"], ["Price", 9400]])
+    assert answer["error"] == file["error"]
+    assert artifacts.content(db, user.id, answer["artifact_id"])["block"] is None
 
 
 def test_a_large_sheet_is_kept_as_its_beginning(db, user, context):

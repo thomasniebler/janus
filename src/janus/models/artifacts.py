@@ -11,7 +11,11 @@ class Artifact(database.Base):
     """One thing Janus made: a text, a table, a chart, an image or a Google file. It outlives the chat."""
 
     __tablename__ = "artifacts"
-    __table_args__ = (UniqueConstraint("user_id", "external_id", name="uq_artifacts_user_external"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "external_id", name="uq_artifacts_user_external"),
+        # Chat cards keep the id of a deleted artifact, so no later one may get it.
+        {"sqlite_autoincrement": True},
+    )
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)

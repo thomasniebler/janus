@@ -156,8 +156,11 @@ def keep_file(
     user_id, name = context.user.id, str(file.get("name") or "")
     if made_of is None and artifacts.of_file(context.db, user_id, file["id"]) is None:
         return file
-    if isinstance(made_of, str):
-        content: dict[str, Any] | None = {"text": made_of}
+    content: dict[str, Any] | None
+    if "error" in file:  # the file is there, its content did not arrive
+        content = None
+    elif isinstance(made_of, str):
+        content = {"text": made_of}
     elif made_of is not None:
         content = _table(made_of, name)
     else:
