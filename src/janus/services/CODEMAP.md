@@ -22,6 +22,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
 - Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
+- Optional history timeline (topics, noted decisions) -> `history_timeline.py`, `../models_history.py`, `../api/history.py`
 - What the main chat remembers -> `chat_episodes.py`, `chat_condense.py`, spec `docs/docs/tech-spec/memory.md`
 - Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; running them -> `../websocket/thread_runner.py`
 - What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`

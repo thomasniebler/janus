@@ -5,7 +5,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 ## Where the models live
 
 - `src/janus/models/`: one module per domain (`users`, `auth`, `email`, `planner`, `reminders`, `topics`, `memory`, `conversations`, `events`, `triggers`, `delegation`, `agents`, `settings`, `mcp`, `a2a`, `whatsapp`, `telegram`, `webhooks`, `skill_suggestions`, `llm_usage`, and the shared `enums`). `janus.models` re-exports them.
-- `models_character.py`, `models_images.py`, `models_knowledge.py`, `models_safety.py`, `models_self_evolution.py`, `models_toolsets.py`: feature modules.
+- `models_character.py`, `models_history.py`, `models_images.py`, `models_knowledge.py`, `models_safety.py`, `models_self_evolution.py`, `models_toolsets.py`: feature modules.
 - Columns use `Column(...)`. Timestamps are stored as naive UTC.
 
 ## Table groups
@@ -19,6 +19,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 | Reminders and topics | `reminder_memory`, `tracked_topics`, `topic_evidence`, `topic_suggestions`, `topic_tracking_preferences` |
 | Memory | `agent_memory_facts` (with the memory review's `verification`, `verified_at`, `evidence_quote`, `review_due_at`, `access_count`, `promoted` and the user's `pin`, migration `f3c5e7a9b1d4`; `category`, one of `AgentMemoryCategory`, `NULL` until sorted, migration `c1a7e5d30b48`), `agent_memory_compaction_runs` |
 | Knowledge | `knowledge_sources`, `knowledge_chunks`, `knowledge_embeddings`, `knowledge_entities`, `knowledge_mentions`, `knowledge_relations`, `knowledge_relation_evidence`, `knowledge_merge_suggestions`, `knowledge_preferences`, `knowledge_llm_usage`, `wiki_pages`, `wiki_page_revisions` |
+| History timeline | `history_timeline_settings` (the user's switch), `history_decisions` (a decision with the message it was made in), `history_scans` (how far a conversation was read); only [the timeline](memory.md#history-timeline) reads them, migration `e5a1c7d3b9f2` |
 | Chat | `conversations`, `chat_episodes` (lines of finished work, see [Memory](memory.md)), `janus_notes` (what the Secretary collects for the day's delivery), `conversation_messages`, `conversation_tool_calls`, `conversation_ui_blocks` (also what the user pressed under a question or on a mail card), `generated_images` |
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestion_dismissals`, `skill_suggestion_intents` |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections` |
