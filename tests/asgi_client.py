@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import atexit
 import json
 import socket
@@ -196,6 +197,11 @@ class SyncASGIClient:
     def __exit__(self, exc_type, exc, tb) -> None:
         """Leave the shared loopback server running for later test reuse."""
         return None
+
+    def server_loop(self) -> asyncio.AbstractEventLoop:
+        """The event loop the loopback server runs on, for app objects a test binds to it."""
+        assert self._server is not None, "enter the client first"
+        return self._server.servers[0].get_loop()
 
     def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         """Send one request and optionally follow redirects."""

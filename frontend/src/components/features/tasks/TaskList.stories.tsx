@@ -5,7 +5,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { runtimeTaskApi, taskListQueryKey, type RuntimeTaskSummary } from '../../../lib/runtimeTasks';
 import { neverResolving, withApiOverride, withQueryData } from '../../../test/storybookQueryClient';
 import { TASKS_PAGE_SIZE, TaskList } from './TaskList';
-import { taskPage, taskSummarySample } from './taskFixtures';
+import { queuedFollowUp, taskPage, taskSummarySample } from './taskFixtures';
 
 /** Seeds the unfiltered first page exactly as `TaskList` keys it. */
 const seedFirstPage =
@@ -38,6 +38,16 @@ export const Populated: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByTestId('task-row')).toHaveLength(taskSummarySample.length);
     await expect(canvas.getByText(/Now: Check whether Dana replied/)).toBeInTheDocument();
+  },
+};
+
+/** One that has not started can be deleted; one that belongs to a chat links to it. */
+export const WithQueuedFollowUp: Story = {
+  decorators: [withQueryData(seedFirstPage([queuedFollowUp, ...taskSummarySample]))],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('link', { name: 'Offsite in May' })).toBeInTheDocument();
+    await expect(canvas.getAllByRole('button', { name: /^Delete/ })).toHaveLength(1);
   },
 };
 

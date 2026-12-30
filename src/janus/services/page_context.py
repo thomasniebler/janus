@@ -62,6 +62,9 @@ _PREAMBLE = (
 )
 
 
+#: Files one message may carry; further ones are ignored.
+MAX_ATTACHMENTS = 6
+
 #: Longest client message id kept from an inbound frame.
 _MAX_CLIENT_ID_CHARS = 64
 
@@ -83,6 +86,13 @@ class MessageFrame:
     telegram: bool = False
     #: Not a message: answer what the conversation still has no reply to (a thread's task, or its last message).
     continues: bool = False
+    #: Ids of files the user uploaded for this message (``services/chat_attachments.py``), as the client gave them.
+    attachments: tuple[str, ...] = ()
+
+
+def _attachment_ids(value: object) -> tuple[str, ...]:
+    ids = [item[:_MAX_CLIENT_ID_CHARS] for item in value if isinstance(item, str)] if isinstance(value, list) else []
+    return tuple(dict.fromkeys(ids))[:MAX_ATTACHMENTS]
 
 
 def clean_text(value: object, limit: int) -> str:
@@ -220,6 +230,7 @@ def parse_message_frame(raw: str) -> MessageFrame:
         voice=payload.get("input_mode") == "voice",
         telegram=payload.get("input_mode") == "telegram",
         continues=payload.get("type") == "continue",
+        attachments=_attachment_ids(payload.get("attachments")),
     )
 
 
@@ -267,6 +278,7 @@ def with_page_context(
 
 
 __all__ = [
+    "MAX_ATTACHMENTS",
     "MAX_PAGE_CONTEXT_BYTES",
     "MessageFrame",
     "PAGE_CONTEXT_PROMPT_MAX_CHARS",

@@ -8,6 +8,7 @@ as one backend process.
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
@@ -45,10 +46,11 @@ class LiveChat(Protocol):
         """Stop the running reply, and with ``drop_waiting`` answer nothing that waits; safe from any thread."""
         ...
 
-    def post(self, text: str) -> bool:
+    def post(self, text: str, attachments: Sequence[str] = ()) -> bool:
         """Take a message of the user from outside a socket; ``False`` when the session has ended.
 
-        It joins the running reply, or runs next. For worker threads only: it waits for the session's event loop.
+        It joins the running reply, or runs next (always with ``attachments``, ids of the user's uploaded files).
+        For worker threads only: it waits for the session's event loop.
         """
         ...
 

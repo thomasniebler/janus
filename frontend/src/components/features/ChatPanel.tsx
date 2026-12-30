@@ -82,7 +82,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ className, characterName, 
           label={onClosePane ? 'Thread messages' : 'Chat history'}
           conversation={conversation}
           conversations={conversations}
-          onContinueInThread={(text) => startThread.mutate(text)}
+          onContinueInThread={(start) => startThread.mutate(start)}
         />
         {!onClosePane && <SidePanelOverlay />}
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useRef, type RefObject } from 'react';
 
+import { userMessage } from './chatFrames';
 import { parseUserMessage, USER_MESSAGE_PREFIX, type ResumeState } from './chatResume';
 import type { ChatMessage, QueuedMessage, SendOptions } from './chatSession';
 
@@ -35,7 +36,7 @@ export const useQueueHandover = ({
       if (!message) return true;
       update((queue) => queue.filter((item) => item.id !== message.id));
       markAwaitingReply();
-      appendMessages((previous) => [...previous, { role: 'user', content: message.text }]);
+      appendMessages((previous) => [...previous, userMessage(message.text, message.attachments)]);
       return true;
     },
     [appendMessages, markAwaitingReply, update]
@@ -55,7 +56,7 @@ export const useQueueHandover = ({
           .filter((item) => !onServer.has(item.id))
           .filter((item) => item.status === 'queued' || !(state.running || said.has(item.text)))
           .map((item): QueuedMessage => ({ ...item, status: 'queued' }));
-        return [...state.queued.map((item): QueuedMessage => ({ ...item, status: 'sent' })), ...kept];
+        return [...state.queued.map(({ id, text, attachments }): QueuedMessage => ({ id, text, status: 'sent', fileCount: attachments })), ...kept];
       }),
     [update]
   );
@@ -65,7 +66,7 @@ export const useQueueHandover = ({
     (conversationId: number | null) => {
       const waiting = queueRef.current.filter((item) => item.status === 'queued');
       const socket = usableSocket();
-      if (socket) waiting.forEach((item) => post(socket, item.text, { inputMode: item.inputMode, id: item.id }));
+      if (socket) waiting.forEach((item) => post(socket, item.text, { inputMode: item.inputMode, attachments: item.attachments, id: item.id }));
       else if (conversationId != null && waiting.length > 0) parkedRef.current.set(conversationId, waiting);
       update(() => []);
     },

@@ -3,7 +3,7 @@ import React from 'react';
 import type { OwlMood } from './Owl';
 
 /** The shells whose mark is the faceted owl; UIv4 has its own character (`Owl`). */
-export type FacetShell = 'v1' | 'v2' | 'v3';
+export type FacetShell = 'v1' | 'v2' | 'v3' | 'v5';
 
 interface Palette {
   leftBrow: string;
@@ -34,6 +34,10 @@ const PALETTES: Record<FacetShell, Palette> = {
   v3: {
     leftBrow: '#e6d7ce', rightBrow: '#c1451f', face: '#0d0605', wing: '#5a2618', body: '#3a1810', edge: '#8c3a24',
     ring: '#e35c33', countEye: '#d9873f', countText: '#1a0b07', beak: '#c1451f', beakShade: '#e35c33', font: 'ui-monospace, monospace',
+  },
+  v5: {
+    leftBrow: '#d7e2dc', rightBrow: '#4ade80', face: '#0d1210', wing: '#1b2621', body: '#131a17', edge: 'none',
+    ring: '#4ade80', countEye: '#fbbf24', countText: '#0d1210', beak: '#4ade80', beakShade: '#2f9e5b', font: 'ui-monospace, monospace',
   },
 };
 

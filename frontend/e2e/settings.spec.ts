@@ -631,6 +631,7 @@ test.describe('Appearance: app shell switching', () => {
     v2: /Terminal \(UIv2\)/,
     v3: /Rusty Console \(UIv3\)/,
     v4: /Owl \(UIv4\)/,
+    v5: /Plain \(UIv5\)/,
   };
 
   /** Checks `<html>` carries this shell's identity class and no other shell's. */
@@ -707,7 +708,7 @@ test.describe('Appearance: app shell switching', () => {
     await expect(shells.getByRole('radio', { name: SHELL_NAMES.v1 })).toHaveAttribute('aria-checked', 'true');
     await expectShellClass(page, 'v1');
 
-    for (const shell of ['v2', 'v3', 'v4', 'v1'] as const) {
+    for (const shell of ['v2', 'v3', 'v4', 'v5', 'v1'] as const) {
       const saved = page.waitForResponse(
         (response) => response.url().endsWith('/api/auth/me/ui-preference') && response.request().method() === 'PATCH',
       );

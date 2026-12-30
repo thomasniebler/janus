@@ -38,6 +38,7 @@ import { PushNotificationsSettings } from '../components/features/PushNotificati
 import { PasswordChangeCard } from '../components/features/PasswordChangeCard';
 import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
+import { badgeOf, suggestionCount, useSuggestionCounts } from '../components/features/suggestionCounts';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../components/features/peerQuestionCount';
 import { SkillManager } from '../components/features/SkillManager';
 import { SubTabs } from '../components/ui/SubTabs';
@@ -161,6 +162,7 @@ const Settings: React.FC = () => {
 
   const isAdmin = currentUser?.is_admin ?? false;
   const waitingQuestions = useWaitingPeerQuestionCount();
+  const suggestions = useSuggestionCounts();
 
   const page = (id: TabId, name: string, icon: PageSectionNavItem['icon']): PageSectionNavItem => ({ id, name, icon, ...sectionIds(id) });
 
@@ -173,7 +175,13 @@ const Settings: React.FC = () => {
         { ...page('tools', 'Tools & Safety', Wrench), badge: waitingQuestions, badgeLabel: peerQuestionBadgeLabel(waitingQuestions) },
       ],
     },
-    { title: 'Assistant', items: [page('character', 'Character', UserRound), page('skills', 'Skills', Sparkles)] },
+    {
+      title: 'Assistant',
+      items: [
+        { ...page('character', 'Character', UserRound), ...badgeOf(suggestionCount(suggestions, 'character')) },
+        { ...page('skills', 'Skills', Sparkles), ...badgeOf(suggestionCount(suggestions, 'skills')) },
+      ],
+    },
     { title: 'Account', items: [page('security', 'Security', Shield), page('appearance', 'Appearance', Palette)] },
     {
       title: 'Monitoring',

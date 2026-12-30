@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import models
-from janus.services import chat_threads, live_chats
+from janus.services import chat_threads, live_chats, work_steps
 from janus.services.chat_threads import ChatThreadError
 from janus.time_utils import utcnow
 
@@ -83,7 +83,8 @@ def set_done(db: Session, thread: models.Conversation, done: bool) -> None:
 
 
 def check_can_finish(db: Session, thread: models.Conversation, *, todo_done: bool) -> None:
-    """Refuse to close a thread whose task is still to do: a result is not always the end of the task."""
+    """Refuse to close a thread whose steps or task are still to do: a result is not always the end of the task."""
+    work_steps.check_finished(thread)
     todo = _todo(db, thread)
     if todo is not None and todo.status != models.TaskStatus.DONE and not todo_done:
         raise ChatThreadError(

@@ -122,7 +122,7 @@ test.describe('Automations page (JAN-204)', () => {
   // newest first, so runs other specs leave on the shared e2e admin never crowd it.
   test.use({ asThrowawayUser: true });
 
-  for (const ui of ['v1', 'v2', 'v3', 'v4'] as const) {
+  for (const ui of ['v1', 'v2', 'v3', 'v4', 'v5'] as const) {
     test(`is reachable from the primary navigation in the ${ui} shell`, async ({ page }) => {
       await page.goto(`/?ui=${ui}`);
       await page.getByRole('link', { name: 'Automations' }).first().click();
@@ -168,6 +168,24 @@ test.describe('Automations page (JAN-204)', () => {
     await expect(page.getByTestId('task-detail').getByRole('heading', { name: source })).toBeVisible();
   });
 
+  test('a queued run is deleted in one click and stays findable as cancelled', async ({ page }) => {
+    const { source } = await queueManualRun(page);
+    const { source: other } = await queueManualRun(page);
+    await page.goto('/automations?tab=runs');
+    const row = page.getByTestId('task-row').filter({ hasText: source });
+    await expect(row).toBeVisible();
+    await page.getByRole('button', { name: `Delete ${source}` }).click();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByTestId('task-row').filter({ hasText: other })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('task-row').filter({ hasText: other })).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('cancelled');
+    await expect(row).toContainText('Cancelled');
+    await expect(page.getByRole('button', { name: `Delete ${source}` })).toHaveCount(0);
+  });
+
   test('an automation run links from Recent runs to its task and back to its definition, and keeps its provenance once deleted', async ({ page }) => {
     const name = `E2E tasks automation ${stamp()}`;
     const definition = await (
@@ -199,6 +217,9 @@ test.describe('Automations page (JAN-204)', () => {
       await expect(after).toContainText('Automation run');
       await expect(after.getByRole('link', { name: /Open definition/ })).toHaveCount(0);
       await page.getByRole('combobox', { name: 'Filter runs by source' }).selectOption('definition');
+      // Its run was cancelled with it, and cancelled runs are listed on request.
+      await expect(page.getByTestId('task-row').filter({ hasText: name })).toHaveCount(0);
+      await page.getByRole('combobox', { name: 'Filter runs by status' }).selectOption('cancelled');
       await expect(page.getByTestId('task-row').filter({ hasText: name })).toBeVisible();
     } finally {
       if (!deleted) await api(page, 'delete', `/api/runtime/definitions/${definition.id}`);
@@ -241,7 +262,7 @@ test.describe('Automations page (JAN-204)', () => {
       await expect(page).toHaveURL(/kind=trigger&task=e2e-mock-run/);
       await page.goBack();
 
-      await page.getByRole('link', { name: 'Open the chat it belongs to' }).click();
+      await page.getByRole('link', { name: /^Open its chat/ }).click();
       await expect(page).toHaveURL(/\/chat$/);
       const chat = page.getByTestId('chat-page');
       await expect(chat.getByRole('heading', { name: conversationTitle })).toBeVisible();

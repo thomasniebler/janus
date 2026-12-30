@@ -46,6 +46,16 @@
   --color-v3-border-bright: #8c3a24;
 
   /* UIv4 ("owl") design tokens — light lilac ground, plum ink, cream sheets, orange and yellow. */
+  /* UIv5 "Plain": one dark ground, hairlines, one calm accent. */
+  --color-v5-bg: #0d1210;
+  --color-v5-panel: #131a17;
+  --color-v5-raised: #1b2621;
+  --color-v5-line: #24302a;
+  --color-v5-text: #d7e2dc;
+  --color-v5-muted: #7d8f86;
+  --color-v5-accent: #4ade80;
+  --color-v5-amber: #fbbf24;
+
   --color-v4-bg: #c9b4ff;
   --color-v4-sheet: #fff6e6;
   --color-v4-surface: #f5e9ff;
@@ -61,6 +71,7 @@
   --color-v4-peach: #ffb18a;
 
   --font-owl: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-plain: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Genuine typewriter faces, kept distinct from UIv2's JetBrains Mono. */
   --font-typewriter: "Courier Prime", "Courier New", ui-monospace, monospace;
@@ -81,6 +92,7 @@
 /* UIv4 shell variant. This shell is light: `<html>` has no `dark` class, so shared
    components use their light styles, retinted by the `.ui-v4` block below. */
 @variant uiv4 (&:where(.ui-v4, .ui-v4 *));
+@variant uiv5 (&:where(.ui-v5, .ui-v5 *));
 
 /* Surface tokens consumed by the shared `components/ui` primitives. The primitives
    set these through inline styles (which no class can override), so the UIv1 and
@@ -93,6 +105,8 @@
   /* Tighter cards on a phone; the full padding from Tailwind's `md`. */
   --janus-card-pad: 1rem;
   --janus-card-head-pad: 0.75rem;
+  /* The chat beside a page: wider than a sidebar, never half the screen. */
+  --janus-side-chat: clamp(24rem, 36vw, 44rem);
 }
 
 @media (min-width: 48rem) {
@@ -144,6 +158,31 @@
   --color-gray-900: #2f1035;
 }
 
+.ui-v5 {
+  --janus-card-bg: var(--color-v5-panel);
+  --janus-card-border: var(--color-v5-line);
+  --janus-card-blur: none;
+  --janus-card-footer-bg: var(--color-v5-raised);
+  color-scheme: dark;
+
+  /* The shared components' brand and neutral colours, retinted to the calm green ground. */
+  --color-primary: var(--color-v5-accent);
+  --color-dark-bg: var(--color-v5-bg);
+  --color-dark-card: var(--color-v5-panel);
+  --color-dark-text: var(--color-v5-text);
+  --color-gray-300: #b9c7c0;
+  --color-gray-400: #8fa198;
+  --color-gray-500: #7d8f86;
+  --color-gray-600: #4b5a53;
+  --color-gray-700: #2c3a33;
+  --color-gray-800: #1b2621;
+  --color-gray-900: #131a17;
+  --color-blue-300: #86efac;
+  --color-blue-400: #4ade80;
+  --color-blue-500: #22c55e;
+  --color-blue-600: #16a34a;
+}
+
 @layer base {
   body {
     @apply antialiased;
@@ -160,6 +199,12 @@
     background: var(--color-v3-bg-deep);
     color: var(--color-v3-text);
     font-family: var(--font-typewriter);
+  }
+
+  .ui-v5 body {
+    background: var(--color-v5-bg);
+    color: var(--color-v5-text);
+    font-family: var(--font-plain);
   }
 
   .ui-v4 body {

@@ -5,6 +5,7 @@ import { skillSuggestionsApi, type SkillSuggestion } from '../../skillSuggestion
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { HelpTip } from '../ui/HelpTip';
+import { suggestionCountsQueryKey } from './suggestionCounts';
 
 /** The routine's tools in order; steps that only sometimes belong to it are shown in parentheses. */
 const Chain: React.FC<{ suggestion: SkillSuggestion }> = ({ suggestion }) => (
@@ -42,7 +43,8 @@ export const SkillSuggestions: React.FC<{
   });
   const dismiss = useMutation({
     mutationFn: (key: string) => skillSuggestionsApi.dismiss(key),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['skill-suggestions'] }),
+    onSuccess: () =>
+      Promise.all([['skill-suggestions'], suggestionCountsQueryKey].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
   if (!data || data.length === 0) return null;
   return (

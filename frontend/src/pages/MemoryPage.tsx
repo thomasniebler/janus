@@ -10,6 +10,7 @@ import { MemoryManager } from '../components/features/MemoryManager';
 import { TopicManager } from '../components/features/TopicManager';
 import { YearInReview } from '../components/features/YearInReview';
 import { RuleManager } from '../components/features/RuleManager';
+import { badgeOf, suggestionCount, useSuggestionCounts } from '../components/features/suggestionCounts';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { HelpTip } from '../components/ui/HelpTip';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
@@ -61,8 +62,12 @@ const MemoryPage: React.FC = () => {
   const requestedTab = searchParams.get('tab');
   const activeTab = isTabId(requestedTab) ? requestedTab : 'about';
 
-  // The main tabs always show; the other pages are linked from "About you" and join the row while open.
-  const tabs = TABS.filter((tab) => tab.isMain || tab.id === activeTab);
+  const suggestions = useSuggestionCounts();
+  // The main tabs always show; the other pages are linked from "About you" and join the row while open
+  // or while something on them waits for the user.
+  const tabs = TABS.map((tab) =>
+    tab.id === 'wiki' || tab.id === 'knowledge' ? { ...tab, ...badgeOf(suggestionCount(suggestions, tab.id)) } : { ...tab, badge: 0 }
+  ).filter((tab) => tab.isMain || tab.id === activeTab || tab.badge);
 
   // Which tab Janus sees in chat (JAN-250); the tab's list comes from its own section.
   useTabbedPageContext('Memory', 'Memory', tabs, activeTab);

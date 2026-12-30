@@ -9,6 +9,7 @@ import {
   TASK_SOURCE_LABELS,
   isActiveTask,
   runtimeTaskApi,
+  taskChatPath,
   taskDetailPath,
   taskDetailQueryKey,
   taskRef,
@@ -16,6 +17,7 @@ import {
   type RuntimeTaskRef,
 } from '../../../lib/runtimeTasks';
 import { Card, CardContent } from '../../ui/Card';
+import { DeleteTaskButton } from './DeleteTaskButton';
 import { TaskStatusBadge } from './TaskStatusBadge';
 import { TaskStepList } from './TaskStepList';
 
@@ -33,8 +35,8 @@ const TaskLinks: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) => (
       </Link>
     )}
     {task.conversation_id != null && (
-      <Link to={`/chat?conversation=${task.conversation_id}`} className={linkClassName}>
-        <MessageSquare size={14} aria-hidden /> Open the chat it belongs to
+      <Link to={taskChatPath(task.conversation_id)} className={linkClassName}>
+        <MessageSquare size={14} aria-hidden /> Open its chat{task.conversation_title ? ` “${task.conversation_title}”` : ''}
       </Link>
     )}
     {task.parent && (
@@ -108,6 +110,7 @@ export const TaskDetailView: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) 
         <h2 className="min-w-0 break-words text-xl font-bold">{task.title}</h2>
         <TaskStatusBadge status={task.status} />
       </div>
+      <DeleteTaskButton task={task} />
       <TaskLinks task={task} />
     </div>
     <Facts task={task} />

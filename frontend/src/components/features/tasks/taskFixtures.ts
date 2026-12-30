@@ -67,6 +67,21 @@ export const taskSummarySample: RuntimeTaskSummary[] = [
   },
 ];
 
+/** A follow-up Janus scheduled in a chat; it has not started. */
+export const queuedFollowUp: RuntimeTaskSummary = {
+  ...taskSummarySample[0],
+  source: 'definition',
+  ref_id: 'run-follow-up',
+  title: 'Follow-up: ask Dana about the offsite',
+  status: 'queued',
+  plan_status: null,
+  step_count: 0,
+  current_step: null,
+  conversation_id: 12,
+  conversation_title: 'Offsite in May',
+  can_delete: true,
+};
+
 export const taskPage = (items: RuntimeTaskSummary[], total = items.length): RuntimeTaskPage => ({
   items,
   total,
@@ -144,6 +159,7 @@ export const delegatedTaskDetail: RuntimeTaskDetail = {
   allowed_tool_ids: ['mail.read'],
   delegation_result: 'Two invoices are open: ACME (due Oct 10) and Initech (due Oct 31).',
   conversation_id: 12,
+  conversation_title: 'Office',
   parent: { kind: 'trigger', ref_id: 'run-weekly' },
   steps: [
     {
@@ -161,6 +177,7 @@ export const queuedTaskDetail: RuntimeTaskDetail = {
   ...completedTaskDetail,
   ...taskSummarySample[0],
   status: 'queued',
+  can_delete: true,
   objective: null,
   task_mode: null,
   node: null,

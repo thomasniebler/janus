@@ -10,7 +10,9 @@ from langchain_core.runnables.config import var_child_runnable_config
 import janus.database as db_module
 import janus.llm_service as llm_mod
 from janus import models, security
+from janus.services import chat_threads
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, ToolEventTracker
+from janus.websocket.thread_runner import ThreadRunner
 
 WAIT = 10
 START = "(Start working on the task of this thread now.)"
@@ -22,6 +24,8 @@ class _Model:
     def __init__(self):
         self.calls: dict[str, list[tuple[str, dict]]] = {}
         self.turns: list[dict] = []
+        #: The files that came with each turn's message.
+        self.attached: list[tuple] = []
         self.hold: threading.Event | None = None
         self.fail = False
 
@@ -42,13 +46,18 @@ def user(client, db):
 
 
 @pytest.fixture
-def model(monkeypatch, testing_session_local, user):
-    """The scripted chat model."""
+def model(monkeypatch, testing_session_local, client, user):
+    """The scripted chat model.
+
+    Threads run on the test server's loop: an earlier test may have started the app on a loop that is closed by now.
+    """
     script = _Model()
+    monkeypatch.setattr(chat_threads, "runner", ThreadRunner(client.server_loop()))
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
-    async def stream(self, system_prompt, tools, history, user_msg, **_kwargs):
+    async def stream(self, system_prompt, tools, history, user_msg, *, attachments=(), **_kwargs):
+        script.attached.append(attachments)
         by_name = {tool.name: tool for tool in tools}
         script.turns.append(
             {
@@ -128,6 +137,7 @@ def states(client) -> list[str]:
     return [thread["state"] for thread in threads(client)]
 
 
-def start(title: str, task: str) -> tuple[str, dict]:
+def start(title: str, task: str, **more) -> tuple[str, dict]:
     """A scripted ``start_thread`` call."""
-    return ("start_thread", {"title": title, "task": task})
+    work = {"approach": f"Look at {title} first", "steps": ["Look", "Compare", "Answer"]}
+    return ("start_thread", {"title": title, "task": task, **work, **more})

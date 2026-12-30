@@ -6,14 +6,14 @@ import { buildWebSocketUrl } from '../lib/network';
 import {
   activeConversationStorageKey,
   ChatSessionContext,
-  chatDraftStorageKey,
   type ChatMessage,
   type ChatSessionValue,
   type ToolSelectionEvent,
 } from './chatSession';
-import { readStoredDraft, writeStoredConversationId, writeStoredDraft } from './chatStorage';
+import { writeStoredConversationId } from './chatStorage';
 import type { ResumeState } from './chatResume';
 import { useBlockAnswers } from './useBlockAnswers';
+import { useDraft } from './useDraft';
 import { useConversationDeletion } from './useConversationDeletion';
 import { useEarlierMessages } from './useEarlierMessages';
 import { useOnUnmount } from './useOnUnmount';
@@ -75,12 +75,11 @@ export const ChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ childr
 const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children, userId, pinnedConversationId }) => {
   const scope = pinnedConversationId == null ? userId : `${userId}.thread.${pinnedConversationId}`;
   const storageKey = activeConversationStorageKey(scope);
-  const draftKey = chatDraftStorageKey(scope);
   const pageContextStore = usePageContextStore();
   const consumeSideFrame = useChatSideFrames();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState(() => readStoredDraft(draftKey));
+  const { api: draftApi, setDraft, sendDraft, restoreFiles } = useDraft(scope);
   const [socketOpenCount, setSocketOpenCount] = useState(0);
   const [toolSelection, setToolSelection] = useState<ToolSelectionEvent | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -143,6 +142,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     pageContext,
     appendMessages,
     setDraft,
+    restoreFiles,
     markAwaitingReply,
     markStopping,
   });
@@ -334,13 +334,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     closeSocket(chatSocketRef.current);
   });
 
-  useEffect(() => writeStoredDraft(draftKey, draft), [draft, draftKey]);
-
-  const sendMessage = useCallback(() => {
-    if (!sendText(draft)) return false;
-    setDraft('');
-    return true;
-  }, [draft, sendText]);
+  const sendMessage = useCallback(() => sendDraft(sendText), [sendDraft, sendText]);
 
   /**
    * Shows another conversation. The one before keeps working on the server (its reply, its
@@ -409,8 +403,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     () => ({
       userId,
       messages,
-      draft,
-      setDraft,
+      ...draftApi,
       isChatting,
       isBusy,
       isStopping,
@@ -432,7 +425,7 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
     [
       userId,
       messages,
-      draft,
+      draftApi,
       isChatting,
       isBusy,
       isStopping,

@@ -78,7 +78,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const rowIcon = 'shrink-0 text-gray-400';
 
   return (
-    <div className="min-h-0">
+    <div className="min-h-0 max-md:px-1.5">
       <div className="h-full space-y-1 overflow-y-auto">
         {conversations.length === 0 && <p className="text-xs text-gray-400 italic px-2">No chats yet.</p>}
         {conversations.filter((conv) => conv.is_main).map(entry)}

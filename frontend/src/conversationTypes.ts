@@ -1,3 +1,4 @@
+import type { ChatAttachment } from './lib/chatAttachments';
 import type { UIBlockRow } from './lib/uiBlocks';
 import type { ToolCallRecord } from './types';
 
@@ -7,6 +8,7 @@ export interface ConversationMessage {
   content: string;
   created_at: string;
   tool_calls?: ToolCallRecord[];
+  attachments?: ChatAttachment[];
 }
 
 export interface ConversationSummary {
@@ -26,6 +28,8 @@ export interface ConversationSummary {
   parent_id?: number | null;
   /** The task Janus wrote for a thread it started; null when the user started it. */
   brief?: string | null;
+  /** How Janus goes about a thread's work, and the steps it ticks off. */
+  work_steps?: WorkSteps | null;
   done_at?: string | null;
   /** Whether Janus marked the thread as done by itself. */
   done_by_janus?: boolean;
@@ -41,6 +45,13 @@ export interface ConversationSummary {
   report?: ThreadReport | null;
   /** When its owner last looked at the main chat; what came later is new to them. */
   seen_at?: string | null;
+}
+
+/** The steps of a thread in order: the first `done` are finished, the next one is current. */
+export interface WorkSteps {
+  approach: string;
+  steps: string[];
+  done: number;
 }
 
 /** A thread's message as the main chat shows it. */

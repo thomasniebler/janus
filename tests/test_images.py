@@ -171,13 +171,13 @@ def test_the_cap_check_and_the_write_run_under_the_users_lock(db, monkeypatch):
     real_usage = image_store.usage_bytes
 
     def usage(db_, user_id):
-        seen.append((image_store._user_lock(user.id).locked(), image_store._user_lock(other.id).locked()))
+        seen.append((image_store.user_lock(user.id).locked(), image_store.user_lock(other.id).locked()))
         return real_usage(db_, user_id)
 
     monkeypatch.setattr(image_store, "usage_bytes", usage)
     _store(db, user, _conversation(db, user))
     assert seen == [(True, False)]
-    assert not image_store._user_lock(user.id).locked()
+    assert not image_store.user_lock(user.id).locked()
 
 
 # -- endpoint -------------------------------------------------------------------
@@ -349,8 +349,7 @@ def test_tool_rechecks_the_cap_with_the_new_image_before_storing(db, provider, l
     _configure(db)
     user = _user(db)
     conversation = _conversation(db, user)
-    monkeypatch.setattr(image_store, "ensure_capacity", lambda db_, user_id: None)  # the pre-check passed earlier
-    monkeypatch.setattr(image_store, "limit_bytes", lambda: 10)
+    monkeypatch.setattr(image_store, "limit_bytes", lambda: 10)  # the pre-check only asks whether any room is left
     turn = UIBlockTurn(available=True)
     with pytest.raises(RuntimeError, match="image storage is full"):
         _tool(db, user, turn, conversation_id=conversation.id).invoke({"prompt": "a fox"})

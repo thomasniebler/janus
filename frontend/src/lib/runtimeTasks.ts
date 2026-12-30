@@ -46,7 +46,11 @@ export interface RuntimeTaskSummary {
   current_step: string | null;
   definition_id: number | null;
   definition_name: string | null;
+  /** The chat the task belongs to: where it was asked for, else the one its run opened. */
   conversation_id: number | null;
+  conversation_title?: string | null;
+  /** Whether it has not started, so it can still be deleted. */
+  can_delete?: boolean;
   child_count: number;
 }
 
@@ -107,13 +111,16 @@ export interface RuntimeTaskQuery {
   offset?: number;
 }
 
+const taskUrl = (ref: RuntimeTaskRef): string =>
+  `/api/runtime/tasks/${ref.kind === 'trigger' ? 'triggers' : 'delegations'}/${encodeURIComponent(ref.ref_id)}`;
+
 export const runtimeTaskApi = {
   list: (params?: RuntimeTaskQuery): Parsed<RuntimeTaskPage> =>
     parseResponse(runtimeTaskPageSchema)(api.get('/api/runtime/tasks/', { params })),
   detail: (ref: RuntimeTaskRef): Parsed<RuntimeTaskDetail> =>
-    parseResponse(runtimeTaskDetailSchema)(
-      api.get(`/api/runtime/tasks/${ref.kind === 'trigger' ? 'triggers' : 'delegations'}/${encodeURIComponent(ref.ref_id)}`)
-    ),
+    parseResponse(runtimeTaskDetailSchema)(api.get(taskUrl(ref))),
+  /** Takes a task that has not started out of the queue; it never runs. */
+  remove: (ref: RuntimeTaskRef) => api.delete<void>(taskUrl(ref)),
 };
 
 /** Query keys the Runs tab components use; stories and tests seed the cache with them. */
@@ -125,6 +132,9 @@ export const taskRef = (task: Pick<RuntimeTaskSummary, 'source' | 'ref_id'>): Ru
   kind: task.source === 'delegated' ? 'delegated' : 'trigger',
   ref_id: task.ref_id,
 });
+
+/** The chat a task belongs to, opened on the Chat page. */
+export const taskChatPath = (conversationId: number): string => `/chat?conversation=${conversationId}`;
 
 /** Search parameters that select a task on the Runs tab. */
 export const TASK_KIND_PARAM = 'kind';

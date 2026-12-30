@@ -75,6 +75,8 @@ class RuntimeTrigger(database.Base):
     #: Loop-guard lineage (JAN-274): the unattended run that scheduled this one, and the chain depth.
     parent_trigger_id = Column(String, nullable=True, index=True)
     chain_depth = Column(Integer, nullable=False, default=0, server_default="0")
+    #: The chat a follow-up was scheduled in, also by a run that itself came from there; ``NULL`` for any other run.
+    conversation_id = Column(Integer, nullable=True, index=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
