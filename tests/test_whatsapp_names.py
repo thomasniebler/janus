@@ -328,3 +328,33 @@ def test_refresh_requests_are_merged_and_end_with_the_connection(wa, monkeypatch
     wa.connector._on_names_changed(wa.client, object())
     wa.connector._names.refresh(wa.client)
     assert wa.client.group_requests == 1
+
+
+def test_logout_during_a_refresh_ends_all_lookups(db, wa, monkeypatch):
+    """Regression: a refresh waiting for WhatsApp went on to look up contacts of a removed device."""
+    _store(db, wa, GROUP, models.WhatsAppConversationType.GROUP, "Known name", [])
+    looked_up = []
+    answer = wa.client.get_joined_groups
+
+    def logged_out_while_waiting():
+        groups = answer()
+        wa.connector._on_logged_out(wa.client, object())
+        monkeypatch.setattr(wa.client.contact, "get_contact", looked_up.append)
+        monkeypatch.setattr(wa.client, "get_lid_from_pn", looked_up.append)
+        monkeypatch.setattr(wa.client, "get_pn_from_lid", looked_up.append)
+        return groups
+
+    monkeypatch.setattr(wa.client, "get_joined_groups", logged_out_while_waiting)
+    wa.connector._names.refresh(wa.client)
+    wa.connector._on_message(wa.client, _event("LATE", chat=GROUP, sender=BEN_LID, pushname="benny"))
+
+    assert looked_up == []
+    assert _chat(db, GROUP).participant_summary is None  # an incomplete reading is not stored
+    assert _message(db, "LATE").sender_display_name == "benny"
+
+
+def test_redelivery_without_a_name_keeps_the_stored_name(db, wa):
+    """Regression: a message delivered again without a name got the sender's number instead."""
+    wa.connector._on_message(wa.client, _event("M1", chat=GROUP, sender=UNKNOWN_PHONE, pushname="Frida"))
+    wa.connector._on_message(wa.client, _event("M1", chat=GROUP, sender=UNKNOWN_PHONE))
+    assert _message(db, "M1").sender_display_name == "Frida"

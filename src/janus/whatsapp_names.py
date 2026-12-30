@@ -96,7 +96,18 @@ class NameDirectory:
         """Bind the directory to a client; call :meth:`refresh` to learn group names."""
         self._client = client
         self._address_book_requested = False
+        self._lookup_lock = threading.Lock()
+        self._closed = False
         self.groups: dict[str, GroupNames] = {}
+
+    def close(self) -> None:
+        """Make every later lookup answer "no name"; waits for a local lookup that is running.
+
+        Neonize crashes the whole process on a contact lookup in a store whose
+        device is gone, so none may start once the connection has ended.
+        """
+        with self._lookup_lock:
+            self._closed = True
 
     def person(self, jid: str | None, alternate: str | None = None) -> PersonName | None:
         """Return the best known name of a person.
@@ -127,7 +138,8 @@ class NameDirectory:
         try:
             from neonize.utils.jid import build_jid
 
-            return self._client.contact.get_contact(build_jid(*_split_jid(jid)))
+            with self._lookup_lock:
+                return None if self._closed else self._client.contact.get_contact(build_jid(*_split_jid(jid)))
         except Exception:
             return None
 
@@ -137,30 +149,41 @@ class NameDirectory:
         try:
             from neonize.utils.jid import build_jid
 
-            lookup = self._client.get_pn_from_lid if server == _LID_SERVER else self._client.get_lid_from_pn
-            return _jid_string(lookup(build_jid(user, server)))
+            with self._lookup_lock:
+                if self._closed:
+                    return None
+                lookup = self._client.get_pn_from_lid if server == _LID_SERVER else self._client.get_lid_from_pn
+                return _jid_string(lookup(build_jid(user, server)))
         except Exception:
             return None
 
     def refresh(self) -> None:
         """Ask WhatsApp for group names and members, and for the address book when none is stored yet."""
         self._ensure_address_book()
+        if self._closed:
+            return
         try:
             groups = self._client.get_joined_groups()
         except Exception as exc:
             logger.warning("Could not read WhatsApp group names: %s", exc)
             return
+        named: dict[str, GroupNames] = {}
         for group in groups:
             chat_id, title = _jid_string(group.JID), _clean(group.GroupName.Name)
             if chat_id and title:
-                self.groups[chat_id] = GroupNames(title, self._participants(group.Participants))
+                named[chat_id] = GroupNames(title, self._participants(group.Participants))
+        if not self._closed:  # otherwise the last members were read without their names
+            self.groups.update(named)
 
     def _ensure_address_book(self) -> None:
         """Download the address book once if it is missing: pairing can end before WhatsApp has sent it."""
         if self._address_book_requested:
             return
         try:
-            contacts = self._client.contact.get_all_contacts()
+            with self._lookup_lock:
+                if self._closed:
+                    return
+                contacts = self._client.contact.get_all_contacts()
             if not any(contact.Info.FullName or contact.Info.FirstName for contact in contacts):
                 self._client.fetch_app_state(_ADDRESS_BOOK_STATE, full_sync=True)
             self._address_book_requested = True
@@ -203,11 +226,11 @@ class NameDirectory:
         return replace(conversation, title=person.text, title_known=person.kind != "phone")
 
     def _enrich_message(self, message: NeonizeMessagePayload) -> NeonizeMessagePayload:
-        name = _clean(message.sender_display_name) or None
+        name, known = _clean(message.sender_display_name) or None, True
         if message.direction == models.WhatsAppMessageDirection.INCOMING:
             person = self.person(message.sender_identifier, message.alternate_identifier)
             if person is not None and (person.kind == "saved" or not name):
-                name = person.text
+                name, known = person.text, person.kind != "phone"
         body, snippet = message.body, message.snippet
         if body:
             for jid in message.mentioned_ids:
@@ -219,7 +242,7 @@ class NameDirectory:
                     )
             if body != message.body:
                 snippet = body[:100]
-        return replace(message, sender_display_name=name, body=body, snippet=snippet)
+        return replace(message, sender_display_name=name, sender_name_known=known, body=body, snippet=snippet)
 
 
 def repair_stored_names(db: Session, account: models.WhatsAppAccount, directory: NameDirectory) -> int:
@@ -297,6 +320,8 @@ class AccountNames:
         """Return the directory of the connector's client."""
         if self._directory is None:
             self._directory = NameDirectory(client)
+            if self._stopped:
+                self._directory.close()
         return self._directory
 
     def schedule_refresh(self, client: Any) -> None:
@@ -322,6 +347,8 @@ class AccountNames:
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
+        if self._directory is not None:
+            self._directory.close()
 
     def refresh(self, client: Any) -> None:
         """Read group and contact names, then correct the chats and senders already stored."""
@@ -332,6 +359,8 @@ class AccountNames:
             self._refreshed_at = time.monotonic()
         directory = self.directory(client)
         directory.refresh()
+        if self._stopped:  # what was read last may lack names
+            return
         db = database.SessionLocal()
         try:
             account = db.query(models.WhatsAppAccount).filter(models.WhatsAppAccount.id == self._account_id).first()

@@ -236,7 +236,8 @@ class WhatsAppService(BaseService):
         message.provider_timestamp = payload.provider_timestamp
         message.direction = payload.direction
         message.sender_identifier = payload.sender_identifier
-        message.sender_display_name = payload.sender_display_name or message.sender_display_name
+        if payload.sender_display_name and (payload.sender_name_known or not message.sender_display_name):
+            message.sender_display_name = payload.sender_display_name
         message.body = payload.body
         message.snippet = payload.snippet
         message.message_type = payload.message_type

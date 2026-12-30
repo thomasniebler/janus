@@ -41,6 +41,8 @@ class NeonizeMessagePayload:
     message_type: str | None = None
     attachment_summary: str | None = None
     reply_to_message_id: str | None = None
+    # False when ``sender_display_name`` is only a phone number, which must not replace a stored name.
+    sender_name_known: bool = True
     # The same person's second id (LID or phone number): the sender's, or in an
     # outgoing direct message the recipient's.
     alternate_identifier: str | None = None
