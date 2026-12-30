@@ -55,6 +55,12 @@ for (const shell of ['v1', 'v2', 'v3', 'v4']) {
 }
 
 test('a long chat opens at its newest message, without scrolling through the older ones', async ({ page }) => {
+  // Only the main chat: threads other tests left would stand after its last message.
+  await page.route('**/api/conversations/', async (route) => {
+    const response = await route.fetch();
+    const conversations: Array<{ is_main: boolean }> = await response.json();
+    await route.fulfill({ response, json: conversations.filter((conversation) => conversation.is_main) });
+  });
   await page.route(/\/api\/conversations\/\d+\?message_limit=/, async (route) => {
     const response = await route.fetch();
     const messages = Array.from({ length: 50 }, (_, index) => ({
@@ -86,4 +92,5 @@ test('a long chat opens at its newest message, without scrolling through the old
   const distances = await page.evaluate(() => (window as unknown as { __distances: number[] }).__distances);
   expect(distances.length).toBeGreaterThan(0);
   expect(Math.max(...distances)).toBeLessThan(100);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
