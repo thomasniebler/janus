@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { suggestionCountsQueryKey } from '../components/features/suggestionCounts';
 import MemoryPage from './MemoryPage';
 
 vi.mock('../components/features/memory/AboutYou', () => ({
@@ -36,14 +38,28 @@ vi.mock('../components/features/RuleManager', () => ({
   RuleManager: () => <div>Mock rule manager</div>,
 }));
 
-const renderPage = (initialEntry: string = '/memory') =>
-  render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <MemoryPage />
-    </MemoryRouter>
+const renderPage = (initialEntry: string = '/memory', waiting: { wiki?: number; knowledge?: number } = {}) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  queryClient.setQueryData(suggestionCountsQueryKey, { planner: 0, skills: 0, character: 0, wiki: 0, knowledge: 0, ...waiting });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <MemoryPage />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
+};
 
 describe('MemoryPage', () => {
+  it('numbers the sections with suggestions and shows Knowledge while something waits there', () => {
+    renderPage('/memory', { wiki: 1, knowledge: 3 });
+
+    const badge = (section: RegExp) => within(screen.getByRole('tab', { name: section })).getByTestId('nav-badge');
+    expect(badge(/wiki/i)).toHaveAccessibleName('1 suggested wiki change');
+    expect(badge(/knowledge/i)).toHaveAccessibleName('3 possible duplicates in Knowledge');
+    expect(screen.getAllByTestId('nav-badge')).toHaveLength(2);
+  });
+
   it('renders the topics section when selected from the section nav', async () => {
     renderPage();
     const user = userEvent.setup();

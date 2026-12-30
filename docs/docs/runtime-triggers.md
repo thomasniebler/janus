@@ -187,6 +187,20 @@ and status. Open a task to see each plan step with its tools, refusals,
 failures, suspected prompt injections and answer, plus links to its
 definition, its parent run, and the tasks it delegated.
 
+A run that belongs to a chat links to it, in the list and on its own page: the
+chat Janus scheduled a follow-up in, the chat the run opened, or the chat that
+delegated it. A follow-up without such a link was scheduled outside a
+chat, or before Janus recorded it.
+
+### Delete a run that has not started
+
+**Delete** takes a queued run out of the queue at once; it will not run. A run
+that waits for a retry can be deleted, too. Deleting one run of an automation
+leaves the automation on: its next run comes as planned. To stop all of them,
+switch the automation off. A run that is already in progress cannot be deleted.
+
+Deleted runs leave the list. Choose the status **Cancelled** to see them.
+
 ## Retries
 
 A failed run is retried automatically, from scratch, up to

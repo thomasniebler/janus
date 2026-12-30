@@ -70,18 +70,23 @@ test.describe('Owl shell (UIv4)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expectFits();
     }
-    for (const [entry, path] of [['Day', '/day'], ['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
+    // The chat has the screen to itself: its menu button leads back to the other pages.
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await nav.getByRole('link', { name: 'Day' }).click();
+    await expect(page).toHaveURL(/\/day/);
+    await expectFits();
+    for (const [entry, path] of [['Agent Tasks', '/tasks'], ['Settings', '/settings'], ['Documentation', '/docs']] as const) {
       await nav.getByRole('button', { name: 'More' }).click();
       await nav.getByRole('link', { name: entry }).click();
       await expect(page).toHaveURL(new RegExp(path));
       await expectFits();
     }
 
+    // No chat beside or below the other pages; the owl's talk bar opens the full-screen one.
+    await expect(page.getByRole('complementary', { name: 'Chat with Janus' })).toHaveCount(0);
+    await page.goto('/now');
     await page.getByRole('button', { name: 'Talk to Janus' }).click();
-    const chat = page.getByRole('complementary', { name: 'Chat with Janus' });
-    await expect(chat.getByRole('textbox')).toBeFocused();
-    await expect(chat.getByRole('textbox')).toBeInViewport();
-    await chat.getByRole('button', { name: 'Close chat' }).click();
-    await expect(chat).toHaveCount(0);
+    await expect(page).toHaveURL(/\/chat/);
+    await expect(page.getByTestId('phone-chat').getByRole('textbox', { name: 'Message' })).toBeInViewport();
   });
 });

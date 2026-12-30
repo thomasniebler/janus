@@ -429,7 +429,7 @@ export const conversationApi = {
   /** The user's main chat, created on first use. */
   main: (): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.get('/api/conversations/main')),
   /** A new thread; with `text` Janus answers it at once. */
-  startThread: (text?: string): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.post('/api/conversations/main/threads', { text: text ?? null })),
+  startThread: (text?: string, attachments: string[] = []): Parsed<ConversationSummary> => parseResponse(ks.conversationSummarySchema)(api.post('/api/conversations/main/threads', { text: text || null, attachments })),
   /** Answers the message or task a restart or an error left without a reply. */
   continue: (id: number) => api.post(`/api/conversations/${id}/continue`),
 };

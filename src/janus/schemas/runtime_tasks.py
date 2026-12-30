@@ -50,8 +50,11 @@ class RuntimeTaskSummary(BaseModel):
     current_step: str | None = None
     definition_id: int | None = None
     definition_name: str | None = None
-    #: The chat a delegated task was spawned from.
+    #: The chat the task belongs to: where it was asked for, else the one its run opened with a message.
     conversation_id: int | None = None
+    conversation_title: str | None = None
+    #: Whether it has not started, so ``DELETE`` still takes it out.
+    can_delete: bool = False
     #: How many delegated child tasks this trigger run spawned.
     child_count: int = 0
 

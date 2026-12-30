@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
-import { authApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { OwlBand } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
+import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppTopNavV3 } from './AppTopNavV3';
 import type { User } from '../../types';
@@ -15,7 +15,7 @@ interface LayoutV3Props {
   currentUser: User;
 }
 
-const CHAT_DRAWER_OFFSET = 'lg:pr-[24rem] xl:pr-[27rem]';
+const CHAT_DRAWER_OFFSET = 'lg:pr-[calc(var(--janus-side-chat)+1rem)]';
 
 /**
  * UIv3 app shell: a "rusty console" — a warm almost-black-red ground stained
@@ -26,24 +26,15 @@ const CHAT_DRAWER_OFFSET = 'lg:pr-[24rem] xl:pr-[27rem]';
  */
 const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
   const location = useLocation();
-  const navigate = useNavigate();
   const navItems = useNavItems();
   const [isChatOpen, setIsChatOpen] = useState(true);
-  // Exactly one chat view per shell (JAN-248): the drawer at `lg`+ (when open),
-  // inline below the page content on narrower screens, and none on /chat itself.
+  // At most one chat view per shell (JAN-248): the drawer at `lg`+ (when open), and none on
+  // narrower screens or on /chat itself.
   const isDesktop = useMediaQuery(DESKTOP_CHAT_MEDIA_QUERY);
   const onChatPage = isChatRoute(location.pathname);
   const showDrawerChat = isDesktop && isChatOpen && !onChatPage;
-  const showInlineChat = !isDesktop && !onChatPage;
 
-  const handleLogout = async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      // Ignore logout errors
-    }
-    navigate('/login');
-  };
+  const handleLogout = useLogout();
 
   return (
     <div className="relative flex min-h-screen flex-col bg-v3-bg font-typewriter text-v3-text">
@@ -70,7 +61,7 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
         {showDrawerChat && (
           <aside
             aria-label="Chat with Janus" data-janus-chat=""
-            className="fixed right-0 top-[9.75rem] bottom-0 z-40 flex w-[23rem] flex-col border-l-2 border-v3-border bg-[rgba(11,5,4,0.94)] xl:w-[26rem]"
+            className="fixed right-0 top-[9.75rem] bottom-0 z-40 flex w-(--janus-side-chat) flex-col border-l-2 border-v3-border bg-[rgba(11,5,4,0.94)]"
           >
             <div className="flex items-center gap-2 border-b border-v3-border bg-black/40 px-4 py-2 uiv3-stamp text-[9px] text-v3-text-muted">
               <span aria-hidden="true" className="uiv3-ember h-1.5 w-1.5 rounded-full bg-v3-accent" />
@@ -89,19 +80,11 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
         >
           <div className="mx-auto min-w-0 max-w-[1280px]">
             {children}
-
-            {showInlineChat && (
-              <section className="mt-8" aria-label="Chat with Janus" data-janus-chat="">
-                <ErrorBoundary title="The chat panel crashed">
-                  <BriefingChat />
-                </ErrorBoundary>
-              </section>
-            )}
           </div>
         </main>
 
         <footer
-          className={`uiv3-plate mt-auto border-t-2 border-v3-border py-4 ${onChatPage ? 'max-md:hidden' : ''} ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
+          className={`uiv3-plate mt-auto border-t-2 border-v3-border py-4 ${showDrawerChat ? CHAT_DRAWER_OFFSET : ''}`}
         >
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 uiv3-stamp text-[9px] text-v3-text-muted sm:px-6 lg:px-8">
             <span aria-hidden="true" className="text-v3-accent-bright">

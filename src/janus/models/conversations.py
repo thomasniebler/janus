@@ -81,6 +81,8 @@ class Conversation(database.Base):
     parent_message_id = Column(Integer, nullable=True)
     #: The task Janus wrote for a thread it started. Never stored as a message: the user did not write it.
     brief = Column(Text, nullable=True)
+    #: How Janus goes about a thread's work and which steps are done (``services/work_steps.py``).
+    work_steps = Column(JSON, nullable=True)
     #: The thread's message the main chat shows: what Janus opened it with, or its newest reply nobody watched.
     reported_message_id = Column(Integer, nullable=True)
     #: When the thread was marked as done; a new message in it reopens it.
@@ -134,6 +136,13 @@ class ConversationMessage(database.Base):
         back_populates="message",
         order_by="ConversationUIBlock.position",
         cascade="all, delete-orphan",
+    )
+    #: What the user attached to it (``services/chat_attachments.py``).
+    attachments = relationship(
+        "ChatAttachment",
+        secondary="conversation_message_attachments",
+        back_populates="messages",
+        order_by="ChatAttachment.created_at",
     )
 
 

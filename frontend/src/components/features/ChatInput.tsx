@@ -48,6 +48,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({ characterName }) => {
     <ChatComposerView
       draft={draft}
       onDraftChange={setDraft}
+      files={chat.draftAttachments}
+      onAddFiles={chat.addFiles}
+      onRemoveFile={chat.removeFile}
       onSend={() => {
         dictation.stop();
         chat.sendMessage();

@@ -5,7 +5,7 @@
 * ``planner_accounts.provider`` also takes ``MICROSOFT_TODO``.
 
 Revision ID: e7b3c9d1f5a2
-Revises: e5a1c7d3b9f2
+Revises: e5a1c7d3f9b4
 Create Date: 2026-12-30 09:00:00.000000
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e7b3c9d1f5a2"
-down_revision: str | Sequence[str] | None = "e5a1c7d3b9f2"
+down_revision: str | Sequence[str] | None = "e5a1c7d3f9b4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

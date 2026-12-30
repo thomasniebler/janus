@@ -45,6 +45,13 @@ const SHELL_OPTIONS: ShellOption[] = [
     description:
       'A bright shell with a living owl: one eye is a clock, the other counts what waits for you. The home page asks one question at a time, your day hangs from a branch, and the chat opens from a bar at the bottom.',
   },
+  {
+    id: 'v5',
+    name: 'Plain (UIv5)',
+    tagline: 'Dark, quiet, no decoration',
+    description:
+      'One dark ground, thin lines instead of boxes and one calm green accent. Pages on the left, a broad chat column on the right, and the owl looking over the top edge. On a phone the chat is a page of its own.',
+  },
 ];
 
 /**

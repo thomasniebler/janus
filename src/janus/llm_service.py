@@ -3,6 +3,7 @@
 import html
 import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import urlparse, urlunparse
@@ -11,7 +12,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
 from langchain_classic.agents.format_scratchpad.tools import format_to_tool_messages
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
@@ -19,7 +20,8 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
-from janus.services.llm_messages import History, history_to_messages
+from janus.services.agent_events import AGENT_PROMPT, agent_events
+from janus.services.llm_messages import History, MessageAttachment
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
 from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
@@ -937,6 +939,7 @@ class LLMService:
         user_message: str,
         message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
         offered=None,  # chat: offered_tools.OfferedTools, ``tools`` plus what request_tools may add while it runs
+        attachments: Sequence[MessageAttachment] = (),  # the files that came with ``user_message``
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
@@ -947,24 +950,19 @@ class LLMService:
                 ``services/plan_step_events.py``), and the deprecated
                 ``__TOOL_CALL__:<tool_name>`` / ``__TOOL_RESULT__:<tool_name>``.
         """
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", "{system_prompt}"),
-                MessagesPlaceholder("history"),
-                ("human", "{input}"),
-                MessagesPlaceholder("agent_scratchpad"),
-            ]
-        )
-        history_messages = history_to_messages(history, replay_tool_calls=bool(tools))
         turn = plan_step_events.TurnEventStream()
         try:
             llm, tools = (offered.model(self.llm), offered.every()) if offered else (self.llm, tools)
-            agent = create_tool_calling_agent(llm, tools, prompt, message_formatter=message_formatter)
+            agent = create_tool_calling_agent(llm, tools, AGENT_PROMPT, message_formatter=message_formatter)
             executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
 
-            async for event in executor.astream_events(
-                {"input": user_message, "history": history_messages, "system_prompt": system_prompt},
-                version="v2",
+            async for event in agent_events(
+                executor,
+                system_prompt=system_prompt,
+                history=history,
+                user_message=user_message,
+                attachments=attachments,
+                replay_tool_calls=bool(tools),
             ):
                 event_type, tool_name = event.get("event"), event.get("name")
                 for frame in turn.observe(event):

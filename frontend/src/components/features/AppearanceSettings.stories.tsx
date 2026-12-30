@@ -26,7 +26,7 @@ const meta = {
   component: UIVersionHarness,
   args: { initial: 'v1' },
   argTypes: {
-    initial: { control: 'inline-radio', options: ['v1', 'v2', 'v3', 'v4'] },
+    initial: { control: 'inline-radio', options: ['v1', 'v2', 'v3', 'v4', 'v5'] },
   },
   decorators: [
     withQueryData(),

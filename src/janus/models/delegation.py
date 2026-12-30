@@ -25,6 +25,8 @@ class RuntimeDelegationStatus(str, enum.Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    #: The user deleted it before it started.
+    CANCELLED = "cancelled"
 
 
 class RuntimeDelegation(database.Base):
