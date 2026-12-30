@@ -108,7 +108,6 @@ def _event(message_id, *, chat, sender, text="hi", pushname="", from_me=False, m
 def wa(db, monkeypatch, testing_session_local):
     """A connected account whose names have not been read yet."""
     monkeypatch.setattr(database, "SessionLocal", testing_session_local)
-    monkeypatch.setattr(AccountNames, "REFRESH_DELAY", 3600.0)  # tests refresh explicitly
     user = models.User(username="owner", hashed_password="hash", is_admin=True)
     db.add(user)
     db.commit()
