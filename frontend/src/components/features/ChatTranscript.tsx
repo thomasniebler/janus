@@ -42,10 +42,9 @@ const useTranscriptScroll = (messages: ChatMessage[], cards: unknown) => {
     const before = beforeRef.current;
     const [first, last] = [messages[0], messages[messages.length - 1]];
     if (before.last && before.last === last && before.first !== first) {
-      box.style.scrollBehavior = 'auto';
       box.scrollTop += box.scrollHeight - before.height;
-      box.style.scrollBehavior = '';
     } else {
+      // At once: a smooth scroll would run through the whole chat on every visit.
       box.scrollTop = box.scrollHeight;
       atEndRef.current = true;
     }
@@ -138,7 +137,7 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="min-h-0 flex-grow space-y-3 overflow-y-auto p-4 scroll-smooth"
+      className="min-h-0 flex-grow space-y-3 overflow-y-auto p-4"
     >
       <JanusStartedNote conversation={conversation} />
       {hasEarlier && (
