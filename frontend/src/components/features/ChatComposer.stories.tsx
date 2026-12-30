@@ -18,6 +18,9 @@ const meta: Meta<typeof ChatComposerView> = {
   args: {
     draft: '',
     onDraftChange: fn(),
+    files: [],
+    onAddFiles: fn(),
+    onRemoveFile: fn(),
     onSend: fn(),
     isBusy: false,
     isStopping: false,

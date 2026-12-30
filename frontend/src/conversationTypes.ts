@@ -1,3 +1,4 @@
+import type { ChatAttachment } from './lib/chatAttachments';
 import type { UIBlockRow } from './lib/uiBlocks';
 import type { ToolCallRecord } from './types';
 
@@ -7,6 +8,7 @@ export interface ConversationMessage {
   content: string;
   created_at: string;
   tool_calls?: ToolCallRecord[];
+  attachments?: ChatAttachment[];
 }
 
 export interface ConversationSummary {

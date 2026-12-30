@@ -101,7 +101,7 @@ class ThreadCreate(BaseModel):
 
     #: The user's first message there, answered at once; without it the thread starts empty.
     text: str | None = Field(default=None, min_length=1, max_length=chat_threads.MAX_THREAD_MESSAGE_CHARS)
-    #: Files that go along with ``text``, by id.
+    #: Files of that message, by id; it may consist of files alone.
     attachments: list[str] = Field(default=[], max_length=page_context.MAX_ATTACHMENTS)
 
 

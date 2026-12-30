@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { conversationApi } from '../../api';
 import { useChatNavigation } from '../../contexts/chatNavigation';
 import type { ChatMessage } from '../../contexts/chatSession';
+import type { ChatAttachment } from '../../lib/chatAttachments';
 import { errorDetail } from '../../lib/errorDetail';
 import { questionApi } from '../../lib/questionApi';
 import { parseServerDate } from '../../lib/serverTime';
@@ -98,12 +99,19 @@ export const placeThreads = (
   return places;
 };
 
-/** Starts a thread, empty or with the user's `text` for Janus to answer, and opens it. */
+/** What the user moves into a thread of its own. */
+export interface ThreadStart {
+  text: string;
+  attachments?: ChatAttachment[];
+}
+
+/** Starts a thread, empty or with a message of the user for Janus to answer, and opens it. */
 export const useStartThread = () => {
   const queryClient = useQueryClient();
   const { openConversation } = useChatNavigation();
   return useMutation({
-    mutationFn: async (text?: string) => (await conversationApi.startThread(text)).data,
+    mutationFn: async (start?: ThreadStart) =>
+      (await conversationApi.startThread(start?.text, start?.attachments?.map((file) => file.id))).data,
     onSuccess: (thread) => {
       queryClient.setQueryData<ConversationSummary[]>(conversationsQueryKey, (list) =>
         list ? [thread, ...list.filter((item) => item.id !== thread.id)] : list

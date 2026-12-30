@@ -159,8 +159,10 @@ class ChatThreadService(BaseService):
     def start_by_user(
         self, user_id: int, text: str | None = None, attachments: Sequence[models.ChatAttachment] = ()
     ) -> models.Conversation:
-        """A new thread; with ``text`` Janus answers it at once, as the user's first message there."""
+        """A new thread; with ``text`` or files Janus answers it at once, as the user's first message there."""
         message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text") if text is not None else None
+        if message is None and attachments:
+            message = ""  # files alone are a message too
         if message is not None and runner is None:
             raise ChatThreadError("threads cannot run here")
         thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id)
