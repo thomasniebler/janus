@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { topicRefSchema } from './topicLinksApi';
 import { topicSummarySchema } from './schemas';
 
 /**
@@ -99,6 +100,7 @@ export const conversationSummarySchema = z.looseObject({
   // The main chat and its threads.
   is_main: z.boolean().optional(),
   parent_id: z.number().int().nullable().optional(),
+  topic: topicRefSchema.nullish(),
   brief: z.string().nullable().optional(),
   work_steps: z
     .looseObject({ approach: z.string(), steps: z.array(z.string()), done: z.number().int() })

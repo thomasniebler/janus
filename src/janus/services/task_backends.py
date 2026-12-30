@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_
@@ -97,13 +98,14 @@ def visible_tasks(db: Session, user_id: int) -> Query[models.PlannerTask]:
     return db.query(task).filter(task.user_id == user_id, in_sight)
 
 
-def origin(task: models.PlannerTask) -> dict[str, str | None]:
-    """Where the task lives, for the owner to see."""
+def origin(task: models.PlannerTask) -> dict[str, Any]:
+    """Where the task lives and what topic it belongs to, for the owner to see."""
     return {
         "source_label": label(task.backend),
         "backend": task.backend,
         "list_name": task.remote_list_name,
         "external_url": task.remote_url,
+        "topic": {"id": task.topic.id, "title": task.topic.title} if task.topic else None,
     }
 
 

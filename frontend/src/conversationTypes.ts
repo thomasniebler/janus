@@ -1,5 +1,6 @@
 import type { ChatAttachment } from './lib/chatAttachments';
 import type { UIBlockRow } from './lib/uiBlocks';
+import type { TopicRef } from './lib/topicLinksApi';
 import type { ToolCallRecord } from './types';
 
 export interface ConversationMessage {
@@ -35,6 +36,8 @@ export interface ConversationSummary {
   done_by_janus?: boolean;
   /** The local task a thread is linked to; both close together. */
   todo?: { id: number; title: string; done: boolean } | null;
+  /** The topic a thread is about. */
+  topic?: TopicRef | null;
   /** The task was ticked off while the thread worked: the user chooses whether it stops. */
   close_asked?: boolean;
   /** What a thread (or the main chat) is doing; null for a chat outside the main chat. */

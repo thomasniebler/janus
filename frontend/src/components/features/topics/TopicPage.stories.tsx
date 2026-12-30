@@ -1,0 +1,33 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { MemoryRouter } from 'react-router-dom';
+import { fn } from 'storybook/test';
+
+import { withQueryData } from '../../../test/storybookQueryClient';
+import { TopicPage } from './TopicPage';
+import { emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
+import { topicContentsQueryKey } from './topicLinks';
+
+const seeded = (contents: typeof kitchenContents) => withQueryData((client) => client.setQueryData(topicContentsQueryKey(kitchenTopic.id), contents));
+
+const meta = {
+  title: 'Features/Topics/TopicPage',
+  component: TopicPage,
+  args: { topic: kitchenTopic, onLeave: fn(), onUpdate: fn(), onDelete: fn() },
+  decorators: [(Story) => <MemoryRouter>{Story()}</MemoryRouter>],
+} satisfies Meta<typeof TopicPage>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Threads, tasks, automations and mentions of one topic. */
+export const Full: Story = { decorators: [seeded(kitchenContents)] };
+
+export const NothingYet: Story = { decorators: [seeded(emptyContents)] };
+
+/** A topic the user made: its title, description and keywords can be edited. */
+export const Manual: Story = {
+  args: { topic: { ...kitchenTopic, origin: 'manual', pinned: true, status: 'resolved' } },
+  decorators: [seeded(emptyContents)],
+};
+
+export const NotFound: Story = { args: { topic: undefined, isError: true }, decorators: [seeded(emptyContents)] };

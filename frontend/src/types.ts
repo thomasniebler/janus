@@ -739,7 +739,7 @@ export interface TriggerSchedule {
  * `last_rate_limited_at` (events the limit dropped). `max_tool_calls` / `max_run_seconds`
  * bound one run: null = Janus's default, 0 = no limit.
  */
-export interface TriggerDefinition extends Pick<ApiSchemas['TriggerDefinitionCreate'], 'event_filter'>, Partial<Pick<ApiSchemas['TriggerDefinitionResponse'], 'max_runs_per_hour' | 'rate_limited_count' | 'last_rate_limited_at' | 'max_tool_calls' | 'max_run_seconds'>> {
+export interface TriggerDefinition extends Pick<ApiSchemas['TriggerDefinitionCreate'], 'event_filter'>, Partial<Pick<ApiSchemas['TriggerDefinitionResponse'], 'max_runs_per_hour' | 'rate_limited_count' | 'last_rate_limited_at' | 'max_tool_calls' | 'max_run_seconds' | 'topic'>> {
   id: number;
   /** Set for Janus-seeded definitions (briefing, digest, mail processing). */
   builtin_key: string | null;

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadSteps, ThreadTodo
+from janus.schemas.topics import TopicRef
 from janus.services import chat_attachments, chat_episodes, chat_threads, live_chats, page_context, thread_todos
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
@@ -60,6 +61,8 @@ class ConversationSummary(BaseModel):
     done_by_janus: bool = False
     #: The local task the thread works on; both close together.
     todo: ThreadTodo | None = None
+    #: The topic the thread is about.
+    topic: TopicRef | None = None
     #: That task was ticked off while the thread still worked: ask whether to stop it (``POST /{id}/close``).
     close_asked: bool = False
     #: When the owner last looked at the main chat (``POST /{id}/read``); what came later is new to them.
@@ -105,6 +108,8 @@ class ThreadCreate(BaseModel):
     text: str | None = Field(default=None, min_length=1, max_length=chat_threads.MAX_THREAD_MESSAGE_CHARS)
     #: Files of that message, by id; it may consist of files alone.
     attachments: list[str] = Field(default=[], max_length=page_context.MAX_ATTACHMENTS)
+    #: The topic the thread is about.
+    topic_id: int | None = None
 
 
 class ThreadUpdate(BaseModel):
@@ -194,7 +199,7 @@ def create_thread(
     """Starts a thread of the main chat; with ``text`` Janus answers it at once, also with no browser open."""
     try:
         thread = ChatThreadService(db).start_by_user(
-            user.id, payload.text, chat_attachments.owned(db, user.id, payload.attachments)
+            user.id, payload.text, chat_attachments.owned(db, user.id, payload.attachments), topic_id=payload.topic_id
         )
     except ChatThreadError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error

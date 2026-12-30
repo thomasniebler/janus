@@ -489,7 +489,7 @@ def test_equal_tasks_are_found_by_the_owners_day(world):
 
 
 def test_an_equal_task_hands_over_what_belongs_to_it(world):
-    """Subtasks, the thread and the source mail of the task in Janus survive when an equal one joins it."""
+    """Subtasks, the thread, the topic and the source mail of the task in Janus survive when an equal one joins it."""
     db, user_id = world.db, world.user.id
     world.google.add("Move house")
     world.google.add("Book a van")
@@ -500,7 +500,10 @@ def test_an_equal_task_hands_over_what_belongs_to_it(world):
     world.planner.create_task(user_id, {"title": "Book a van", "parent_task_id": twin})
     thread = models.Conversation(user_id=user_id, title="Moving", planner_task_id=twin)
     link = models.PlannerLink(user_id=user_id, planner_task_id=twin, source_type=models.PlannerLinkSource.EMAIL)
-    db.add_all([thread, link])
+    topic = models.TrackedTopic(user_id=user_id, slug="moving", title="Moving")
+    db.add_all([thread, link, topic])
+    db.flush()
+    db.get(models.PlannerTask, twin).topic_id = topic.id
     db.commit()
 
     world.choose(LOCAL, move=True)
@@ -510,6 +513,7 @@ def test_an_equal_task_hands_over_what_belongs_to_it(world):
     assert world.row("Book a van").parent_task_id == kept.id
     assert (world.row("Pack boxes").parent_task_id, kept.priority) == (kept.id, "high")
     assert (thread.planner_task_id, link.planner_task_id) == (kept.id, kept.id)
+    assert kept.topic_id == topic.id
 
 
 def test_equal_tasks_that_each_have_a_thread_stay_two(world):

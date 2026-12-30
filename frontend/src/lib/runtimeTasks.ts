@@ -2,6 +2,7 @@ import api from '../api';
 import { parseResponse } from './apiValidation';
 import type { Parsed } from './apiValidation';
 import { runtimeTaskDetailSchema, runtimeTaskPageSchema } from './runtimeSchemas';
+import type { TopicRef } from './topicLinksApi';
 import type { RuntimeTriggerStatus } from '../types';
 
 /**
@@ -95,6 +96,8 @@ export interface RuntimeTaskDetail extends RuntimeTaskSummary {
   reason: string | null;
   steps: RuntimeTaskStep[];
   trigger_source: string | null;
+  /** The topic of its automation, else of its chat. */
+  topic?: TopicRef | null;
   attempt_count: number | null;
   last_error: string | null;
   allowed_tool_ids: string[];

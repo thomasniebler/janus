@@ -87,8 +87,9 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await page.getByLabel('Manual topic description').fill('Posts and drafts for the home blog.');
     await page.getByLabel('Manual topic marker keywords').fill(`blog-${stamp}, drafts`);
     await page.getByRole('button', { name: /save topic/i }).click();
-    // A manual topic is confirmed and active from the start.
+    // Its page opens. A manual topic is confirmed and active from the start.
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'All topics' }).click();
     await expect(topicCard(page, title)).toContainText('active');
     await expect(topicCard(page, title)).not.toContainText('Watching for now');
 
@@ -134,6 +135,54 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
+  });
+
+  test('the topic page gathers threads, tasks, automations and mail, and each leads back to it', async ({ page }) => {
+    const title = `Kitchen renovation ${stamp}`;
+    await mention(username, stamp, title, 1);
+    const { id } = await mention(username, stamp, title, 2);
+    const automation = (await (await api(page, 'post', '/api/runtime/definitions/', {
+      name: `Watch the fitter ${stamp}`, objective: 'Look for mail from the fitter.', tool_ids: ['core'], kind: 'manual', timezone: 'UTC',
+    })).json()) as { id: number };
+
+    // The automation is put under the topic on its card.
+    await page.goto('/automations');
+    const card = page.getByTestId(`trigger-definition-${automation.id}`);
+    await card.getByRole('button', { name: 'Add to a topic' }).click();
+    await card.getByLabel('Topic').selectOption({ label: title });
+    await card.getByRole('link', { name: title }).click();
+
+    const contents = page.getByTestId('topic-contents');
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(contents.getByRole('list', { name: 'Automations' })).toContainText(`Watch the fitter ${stamp}`);
+    await expect(contents.getByRole('list', { name: 'Mentioned in' }).getByRole('listitem')).toHaveCount(2);
+
+    // A task is added and ticked off right there.
+    await contents.getByLabel('New task').fill('Choose the worktop');
+    await contents.getByRole('button', { name: 'Add' }).click();
+    const task = contents.getByRole('checkbox', { name: 'Choose the worktop' });
+    await expect(task).not.toBeChecked();
+    // The Day page names the topic on the task, and leads back.
+    await page.goto('/day');
+    await page.getByRole('listitem').filter({ hasText: 'Choose the worktop' }).getByRole('link', { name: title }).click();
+    await task.click();
+    await expect(task).toBeChecked();
+
+    // A thread about it opens in the chat, names its topic, and is on the page.
+    await page.getByRole('button', { name: 'Talk about this' }).click();
+    await expect(page).toHaveURL(/\/chat/);
+    const bar = page.getByTestId('thread-bar');
+    await bar.getByRole('link', { name: title }).click();
+    await expect(page).toHaveURL(new RegExp(`topic=${id}`));
+    await expect(contents.getByRole('list', { name: 'Threads' }).getByRole('listitem')).toHaveCount(1);
+
+    // Taken out of the topic, the automation is gone from the page.
+    await page.goto('/automations');
+    await card.getByRole('button', { name: `Change the topic ${title}` }).click();
+    await card.getByLabel('Topic').selectOption({ label: 'No topic' });
+    await expect(card.getByRole('button', { name: 'Add to a topic' })).toBeVisible();
+    await page.goto(`/memory?tab=topics&topic=${id}`);
+    await expect(contents).toContainText('No automation about this yet.');
   });
 
   test('a topic spotted in one email is watched, and a second email promotes it onto the dashboard', async ({

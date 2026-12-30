@@ -90,6 +90,7 @@ def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         approach: str = "",
         steps: list[str] | None = None,
         todo_id: int | None = None,
+        topic_id: int | None = None,
     ) -> dict[str, Any]:
         """Start a thread that works on one task by itself while this chat stays free.
 
@@ -98,7 +99,8 @@ def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         line for the thread's card. Always give ``approach``, how you will go about it and why in one or two
         sentences, and ``steps``, the work in order, each a few words (at most 12); the user sees both and watches
         the steps being ticked off. ``todo_id`` links it to the user's open local task it is about, if there is one:
-        both close together. It starts working at once; the user sees its card here. At most four per message.
+        both close together. ``topic_id`` puts it under the user's topic it is about, if there is one. It starts
+        working at once; the user sees its card here. At most four per message.
         """
         if main_id is None:
             raise PermissionError("threads can only be started from the main chat")
@@ -108,7 +110,14 @@ def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
             context,
             ChatThreadService,
             lambda service: service.start_by_janus(
-                user_id, main_id, title=title, brief=task, approach=approach, steps=steps or [], todo_id=todo_id
+                user_id,
+                main_id,
+                title=title,
+                brief=task,
+                approach=approach,
+                steps=steps or [],
+                todo_id=todo_id,
+                topic_id=topic_id,
             ),
         )
         started.append(thread.id)

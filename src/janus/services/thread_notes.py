@@ -38,7 +38,8 @@ answers. A question about how a thread is going is answered here. A yes here nev
 waits for an approval, tell the user to decide on its card.
 
 When a new thread is about one of the user's own open tasks (list_local_tasks), give start_thread its todo_id; both
-then close together. Do not create a task just because you start a thread."""
+then close together. Do not create a task just because you start a thread. When it is about one of the user's topics
+(search_topics), give start_thread its topic_id; do not create a topic for it."""
 
 _STEPS_NOTE = """
 The user watches your list of steps, so keep it true with update_steps: call it each time a step is finished, before you
@@ -56,6 +57,13 @@ itself is achieved, not just prepared or researched. If you cannot tell, ask the
 <linked_task>
 {title}
 </linked_task>"""
+
+_TOPIC_NOTE = """
+This thread is about a topic of the user, which gathers their threads, tasks, automations, mail and events about it.
+get_topic_detail (when offered) shows it; its topic_id is {topic_id}.
+<thread_topic>
+{title}
+</thread_topic>"""
 
 _THREAD_NOTE = """
 
@@ -92,7 +100,11 @@ def system_note(conversation: models.Conversation, *, can_start: bool = True) ->
         note += _STEPS_NOTE + _FINISH_NOTE
         if (title := unsuspected(_todo_title(conversation))) is not None:
             note += _TODO_NOTE.format(title=html.escape(title, quote=False))
-    return note if can_start or task else ""
+    topic = conversation.topic
+    if topic is not None and topic.user_id == conversation.user_id:
+        title = unsuspected(topic.title) or ""
+        note += _TOPIC_NOTE.format(topic_id=topic.id, title=html.escape(title, quote=False))
+    return note if can_start or task or topic is not None else ""
 
 
 #: Stands in for a title or reply that looked like a prompt injection.

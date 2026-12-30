@@ -16,4 +16,5 @@ type Story = StoryObj<typeof meta>;
 
 export const InAList: Story = {};
 export const WithNotes: Story = { args: { task: panelTask(1, 'Buy milk', { ...google, description: 'The one with 3.5 % fat, two bottles' }) } };
+export const WithATopic: Story = { args: { showOrigin: false, task: panelTask(1, 'Choose the worktop', { topic: { id: 7, title: 'Kitchen renovation' } }) } };
 export const OnlyInJanus: Story = { args: { task: panelTask(1, 'Buy milk', { backend: 'local' }) } };

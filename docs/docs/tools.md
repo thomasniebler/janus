@@ -440,7 +440,8 @@ conversation as its source, and stays unverified until the
 
 ## Topic tools
 
-`topics` · recommended. List, search, create and update topics.
+`topics` · recommended. List, search, create and update topics, and put
+threads, tasks and automations under [the topic they are about](knowledge.md#the-topic-page).
 
 ## Knowledge search
 

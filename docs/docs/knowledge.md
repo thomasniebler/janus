@@ -112,7 +112,7 @@ A topic is an ongoing subject, such as a project, a deal or a trip. Janus uses a
 
 - **From mail.** When mail is processed, Janus extracts topics from messages in scope. By default that is IMPORTANT and DIGEST mail; SPAM and IGNORE mail never counts.
 - **Manually.** Create a topic on the Topics tab with a title, a description and **marker keywords**. Mail that contains a marker keyword is attached to the topic.
-- **In chat.** The `topics` toolbox lets Janus list, search, create and update topics.
+- **In chat.** The `topics` toolbox lets Janus list, search, create and update topics, and put threads, tasks and automations under one.
 - **As a group.** **New group** on the Wiki tab creates a group topic that gathers other topics and pages, such as "ETO Explorer" above its parts. It has no marker keywords, never matches mail by itself, and stays out of the dashboard's topic widget and the briefing. See [Page tree and links](#page-tree-and-links).
 
 A topic can sit under a more abstract topic. Filing its wiki page under another topic's page makes it a subtopic.
@@ -129,9 +129,20 @@ An extracted topic starts as a **candidate**. It becomes **active** once enough 
 
 You can **pin** a topic to keep it visible. A pinned topic also gets a wiki page.
 
+### The topic page
+
+**Open** on the Topics tab, and every topic label in the app, lead to the page of a topic. It gathers what belongs to it:
+
+- **Threads**, with what Janus is doing in each. **Talk about this** starts a new one; Janus knows what topic it is about.
+- **Your tasks**. Tick them off there, or add one.
+- **Automations**, with their last and next run.
+- **Mentioned in:** the newest mail about the topic, and events made from the topic or from that mail.
+
+A thread, a task or an automation belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic keeps everything that belonged to it.
+
 ### Evidence
 
-Each topic lists the evidence behind it: emails, reminders, calendar events, tasks and memory facts. Open a topic on the Topics tab to see why it exists.
+Mail that mentions a topic is the evidence behind it. **What Janus knows this topic by**, at the end of the topic page, shows the newest of it and the marker keywords.
 
 ### Preferences
 

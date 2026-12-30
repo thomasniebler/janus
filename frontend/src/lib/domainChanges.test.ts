@@ -34,6 +34,7 @@ describe('queryKeysForDomains', () => {
     expect(queryKeysForDomains(['trigger_definitions', 'trigger_runs', 'not-a-domain'])).toEqual([
       ['trigger-definitions'],
       ['trigger-proposals'],
+      ['topic-contents'],
       ['runtime-triggers'],
       ['runtime-tasks'],
       ['runtime-task'],

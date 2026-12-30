@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from 'storybook/test';
 
@@ -14,6 +15,7 @@ const meta: Meta<typeof ThreadPane> = {
   component: ThreadPane,
   args: { userId: 1, threadId: thread.id, onClose: fn() },
   decorators: [
+    (Story) => <MemoryRouter>{Story()}</MemoryRouter>,
     (Story) => (
       <div className="h-[36rem] max-w-lg">
         <Story />

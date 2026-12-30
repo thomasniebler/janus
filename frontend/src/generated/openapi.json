@@ -20998,6 +20998,197 @@
         }
       }
     },
+    "/api/topics/links": {
+      "put": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Set Link",
+        "description": "Put a thread, a task or an automation under a topic, or take it out.",
+        "operationId": "set_link_api_topics_links_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TopicRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Set Link Api Topics Links Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topics/{topic_id}/contents": {
+      "get": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Get Topic Contents",
+        "description": "Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it.",
+        "operationId": "get_topic_contents_api_topics__topic_id__contents_get",
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicContents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/{topic_id}": {
       "get": {
         "tags": [
@@ -32905,6 +33096,16 @@
               }
             ]
           },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "close_asked": {
             "type": "boolean",
             "title": "Close Asked",
@@ -33085,6 +33286,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ThreadTodo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
               },
               {
                 "type": "null"
@@ -38593,6 +38804,16 @@
             ],
             "title": "External Url"
           },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "read_only": {
             "type": "boolean",
             "title": "Read Only"
@@ -38793,6 +39014,16 @@
               }
             ],
             "title": "External Url"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "read_only": {
             "type": "boolean",
@@ -40162,6 +40393,16 @@
               }
             ],
             "title": "Trigger Source"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "attempt_count": {
             "anyOf": [
@@ -43660,6 +43901,17 @@
             "maxItems": 6,
             "title": "Attachments",
             "default": []
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
           }
         },
         "type": "object",
@@ -44246,6 +44498,105 @@
         "title": "ToolPolicyUpdate",
         "description": "Change one capability's switches; an omitted field is left unchanged, ``None`` resets it.\n\n``unattended_allowed`` allows or turns off the capability in unattended\nruns. ``chat_mode`` (JAN-306) is the *In chat* switch of a\n``confirmation=\"required\"`` capability: ``\"ask\"`` (approve every call),\n``\"always\"`` (run without asking, JAN-359), or ``\"off\"`` (withheld from chat)."
       },
+      "TopicAutomation": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "kind"
+        ],
+        "title": "TopicAutomation",
+        "description": "An automation about a topic, with when it last ran."
+      },
+      "TopicContents": {
+        "properties": {
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/TopicThread"
+            },
+            "type": "array",
+            "title": "Threads"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TopicTask"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "automations": {
+            "items": {
+              "$ref": "#/components/schemas/TopicAutomation"
+            },
+            "type": "array",
+            "title": "Automations"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/TopicMention"
+            },
+            "type": "array",
+            "title": "Mentions"
+          },
+          "mention_count": {
+            "type": "integer",
+            "title": "Mention Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threads",
+          "tasks",
+          "automations",
+          "mentions",
+          "mention_count"
+        ],
+        "title": "TopicContents",
+        "description": "Everything that belongs to one topic."
+      },
       "TopicCreate": {
         "properties": {
           "title": {
@@ -44500,6 +44851,81 @@
         "title": "TopicEvidenceSource",
         "description": "Origin type for evidence linked to a topic."
       },
+      "TopicLink": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thread",
+              "task",
+              "automation"
+            ],
+            "title": "Kind"
+          },
+          "item_id": {
+            "type": "integer",
+            "title": "Item Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "item_id",
+          "topic_id"
+        ],
+        "title": "TopicLink",
+        "description": "Puts a thread, a task or an automation under a topic; ``topic_id`` null takes it out."
+      },
+      "TopicMention": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "email",
+              "event"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "all_day": {
+            "type": "boolean",
+            "title": "All Day",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "at"
+        ],
+        "title": "TopicMention",
+        "description": "A mail or an event that is about a topic."
+      },
       "TopicOrigin": {
         "type": "string",
         "enum": [
@@ -44509,6 +44935,25 @@
         ],
         "title": "TopicOrigin",
         "description": "Origin of a tracked topic."
+      },
+      "TopicRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "TopicRef",
+        "description": "The topic something belongs to, as its chip shows it."
       },
       "TopicStatus": {
         "type": "string",
@@ -44668,6 +45113,121 @@
         ],
         "title": "TopicSummary",
         "description": "Compact tracked-topic payload used in lists and summaries."
+      },
+      "TopicTask": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "done"
+        ],
+        "title": "TopicTask",
+        "description": "A task of the user about a topic."
+      },
+      "TopicThread": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "waiting",
+              "running",
+              "approval",
+              "interrupted",
+              "open",
+              "done"
+            ],
+            "title": "State"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Count"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "state",
+          "updated_at"
+        ],
+        "title": "TopicThread",
+        "description": "A thread of a topic."
       },
       "TopicUpdate": {
         "properties": {
@@ -45143,6 +45703,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "proposal_status": {
             "anyOf": [
@@ -45988,6 +46558,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "proposal_status": {
             "anyOf": [

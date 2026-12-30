@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import { MemoryRouter } from 'react-router-dom';
+
+import { withQueryData } from '../../test/storybookQueryClient';
 import { chatThread, mainChat, workSteps } from '../../test/chatFixtures';
 import { InterruptedNotice, ThreadBar } from './ThreadBar';
 
@@ -8,6 +11,7 @@ const meta: Meta<typeof ThreadBar> = {
   title: 'Features/ThreadBar',
   component: ThreadBar,
   args: { thread: chatThread(), title: 'Train to Hamburg', onLeave: fn(), onSetDone: fn() },
+  decorators: [(Story) => <MemoryRouter>{Story()}</MemoryRouter>, withQueryData()],
 };
 
 export default meta;
@@ -23,6 +27,8 @@ export const FillsTheChat: Story = {
     await expect(args.onSetDone).toHaveBeenCalledWith(true);
   },
 };
+
+export const AboutATopic: Story = { args: { thread: chatThread({ topic: { id: 1, title: 'Trip to Hamburg' } }) } };
 
 export const BesideTheMainChat: Story = { args: { isPane: true } };
 

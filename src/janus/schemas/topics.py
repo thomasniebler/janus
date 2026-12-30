@@ -1,10 +1,20 @@
 """Schemas for tracked-topic API payloads."""
 
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from janus import models
+
+
+class TopicRef(BaseModel):
+    """The topic something belongs to, as its chip shows it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
 
 
 class TopicSummary(BaseModel):
@@ -48,6 +58,69 @@ class TopicDetail(TopicSummary):
     """Expanded tracked-topic payload with evidence rows."""
 
     evidence: list[TopicEvidenceResponse]
+
+
+class TopicLink(BaseModel):
+    """Puts a thread, a task or an automation under a topic; ``topic_id`` null takes it out."""
+
+    kind: Literal["thread", "task", "automation"]
+    item_id: int
+    topic_id: int | None
+
+
+class TopicThread(BaseModel):
+    """A thread of a topic."""
+
+    id: int
+    title: str | None
+    #: ``services.chat_threads.ThreadState``.
+    state: Literal["empty", "waiting", "running", "approval", "interrupted", "open", "done"]
+    #: The current step and how many there are, while Janus has a list of steps.
+    step: int | None = None
+    step_count: int | None = None
+    preview: str | None = None
+    updated_at: datetime
+
+
+class TopicTask(BaseModel):
+    """A task of the user about a topic."""
+
+    id: int
+    title: str
+    done: bool
+    due_at: datetime | None = None
+
+
+class TopicAutomation(BaseModel):
+    """An automation about a topic, with when it last ran."""
+
+    id: int
+    name: str
+    enabled: bool
+    kind: str
+    last_run_at: datetime | None = None
+    next_run_at: datetime | None = None
+
+
+class TopicMention(BaseModel):
+    """A mail or an event that is about a topic."""
+
+    kind: Literal["email", "event"]
+    id: int
+    title: str
+    at: datetime
+    all_day: bool = False
+
+
+class TopicContents(BaseModel):
+    """Everything that belongs to one topic."""
+
+    threads: list[TopicThread]
+    tasks: list[TopicTask]
+    automations: list[TopicAutomation]
+    #: The newest mentions; ``mention_count`` counts all of them.
+    mentions: list[TopicMention]
+    mention_count: int
 
 
 class TopicCreate(BaseModel):

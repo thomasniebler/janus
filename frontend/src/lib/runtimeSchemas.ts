@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { topicRefSchema } from './topicLinksApi';
 
 /**
  * Response schemas for what Janus does (JAN-335, following JAN-142): runtime trigger runs,
@@ -93,6 +94,7 @@ export const triggerDefinitionSchema = z.looseObject({
   last_run_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  topic: topicRefSchema.nullable().optional(),
   proposal_status: z.enum(['proposed', 'approved', 'rejected', 'withdrawn', 'superseded']).nullable().optional(),
   proposal_rationale: z.string().nullable().optional(),
   proposed_at: z.string().nullable().optional(),

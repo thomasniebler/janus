@@ -5,6 +5,7 @@ import type { ConversationSummary } from '../../types';
 import { Button } from '../ui/Button';
 import { ThreadStateMarker } from './ThreadCard';
 import { WorkStepsFold } from './WorkSteps';
+import { TopicChip } from './topics/TopicChip';
 import { isDone, isThread } from './chatThreads';
 
 interface ThreadBarProps {
@@ -19,7 +20,7 @@ interface ThreadBarProps {
   details?: React.ReactNode;
 }
 
-/** The head of an open thread: the way back, its title and state, the mark as done, its steps, and its task. */
+/** The head of an open thread: the way back, its title, state and topic, the mark as done, its steps, and its task. */
 export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, isPane = false, onSetDone, isSaving, details }) => {
   const done = isDone(thread);
   return (
@@ -39,7 +40,10 @@ export const ThreadBar: React.FC<ThreadBarProps> = ({ thread, title, onLeave, is
         )}
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{title}</h3>
-          <ThreadStateMarker thread={thread} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <ThreadStateMarker thread={thread} />
+            <TopicChip topic={thread.topic} item={{ kind: 'thread', id: thread.id }} />
+          </div>
         </div>
         {details}
         <Button

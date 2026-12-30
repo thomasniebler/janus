@@ -3844,6 +3844,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/topics/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Link
+         * @description Put a thread, a task or an automation under a topic, or take it out.
+         */
+        put: operations["set_link_api_topics_links_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/{topic_id}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Topic Contents
+         * @description Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it.
+         */
+        get: operations["get_topic_contents_api_topics__topic_id__contents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/{topic_id}": {
         parameters: {
             query?: never;
@@ -6734,6 +6774,7 @@ export interface components {
              */
             done_by_janus: boolean;
             todo?: components["schemas"]["ThreadTodo"] | null;
+            topic?: components["schemas"]["TopicRef"] | null;
             /**
              * Close Asked
              * @default false
@@ -6796,6 +6837,7 @@ export interface components {
              */
             done_by_janus: boolean;
             todo?: components["schemas"]["ThreadTodo"] | null;
+            topic?: components["schemas"]["TopicRef"] | null;
             /**
              * Close Asked
              * @default false
@@ -8980,6 +9022,7 @@ export interface components {
             list_name?: string | null;
             /** External Url */
             external_url?: string | null;
+            topic?: components["schemas"]["TopicRef"] | null;
             /** Read Only */
             read_only: boolean;
             /** Title */
@@ -9036,6 +9079,7 @@ export interface components {
             list_name?: string | null;
             /** External Url */
             external_url?: string | null;
+            topic?: components["schemas"]["TopicRef"] | null;
             /** Read Only */
             read_only: boolean;
             /** Title */
@@ -9550,6 +9594,7 @@ export interface components {
             steps: components["schemas"]["RuntimeTaskStep"][];
             /** Trigger Source */
             trigger_source?: string | null;
+            topic?: components["schemas"]["TopicRef"] | null;
             /** Attempt Count */
             attempt_count?: number | null;
             /** Last Error */
@@ -10788,6 +10833,8 @@ export interface components {
              * @default []
              */
             attachments: string[];
+            /** Topic Id */
+            topic_id?: number | null;
         };
         /**
          * ThreadReport
@@ -11049,6 +11096,40 @@ export interface components {
             chat_mode?: ("ask" | "always" | "off") | null;
         };
         /**
+         * TopicAutomation
+         * @description An automation about a topic, with when it last ran.
+         */
+        TopicAutomation: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Kind */
+            kind: string;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Next Run At */
+            next_run_at?: string | null;
+        };
+        /**
+         * TopicContents
+         * @description Everything that belongs to one topic.
+         */
+        TopicContents: {
+            /** Threads */
+            threads: components["schemas"]["TopicThread"][];
+            /** Tasks */
+            tasks: components["schemas"]["TopicTask"][];
+            /** Automations */
+            automations: components["schemas"]["TopicAutomation"][];
+            /** Mentions */
+            mentions: components["schemas"]["TopicMention"][];
+            /** Mention Count */
+            mention_count: number;
+        };
+        /**
          * TopicCreate
          * @description Payload for creating a manual tracked topic.
          */
@@ -11156,11 +11237,61 @@ export interface components {
          */
         TopicEvidenceSource: "email" | "reminder" | "calendar_event" | "task" | "memory_fact";
         /**
+         * TopicLink
+         * @description Puts a thread, a task or an automation under a topic; ``topic_id`` null takes it out.
+         */
+        TopicLink: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "task" | "automation";
+            /** Item Id */
+            item_id: number;
+            /** Topic Id */
+            topic_id: number | null;
+        };
+        /**
+         * TopicMention
+         * @description A mail or an event that is about a topic.
+         */
+        TopicMention: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "email" | "event";
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day: boolean;
+        };
+        /**
          * TopicOrigin
          * @description Origin of a tracked topic.
          * @enum {string}
          */
         TopicOrigin: "auto" | "manual" | "rule_suggestion";
+        /**
+         * TopicRef
+         * @description The topic something belongs to, as its chip shows it.
+         */
+        TopicRef: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
         /**
          * TopicStatus
          * @description Lifecycle for a tracked topic.
@@ -11228,6 +11359,46 @@ export interface components {
              * @default 0
              */
             evidence_count: number;
+        };
+        /**
+         * TopicTask
+         * @description A task of the user about a topic.
+         */
+        TopicTask: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Done */
+            done: boolean;
+            /** Due At */
+            due_at?: string | null;
+        };
+        /**
+         * TopicThread
+         * @description A thread of a topic.
+         */
+        TopicThread: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "waiting" | "running" | "approval" | "interrupted" | "open" | "done";
+            /** Step */
+            step?: number | null;
+            /** Step Count */
+            step_count?: number | null;
+            /** Preview */
+            preview?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * TopicUpdate
@@ -11387,6 +11558,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            topic?: components["schemas"]["TopicRef"] | null;
             proposal_status?: components["schemas"]["TriggerProposalStatus"] | null;
             /** Proposal Rationale */
             proposal_rationale?: string | null;
@@ -11625,6 +11797,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            topic?: components["schemas"]["TopicRef"] | null;
             proposal_status?: components["schemas"]["TriggerProposalStatus"] | null;
             /** Proposal Rationale */
             proposal_rationale?: string | null;
@@ -21033,6 +21206,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_link_api_topics_links_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicRef"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_topic_contents_api_topics__topic_id__contents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                topic_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicContents"];
                 };
             };
             /** @description Validation Error */

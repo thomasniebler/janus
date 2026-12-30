@@ -125,6 +125,14 @@ def check_todo(db: Session, user_id: int, todo_id: int, *, thread_id: int | None
         raise ChatThreadError(f"the thread {other[0]} already works on that task")
 
 
+def check_topic(db: Session, user_id: int, topic_id: int | None) -> None:
+    """Refuse a topic that is not the user's, or that only gathers other topics."""
+    topic = models.TrackedTopic
+    owned = db.query(topic.id).filter(topic.id == topic_id, topic.user_id == user_id, topic.is_group.is_(False))
+    if topic_id is not None and owned.first() is None:
+        raise ChatThreadError(f"there is no topic with the id {topic_id}")
+
+
 class ChatThreadService(BaseService):
     """The main chat and its threads, always scoped to one owner."""
 
@@ -156,7 +164,12 @@ class ChatThreadService(BaseService):
         )
 
     def start_by_user(
-        self, user_id: int, text: str | None = None, attachments: Sequence[models.ChatAttachment] = ()
+        self,
+        user_id: int,
+        text: str | None = None,
+        attachments: Sequence[models.ChatAttachment] = (),
+        *,
+        topic_id: int | None = None,
     ) -> models.Conversation:
         """A new thread; with ``text`` or files Janus answers it at once, as the user's first message there."""
         message = _clean_text(text, MAX_THREAD_MESSAGE_CHARS, "text") if text is not None else None
@@ -164,7 +177,8 @@ class ChatThreadService(BaseService):
             message = ""  # files alone are a message too
         if message is not None and runner is None:
             raise ChatThreadError("threads cannot run here")
-        thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id)
+        check_topic(self.db, user_id, topic_id)
+        thread = models.Conversation(user_id=user_id, parent_id=self.main_chat(user_id).id, topic_id=topic_id)
         self.db.add(thread)
         if message is not None:  # stored before it waits for a free slot, so a restart cannot lose it
             self.db.flush()
@@ -258,6 +272,7 @@ class ChatThreadService(BaseService):
         approach: str,
         steps: Sequence[str],
         todo_id: int | None = None,
+        topic_id: int | None = None,
     ) -> models.Conversation:
         """A thread for a task Janus wrote in the main chat ``main_id``; it starts working at once.
 
@@ -275,6 +290,7 @@ class ChatThreadService(BaseService):
             raise ChatThreadError("threads cannot run here")
         if todo_id is not None:
             check_todo(self.db, user_id, todo_id)
+        check_topic(self.db, user_id, topic_id)
         asked = (
             self.db.query(func.max(models.ConversationMessage.id))
             .filter(
@@ -291,6 +307,7 @@ class ChatThreadService(BaseService):
             brief=clean_brief,
             work_steps=dict(work),
             planner_task_id=todo_id,
+            topic_id=topic_id,
         )
         self.db.add(thread)
         self.db.commit()

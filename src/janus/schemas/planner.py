@@ -21,7 +21,7 @@ from janus.models import (
     TaskUrgency,
 )
 from janus.schemas.email import EmailRecord
-from janus.schemas.topics import TopicSummary
+from janus.schemas.topics import TopicRef, TopicSummary
 from janus.schemas.whatsapp import WhatsAppMessage
 
 
@@ -124,6 +124,8 @@ class PlannerTaskItem(BaseModel):
     list_name: str | None = None
     #: Its page at the service.
     external_url: str | None = None
+    #: The topic it belongs to.
+    topic: TopicRef | None = None
     read_only: bool
     title: str
     description: str | None = None

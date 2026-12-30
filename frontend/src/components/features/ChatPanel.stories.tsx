@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from 'storybook/test';
 
@@ -18,7 +20,7 @@ const meta: Meta<typeof ChatPanel> = {
 export default meta;
 type Story = StoryObj<typeof ChatPanel>;
 
-const shared = [withQueryData(), withApiOverride(delegatedTasksApi, 'list', () => neverResolving())];
+const shared = [withQueryData(), withApiOverride(delegatedTasksApi, 'list', () => neverResolving()), (Story: () => ReactNode) => <MemoryRouter>{Story()}</MemoryRouter>];
 const messages = [
   { id: 1, role: 'user' as const, content: 'Which train is fastest?', createdAt: '2026-12-26T09:00:00Z' },
   { id: 2, role: 'assistant' as const, content: 'The 9:06, 2:15 h.', createdAt: '2026-12-26T09:00:04Z' },
