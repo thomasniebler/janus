@@ -250,6 +250,23 @@ def test_words_passed_on_to_a_thread_and_moved_take_the_files_along(client, user
     assert len(_files(storage)) == 1
 
 
+def test_moved_words_take_their_files_while_the_thread_still_has_to_take_them(client, user, db, model):  # noqa: F811
+    """A busy thread stores a queued message only later; moved before that, its files come from the main chat."""
+    main, thread = main_chat(client), client.post("/api/conversations/main/threads", json={}).json()["id"]
+    file = db.get(models.ChatAttachment, _id(client, "receipt.txt"))
+    said = "Here is the receipt. And what is the weather?"
+    db.add(
+        models.ConversationMessage(conversation_id=main, role=models.MessageRole.USER, content=said, attachments=[file])
+    )
+    row = models.ChatHandover(user_id=user.id, thread_id=thread, text="Here is the receipt.", reopened=False)
+    db.add(row)
+    db.commit()
+    moved = client.post(f"/api/conversations/main/handovers/{row.id}/move", json={"new_thread": True})
+    assert moved.status_code == 204, moved.text
+    wait_until(lambda: "open" in states(client))
+    assert model.attached[-1][0].name == "receipt.txt"
+
+
 def test_deleting_a_chat_deletes_the_files_only_it_shows(client, user, db, storage, model):  # noqa: F811
     """Deleting a chat deletes the files only it shows."""
     response = client.post("/api/conversations/main/threads", json={"text": "Read it", "attachments": [_id(client)]})

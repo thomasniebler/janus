@@ -34,6 +34,20 @@ describe('useDraft', () => {
     expect(result.current.api.draftAttachments).toEqual([]);
   });
 
+  it('keeps what does not fit when a queued message brings its files back', () => {
+    const { result } = renderHook(() => useDraft('u1'));
+    const ids = Array.from({ length: MAX_ATTACHMENTS }, (_, index) => `new-${index}`);
+    act(() => result.current.restoreFiles(ids.map(stored)));
+    act(() => result.current.restoreFiles([stored('queued')]));
+    const send = vi.fn(() => true);
+
+    act(() => void result.current.sendDraft(send));
+    const sent = ['queued', ...ids.slice(0, -1)].map(stored);
+    expect(send).toHaveBeenCalledWith('', { attachments: sent });
+    // The last one was not sent: it stays, ready for the next message.
+    expect(result.current.api.draftAttachments).toEqual([expect.objectContaining({ status: 'ready', file: stored(ids.at(-1)!) })]);
+  });
+
   it('keeps text and files over a reload of the tab', async () => {
     upload.mockResolvedValue({ data: stored('a') } as Uploaded);
     const first = renderHook(() => useDraft('u1'));
