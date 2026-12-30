@@ -118,6 +118,11 @@ describe('linesAbove and questionsAbove', () => {
     const answered = chatThread({ id: 8, report: threadReport({ ui_blocks: [questionRow({ answer: 'Yes', answered_at: at(1) })] }) });
     expect(questionsAbove([asking(5), asking(6), asking(7, at(3)), answered], shown).map((thread) => thread.id)).toEqual([6]);
   });
+
+  it('lists a thread that waits for a word on its ticked-off task, also without a question', () => {
+    const waiting = (id: number) => chatThread({ id, state: 'running', close_asked: true });
+    expect(questionsAbove([waiting(5), waiting(6)], shown).map((thread) => thread.id)).toEqual([6]);
+  });
 });
 
 describe('sinceLabel', () => {

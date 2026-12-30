@@ -126,13 +126,12 @@ export const linesAbove = (episodes: Episode[], window: TranscriptWindow, hasEar
     return window.firstMessageId == null || episode.last_message_id == null || episode.last_message_id < window.firstMessageId;
   });
 
-/** Open threads whose question to the user is not on the screen below. */
+/** Open threads that wait for the user (a question, or what becomes of a thread whose task was ticked off) and are not on the screen below. */
 export const questionsAbove = (threads: ConversationSummary[], window: TranscriptWindow): ConversationSummary[] =>
   threads.filter(
     (thread) =>
       thread.done_at == null &&
-      thread.report != null &&
-      hasOpenQuestion(thread.report.ui_blocks) &&
+      (thread.close_asked === true || (thread.report != null && hasOpenQuestion(thread.report.ui_blocks))) &&
       !window.threadIds.has(thread.id)
   );
 

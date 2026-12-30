@@ -55,8 +55,6 @@ RESULT_CHARS = 160
 #: Messages of an original that ``open_history`` returns, and how much of each.
 OPEN_MESSAGES = 20
 OPEN_MESSAGE_CHARS = 4000
-#: Sections one pass of the condenser may add.
-SECTIONS_PER_PASS = 8
 #: Shortest word a search matches on.
 MIN_TERM_CHARS = 3
 
@@ -198,7 +196,8 @@ def add_sections(
         for row in db.query(models.ChatEpisode.first_message_id).filter(models.ChatEpisode.conversation_id == main.id)
     }
     added = 0
-    for entry in entries[:SECTIONS_PER_PASS]:
+    # Every subject is kept: the notes leave it out. One line per first message bounds them by the pass's size.
+    for entry in entries:
         if not isinstance(entry, dict):
             continue
         title, result = (

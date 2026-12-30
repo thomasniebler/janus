@@ -281,13 +281,31 @@ def test_folded_turns_become_a_working_summary_and_lines(client, user, db, long_
     assert chat_episodes.search(db, user.id, "a30") == []
 
 
-@pytest.mark.parametrize("answer", ["just some notes", '["a list"]', '{"finished": []}', '{"summary": 3}'])
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "just some notes",
+        '["a list"]',
+        '{"finished": []}',
+        '{"summary": 3}',
+        '{"summary": "Notes"}',
+        '{"summary": "Notes", "finished": "none"}',
+    ],
+)
 def test_an_answer_that_is_not_the_asked_json_folds_nothing(db, long_chat, monkeypatch, answer):
     """No message leaves the history without notes."""
     _utility(monkeypatch, answer)
     assert not asyncio.run(chat_condense.condense(db, long_chat.id))
     db.expire_all()
     assert long_chat.summary is None and db.query(models.ChatEpisode).count() == 0
+
+
+def test_every_finished_subject_of_a_pass_gets_its_line(db, long_chat, monkeypatch):
+    """A pass with many short subjects loses none of them: the notes do not hold finished work."""
+    finished = [{"title": f"Subject {n}", "result": "done", "first": n, "last": n} for n in range(1, 13)]
+    _utility(monkeypatch, json.dumps({"summary": "", "finished": finished}))
+    assert asyncio.run(chat_condense.condense(db, long_chat.id))
+    assert db.query(models.ChatEpisode).count() == 12
 
 
 def test_a_chat_with_nothing_open_still_has_a_summary(db, long_chat, monkeypatch):

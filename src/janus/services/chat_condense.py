@@ -169,11 +169,12 @@ async def condense(db: Session, conversation_id: int) -> bool:
     db.commit()  # no open transaction while the model works
     answer = await asyncio.wait_for(service.llm.ainvoke(prompt), TIMEOUT_SECONDS)
     parsed = _parse(message_text(answer))
-    summary = parsed.get("summary")
-    if not isinstance(summary, str):
+    summary, finished = parsed.get("summary"), parsed.get("finished")
+    # Both parts or nothing: the notes leave finished subjects out, so without their lines they would be lost.
+    if not isinstance(summary, str) or not isinstance(finished, list):
         return False
     db.refresh(conversation)
-    chat_episodes.add_sections(db, conversation, folded, parsed.get("finished"))
+    chat_episodes.add_sections(db, conversation, folded, finished)
     # An empty summary is an answer too: nothing is open. A space keeps "there is a summary" true for the range.
     conversation.summary = summary.strip()[:MAX_SUMMARY_CHARS] or NOTHING_OPEN
     conversation.summary_until_id = until
