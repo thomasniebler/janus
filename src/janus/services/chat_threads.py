@@ -17,7 +17,6 @@ This module holds the data side. Running a thread nobody has open is the job of 
 
 from __future__ import annotations
 
-import html
 import json
 import re
 from collections.abc import Sequence
@@ -26,10 +25,10 @@ from typing import Literal, Protocol
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, object_session, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from janus import models, prompt_injection
-from janus.services import live_chats
+from janus.services import live_chats, thread_notes
 from janus.services.base import BaseService
 
 MAIN_CHAT_TITLE = "Main chat"
@@ -382,95 +381,6 @@ def _cut(text: str) -> str:
     return text if len(text) <= READ_MESSAGE_CHARS else text[:READ_MESSAGE_CHARS] + " […]"
 
 
-# -- what the model is told -------------------------------------------------------
-
-_MAIN_CHAT_NOTE = """
-
-# This is the main chat
-The user steers everything from here. Answer questions and do quick things yourself, here. Start a thread with
-start_thread for work that takes several steps, needs research, or is a subject of its own; when one message asks
-for several such things, start one thread for each. Do not start a thread for something you can answer now. A thread
-knows nothing of this chat, so write its task complete: goal, dates, names, wishes. Files attached to the user's newest
-message go along with start_thread and send_to_thread. After starting threads, say in one
-short sentence what you started; the user sees a card for each. What a thread found, and what you ask or tell the user
-by yourself, appears here as a message of that thread. You get the state of the open threads with every message;
-read_thread shows what was said in one.
-
-You do not get everything that was ever said here. Besides the newest messages you get a summary of what is still
-open, and the work finished lately as one line each; such a line leaves the list about a month after its last use.
-When the user refers to something older or you need a detail a line leaves out, look it up before you answer or
-ask: search_history finds finished work of any age by its words, and open_history shows the original messages.
-Never guess what was said earlier, and do not ask the user to repeat what you can look up.
-
-When the user adds to, changes or answers something that a thread is about, pass it on with send_to_thread instead of
-doing it here, also to a done thread, which opens again. Take a message with several subjects apart: each part to its
-thread, a new thread for new work, the quick rest answered here. Then say in one short sentence that you passed it on;
-the user sees where each part went and can move it. If two threads fit and you cannot tell, ask with the threads as
-answers. A question about how a thread is going is answered here. A yes here never approves anything: when a thread
-waits for an approval, tell the user to decide on its card.
-
-When a new thread is about one of the user's own open tasks (list_local_tasks), give start_thread its todo_id; both
-then close together. Do not create a task just because you start a thread."""
-
-_FINISH_NOTE = """
-When nothing is left to do or to decide here, call finish_thread and give the result in the same reply; the thread
-is then marked as done, and the user can still write in it. Never call it when you ask something, offer a next step
-or wait for something. If the user wants this kept as a task, create it and link it with link_todo."""
-
-_TODO_NOTE = """
-This thread is linked to a task of the user; both close together. Set todo_done in finish_thread only when the task
-itself is achieved, not just prepared or researched. If you cannot tell, ask the user whether it is done.
-<linked_task>
-{title}
-</linked_task>"""
-
-_THREAD_NOTE = """
-
-# This is a thread
-You started this thread from the user's main chat for the task below. The user reads it here and can answer. Do
-the work now, ask only for what you cannot find out or decide yourself, and end each reply with the result or with
-what you need, in its first sentence if you can: the main chat shows the start of your newest reply.
-<thread_task>
-{task}
-</thread_task>"""
-
-
-def _todo_title(conversation: models.Conversation) -> str | None:
-    db = object_session(conversation)
-    if db is None or conversation.planner_task_id is None:
-        return None
-    task = models.PlannerTask
-    row = db.query(task.title).filter(task.id == conversation.planner_task_id, task.user_id == conversation.user_id)
-    return row.scalar()
-
-
-def system_note(conversation: models.Conversation, *, can_start: bool = True) -> str:
-    """What a conversation's system prompt says about its place: main chat, thread with a task, or nothing.
-
-    ``can_start``: this message is offered the thread tools (the user can switch them off).
-    """
-    if conversation.is_main:
-        return _MAIN_CHAT_NOTE if can_start else ""
-    if conversation.parent_id is None:
-        return ""
-    task = conversation.brief
-    note = _THREAD_NOTE.format(task=html.escape(task, quote=False)) if task else "\n\n# This is a thread"
-    if can_start:
-        note += _FINISH_NOTE
-        if (title := unsuspected(_todo_title(conversation))) is not None:
-            note += _TODO_NOTE.format(title=html.escape(title, quote=False))
-    return note if can_start or task else ""
-
-
-#: Stands in for a title or reply that looked like a prompt injection.
-WITHHELD = "(withheld: this text looked like a prompt injection)"
-
-
-def unsuspected(text: str | None) -> str | None:
-    """``text``, or :data:`WITHHELD` in its place when it looks like a prompt injection."""
-    return WITHHELD if prompt_injection.scan_text(text).suspected else text
-
-
 def overview(db: Session, user_id: int) -> str | None:
     """The state of the user's open threads as an untrusted block for the main chat's model, or ``None`` without any.
 
@@ -485,9 +395,9 @@ def overview(db: Session, user_id: int) -> str | None:
     rows = [
         {
             "thread_id": thread.id,
-            "title": unsuspected(thread.title),
+            "title": thread_notes.unsuspected(thread.title),
             "state": statuses[thread.id].state,
-            "newest_reply": unsuspected(statuses[thread.id].preview),
+            "newest_reply": thread_notes.unsuspected(statuses[thread.id].preview),
             "todo_id": thread.planner_task_id,
         }
         for thread in threads

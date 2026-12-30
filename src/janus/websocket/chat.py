@@ -84,6 +84,7 @@ from janus.services import (
     page_context,
     plan_step_events,
     thread_handovers,
+    thread_notes,
     thread_todos,
     tool_call_events,
     toolset_store,
@@ -196,7 +197,7 @@ def _build_janus_system_prompt(
         character_state=state,
         progress_updates=True,
         memory_index=memory_curation.index_facts(db, user.id),
-    ) + chat_threads.system_note(conversation, can_start=can_start_threads)
+    ) + thread_notes.system_note(conversation, can_start=can_start_threads)
 
 
 def _safety_notice(prepared: PreparedStep) -> str:

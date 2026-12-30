@@ -3,7 +3,6 @@
 import html
 import json
 import logging
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -12,9 +11,8 @@ from urllib.parse import urlparse, urlunparse
 from langchain_anthropic import ChatAnthropic
 from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
 from langchain_classic.agents.format_scratchpad.tools import format_to_tool_messages
-from langchain_core.messages import HumanMessage
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
@@ -22,7 +20,8 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
-from janus.services.llm_messages import AttachmentBudget, History, MessageAttachment, has_images, history_to_messages
+from janus.services.agent_events import AGENT_PROMPT, agent_events
+from janus.services.llm_messages import History, MessageAttachment
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
 from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
@@ -453,18 +452,6 @@ def build_llm_service(
 def small_job_service(db: Session | None = None) -> "LLMService":
     """The default model at a low reasoning level, for the many small per-item jobs such as sorting mail."""
     return LLMService(settings_override={"reasoning_effort": "low"}, db=db)
-
-
-#: How providers word that a model takes no images (OpenAI, Anthropic, Gemini, OpenRouter, Ollama).
-_IMAGE_REFUSAL = re.compile(r"image|vision|multi-?modal|content (?:type|part)|must be a string", re.IGNORECASE)
-
-
-def _refuses_images(error: Exception) -> bool:
-    """Whether a model call failed because of the pictures in it, not for example a rate limit or a wrong key."""
-    status = getattr(error, "status_code", None) or getattr(error, "code", None)
-    if isinstance(status, int) and (status in (401, 403, 408, 429) or status >= 502):
-        return False
-    return _IMAGE_REFUSAL.search(str(error)) is not None
 
 
 class LLMService:
@@ -956,9 +943,6 @@ class LLMService:
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
-        A model that refuses images before it said anything gets the message again without them, with a note
-        that it cannot see them.
-
         Yields:
             str: Chat text tokens and protocol markers: ``__TOOL_EVENT__:<json>``
                 and private ``__TOOL_HISTORY__:<json>`` (``services/tool_call_events.py``),
@@ -966,51 +950,31 @@ class LLMService:
                 ``services/plan_step_events.py``), and the deprecated
                 ``__TOOL_CALL__:<tool_name>`` / ``__TOOL_RESULT__:<tool_name>``.
         """
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", "{system_prompt}"),
-                MessagesPlaceholder("history"),
-                MessagesPlaceholder("input"),
-                MessagesPlaceholder("agent_scratchpad"),
-            ]
-        )
-        shows_images = has_images(history, attachments)
         turn = plan_step_events.TurnEventStream()
-
-        def inputs() -> dict[str, object]:
-            # The newest message first: it has the first claim on the room for files.
-            budget = AttachmentBudget(shows_images=shows_images)
-            message = HumanMessage(content=budget.content(user_message, attachments))
-            earlier = history_to_messages(history, replay_tool_calls=bool(tools), attachments=budget)
-            return {"input": [message], "history": earlier, "system_prompt": system_prompt}
-
         try:
             llm, tools = (offered.model(self.llm), offered.every()) if offered else (self.llm, tools)
-            agent = create_tool_calling_agent(llm, tools, prompt, message_formatter=message_formatter)
+            agent = create_tool_calling_agent(llm, tools, AGENT_PROMPT, message_formatter=message_formatter)
             executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
 
-            while True:
-                started = False
-                try:
-                    async for event in executor.astream_events(inputs(), version="v2"):
-                        event_type, tool_name = event.get("event"), event.get("name")
-                        for frame in turn.observe(event):
-                            started = True
-                            yield frame
-                        if event_type == "on_tool_start" and tool_name:
-                            yield f"__TOOL_CALL__:{tool_name}"
-                        elif event_type == "on_tool_end" and tool_name:
-                            yield f"__TOOL_RESULT__:{tool_name}"
-                        elif event_type == "on_chat_model_stream":
-                            text = plan_step_events.chunk_text(event.get("data", {}).get("chunk"))
-                            if text:
-                                started = True
-                                yield turn.text.text(text)
-                    break
-                except Exception as error:
-                    if started or not shows_images or not _refuses_images(error):
-                        raise
-                    shows_images = False
+            async for event in agent_events(
+                executor,
+                system_prompt=system_prompt,
+                history=history,
+                user_message=user_message,
+                attachments=attachments,
+                replay_tool_calls=bool(tools),
+            ):
+                event_type, tool_name = event.get("event"), event.get("name")
+                for frame in turn.observe(event):
+                    yield frame
+                if event_type == "on_tool_start" and tool_name:
+                    yield f"__TOOL_CALL__:{tool_name}"
+                elif event_type == "on_tool_end" and tool_name:
+                    yield f"__TOOL_RESULT__:{tool_name}"
+                elif event_type == "on_chat_model_stream":
+                    text = plan_step_events.chunk_text(event.get("data", {}).get("chunk"))
+                    if text:
+                        yield turn.text.text(text)
             # A step whose calls LangChain answered without a tool run is still open.
             for frame in turn.finish():
                 yield frame

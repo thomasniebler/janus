@@ -23,8 +23,8 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
 - What the main chat remembers -> `chat_episodes.py`, `chat_condense.py`, spec `docs/docs/tech-spec/memory.md`
-- Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; running them -> `../websocket/thread_runner.py`
-- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`
+- Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; what the model is told about its place there -> `thread_notes.py`; running them -> `../websocket/thread_runner.py`
+- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`; the agent run itself, repeated without images a model refuses -> `agent_events.py`
 - Numbers in the navigation -> `suggestion_counts.py`
 - Vacation mode -> `vacation_service.py`, `../workers/vacation.py`, `../vacation_triggers.py`
 - Built-in trigger work (Secretary, extraction, wiki) -> the service, then `../builtin_triggers.py`

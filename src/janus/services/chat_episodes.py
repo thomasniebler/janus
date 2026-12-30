@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import database, models, prompt_injection, toolset_selection
-from janus.services import chat_threads
+from janus.services import chat_threads, thread_notes
 from janus.services.llm_messages import message_text
 from janus.time_utils import to_naive_utc, utcnow
 
@@ -338,8 +338,8 @@ def describe(episode: models.ChatEpisode) -> dict[str, Any]:
     """One line as the model is told it."""
     row: dict[str, Any] = {
         "memory_id": episode.id,
-        "title": chat_threads.unsuspected(episode.title),
-        "result": chat_threads.unsuspected(episode.result),
+        "title": thread_notes.unsuspected(episode.title),
+        "result": thread_notes.unsuspected(episode.result),
         "date": _naive(episode.happened_at).date().isoformat(),
     }
     if episode.kind == THREAD:
