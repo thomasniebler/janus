@@ -20,7 +20,7 @@ from janus.services import topic_text, wiki_hierarchy
 #: A Jira-style ticket key, such as ``CCS-1234``.
 _TICKET_KEY = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]+-\d+(?![\w-])")
 #: Groups in these states take no mail: the user is done with them.
-_CLOSED = (models.TopicStatus.RESOLVED, models.TopicStatus.IGNORED)
+CLOSED = (models.TopicStatus.RESOLVED, models.TopicStatus.IGNORED)
 
 
 def match_topics(db: Session, user_id: int, email: models.EmailRecord) -> list[models.TrackedTopic]:
@@ -62,24 +62,36 @@ def _rank(group: models.TrackedTopic, headline: str, text: str) -> tuple[bool, i
     return in_headline, len(hits), max(len(keyword) for keyword in hits), -group.id
 
 
+class GroupMatcher:
+    """The user's open groups with marker keywords, loaded once to match any number of mails."""
+
+    def __init__(self, db: Session, user_id: int):
+        """Loads the groups and what each sits under."""
+        topic = models.TrackedTopic
+        self._groups = (
+            db.query(topic)
+            .filter(
+                topic.user_id == user_id,
+                topic.is_group.is_(True),
+                topic.marker_keywords.is_not(None),
+                topic.status.not_in(CLOSED),
+            )
+            .all()
+        )
+        self._above = {group.id: wiki_hierarchy.topic_ancestor_ids(db, group) for group in self._groups}
+
+    def best(self, sender: str | None, subject: str | None, *texts: str | None) -> models.TrackedTopic | None:
+        """The one group whose keywords fit a mail best, or ``None``."""
+        headline = f"{sender or ''}\n{subject or ''}".lower()
+        text = "\n".join([headline, *(value.lower() for value in texts if value)])
+        ranks = {group: rank for group in self._groups if (rank := _rank(group, headline, text)) is not None}
+        above = {ancestor for group in ranks for ancestor in self._above[group.id]}
+        return max((group for group in ranks if group.id not in above), key=lambda group: ranks[group], default=None)
+
+
 def match_group(db: Session, user_id: int, email: models.EmailRecord) -> models.TrackedTopic | None:
     """The one group topic whose marker keywords fit the mail best, or ``None``."""
-    topic = models.TrackedTopic
-    groups = (
-        db.query(topic)
-        .filter(
-            topic.user_id == user_id,
-            topic.is_group.is_(True),
-            topic.marker_keywords.is_not(None),
-            topic.status.not_in(_CLOSED),
-        )
-        .all()
-    )
-    text = topic_text.build_email_search_text(email)
-    headline = f"{email.sender or ''}\n{email.subject or ''}".lower()
-    ranks = {group: rank for group in groups if (rank := _rank(group, headline, text)) is not None}
-    above = {ancestor for group in ranks for ancestor in wiki_hierarchy.topic_ancestor_ids(db, group)}
-    return max((group for group in ranks if group.id not in above), key=lambda group: ranks[group], default=None)
+    return GroupMatcher(db, user_id).best(email.sender, email.subject, email.snippet, email.body)
 
 
 def is_settled(
