@@ -3082,7 +3082,7 @@ export interface paths {
         put?: never;
         /**
          * Sync Now
-         * @description Syncs the current user's planner sources right away instead of waiting for the 30-minute cycle.
+         * @description Syncs the current user's planner sources right away instead of waiting for the next cycle.
          */
         post: operations["sync_now_api_planner_sync_post"];
         delete?: never;
