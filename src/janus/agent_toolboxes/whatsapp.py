@@ -128,7 +128,8 @@ def _serialize_conversation(
         "latest_message_at": iso(conversation.latest_message_at),
         "latest_message_from_user": latest.is_from_user if latest else None,
         "latest_message_sender": latest.author if latest else None,
-        "latest_message_snippet": _cap(conversation.latest_message_snippet),
+        # From the same message as its author: a redelivery can leave the stored snippet on another one.
+        "latest_message_snippet": _cap(latest.snippet if latest else conversation.latest_message_snippet),
     }
 
 
