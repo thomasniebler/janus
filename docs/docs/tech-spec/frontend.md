@@ -155,6 +155,7 @@ The server side is described in [backend API](backend-api.md#web-push).
 - Navigation comes from `GET /api/docs/nav` (the Zensical nav); pages from `GET /api/docs/{path}`.
 - `pages/documentationRoutes.ts` maps routes to source paths (`/docs/tech-spec` is the root `TECH_SPEC.md` through its alias) and resolves relative `.md` links, including `../../../TECH_SPEC.md`, to app routes.
 - Markdown is rendered with react-markdown and `remark-gfm`; Zensical admonitions (`!!! note`) and content tabs (`=== "Tab"`) are converted to structure, never shown raw.
+- A `mermaid` code block is drawn by `components/features/MermaidDiagram.tsx` in the shell's light or dark colours. The library is a lazy chunk that loads only on a page with a diagram; a block that cannot be drawn shows its source.
 - A missing page shows an alert with a link back to the start page. The docs API needs a login.
 
 ## Tests

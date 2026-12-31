@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { isValidElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { Link, NavLink, useParams } from 'react-router-dom';
@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { AlertCircle, Book, Hash } from 'lucide-react';
 import { docsApi } from '../api';
+import { MermaidDiagram } from '../components/features/MermaidDiagram';
 import { Card } from '../components/ui/Card';
 import { normalizeDocHref, resolveDocRoutePath, resolveDocSourcePath } from './documentationRoutes';
 
@@ -92,6 +93,13 @@ const DocSidebar: React.FC<{ nav: NavItem[] }> = ({ nav }) => {
   return <nav className="space-y-2">{renderNav(nav)}</nav>;
 };
 
+/** The source of a ```mermaid block, or null for every other code block. */
+const mermaidSource = (block: React.ReactNode): string | null => {
+  if (!isValidElement<{ className?: string; children?: React.ReactNode }>(block)) return null;
+  const { className, children } = block.props;
+  return className === 'language-mermaid' ? String(children).trim() : null;
+};
+
 const isNotFound = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404;
 
 const Documentation: React.FC = () => {
@@ -163,6 +171,10 @@ const Documentation: React.FC = () => {
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
+                    pre: ({ children }) => {
+                      const source = mermaidSource(children);
+                      return source === null ? <pre>{children}</pre> : <MermaidDiagram source={source} />;
+                    },
                     a: ({ href, children, ...props }) => (
                       (() => {
                         const normalizedHref = normalizeDocHref(docPath, href);

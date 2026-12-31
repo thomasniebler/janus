@@ -44,6 +44,15 @@ test.describe('Documentation page', () => {
     await expect(article).not.toContainText('=== "Local desktop run"');
   });
 
+  test('draws the diagrams of a page instead of showing their source', async ({ page }) => {
+    await page.goto('/docs/integrations');
+    const article = page.getByRole('main').locator('article');
+
+    await expect(article.getByTestId('diagram')).toHaveCount(7);
+    await expect(article.getByTestId('diagram').first().locator('svg')).toBeVisible();
+    await expect(article.locator('pre').filter({ hasText: /sequenceDiagram|flowchart/ })).toHaveCount(0);
+  });
+
   test('opens the root TECH_SPEC.md from the in-app tech-spec index and follows its child links', async ({ page }) => {
     // `docs/docs/tech-spec/index.md` links the repository-root TECH_SPEC.md (`../../../TECH_SPEC.md`),
     // which lives outside `docs/docs` and is served through the `tech-spec` alias.
