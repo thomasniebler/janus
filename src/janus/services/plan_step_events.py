@@ -16,7 +16,8 @@ in-chat timeline and the persisted plan surfaces (JAN-204) share one
 vocabulary. "Waiting for approval" is not a frame: clients derive it from a
 step's unanswered ``__TOOL_APPROVAL__`` requests (JAN-254).
 
-Steps are live only; nothing here is persisted. :func:`chunk_text` reads
+Steps are live only; of them only the places where their text ends in the reply
+are stored (:class:`StepTextEnds`). :func:`chunk_text` reads
 the reply text of the same stream's model chunks, and :class:`RoundTextJoiner`
 (``TurnEventStream.text``) keeps each round's text a separate paragraph.
 """
@@ -120,6 +121,35 @@ class RoundTextJoiner:
                 prefix = "\n" if self._tail.endswith("\n") else "\n\n"
         self._tail = (self._tail + text)[-2:]
         return prefix + text
+
+
+#: Tools that go with an answer: the text in front of them is the answer itself, not a note on the way to it.
+ANSWER_TOOL_NAMES = frozenset({"render_ui", "finish_thread"})
+
+
+class StepTextEnds:
+    """Where the notes a reply wrote before its tool calls end, for the chat to set them apart from the answer.
+
+    Offsets count UTF-16 code units, as JavaScript strings do. The web client
+    derives the same ones live (``frontend/src/lib/stepText.ts``).
+    """
+
+    def __init__(self) -> None:
+        """Start a reply with no steps."""
+        self.offsets: list[int] = []
+        self._read = 0
+
+    def observe(self, frame: str, text: str) -> None:
+        """Note the end of ``text``, the reply so far, when ``frame`` says that a step begins its work."""
+        event = parse_marker(frame)
+        if event is None or event.status not in (PlanStepStatus.PENDING.value, PlanStepStatus.RUNNING.value):
+            return
+        if event.tool_names and ANSWER_TOOL_NAMES.issuperset(event.tool_names):
+            return
+        if not text[self._read :].strip():
+            return
+        self._read = len(text)
+        self.offsets.append(len(text.encode("utf-16-le", "surrogatepass")) // 2)
 
 
 @dataclass
@@ -243,6 +273,7 @@ __all__ = [
     "PlanStepEvent",
     "PlanStepTracker",
     "RoundTextJoiner",
+    "StepTextEnds",
     "TurnEventStream",
     "chunk_text",
     "parse_marker",

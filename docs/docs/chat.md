@@ -353,6 +353,11 @@ to close it. It shows:
 In the Terminal shell the wide Chat page shows the timeline in the right sidebar
 instead. The timeline is live only: a reloaded chat shows no steps.
 
+When a reply takes several steps, Janus writes a short note before each one.
+These notes stand small and grey along a line with dots, and the answer follows
+below in normal text. They stay that way when you open the chat again. In older
+replies they are ordinary paragraphs.
+
 Under each reply, one line counts the tools Janus used and says if any failed or
 were blocked, such as **7 tools used, 1 failed**. Click it to list the calls, and
 click a call for its arguments and results. A single call is listed right away,
