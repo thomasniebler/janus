@@ -15,15 +15,16 @@ export const DOMAIN_QUERY_KEYS = {
   memory: [['memory-facts'], ['memory-compaction-latest'], ['year-review']],
   topics: [['topics'], ['topic-detail'], ['topic-contents'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
-  emails: [['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
-  planner: [['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['planner-accounts'], ['year-review'], ['suggestion-counts'], ['topic-contents']],
+  emails: [['waiting'], ['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
+  planner: [['waiting'], ['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['planner-accounts'], ['year-review'], ['suggestion-counts'], ['topic-contents']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
-  skills: [['skills'], ['skill-suggestions'], ['suggestion-counts']],
+  skills: [['waiting'], ['skills'], ['skill-suggestions'], ['suggestion-counts']],
   dashboard_widgets: [['dashboard', 'widgets']],
   // Janus's suggested automations are trigger_definitions rows too (JAN-235): list, history, and the nav-badge count.
-  trigger_definitions: [['trigger-definitions'], ['trigger-proposals'], ['topic-contents']],
+  trigger_definitions: [['waiting'], ['trigger-definitions'], ['trigger-proposals'], ['topic-contents']],
   trigger_runs: [['runtime-triggers'], ['runtime-tasks'], ['runtime-task'], ['trigger-definitions']],
   knowledge: [
+    ['waiting'],
     ['knowledge-sources'],
     ['knowledge-entities'],
     ['knowledge-entity'],
@@ -31,19 +32,19 @@ export const DOMAIN_QUERY_KEYS = {
     ['knowledge-extraction'],
     ['suggestion-counts'],
   ],
-  wiki: [['wiki-pages'], ['wiki-page'], ['suggestion-counts']],
+  wiki: [['waiting'], ['wiki-pages'], ['wiki-page'], ['suggestion-counts']],
   // The adaptive state, its history and Janus's proposals (JAN-301) too.
-  character: [['character-profile'], ['character-state'], ['character-state-history'], ['character-state-proposals'], ['suggestion-counts']],
+  character: [['waiting'], ['character-profile'], ['character-state'], ['character-state-history'], ['character-state-proposals'], ['suggestion-counts']],
   // A proposal's blocked tools follow the unattended switch, so a policy change refreshes the review cards.
   tools: [['mcp-registry'], ['trigger-proposals']],
   // Account rows too: the connector thread flips their connection status (JAN-223).
   whatsapp: [['dashboard', 'whatsapp-messages'], ['whatsapp-accounts']],
   // A conversation Janus started (JAN-319), or one opened elsewhere: the history list and the Chat badge.
-  conversations: [['conversations'], ['year-review'], ['topic-contents']],
+  conversations: [['waiting'], ['conversations'], ['year-review'], ['topic-contents']],
   // Vacation periods and what is held for their digest: the settings card and the Dashboard banner.
-  vacation: [['vacation']],
+  vacation: [['waiting'], ['vacation']],
   // A coach's question, its week and what it changed: the Coaches page, the owl's question and the nav badge.
-  coaches: [['coaches']],
+  coaches: [['waiting'], ['coaches']],
   // What Janus made: the cards in the chat, the Artifacts tab and the topic page.
   artifacts: [['artifacts'], ['topic-contents']],
 } satisfies Record<string, QueryKey[]>;

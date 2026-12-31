@@ -9,24 +9,12 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import datetime
 from typing import Literal, Protocol
 
 from janus import domain_changes
 
 #: What a chat is doing: writing a reply, or waiting for the user's Approve / Deny.
 Activity = Literal["running", "approval"]
-
-
-@dataclass(frozen=True)
-class WaitingApproval:
-    """One tool call that waits for the user's Approve / Deny."""
-
-    call_id: str
-    #: The tool as the approval card names it.
-    tool: str
-    since: datetime
 
 
 class LiveChat(Protocol):
@@ -37,9 +25,11 @@ class LiveChat(Protocol):
         """What the session is doing, or ``None`` between turns."""
         ...
 
-    @property
-    def waiting_approvals(self) -> list[WaitingApproval]:
-        """The calls that wait for the user; safe from any thread."""
+    def decide(self, call_id: str, decision: str) -> bool:
+        """Answer the approval card of ``call_id``; ``False`` when the running reply does not wait for it.
+
+        For worker threads only: it waits for the session's event loop.
+        """
         ...
 
     def request_stop(self, *, drop_waiting: bool = False) -> None:
@@ -85,15 +75,6 @@ def activities(user_id: int) -> dict[int, Activity]:
     with _lock:
         sessions = [(key[1], session) for key, session in _sessions.items() if key[0] == user_id]
     return {conversation_id: activity for conversation_id, session in sessions if (activity := session.activity)}
-
-
-def waiting_approvals(user_id: int) -> list[tuple[int, WaitingApproval]]:
-    """Every tool call that waits for the user, with the id of its conversation."""
-    with _lock:
-        sessions = [(key[1], session) for key, session in _sessions.items() if key[0] == user_id]
-    return [
-        (conversation_id, approval) for conversation_id, session in sessions for approval in session.waiting_approvals
-    ]
 
 
 def stop(user_id: int, conversation_id: int, *, drop_waiting: bool = False) -> None:

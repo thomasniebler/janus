@@ -4,14 +4,14 @@ import { ChatSessionContext } from '../../../contexts/chatSession';
 import { useNow } from '../../../hooks/useNow';
 import { useVacation } from '../../../hooks/useVacation';
 import type { OwlMood } from '../../ui/Owl';
+import { useWaiting } from '../waiting/waitingQueries';
 import { hasMoreToday, isDayFull, useOpenTasks, useSchedule } from './dayAhead';
-import { useOpenQuestions } from './openQuestions';
 
 export interface OwlStatus {
   mood: OwlMood;
   /** One short sentence that says in words what the owl shows. */
   line: string;
-  /** How many questions wait for the user. */
+  /** How many things wait for the user. */
   count: number;
   now: Date;
 }
@@ -32,7 +32,7 @@ const waiting = (count: number) => (count === 1 ? '1 thing needs you' : `${count
 
 /** Picks the mood, the most pressing reason first. */
 export const owlMood = (signals: OwlSignals): Pick<OwlStatus, 'mood' | 'line'> => {
-  if (signals.approvalWaiting) return { mood: 'alert', line: 'I need your approval' };
+  if (signals.approvalWaiting) return { mood: 'alert', line: waiting(signals.count) };
   if (signals.isBusy) return { mood: 'thinking', line: 'Let me think …' };
   if (signals.isError) return { mood: 'sick', line: 'I cannot reach your planner' };
   if (signals.onVacation) return { mood: 'asleep', line: 'Vacation mode is on' };
@@ -49,7 +49,8 @@ export const useOwlStatus = (): OwlStatus => {
   const now = useNow();
   // Optional, so that a story or test can render a shell without a chat session.
   const chat = useContext(ChatSessionContext);
-  const { questions, approvalWaiting, isError, isLoading } = useOpenQuestions();
+  const { data, isError, isLoading } = useWaiting();
+  const items = data?.items ?? [];
   const schedule = useSchedule();
   const tasks = useOpenTasks();
   const { status: vacation } = useVacation();
@@ -58,14 +59,14 @@ export const useOwlStatus = (): OwlStatus => {
     ...owlMood({
       isBusy: chat?.isBusy ?? false,
       isError: isError || schedule.isError || tasks.isError,
-      approvalWaiting,
+      approvalWaiting: items.some((item) => item.kind === 'approval'),
       onVacation: vacation?.current?.phase === 'active',
       dayFull: isDayFull(events),
       isKnown: !isLoading && !schedule.isLoading && !tasks.isLoading,
-      count: questions.length,
+      count: items.length,
       moreToday: hasMoreToday(events, tasks.data ?? [], now),
     }),
-    count: questions.length,
+    count: items.length,
     now,
   };
 };

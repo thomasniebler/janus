@@ -48,6 +48,7 @@ const meta: Meta<typeof ChatTranscript> = {
         <Story />
       </div>
     ),
+    withQueryData((queryClient) => queryClient.setQueryData(['waiting'], { items: [], tidying: [] })),
   ],
 };
 

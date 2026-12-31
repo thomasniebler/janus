@@ -231,6 +231,8 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     # JAN-319: a conversation Janus started (or one the user opened) refreshes the list and the Chat badge.
     models.Conversation: _Tracked(CONVERSATIONS),
     models.ChatHandover: _Tracked(CONVERSATIONS),
+    # A request that waits, and its answer: the conversation list, and the list of what waits for the user.
+    models.ChatApproval: _Tracked(CONVERSATIONS),
     models.VacationPeriod: _Tracked(VACATION),
     models.VacationItem: _Tracked(VACATION),
     models.Coach: _Tracked(COACHES),

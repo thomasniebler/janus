@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import delegation_service, models
-from janus.services import artifacts, chat_attachments, chat_questions, image_store, toolset_store
+from janus.services import artifacts, chat_approvals, chat_attachments, chat_questions, image_store, toolset_store
 from janus.services.base import BaseService
 from janus.services.chat_threads import ChatThreadService
 from janus.services.ui_blocks import UIBlockError
@@ -349,6 +349,7 @@ class ConversationService(BaseService):
         image_paths += [str(row.path) for row in attachments]
         # Its brain-selected toolsets (JAN-300) go too, so a reused id never inherits them.
         toolset_store.forget_task(self.db, user_id, f"chat-conversation-{conversation.id}")
+        chat_approvals.delete_for_conversation(self.db, conversation.id)
         runs = models.RuntimeTrigger  # a reused id must not inherit its runs either
         self.db.query(runs).filter(runs.conversation_id == conversation.id).update(
             {runs.conversation_id: None}, synchronize_session=False

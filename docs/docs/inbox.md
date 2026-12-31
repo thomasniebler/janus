@@ -141,7 +141,8 @@ stay in the web app; a device does not get them.
 tool, and a token on a laptop should not be able to grant that. Items marked
 `needs_web` (automation proposals, waiting tool calls) can only be opened.
 
-In the web app, the same items show up where they live: the **New** badge on
+The web app lists everything under [Waiting for you](chat.md#waiting-for-you).
+The same items also show up where they live: the **New** badge on
 Chat, **Suggestions** on the Dashboard, and the proposal count on
 **Automations**.
 

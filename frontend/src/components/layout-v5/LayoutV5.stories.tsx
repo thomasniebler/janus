@@ -21,7 +21,7 @@ const currentUser: User = {
 // socket inside the static Storybook preview, which has no backend to connect to.
 const seedEmptyChat = (queryClient: QueryClient) => {
   queryClient.setQueryData(['conversations'], []);
-  queryClient.setQueryData(['planner', 'suggestions'], []);
+  queryClient.setQueryData(['waiting'], { items: [], tidying: [] });
   queryClient.setQueryData(['dashboard', 'schedule'], []);
   queryClient.setQueryData(['dashboard', 'tasks'], []);
   queryClient.setQueryData(['vacation'], vacationOff);

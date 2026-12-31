@@ -5,15 +5,8 @@ import { formatToolArgs } from '../../lib/toolCallEvents';
 import type { ToolApprovalAnswer } from '../../contexts/chatSession';
 import type { ToolApprovalRequest } from '../../types';
 
-/** "5 min", "90 s"; how long the card stays open before the call counts as declined. */
-const formatTimeout = (seconds: number): string => {
-  if (!seconds || seconds <= 0) return '';
-  if (seconds < 120) return `${Math.round(seconds)} s`;
-  return `${Math.round(seconds / 60)} min`;
-};
-
 interface ToolApprovalCardProps {
-  request: ToolApprovalRequest;
+  request: Omit<ToolApprovalRequest, 'timeout_seconds'>;
   /** The answer this tab already sent, if any: the buttons are then disabled. */
   answer?: ToolApprovalAnswer;
   onAnswer?: (callId: string, decision: ToolApprovalAnswer) => void;
@@ -27,7 +20,6 @@ interface ToolApprovalCardProps {
  */
 export const ToolApprovalCard: React.FC<ToolApprovalCardProps> = ({ request, answer, onAnswer }) => {
   const titleId = useId();
-  const timeout = formatTimeout(request.timeout_seconds);
   const answered = answer != null;
 
   return (
@@ -95,7 +87,7 @@ export const ToolApprovalCard: React.FC<ToolApprovalCardProps> = ({ request, ans
           {answer === 'deny' ? 'Denying…' : 'Deny'}
         </button>
         <span className="text-[10px] text-gray-500 dark:text-gray-400">
-          Approve runs once, only for this call.{timeout && ` Counts as denied after ${timeout} without an answer.`}
+          Approve runs once, only for this call. It waits until you answer.
         </span>
       </div>
     </section>

@@ -17,6 +17,7 @@ suspected-injection warning is never replayed (:data:`WITHHELD_RESULT`).
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from typing import Any
 
 from janus import models, prompt_injection
@@ -68,9 +69,9 @@ def load_history(stored_messages: Sequence[models.ConversationMessage]) -> list[
 
     A message added to a running reply (a steer) is stored as a second user
     message and joins the one before it. A conversation's first message may be
-    Janus's own opening (JAN-319): it is kept with an empty user text. An
-    assistant message without a user message before it is skipped otherwise,
-    and a last user message without a reply is kept with an empty reply.
+    Janus's own opening (JAN-319): it is kept with an empty user text. Any other
+    assistant message without a user message before it goes on with the reply
+    before it, and a last user message without a reply is kept with an empty reply.
     """
     history: list[HistoryTurn] = []
     pending_user: str | None = None
@@ -82,6 +83,13 @@ def load_history(stored_messages: Sequence[models.ConversationMessage]) -> list[
         elif msg.role == models.MessageRole.ASSISTANT and (pending_user is not None or not history):
             history.append(HistoryTurn(pending_user or "", msg.content, stored_tool_calls(msg.tool_calls), files))
             pending_user, files = None, ()
+        elif msg.role == models.MessageRole.ASSISTANT:
+            last = history[-1]  # Janus went on by itself: the user answered an approval request
+            history[-1] = replace(
+                last,
+                assistant="\n\n".join(filter(None, [last.assistant, msg.content])),
+                tool_calls=(*last.tool_calls, *stored_tool_calls(msg.tool_calls)),
+            )
     if pending_user is not None:
         history.append(HistoryTurn(pending_user, "", attachments=files))
     return history

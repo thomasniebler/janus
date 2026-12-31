@@ -17,7 +17,7 @@ from itertools import takewhile
 from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection
-from janus.services import chat_threads, live_chats
+from janus.services import chat_approvals, chat_threads, live_chats
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.time_utils import utcnow
 
@@ -160,6 +160,7 @@ def _take_back(db: Session, thread: models.Conversation, row: models.ChatHandove
         chat_threads.runner.forget(thread.user_id, thread.id)
     if row.reopened:
         thread.done_at = utcnow()
+        chat_approvals.drop_waiting(db, thread.id)
 
 
 def move(db: Session, row: models.ChatHandover, target: models.Conversation | None, *, new_thread: bool) -> None:

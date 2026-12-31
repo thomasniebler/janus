@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '../../test/matchMedia';
 import { describeShellNavBadge } from '../../test/shellNavBadge';
 import type { User } from '../../types';
+import { questionItem } from '../features/waiting/waitingFixtures';
 import { triggerProposalCountQueryKey } from '../features/triggers/triggerProposalCount';
 import LayoutV4 from './LayoutV4';
 
@@ -30,7 +31,7 @@ const currentUser: User = { id: 1, username: 'janus-admin', is_admin: true, goog
 
 const renderLayout = (path = '/memory') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  queryClient.setQueryData(['planner', 'suggestions'], []);
+  queryClient.setQueryData(['waiting'], { items: [questionItem], tidying: [] });
   queryClient.setQueryData(['conversations'], []);
   queryClient.setQueryData(['dashboard', 'schedule'], []);
   queryClient.setQueryData(['dashboard', 'tasks'], []);
@@ -56,7 +57,7 @@ describe('LayoutV4', () => {
     const { container } = renderLayout();
     expect(screen.getByRole('heading', { name: 'Page content' })).toBeInTheDocument();
     expect(container.querySelector('[data-owl-mood]')).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).getByText('1 thing needs you')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: '1 thing needs you' })).toHaveAttribute('href', '/waiting');
   });
 
   it('leaves the owl to the home page', () => {

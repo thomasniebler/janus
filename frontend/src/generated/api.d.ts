@@ -5069,6 +5069,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Waiting
+         * @description Returns everything that waits for the user's answer, what blocks work first.
+         */
+        get: operations["get_waiting_api_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/waiting/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Approval
+         * @description Approves or declines one waiting tool call (web session only); an approved call runs once, as it was shown.
+         */
+        post: operations["answer_approval_api_waiting_approvals__approval_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coaches": {
         parameters: {
             query?: never;
@@ -6052,6 +6092,37 @@ export interface components {
          * @enum {string}
          */
         AgentMemorySource: "user" | "agent" | "compaction";
+        /**
+         * ApprovalAnswer
+         * @description The user's answer to an approval request.
+         */
+        ApprovalAnswer: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "deny" | "always";
+        };
+        /**
+         * ApprovalDetail
+         * @description The tool call that waits, as its card in the chat shows it.
+         */
+        ApprovalDetail: {
+            /** Call Id */
+            call_id: string;
+            /** Tool Id */
+            tool_id: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Display Name */
+            display_name: string;
+            /** Risk Level */
+            risk_level: string;
+            /** Reason */
+            reason: string;
+            /** Args */
+            args: unknown;
+        };
         /**
          * ApprovalStats
          * @description How often the user accepts what Janus proposes.
@@ -9581,6 +9652,16 @@ export interface components {
             send: boolean;
         };
         /**
+         * QuestionDetail
+         * @description A question of a thread, answered with ``POST /api/conversations/{thread}/ui-blocks/{block_id}/answer``.
+         */
+        QuestionDetail: {
+            /** Block Id */
+            block_id: string;
+            /** Options */
+            options: string[];
+        };
+        /**
          * ReleaseChangeGroup
          * @description One heading of a release's notes (Features, Bug Fixes, ...).
          */
@@ -10901,6 +10982,26 @@ export interface components {
             knowledge: number;
         };
         /**
+         * SuggestionDetail
+         * @description What a planner suggestion would add or change.
+         */
+        SuggestionDetail: {
+            /**
+             * Suggestion Type
+             * @enum {string}
+             */
+            suggestion_type: "task" | "event" | "task_update" | "event_update";
+            /** When */
+            when?: string | null;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day: boolean;
+            /** Sender */
+            sender?: string | null;
+        };
+        /**
          * SyncResult
          * @description Outcome of an on-demand planner sync.
          */
@@ -11102,6 +11203,21 @@ export interface components {
             topic_id?: number | null;
         };
         /**
+         * ThreadRef
+         * @description The conversation something was asked in.
+         */
+        ThreadRef: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Is Main
+             * @default false
+             */
+            is_main: boolean;
+        };
+        /**
          * ThreadReport
          * @description A message of a thread as the main chat shows it.
          */
@@ -11153,6 +11269,19 @@ export interface components {
         ThreadUpdate: {
             /** Done */
             done: boolean;
+        };
+        /**
+         * TidyingCount
+         * @description Housekeeping of one kind that nobody is in a hurry for.
+         */
+        TidyingCount: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "knowledge" | "wiki" | "skills" | "character";
+            /** Count */
+            count: number;
         };
         /**
          * Timeline
@@ -12441,6 +12570,53 @@ export interface components {
             release_url: string;
             /** Releases */
             releases: components["schemas"]["ReleaseNotes"][];
+        };
+        /**
+         * WaitingItem
+         * @description One thing that waits for the user. ``title`` and ``detail`` are untrusted plain text.
+         */
+        WaitingItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal";
+            /** Id */
+            id: number;
+            /**
+             * Is Blocking
+             * @default false
+             */
+            is_blocking: boolean;
+            /** Title */
+            title: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Open Url */
+            open_url: string;
+            thread?: components["schemas"]["ThreadRef"] | null;
+            topic?: components["schemas"]["TopicRef"] | null;
+            approval?: components["schemas"]["ApprovalDetail"] | null;
+            question?: components["schemas"]["QuestionDetail"] | null;
+            suggestion?: components["schemas"]["SuggestionDetail"] | null;
+        };
+        /**
+         * WaitingList
+         * @description Everything that waits for the user: what blocks work first, each part newest first.
+         */
+        WaitingList: {
+            /** Items */
+            items: components["schemas"]["WaitingItem"][];
+            /** Tidying */
+            tidying: components["schemas"]["TidyingCount"][];
         };
         /**
          * WebSearchSettingsResponse
@@ -24160,6 +24336,78 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SuggestionCounts"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_waiting_api_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_approval_api_waiting_approvals__approval_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                approval_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

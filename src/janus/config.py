@@ -220,8 +220,8 @@ _SETTINGS_TEMPLATE = f"""\
 # Keep at 0 for immediate retries.
 # runtime_trigger_retry_backoff_seconds = 0
 
-# Seconds a chat approval card (Approve / Deny before a tool such as Send mail
-# runs, JAN-254) waits for an answer before the call counts as declined.
+# Seconds a chat reply waits for the answer to an approval card (JAN-254) before
+# it goes on without the result. The card itself stays open until the user answers.
 # chat_tool_approval_timeout_seconds = 900
 
 # Brain-selected toolsets (JAN-300): before a chat message, an ad-hoc trigger
