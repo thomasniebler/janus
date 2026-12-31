@@ -17,6 +17,7 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | Settings (`features/`) | `../pages/Settings.tsx` composes them, with nav groups, sub-tabs and legacy `?tab=` ids in `../pages/settingsTabs.ts` and the `ui/SubTabs.tsx` row; `features/*Config.tsx`, `features/*Settings.tsx`, `features/Account*.tsx`, PasswordChangeCard, LLMModelSelect, ModelChoiceFields, GitHubModelsAzureFields, MCPRegistryManager (hosts ToolPermissions with `ToolLine.tsx`, `CategorySettings.tsx`, `toolGroups.ts`, `toolPolicyShared.ts`, A2AAgentManager, A2APeerManager, A2APeerQuestions with `peerQuestionCount.ts` for the Settings badge, InjectionClassifierCard), WhatsAppAccountManager, whatsappSetupSession |
 | Automations | `../pages/AutomationsPage.tsx` composes them: RuntimeTriggerManager and `features/triggers/`, `features/tasks/RunsTab.tsx`, `features/BriefingTab.tsx` |
 | Page folders | `features/history/` (optional History page and its switch), `features/coaches/`, `features/day/` (Day page), `features/memory/` (Memory → About you), `features/tasks/`, `features/artifacts/` (what Janus made: chat card, view with versions, list), `features/topics/` (topic page, and the topic label with its choice), `features/planner/` (where the tasks live, reminders, calendar choice in Settings), `features/SyncProblem.tsx` (a source that does not sync), `features/stats/` |
+| Documentation page | `features/MermaidDiagram.tsx` (draws the diagrams of `../pages/Documentation.tsx`) |
 | Release notes | WhatsNewFlash, VersionLabel, ChangelogLink |
 
 ## Where to look
