@@ -99,11 +99,12 @@ describe('page snapshots carry labels, not content', () => {
       ['tasks', { widget_key: 'tasks', is_visible: true, is_collapsed: true } as DashboardWidgetPreference],
     ]);
     const message = { id: 9, sender_display_name: 'Ana', body: 'SECRET TEXT', snippet: 'SECRET TEXT' } as WhatsAppMessage;
+    const own = { ...message, id: 10, direction: 'outgoing' } as WhatsAppMessage;
     const Dashboard = () => {
       useDashboardPageContext([{ key: 'whatsapp_messages' }, { key: 'tasks' }], preferences, {
         importantEmailsQuery: {},
         topicsQuery: {},
-        whatsappMessagesQuery: { data: [message] },
+        whatsappMessagesQuery: { data: [message, own] },
         scheduleQuery: {},
         tasksQuery: { data: [{ id: 1, title: 'Hidden task' } as never] },
       });
@@ -113,7 +114,10 @@ describe('page snapshots carry labels, not content', () => {
 
     const snapshot = store.current('/now', '');
     expect(snapshot.filters).toEqual({ widgets: 'whatsapp_messages, tasks', collapsed: 'tasks' });
-    expect(snapshot.visible_items).toEqual([{ type: 'whatsapp_message', id: 9, label: 'WhatsApp message from Ana' }]);
+    expect(snapshot.visible_items).toEqual([
+      { type: 'whatsapp_message', id: 9, label: 'WhatsApp message from Ana' },
+      { type: 'whatsapp_message', id: 10, label: 'WhatsApp message from the user' },
+    ]);
     expect(JSON.stringify(snapshot)).not.toContain('SECRET');
   });
 

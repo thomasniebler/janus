@@ -392,6 +392,19 @@ def test_whatsapp_planner_and_calendar_sources(db):
             snippet="Dinner on Sunday?",
         )
     )
+    db.add(
+        models.WhatsAppMessage(
+            user_id=user.id,
+            whatsapp_account_id=wa_account.id,
+            whatsapp_conversation_id=chat.id,
+            provider_message_id="m2",
+            provider_timestamp=time_utils.utcnow(),
+            direction=models.WhatsAppMessageDirection.OUTGOING,
+            sender_identifier="c1",
+            body="I will bring cake",
+            snippet="I will bring cake",
+        )
+    )
     db.add(models.PlannerTask(user_id=user.id, title="Renew passport", description="Book appointment"))
     planner = models.PlannerAccount(user_id=user.id, name="cal", provider=list(models.Provider)[0], token="t")
     db.add(planner)
@@ -409,6 +422,7 @@ def test_whatsapp_planner_and_calendar_sources(db):
     ks.run_tick(db)
     texts = {source.source_type: _chunks(db, source)[0].text for source in _sources(db)}
     assert "Mum: Dinner on Sunday?" in texts[SourceType.WHATSAPP_CONVERSATION.value]
+    assert "User: I will bring cake" in texts[SourceType.WHATSAPP_CONVERSATION.value]
     assert "Renew passport" in texts[SourceType.PLANNER_TASK.value]
     assert "Event: Dentist" in texts[SourceType.CALENDAR_EVENT.value]
 
