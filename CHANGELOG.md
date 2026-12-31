@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.41.0](https://github.com/thomasniebler/janus/compare/v1.40.0...v1.41.0) (2026-12-31)
+
+
+### Features
+
+* **chat:** set the notes between tool calls apart from the answer ([#185](https://github.com/thomasniebler/janus/issues/185)) ([c75e84c](https://github.com/thomasniebler/janus/commit/c75e84c215e16fba9d06abcce52121e38db5e831))
+* **topics:** sort older mail and existing topics into a group on request ([#183](https://github.com/thomasniebler/janus/issues/183)) ([64857f2](https://github.com/thomasniebler/janus/commit/64857f241d8137ef599d999034ac73775a7e45db))
+
 ## [1.40.0](https://github.com/thomasniebler/janus/compare/v1.39.0...v1.40.0) (2026-12-31)
 
 
