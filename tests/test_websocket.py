@@ -472,8 +472,8 @@ def test_ws_chat_keeps_janus_opening_message_in_history(auth_client, db):
     assert captured_history == [HistoryTurn("", "Shall I move your dentist appointment?")]
 
 
-def test_ws_chat_history_skips_orphan_assistant_message_after_a_reply(auth_client, db):
-    """Only a conversation's first message may be an assistant message without a user turn before it."""
+def test_ws_chat_history_joins_a_reply_janus_wrote_by_itself(auth_client, db):
+    """A reply without a user message goes on with the one before it (the user answered an approval request)."""
     user = db.query(models.User).filter_by(username="testuser").one()
     conversation = models.Conversation(user_id=user.id, title="t")
     for index, (role, text) in enumerate([("USER", "U1"), ("ASSISTANT", "A1"), ("ASSISTANT", "A2")]):
@@ -503,7 +503,7 @@ def test_ws_chat_history_skips_orphan_assistant_message_after_a_reply(auth_clien
             _collect_messages(ws)
             ws.close()
 
-    assert captured_history == [HistoryTurn("U1", "A1")]
+    assert captured_history == [HistoryTurn("U1", "A1\n\nA2")]
 
 
 def test_ws_chat_omits_skills_section_when_no_skills(auth_client, db):

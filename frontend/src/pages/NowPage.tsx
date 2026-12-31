@@ -7,9 +7,9 @@ import { DayBranch } from '../components/features/now/DayBranch';
 import { ImportantMail } from '../components/features/now/ImportantMail';
 import { QuestionCard } from '../components/features/now/QuestionCard';
 import { dayAhead, useOpenTasks, useSchedule } from '../components/features/now/dayAhead';
-import { useOpenQuestions } from '../components/features/now/openQuestions';
 import { shownMail, shownPlan } from '../components/features/now/shownItems';
 import { useOwlStatus } from '../components/features/now/useOwlStatus';
+import { useWaiting } from '../components/features/waiting/waitingQueries';
 import { VacationBanner } from '../components/features/VacationBanner';
 import { Owl } from '../components/ui/Owl';
 import { useDashboardPageContext } from '../hooks/pageContextSections';
@@ -51,7 +51,7 @@ const Claws: React.FC = () => (
 const NowPage: React.FC = () => {
   const isWide = useMediaQuery(DESKTOP_CHAT_MEDIA_QUERY);
   const owl = useOwlStatus();
-  const { questions, isLoading } = useOpenQuestions();
+  const { data: waiting, isLoading } = useWaiting();
   const scheduleQuery = useSchedule();
   const tasksQuery = useOpenTasks();
   const importantEmailsQuery = useQuery({
@@ -71,7 +71,7 @@ const NowPage: React.FC = () => {
   });
   const emptyDay = emptyDayText([scheduleQuery, tasksQuery]);
 
-  const question = <QuestionCard questions={questions} idle={idleQuestion(isLoading, owl.mood === 'happy')} />;
+  const question = <QuestionCard questions={waiting?.items ?? []} idle={idleQuestion(isLoading, owl.mood === 'happy')} />;
   const owlLabel = `Janus the owl: ${owl.line}`;
   const mail = <ImportantMail emails={importantEmailsQuery.data} isError={importantEmailsQuery.isError} />;
   const links = (

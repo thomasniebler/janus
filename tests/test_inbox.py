@@ -8,7 +8,7 @@ import pytest
 
 from janus import models, security
 from janus import trigger_definition_service as definitions
-from janus.services import inbox_service, live_chats
+from janus.services import inbox_service
 from janus.services.device_token_service import (
     LAST_USED_RESOLUTION,
     MAX_ACTIVE_TOKENS,
@@ -520,48 +520,48 @@ def test_a_stored_rule_or_topic_suggestion_is_not_an_inbox_item(client, db, kind
     assert db.get(model, row.id).status == pending
 
 
-class _WaitingChat:
-    """A live chat whose approval card has been open for ``seconds``."""
-
-    activity = "approval"
-
-    def __init__(self, seconds: float) -> None:
-        since = datetime.now(UTC) - timedelta(seconds=seconds)
-        self.waiting_approvals = [live_chats.WaitingApproval("call-1", "Send mail", since)]
-
-    def request_stop(self, *, drop_waiting: bool = False) -> None:
-        """Nothing runs."""
+def _waiting_approval(db, user: models.User, chat: models.Conversation, *, seconds: float) -> models.ChatApproval:
+    """An approval request that has been open for ``seconds``."""
+    row = models.ChatApproval(
+        user_id=user.id,
+        conversation_id=chat.id,
+        call_id="call-1",
+        tool_id="email.send",
+        tool_name="send_email",
+        display_name="Send mail",
+        risk_level="high",
+        reason="Send a mail.",
+        args_encrypted=security.security_service.encrypt("{}"),
+        status="waiting",
+        created_at=datetime.now(UTC) - timedelta(seconds=seconds),
+    )
+    db.add(row)
+    db.commit()
+    return row
 
 
 def test_an_approval_left_waiting_in_a_chat_is_listed_for_its_owner_only(db):
     """The item leads to the chat with the card, cannot be approved from a device, and goes with the call."""
     user, other = _user(db), _user(db, "other")
     chat = _conversation(db, user, "Reply to Anna", unread=False, origin="user")
-    session = _WaitingChat(seconds=60)
-    live_chats.register(user.id, chat.id, session)
-    try:
-        (item,) = inbox_service.InboxService(db).list_items(user)
-        assert (item.kind, item.title, item.risk, item.actions) == (
-            "chat_approval",
-            "Allow Send mail?",
-            "needs_web",
-            [],
-        )
-        assert item.open_url == f"/chat?conversation={chat.id}" and "Reply to Anna" in item.summary
-        assert inbox_service.InboxService(db).list_items(other) == []
-        session.waiting_approvals = []
-        assert inbox_service.InboxService(db).list_items(user) == []
-    finally:
-        live_chats.unregister(user.id, chat.id, session)
+    row = _waiting_approval(db, user, chat, seconds=60)
+    (item,) = inbox_service.InboxService(db).list_items(user)
+    assert (item.kind, item.id, item.title, item.risk, item.actions) == (
+        "chat_approval",
+        row.id,
+        "Allow Send mail?",
+        "needs_web",
+        [],
+    )
+    assert item.open_url == f"/chat?conversation={chat.id}" and "Reply to Anna" in item.summary
+    assert inbox_service.InboxService(db).list_items(other) == []
+    db.delete(row)
+    db.commit()
+    assert inbox_service.InboxService(db).list_items(user) == []
 
 
 def test_a_fresh_approval_is_not_listed_yet(db):
     """A card answered right away never becomes a notification."""
     user = _user(db)
-    chat = _conversation(db, user, unread=False, origin="user")
-    session = _WaitingChat(seconds=1)
-    live_chats.register(user.id, chat.id, session)
-    try:
-        assert inbox_service.InboxService(db).list_items(user) == []
-    finally:
-        live_chats.unregister(user.id, chat.id, session)
+    _waiting_approval(db, user, _conversation(db, user, unread=False, origin="user"), seconds=1)
+    assert inbox_service.InboxService(db).list_items(user) == []

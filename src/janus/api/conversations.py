@@ -10,7 +10,15 @@ from sqlalchemy.orm import Session
 from janus import database, models, security
 from janus.schemas.conversations import MessageResponse, ThreadReport, ThreadSteps, ThreadTodo
 from janus.schemas.topics import TopicRef
-from janus.services import chat_attachments, chat_episodes, chat_threads, live_chats, page_context, thread_todos
+from janus.services import (
+    chat_approvals,
+    chat_attachments,
+    chat_episodes,
+    chat_threads,
+    live_chats,
+    page_context,
+    thread_todos,
+)
 from janus.services.chat_threads import ChatThreadError, ChatThreadService
 from janus.services.conversation_service import ConversationService
 
@@ -71,7 +79,10 @@ class ConversationSummary(BaseModel):
     @classmethod
     def of(cls, db: Session, user_id: int, rows: list[models.Conversation]) -> "list[ConversationSummary]":
         """The user's conversations ``rows`` with what runs in each."""
-        activities = live_chats.activities(user_id)
+        activities = {
+            **dict.fromkeys(chat_approvals.waiting_conversations(db, user_id), "approval"),
+            **live_chats.activities(user_id),
+        }
         service = ChatThreadService(db)
         statuses = service.statuses(user_id, [row for row in rows if row.is_main or row.parent_id])
         reports = service.reports(rows)

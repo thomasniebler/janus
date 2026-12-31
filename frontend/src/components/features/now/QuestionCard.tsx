@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import { plannerApi } from '../../../api';
-import { questionApi } from '../../../lib/questionApi';
-import { requestErrorMessage } from '../../../lib/requestErrors';
-import { Button } from '../../ui/Button';
-import { CoachQuestionForm } from '../coaches/CoachQuestionForm';
-import { plannerSuggestionsQueryKey, type OpenQuestion } from './openQuestions';
+import type { WaitingItem } from '../../../lib/waitingApi';
+import { ApprovalContent } from '../waiting/ApprovalContent';
+import { WaitingAnswers } from '../waiting/WaitingAnswers';
+import { waitingItemKey } from '../waiting/waitingQueries';
+import { waitingDetail, waitingTitle } from '../waiting/waitingText';
 
 interface QuestionCardProps {
-  questions: OpenQuestion[];
+  questions: WaitingItem[];
   /** Shown instead of a question while there is none. */
   idle: { title: string; detail: string };
 }
@@ -20,27 +18,9 @@ const DETAIL_CLASS = 'mt-2.5 text-[17px] leading-snug text-v4-ink [overflow-wrap
 
 /** Asks one open question at a time; "Later" moves it behind the others. */
 export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) => {
-  const queryClient = useQueryClient();
   const [postponed, setPostponed] = useState<string[]>([]);
-  const rank = (question: OpenQuestion) => postponed.indexOf(question.id);
+  const rank = (item: WaitingItem) => postponed.indexOf(waitingItemKey(item));
   const [question, ...others] = [...questions].sort((a, b) => rank(a) - rank(b));
-
-  const answer = useMutation({
-    mutationFn: ({ id, approve }: { id: number; approve: boolean }) =>
-      approve ? plannerApi.approveSuggestion(id) : plannerApi.dismissSuggestion(id),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: plannerSuggestionsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
-      ]),
-  });
-
-  const skip = useMutation({
-    mutationFn: (conversationId: number) => questionApi.skip(conversationId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['conversations'] }),
-  });
-  const isPending = answer.isPending || skip.isPending;
-  const error = answer.error ?? skip.error;
 
   if (!question) {
     return (
@@ -51,59 +31,31 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ questions, idle }) =
     );
   }
 
-  const postpone = () => {
-    answer.reset();
-    skip.reset();
-    setPostponed((ids) => [...ids.filter((id) => id !== question.id), question.id]);
-  };
-
+  const key = waitingItemKey(question);
+  const detail = waitingDetail(question);
   return (
     <section aria-label="Next question">
-      <h1 className={TITLE_CLASS}>{question.title}</h1>
-      {question.detail && <p className={DETAIL_CLASS}>{question.detail}</p>}
-      {question.kind === 'coach' && (
-        <div className="mt-5">
-          <CoachQuestionForm key={question.id} coach={question.coach} />
-        </div>
-      )}
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        {question.kind === 'suggestion' && (
-          <>
-            <Button size="lg" isLoading={answer.isPending} onClick={() => answer.mutate({ id: question.suggestionId, approve: true })}>
-              {question.yes}
-            </Button>
-            <Button size="lg" variant="secondary" disabled={answer.isPending} onClick={() => answer.mutate({ id: question.suggestionId, approve: false })}>
-              No
-            </Button>
-          </>
-        )}
-        {question.kind === 'link' && (
-          <>
-            <Link
-              to={question.to}
-              className="inline-flex min-h-12 items-center rounded-full bg-v4-ink px-6 text-base font-semibold text-v4-sheet hover:bg-v4-plum"
+      <h1 className={TITLE_CLASS}>{waitingTitle(question)}</h1>
+      {detail && <p className={DETAIL_CLASS}>{detail}</p>}
+      {question.approval && <div className="mt-4"><ApprovalContent approval={question.approval} /></div>}
+      <div className="mt-5">
+        <WaitingAnswers key={key} item={question}>
+          {others.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPostponed((keys) => [...keys.filter((other) => other !== key), key])}
+              className="min-h-11 rounded-full px-4 text-[15px] font-semibold text-v4-ink hover:bg-v4-ink/10"
             >
-              {question.action}
-            </Link>
-            {question.skipConversationId !== undefined && (
-              <Button size="lg" variant="secondary" isLoading={skip.isPending} onClick={() => skip.mutate(question.skipConversationId as number)}>
-                Skip
-              </Button>
-            )}
-          </>
-        )}
-        {others.length > 0 && (
-          <button type="button" onClick={postpone} disabled={isPending} className="min-h-12 rounded-full px-4 text-base font-semibold text-v4-ink hover:bg-v4-ink/10">
-            Later
-          </button>
-        )}
+              Later
+            </button>
+          )}
+        </WaitingAnswers>
       </div>
-      {error && (
-        <p role="alert" className="mt-3 text-base font-medium text-accent">
-          {requestErrorMessage(error, 'That did not work. Please try again.')}
-        </p>
+      {others.length > 0 && (
+        <Link to="/waiting" className="mt-3 inline-flex min-h-11 items-center text-[15px] text-v4-ink underline underline-offset-4">
+          Then {others.length} more
+        </Link>
       )}
-      {others.length > 0 && <p className="mt-3 text-[15px] text-v4-ink">Then {others.length} more.</p>}
     </section>
   );
 };

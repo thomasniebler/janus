@@ -53,6 +53,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/errors` | `errors.py` | error groups (admin) |
 | `/api/events` | `events.py` | event log, owner-scoped (admins see all), paginated, filterable |
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
+| `/api/waiting` | `waiting.py` | everything that waits for the user, and the answer to an approval |
 | `/api/capture` | `capture.py` | add tasks from a device; see [Quick capture](#quick-capture) |
 | `/api/push` | `push.py` | Web Push subscriptions of the signed-in user |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
@@ -153,9 +154,17 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 - **Domains:** `domain_changes.DOMAINS`, mirrored by `DOMAIN_QUERY_KEYS` in `frontend/src/lib/domainChanges.ts`; `tests/test_domain_changes.py` fails when they differ.
 - **Limits:** the bus is in-process, so only sockets of the same process are reached. Raw SQL outside an ORM session is not observed. Domain changes never start a trigger run.
 
+## Waiting for you
+
+`GET /api/waiting` (`services/waiting_list.py`) is the one list behind the owl's number, its question and the `/waiting` page. It stores nothing: each item belongs to the feature that asks and is answered through that feature's route.
+
+- `items`, blocking ones first (`is_blocking`), newest first in both parts. Blocking: `approval` and `question` (an open `replies` block with answers under the newest message of an open thread, at most 14 days old; the main chat's own questions are left out). Others: `mail`, `planner_suggestion`, `coach_question`, `peer_question`, `conversation` (unread, started by Janus, and not listed as a question), `trigger_proposal`, `vacation_proposal`.
+- `tidying`: counts of `knowledge`, `wiki`, `skills` and `character` suggestions, not part of the owl's number.
+- `POST /api/waiting/approvals/{id}` with `{"decision": "approve" | "deny" | "always"}` answers a [parked approval](background-workers-runtime.md#chat); `404` once it is answered. It needs a web session.
+
 ## Action inbox
 
-`services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from the live chats, gone once answered or expired), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar, open questions of [coaches](coaches.md) and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals, coach questions); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+`services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from `chat_approvals`, gone once answered), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar, open questions of [coaches](coaches.md) and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals, coach questions); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
 
 ## Quick capture
 

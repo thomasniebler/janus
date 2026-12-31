@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from janus import models, prompt_injection
-from janus.services import live_chats, thread_notes, work_steps
+from janus.services import chat_approvals, live_chats, thread_notes, work_steps
 from janus.services.base import BaseService
 
 MAIN_CHAT_TITLE = "Main chat"
@@ -65,8 +65,11 @@ class ChatThreadError(ValueError):
 class ThreadRunner(Protocol):
     """Runs replies of conversations that no browser has open."""
 
-    def start(self, user_id: int, conversation_id: int) -> None:
-        """Answer what still has no reply there; safe from any thread."""
+    def start(self, user_id: int, conversation_id: int, *, again: bool = False) -> None:
+        """Answer what still has no reply there; safe from any thread.
+
+        ``again``: when a reply already runs there, look once more after it.
+        """
         ...
 
     def waiting(self, user_id: int) -> frozenset[int]:
@@ -330,6 +333,7 @@ class ChatThreadService(BaseService):
             return {}
         activities = live_chats.activities(user_id)
         waiting = runner.waiting(user_id) if runner is not None else frozenset()
+        parked = chat_approvals.waiting_conversations(self.db, user_id)
         message = models.ConversationMessage
         newest = self._newest(ids, message.conversation_id.in_(ids))
         replies = self._newest(ids, message.role == models.MessageRole.ASSISTANT)
@@ -343,6 +347,8 @@ class ChatThreadService(BaseService):
                 state = "waiting"
             elif conversation.done_at is not None:
                 state = "done"
+            elif conversation.id in parked:
+                state = "approval"
             elif last is None:
                 state = "interrupted" if conversation.brief else "empty"
             else:

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from fastapi import WebSocketDisconnect, status
 from starlette.websockets import WebSocketState
 
-from janus import database, models
+from janus import database, models, parked_approvals
 from janus.services import chat_questions, live_chats, telegram_service
 from janus.services.chat_threads import ChatThreadService
 from janus.services.conversation_service import ConversationService
@@ -433,17 +433,19 @@ class TelegramChats:
         self._chat(user_id, text, conversation_id)
         return "Sent."
 
-    def _answer_approval(self, user_id: int, token: str, decision: str) -> str:
+    def _answer_approval(self, user_id: int, token: str, decision: parked_approvals.Decision) -> str:
         owner, approval = self._approvals.get(token, (None, None))
         if approval is None or owner != user_id:
             return "This no longer waits for an answer."
         del self._approvals[token]
         session = live_chats.get(user_id, approval.conversation_id)
-        if not isinstance(session, ChatInbox) or not session.answer_approval(
-            json.dumps({"type": TOOL_APPROVAL_FRAME_TYPE, "call_id": approval.call_id, "decision": decision}),
-            approval.call_id,
-        ):
-            return "This no longer waits for an answer."
+        frame = json.dumps({"type": TOOL_APPROVAL_FRAME_TYPE, "call_id": approval.call_id, "decision": decision})
+        if not isinstance(session, ChatInbox) or not session.answer_approval(frame, approval.call_id):
+            with database.SessionLocal() as db:
+                if not parked_approvals.answer_parked_call(
+                    db, user_id, approval.conversation_id, approval.call_id, decision
+                ):
+                    return "This no longer waits for an answer."
         return "Approved." if decision == "approve" else "Denied."
 
 

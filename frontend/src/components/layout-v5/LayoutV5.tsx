@@ -7,6 +7,7 @@ import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQue
 import type { User } from '../../types';
 import { BriefingChat } from '../features/BriefingChat';
 import { useOwlStatus } from '../features/now/useOwlStatus';
+import { OwlLine } from '../features/waiting/OwlLine';
 import { NavBadge } from '../layout/NavBadge';
 import { isChatRoute, isNavItemActive, useNavItems, type NavItem } from '../layout/useNavItems';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
@@ -115,7 +116,7 @@ const LayoutV5: React.FC<LayoutV5Props> = ({ children, currentUser }) => {
             <Link to="/chat" aria-label="Janus" className="self-center lg:hidden">
               <JanusMark size={24} />
             </Link>
-            <p className="min-w-0 flex-1 self-center truncate text-sm lg:text-base">{owl.line}</p>
+            <OwlLine owl={owl} className="min-w-0 flex-1 self-center truncate text-sm lg:text-base" />
             <FacetOwl shell="v5" mood={owl.mood} time={owl.now} count={owl.count} className="block w-[72px] shrink-0 lg:w-[84px]" />
             {isDesktop && !onChatPage && (
               <button

@@ -27697,6 +27697,182 @@
         }
       }
     },
+    "/api/waiting": {
+      "get": {
+        "tags": [
+          "waiting"
+        ],
+        "summary": "Get Waiting",
+        "description": "Returns everything that waits for the user's answer, what blocks work first.",
+        "operationId": "get_waiting_api_waiting_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/waiting/approvals/{approval_id}": {
+      "post": {
+        "tags": [
+          "waiting"
+        ],
+        "summary": "Answer Approval",
+        "description": "Approves or declines one waiting tool call (web session only); an approved call runs once, as it was shown.",
+        "operationId": "answer_approval_api_waiting_approvals__approval_id__post",
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Approval Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/coaches": {
       "get": {
         "tags": [
@@ -31483,6 +31659,68 @@
         ],
         "title": "AgentMemorySource",
         "description": "Origin of an agent memory fact."
+      },
+      "ApprovalAnswer": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deny",
+              "always"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ApprovalAnswer",
+        "description": "The user's answer to an approval request."
+      },
+      "ApprovalDetail": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "tool_id": {
+            "type": "string",
+            "title": "Tool Id"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "args": {
+            "title": "Args"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "tool_id",
+          "tool_name",
+          "display_name",
+          "risk_level",
+          "reason",
+          "args"
+        ],
+        "title": "ApprovalDetail",
+        "description": "The tool call that waits, as its card in the chat shows it."
       },
       "ApprovalStats": {
         "properties": {
@@ -40530,6 +40768,28 @@
         "title": "QuestionAnswer",
         "description": "What the user pressed under a question: an option's position, or ``None`` for Skip."
       },
+      "QuestionDetail": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "title": "Block Id"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "block_id",
+          "options"
+        ],
+        "title": "QuestionDetail",
+        "description": "A question of a thread, answered with ``POST /api/conversations/{thread}/ui-blocks/{block_id}/answer``."
+      },
       "ReleaseChangeGroup": {
         "properties": {
           "title": {
@@ -44277,6 +44537,54 @@
         "title": "SuggestionCounts",
         "description": "Open suggestions by kind."
       },
+      "SuggestionDetail": {
+        "properties": {
+          "suggestion_type": {
+            "type": "string",
+            "enum": [
+              "task",
+              "event",
+              "task_update",
+              "event_update"
+            ],
+            "title": "Suggestion Type"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When"
+          },
+          "all_day": {
+            "type": "boolean",
+            "title": "All Day",
+            "default": false
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion_type"
+        ],
+        "title": "SuggestionDetail",
+        "description": "What a planner suggestion would add or change."
+      },
       "SyncResult": {
         "properties": {
           "synced_accounts": {
@@ -44723,6 +45031,30 @@
         "title": "ThreadCreate",
         "description": "Request schema for a thread the user starts."
       },
+      "ThreadRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "is_main": {
+            "type": "boolean",
+            "title": "Is Main",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ThreadRef",
+        "description": "The conversation something was asked in."
+      },
       "ThreadReport": {
         "properties": {
           "message_id": {
@@ -44825,6 +45157,31 @@
         ],
         "title": "ThreadUpdate",
         "description": "Request schema for marking a thread as done, or opening it again."
+      },
+      "TidyingCount": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "wiki",
+              "skills",
+              "character"
+            ],
+            "title": "Kind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "TidyingCount",
+        "description": "Housekeeping of one kind that nobody is in a hurry for."
       },
       "Timeline": {
         "properties": {
@@ -48274,6 +48631,137 @@
         ],
         "title": "VersionInfo",
         "description": "The running Janus version and the releases the caller has not seen yet."
+      },
+      "WaitingItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "question",
+              "mail",
+              "planner_suggestion",
+              "coach_question",
+              "peer_question",
+              "conversation",
+              "trigger_proposal",
+              "vacation_proposal"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "is_blocking": {
+            "type": "boolean",
+            "title": "Is Blocking",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "open_url": {
+            "type": "string",
+            "title": "Open Url"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "created_at",
+          "open_url"
+        ],
+        "title": "WaitingItem",
+        "description": "One thing that waits for the user. ``title`` and ``detail`` are untrusted plain text."
+      },
+      "WaitingList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "tidying": {
+            "items": {
+              "$ref": "#/components/schemas/TidyingCount"
+            },
+            "type": "array",
+            "title": "Tidying"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "tidying"
+        ],
+        "title": "WaitingList",
+        "description": "Everything that waits for the user: what blocks work first, each part newest first."
       },
       "WebSearchSettingsResponse": {
         "properties": {

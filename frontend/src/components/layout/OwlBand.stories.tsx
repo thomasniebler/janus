@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { MemoryRouter } from 'react-router-dom';
 
 import { withQueryData } from '../../test/storybookQueryClient';
-import { suggestion } from '../features/day/dayFixtures';
+import { questionItem, waitingList } from '../features/waiting/waitingFixtures';
 import { OwlBand } from './OwlBand';
 
 const meta = {
@@ -9,9 +10,9 @@ const meta = {
   component: OwlBand,
   args: { shell: 'v1' },
   decorators: [
+    (Story) => <MemoryRouter><Story /></MemoryRouter>,
     withQueryData((queryClient) => {
-      queryClient.setQueryData(['planner', 'suggestions'], [suggestion(1, 'Pay the electricity bill')]);
-      queryClient.setQueryData(['conversations'], []);
+      queryClient.setQueryData(['waiting'], waitingList([questionItem]));
     }),
   ],
   parameters: { layout: 'fullscreen', backgrounds: { default: 'dark' } },

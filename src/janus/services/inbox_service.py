@@ -1,7 +1,6 @@
 """The action inbox: one owner-scoped list of what waits for the user, and the low-risk actions on it.
 
-The inbox aggregates existing sources (stored rows, and the approvals live chats wait for) and adds no
-state of its own; each item stays owned by its model,
+The inbox aggregates existing sources and adds no state of its own; each item stays owned by its model,
 so acting in the dashboard and from a device cannot disagree. A device token may only take the actions
 listed per item (``mark_read``, ``dismiss``); approvals stay in the web app (``risk = "needs_web"``
 or simply not offered), because approving, for example, a trigger proposal writes the fingerprint that
@@ -14,14 +13,13 @@ short plain-text form (:func:`clean_text`) and documented as untrusted for every
 from __future__ import annotations
 
 import unicodedata
-import zlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from janus import models
 from janus.schemas.inbox import InboxItem
 from janus.services import a2a_peer_questions as peer_questions
-from janus.services import coach_questions, live_chats, vacation_service
+from janus.services import chat_approvals, coach_questions, vacation_service
 from janus.services.base import BaseService
 from janus.services.local_planner_service import LocalPlannerService
 
@@ -201,32 +199,29 @@ class InboxService(BaseService):
         return items
 
     def _chat_approvals(self, user: models.User) -> list[InboxItem]:
-        """Tool calls that have waited for the owner in a chat for a while; they expire unanswered.
+        """Tool calls that have waited for the owner in a chat for a while; they stay until the owner answers.
 
         The delay keeps a card the owner is looking at, and answers right away, out of the notifications.
         """
-        overdue = datetime.now(UTC) - APPROVAL_DELAY
-        waiting = [entry for entry in live_chats.waiting_approvals(user.id) if entry[1].since <= overdue]
-        if not waiting:
-            return []
-        ids = {conversation_id for conversation_id, _approval in waiting}
+        overdue = _naive_utc(None) - APPROVAL_DELAY
+        waiting = [row for row in chat_approvals.waiting(self.db, user.id) if row.created_at <= overdue]
         titles = {
             row.id: row.title
             for row in self.db.query(models.Conversation.id, models.Conversation.title).filter(
-                models.Conversation.id.in_(ids), models.Conversation.user_id == user.id
+                models.Conversation.id.in_({row.conversation_id for row in waiting}),
+                models.Conversation.user_id == user.id,
             )
         }
         return [
             _item(
                 "chat_approval",
-                # Calls have string ids; devices only need one that stays the same while the call waits.
-                zlib.crc32(approval.call_id.encode()),
-                f"Allow {approval.tool}?",
-                f"Waiting in the chat: {titles.get(conversation_id) or 'New chat'}",
-                approval.since,
-                f"/chat?conversation={conversation_id}",
+                row.id,
+                f"Allow {row.display_name}?",
+                f"Waiting in the chat: {titles.get(row.conversation_id) or 'New chat'}",
+                row.created_at,
+                f"/chat?conversation={row.conversation_id}",
             )
-            for conversation_id, approval in waiting[:PER_SOURCE_LIMIT]
+            for row in waiting[-PER_SOURCE_LIMIT:]
         ]
 
     def _planner_suggestions(self, user: models.User) -> list[InboxItem]:

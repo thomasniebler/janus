@@ -32,6 +32,7 @@ describe('queryKeysForDomains', () => {
 
   it('de-duplicates shared prefixes and ignores unknown domains', () => {
     expect(queryKeysForDomains(['trigger_definitions', 'trigger_runs', 'not-a-domain'])).toEqual([
+      ['waiting'],
       ['trigger-definitions'],
       ['trigger-proposals'],
       ['topic-contents'],
@@ -117,6 +118,7 @@ describe('startDomainChangeSync', () => {
       ['memory-facts'],
       ['memory-compaction-latest'],
       ['year-review'],
+      ['waiting'],
       ['skills'],
       ['skill-suggestions'],
       ['suggestion-counts'],

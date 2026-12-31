@@ -15,6 +15,7 @@ The app, the user guide and Janus itself use one word for one thing. Code, table
 | **When** | What starts an automation: by hand, a schedule or an event. | `kind`, activation |
 | **Run** | One execution of an automation. A **one-off run** has no automation. | `RuntimeTrigger`, trigger, ad-hoc trigger, `/api/runtime/triggers`, `/api/runtime/tasks` |
 | **Question** | Anything Janus waits for the user to answer: an approval, a suggestion or a plain question. | `trigger_proposal`, planner suggestion, chat approval, `peer_question` |
+| **Waiting for you** | The one list of open questions. | `/api/waiting`, `waiting_list` |
 | **Memory** | What Janus remembers: facts, finished work and searchable sources. | `AgentMemoryFact`, `ChatEpisode`, knowledge sources |
 | **Fact** | One short remembered statement. | `AgentMemoryFact` |
 | **Artifact** | Something Janus made that the user keeps: a text, a table, a chart, an image or a Google file, with its **versions**. | `Artifact`, `ArtifactVersion`, `artifacts` toolbox, `/api/artifacts` |

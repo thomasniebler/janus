@@ -187,6 +187,7 @@ source_modules = [
   "janus.imap_service",
   "janus.injection_guard",
   "janus.outbound_guard",
+  "janus.parked_approvals",
   "janus.llm_service",
   "janus.llm_usage",
   "janus.models",

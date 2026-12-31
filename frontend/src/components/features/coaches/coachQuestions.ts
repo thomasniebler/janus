@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { coachesApi, type Coach, type CoachOverview, type CoachUpdate, type DayReport } from '../../../lib/coachesApi';
 import { requestErrorMessage } from '../../../lib/requestErrors';
+import { waitingQueryKey } from '../../../lib/waitingApi';
 
 /** Kept apart from the page, like the other counts: every shell imports it for the Coaches badge. */
 export const coachesQueryKey = ['coaches'] as const;
@@ -53,10 +54,12 @@ export const useCoachActions = (coachId: number) => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: async (action: CoachAction) => (await send(coachId, action)).data,
-    onSuccess: (coach) =>
+    onSuccess: (coach) => {
       queryClient.setQueryData<CoachOverview>(coachesQueryKey, (overview) =>
         overview && { ...overview, coaches: overview.coaches.map((entry) => (entry.id === coach.id ? coach : entry)) }
-      ),
+      );
+      void queryClient.invalidateQueries({ queryKey: waitingQueryKey });
+    },
   });
   return {
     run: mutation.mutate,

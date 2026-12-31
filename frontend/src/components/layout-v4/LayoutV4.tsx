@@ -7,6 +7,7 @@ import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQue
 import type { User } from '../../types';
 import { BriefingChat } from '../features/BriefingChat';
 import { useOwlStatus } from '../features/now/useOwlStatus';
+import { OwlLine } from '../features/waiting/OwlLine';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Owl } from '../ui/Owl';
@@ -102,7 +103,7 @@ const LayoutV4: React.FC<LayoutV4Props> = ({ children, currentUser }) => {
       <div className={`flex flex-1 flex-col ${showChat ? 'pr-[calc(var(--janus-side-chat)+1.5rem)]' : ''}`}>
         {!isHome && (
           <header className="mx-auto flex h-24 w-full max-w-[1440px] shrink-0 items-start justify-between gap-4 overflow-hidden px-6 lg:px-12">
-            <p className="self-center text-xl font-semibold leading-tight sm:text-2xl">{owl.line}</p>
+            <OwlLine owl={owl} className="self-center text-xl font-semibold leading-tight sm:text-2xl" />
             <Owl mood={owl.mood} time={owl.now} count={owl.count} peeking className="mt-2 w-32 shrink-0" />
           </header>
         )}

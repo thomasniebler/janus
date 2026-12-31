@@ -25,7 +25,7 @@ describe('owlMood', () => {
     [{ onVacation: true, dayFull: true }, 'asleep', 'Vacation mode is on'],
     [{ isError: true, onVacation: true }, 'sick', 'I cannot reach your planner'],
     [{ isBusy: true, isError: true }, 'thinking', 'Let me think …'],
-    [{ approvalWaiting: true, isBusy: true }, 'alert', 'I need your approval'],
+    [{ approvalWaiting: true, isBusy: true, count: 2 }, 'alert', '2 things need you'],
   ])('%o looks %s', (signals, mood, line) => {
     expect(owlMood({ ...calm, ...signals })).toEqual({ mood, line });
   });
