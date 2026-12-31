@@ -13,9 +13,10 @@ from langchain_core.tools import StructuredTool
 import janus.database as db_module
 import janus.llm_service as llm_mod
 from janus import config, models, security
-from janus.services import chat_questions, live_chats, speech, telegram_service
+from janus.services import chat_questions, chat_threads, live_chats, speech, telegram_service
 from janus.time_utils import utcnow
 from janus.websocket import telegram_chat
+from janus.websocket.thread_runner import ThreadRunner
 
 # The polling thread, the event loop and the test each need a connection of their own.
 pytestmark = pytest.mark.usefixtures("file_database")
@@ -151,6 +152,8 @@ def bot(model, owner, monkeypatch, testing_session_local):
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
     monkeypatch.setattr(telegram_service, "chat_bridge", telegram_chat.TelegramChats(loop))
+    # Not the runner an app of an earlier test left behind: its loop and database are not this test's.
+    monkeypatch.setattr(chat_threads, "runner", ThreadRunner(loop))
     yield fake
     for event in model.held.values():
         event.set()
@@ -422,6 +425,8 @@ def test_a_late_press_still_answers(bot, risky, db, monkeypatch):
     bot.press(deny)
     _wait_until(lambda: len(bot.notes()) == 2)
     assert bot.notes()[1] == "This no longer waits for an answer."
+    # Janus goes on by itself (the scripted model asks again, and nothing runs).
+    _wait_until(lambda: len(_chats(db)[0][1]) == 3)
     assert risky == []
 
 
