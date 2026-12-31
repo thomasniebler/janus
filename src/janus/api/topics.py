@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
-from janus.services import artifacts, topic_links
+from janus.services import artifacts, topic_backfill, topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -63,6 +63,35 @@ def get_topic_contents(
         return {**found, "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id)}
     except topic_links.TopicLinkError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/{topic_id}/backfill", response_model=topic_schemas.BackfillPreview)
+def preview_backfill(
+    topic_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """What older mail and which existing topics fit a group; changes nothing."""
+    try:
+        found = topic_backfill.preview(db, user.id, topic_id)
+    except topic_backfill.BackfillError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return {"mail_count": len(found.mail_ids), "topics": found.topics}
+
+
+@router.post("/{topic_id}/backfill", response_model=topic_schemas.BackfillResult)
+def apply_backfill(
+    topic_id: int,
+    payload: topic_schemas.BackfillRequest,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Adds the older mail to a group and files the picked topics under it."""
+    try:
+        done = topic_backfill.apply(db, user.id, topic_id, payload.topic_ids)
+    except topic_backfill.BackfillError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return {"mail_count": done["mails"], "topic_count": done["topics"]}
 
 
 @router.get("/{topic_id}", response_model=topic_schemas.TopicDetail)

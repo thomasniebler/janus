@@ -228,6 +228,26 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(page.getByRole('heading', { name: group })).toBeVisible();
   });
 
+  test('a group looks through older mail and topics, and takes what is picked', async ({ page }) => {
+    const [group, title] = [`House ${stamp}`, `Roof repair ${stamp}`];
+    await mention(username, stamp, title, 1);
+    await api(page, 'post', '/api/wiki/groups', { title: group, marker_keywords: ['roof'] });
+    await openTopics(page);
+    await topicCard(page, group).getByRole('button', { name: 'Open' }).click();
+    const contents = page.getByTestId('topic-contents');
+    await expect(contents).toContainText('No topic is filed under this one yet.');
+
+    await page.getByRole('button', { name: 'Look for what fits' }).click();
+    await expect(page.getByRole('list', { name: 'Topics that fit' })).toContainText('1 of 1 mail fit');
+    await page.getByRole('button', { name: 'Add 2 mails and file 1 topic' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Done' })).toContainText('2 mails added, 1 topic filed here');
+    await expect(contents.getByRole('list', { name: 'Subtopics' })).toContainText(title);
+    await expect(contents.getByRole('list', { name: 'Mentioned in' }).getByRole('listitem')).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Look for what fits' }).click();
+    await expect(page.getByText('Nothing else fits this group.')).toBeVisible();
+  });
+
   test('a topic spotted in one email is watched, and a second email promotes it onto the dashboard', async ({
     page,
   }) => {

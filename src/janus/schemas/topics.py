@@ -150,6 +150,38 @@ class TopicContents(BaseModel):
     mention_count: int
 
 
+class BackfillTopic(BaseModel):
+    """An existing topic that fits a group, and how many of its mails do."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    status: models.TopicStatus
+    mail_count: int
+    matching_mail_count: int
+
+
+class BackfillPreview(BaseModel):
+    """What older mail and which topics would go to a group."""
+
+    mail_count: int
+    topics: list[BackfillTopic]
+
+
+class BackfillRequest(BaseModel):
+    """The previewed topics to file under the group; its older mail is added in any case."""
+
+    topic_ids: list[int]
+
+
+class BackfillResult(BaseModel):
+    """How much went to the group."""
+
+    mail_count: int
+    topic_count: int
+
+
 class TopicCreate(BaseModel):
     """Payload for creating a manual tracked topic."""
 

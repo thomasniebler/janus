@@ -137,10 +137,17 @@ Give a group **marker keywords** when you create it, or later on its topic page 
 - **One group per mail.** When several groups match, the narrower one wins if one sits above the other. Otherwise a keyword in the sender or subject counts more than one in the text, then more matching keywords, then the longer keyword, then the older group.
 - **New topics go under the group.** A topic Janus finds in such a mail is filed under the group. It still starts as a candidate and needs a second mail.
 - **No topic per ticket.** When the subject or the topic's title names a ticket such as `CCS-1234`, the mail stays with the group and Janus starts no topic for it. You can still create one yourself.
-- **What is there stays.** Topics that exist already are not moved and keep getting their mail, and older mail is not searched again when you add keywords. To move a topic, use **Filed under** on its wiki page.
+- **What is there stays.** Topics that exist already are not moved by themselves and keep getting their mail. To sort them and older mail in, see below.
 - **Closed groups rest.** A resolved or ignored group takes no mail.
 
 In the digest, a mail that belongs to a group is listed under the group.
+
+**Older mail and topics.** Keywords only sort new mail. **Look for what fits** on the group's page searches what is already there and shows it before anything changes:
+
+- **Mail** that the rules above would give to this group and that is in no group yet.
+- **Topics** that are filed nowhere yet and whose title contains a keyword, or else more than half of whose mail fits. Untick what should stay where it is.
+
+Then **Add … and file …** adds the mail and makes the ticked topics subtopics. Nothing is deleted, and a topic keeps its status and its mail. You can repeat it at any time; it finds only what is new. To take a topic out again, use **Filed under** on its wiki page.
 
 ### The topic page
 

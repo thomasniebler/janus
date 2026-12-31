@@ -20,6 +20,10 @@ export type TopicContents = Omit<Required<ApiSchemas['TopicContents']>, 'subtopi
   mentions: Required<ApiSchemas['TopicMention']>[];
 };
 
+/** What older mail and which existing topics would go to a group. */
+export type BackfillPreview = Omit<ApiSchemas['BackfillPreview'], 'topics'> & { topics: Required<ApiSchemas['BackfillTopic']>[] };
+export type BackfillResult = ApiSchemas['BackfillResult'];
+
 /** The topic something belongs to. */
 export const topicRefSchema = z.looseObject({ id: z.number().int(), title: z.string() });
 
@@ -80,7 +84,26 @@ export const topicContentsSchema = z.looseObject({
   mention_count: z.number().int(),
 });
 
+const backfillPreviewSchema = z.looseObject({
+  mail_count: z.number().int(),
+  topics: z.array(
+    z.looseObject({
+      id: z.number().int(),
+      title: z.string(),
+      status: z.enum(['candidate', 'active', 'snoozed', 'resolved', 'ignored']),
+      mail_count: z.number().int(),
+      matching_mail_count: z.number().int(),
+    })
+  ),
+});
+const backfillResultSchema = z.looseObject({ mail_count: z.number().int(), topic_count: z.number().int() });
+
 export const topicLinksApi = {
+  /** What older mail and which existing topics fit a group; changes nothing. */
+  previewBackfill: (groupId: number): Parsed<BackfillPreview> => parseResponse(backfillPreviewSchema)(api.get(`/api/topics/${groupId}/backfill`)),
+  /** Adds the older mail to a group and files the picked topics under it. */
+  backfill: (groupId: number, topicIds: number[]): Parsed<BackfillResult> =>
+    parseResponse(backfillResultSchema)(api.post(`/api/topics/${groupId}/backfill`, { topic_ids: topicIds })),
   /** Everything that belongs to a topic. */
   contents: (id: number): Parsed<TopicContents> => parseResponse(topicContentsSchema)(api.get(`/api/topics/${id}/contents`)),
   /** Puts a thread, a task, an automation or an artifact under a topic; `topic_id` null takes it out. */

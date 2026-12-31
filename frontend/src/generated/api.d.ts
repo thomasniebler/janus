@@ -3884,6 +3884,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/topics/{topic_id}/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Backfill
+         * @description What older mail and which existing topics fit a group; changes nothing.
+         */
+        get: operations["preview_backfill_api_topics__topic_id__backfill_get"];
+        put?: never;
+        /**
+         * Apply Backfill
+         * @description Adds the older mail to a group and files the picked topics under it.
+         */
+        post: operations["apply_backfill_api_topics__topic_id__backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/{topic_id}": {
         parameters: {
             query?: never;
@@ -6175,6 +6199,49 @@ export interface components {
             mime_type: string;
             /** Size Bytes */
             size_bytes: number;
+        };
+        /**
+         * BackfillPreview
+         * @description What older mail and which topics would go to a group.
+         */
+        BackfillPreview: {
+            /** Mail Count */
+            mail_count: number;
+            /** Topics */
+            topics: components["schemas"]["BackfillTopic"][];
+        };
+        /**
+         * BackfillRequest
+         * @description The previewed topics to file under the group; its older mail is added in any case.
+         */
+        BackfillRequest: {
+            /** Topic Ids */
+            topic_ids: number[];
+        };
+        /**
+         * BackfillResult
+         * @description How much went to the group.
+         */
+        BackfillResult: {
+            /** Mail Count */
+            mail_count: number;
+            /** Topic Count */
+            topic_count: number;
+        };
+        /**
+         * BackfillTopic
+         * @description An existing topic that fits a group, and how many of its mails do.
+         */
+        BackfillTopic: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            status: components["schemas"]["TopicStatus"];
+            /** Mail Count */
+            mail_count: number;
+            /** Matching Mail Count */
+            matching_mail_count: number;
         };
         /** Body_transcribe_api_speech_transcribe_post */
         Body_transcribe_api_speech_transcribe_post: {
@@ -21482,6 +21549,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicContents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_backfill_api_topics__topic_id__backfill_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                topic_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_backfill_api_topics__topic_id__backfill_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                topic_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackfillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillResult"];
                 };
             };
             /** @description Validation Error */

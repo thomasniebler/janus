@@ -1,27 +1,17 @@
 """Mail filed under topics and group topics by marker keywords, and what becomes a topic inside a group."""
 
-import itertools
-from datetime import datetime
-
 import pytest
 from thread_fixtures import user as user
+from topic_fixtures import account as account
+from topic_fixtures import make_group as _group
+from topic_fixtures import make_mail as _mail
+from topic_fixtures import make_topic as _topic
 
 from janus import llm_service, models
 from janus.agent_toolboxes.mail_processing import build_mail_processing_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.services import topic_markers, wiki_hierarchy
 from janus.services.topic_service import TopicService
-
-_ids = itertools.count(1)
-
-
-@pytest.fixture
-def account(db, user):
-    """The user's mailbox."""
-    row = models.EmailAccount(name="Work", email="work@example.com", password="x", user_id=user.id)
-    db.add_all([row, models.Settings()])
-    db.commit()
-    return row
 
 
 @pytest.fixture
@@ -35,40 +25,6 @@ def found(monkeypatch):
 
     monkeypatch.setattr(llm_service, "small_job_service", lambda *args, **kwargs: _Llm())
     return topics
-
-
-def _topic(db, user, title, keywords=None, **fields):
-    fields = {"origin": models.TopicOrigin.MANUAL, "status": models.TopicStatus.ACTIVE, "user_confirmed": True} | fields
-    row = models.TrackedTopic(
-        user_id=user.id,
-        title=title,
-        slug=title.lower().replace(" ", "-"),
-        marker_keywords=topic_markers.topic_text.dump_marker_keywords(keywords),
-        **fields,
-    )
-    db.add(row)
-    db.commit()
-    return row
-
-
-def _group(db, user, title, keywords=None, **fields):
-    return _topic(db, user, title, keywords, is_group=True, **fields)
-
-
-def _mail(db, account, subject, sender="news@example.com", text="Hello", priority=models.Priority.DIGEST):
-    row = models.EmailRecord(
-        account_id=account.id,
-        message_id=f"<marker-{next(_ids)}>",
-        subject=subject,
-        sender=sender,
-        snippet=text,
-        body=text,
-        priority=priority,
-        received_at=datetime(2026, 12, 30, 9, 0),
-    )
-    db.add(row)
-    db.commit()
-    return row
 
 
 def _candidate(title, **fields):
