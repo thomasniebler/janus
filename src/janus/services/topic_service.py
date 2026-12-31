@@ -338,8 +338,8 @@ class TopicService:
             )
             .order_by(
                 models.TopicEvidence.source_id.asc(),
-                models.TrackedTopic.pinned.desc(),
                 models.TrackedTopic.is_group.desc(),  # the digest files a mail under its first topic
+                models.TrackedTopic.pinned.desc(),
                 models.TrackedTopic.last_seen_at.desc(),
                 models.TrackedTopic.created_at.desc(),
                 models.TrackedTopic.id.desc(),
@@ -685,9 +685,9 @@ class TopicService:
             topic.status = status_hint
 
     def _match_group(self, user_id: int, email_record: models.EmailRecord) -> models.TrackedTopic | None:
-        """File the email under the one group topic whose marker keywords fit it best, if any."""
+        """The one group topic whose marker keywords fit the email best; it gets the email if that is in scope."""
         group = topic_markers.match_group(self.db, user_id, email_record)
-        if group is not None:
+        if group is not None and self._capture_preference(email_record, user_id) is not None:
             when = email_record.received_at or time_utils.utcnow()
             self._refresh_topic_from_email(topic=group, email_record=email_record, when=when)
             self.db.flush()
@@ -931,7 +931,7 @@ class TopicService:
         Applies the same candidate/corroboration rules and preference gates as
         automatic extraction; returns an empty list when topic tracking is off
         or the confidence is below the user's threshold. When the email matches a
-        group topic it goes there as well, and the group is returned too.
+        group topic, mail in scope goes there as well, and the group is returned too.
         """
         settings = self._ensure_settings()
         if not settings.topic_tracking_available:
@@ -957,4 +957,5 @@ class TopicService:
             group=group,
         )
         self.db.flush()
-        return topics if group is None else [*topics, group]
+        filed = group is not None and self._capture_preference(email_record, user_id) is not None
+        return [*topics, group] if filed else topics

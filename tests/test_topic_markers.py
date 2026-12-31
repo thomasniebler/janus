@@ -302,6 +302,19 @@ def test_a_topic_the_run_tracks_follows_the_same_rules(db, user, account, tools)
     assert [topic["title"] for topic in answer["topics"]] == ["CCS"] and answer["recorded"]
 
 
+@pytest.mark.parametrize("priority", [models.Priority.SPAM, models.Priority.DIGEST])
+def test_a_tracked_mail_out_of_scope_does_not_reach_the_group(db, user, account, tools, priority):
+    """Spam, and digest mail when only important mail counts, stays out of the group; its topic is still filed there."""
+    group = _group(db, user, "CCS", ["CCS"])
+    TopicService(db).get_or_create_preference(user.id).extraction_scope = models.TopicExtractionScope.IMPORTANT_ONLY
+    db.commit()
+    mail = _mail(db, account, "CCS: login rework starts", priority=priority)
+    answer = tools["track_email_topic"].invoke({"email_id": mail.id, "title": "Login rework"})
+    assert [topic["title"] for topic in answer["topics"]] == ["Login rework"]
+    assert _evidence(db, group) == 0
+    assert db.query(models.TrackedTopic).filter_by(title="Login rework").one().parent_id == group.id
+
+
 def test_trouble_with_topics_keeps_the_classification(db, user, account, tools, monkeypatch):
     """A failing match is logged; the priority stays."""
 
@@ -317,11 +330,13 @@ def test_trouble_with_topics_keeps_the_classification(db, user, account, tools, 
 
 
 def test_the_digest_files_a_mail_under_its_group_first(db, user, account, found):
-    """The digest uses a mail's first topic, so mails of one group stay together."""
+    """The digest uses a mail's first topic, so mails of one group stay together, a pinned subtopic or not."""
     group = _group(db, user, "CCS", ["CCS"])
     found.append(_candidate("Login rework"))
     mail = _mail(db, account, "CCS: login rework starts")
     _capture(db, user, mail)
+    db.query(models.TrackedTopic).filter_by(title="Login rework").one().pinned = True
+    db.commit()
     badges = TopicService(db).list_topic_badges_for_source_ids(
         user_id=user.id, source_type=models.TopicEvidenceSource.EMAIL, source_ids=[mail.id]
     )
