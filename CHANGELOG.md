@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.42.0](https://github.com/thomasniebler/janus/compare/v1.41.0...v1.42.0) (2026-12-31)
+
+
+### Features
+
+* **chat:** one "Waiting for you" list, and approvals that wait for an answer ([#186](https://github.com/thomasniebler/janus/issues/186)) ([b0ecaab](https://github.com/thomasniebler/janus/commit/b0ecaab7a0e56f05e6f82681fd18792fa2a9e190))
+* **docs:** draw diagrams on the in-app documentation page ([#190](https://github.com/thomasniebler/janus/issues/190)) ([a904e8c](https://github.com/thomasniebler/janus/commit/a904e8c4f7749aacf9db50b86920700afd161f35))
+
+
+### Bug Fixes
+
+* **planner:** fetch tasks from the to-do service soon, and say when that fails ([#187](https://github.com/thomasniebler/janus/issues/187)) ([f0f02a3](https://github.com/thomasniebler/janus/commit/f0f02a3cc674d6547f3677589ad42af54e4a18d0))
+
+
+### Documentation
+
+* **integrations:** show how service connections work in diagrams ([#189](https://github.com/thomasniebler/janus/issues/189)) ([38f9de0](https://github.com/thomasniebler/janus/commit/38f9de02b3237864e7b938d1764bb9d8856a6588))
+
 ## [1.41.0](https://github.com/thomasniebler/janus/compare/v1.40.0...v1.41.0) (2026-12-31)
 
 
