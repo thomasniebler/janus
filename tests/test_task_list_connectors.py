@@ -66,6 +66,8 @@ def test_google_lists_open_tasks_of_every_list_with_readable_titles(google_tasks
         (200, {"items": [{"id": "3", "title": "Milk", "status": "completed"}]}),
     )
     first, second = fake.client.open_tasks()
+    # Google leaves out what was assigned in a document or a chat unless it is asked for.
+    assert all("showAssigned=true" in path for _, path, _ in _sent(fake.http)[1:])
     assert (first.title, first.notes, first.list_name) == ("Ask Kim", "Ask Kim\nabout it", "Private")
     assert (second.title, second.due, second.parent, second.assigned) == (UNTITLED, date(2027, 1, 2), "1", True)
 
@@ -124,6 +126,15 @@ def test_google_knows_a_task_that_is_gone(google_tasks):
     with pytest.raises(TaskGoneError):
         fake.client.update("a", "1", {"title": "x"})
     assert fake.client.get("a", "1") is None
+
+
+def test_google_never_deletes_an_assigned_task(google_tasks):
+    """Deleting it would delete it in the document or chat it comes from, too."""
+    fake = google_tasks((200, {"id": "1", "assignmentInfo": {"surfaceType": "DOCUMENT"}}))
+    fake.client._names = {"a": "Private"}
+    with pytest.raises(TaskListError, match="assigned to you"):
+        fake.client.delete("a", "1")
+    assert [method for method, _, _ in _sent(fake.http)] == ["GET"]
 
 
 LISTS = {

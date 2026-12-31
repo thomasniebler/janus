@@ -87,6 +87,16 @@ Janus.
 Janus syncs every active source every 30 minutes. Each sync fetches your open
 tasks and the calendar events of today and the next six weeks.
 
+If your tasks live in Google Tasks or Microsoft To Do, Janus fetches them every
+5 minutes, and also when you open a page that shows them (at most every
+2 minutes). **Where your tasks live** and the Day page say when that last
+happened and what went wrong. **Sync now** fetches everything at once. While
+your tasks live in Janus, those of a connected service are not synced.
+
+Google Tasks that were assigned to you in a document or a chat are included. You
+can tick them off in Janus, but Janus does not delete them, because Google would
+delete them in the document or chat too.
+
 Janus mirrors the source: an event you cancel there, and a task you complete,
 delete or hand over there, disappears from Janus with the next sync. Past
 events stay. When a source cannot be reached, nothing is removed, the

@@ -144,7 +144,7 @@ def sync_now(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Syncs the current user's planner sources right away instead of waiting for the 30-minute cycle."""
+    """Syncs the current user's planner sources right away instead of waiting for the next cycle."""
     accounts = [a for a in planner_account_service.list_accounts_for_user(db, user.id) if a.is_active]
     PlannerService(db).sync_all(user_id=user.id)
     db.expire_all()

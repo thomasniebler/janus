@@ -7,14 +7,15 @@ from janus import database, models, security
 from janus.connectors.task_lists import TaskListError
 from janus.reminder_service import ReminderService
 from janus.schemas import planner as planner_schemas
-from janus.services import task_moves
+from janus.services import task_moves, task_refresh
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
 
 
 @router.get("/task-backends", response_model=planner_schemas.TaskBackends)
 def get_task_backends(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
-    """Returns the places the caller's tasks can live, and the chosen one."""
+    """Returns the places the caller's tasks can live, and the chosen one, which is asked for news in the background."""
+    task_refresh.request(db, user.id)
     return task_moves.overview(db, user.id)
 
 

@@ -16,7 +16,7 @@ export const DOMAIN_QUERY_KEYS = {
   topics: [['topics'], ['topic-detail'], ['topic-contents'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
   emails: [['waiting'], ['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
-  planner: [['waiting'], ['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['year-review'], ['suggestion-counts'], ['topic-contents']],
+  planner: [['waiting'], ['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['planner-accounts'], ['year-review'], ['suggestion-counts'], ['topic-contents']],
   // Suggestions depend on the library: a covered routine disappears, an extension target may be gone.
   skills: [['waiting'], ['skills'], ['skill-suggestions'], ['suggestion-counts']],
   dashboard_widgets: [['dashboard', 'widgets']],

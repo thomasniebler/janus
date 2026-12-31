@@ -7,11 +7,20 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import event
 
-from janus import models, planner_service, trigger_definition_service
+from janus import domain_changes, models, planner_service, trigger_definition_service
 from janus.connectors.task_lists import RemoteTask, TaskGoneError, TaskListError
-from janus.services import oauth_connection_service, task_backends, task_moves, task_sync, thread_todos
+from janus.services import (
+    oauth_connection_service,
+    task_backends,
+    task_moves,
+    task_refresh,
+    task_sending,
+    task_sync,
+    thread_todos,
+)
 from janus.services.local_planner_service import LocalPlannerService
 from janus.trigger_events import TriggerEvent
+from janus.workers import planner as planner_worker
 
 GOOGLE, MICROSOFT, LOCAL = task_backends.GOOGLE, task_backends.MICROSOFT, task_backends.LOCAL
 DONE, TODO = models.TaskStatus.DONE, models.TaskStatus.TODO
@@ -89,7 +98,7 @@ def world(db, monkeypatch):
     services = {GOOGLE: FakeService(), MICROSOFT: FakeService(has_subtasks=False)}
     monkeypatch.setattr(task_backends, "client", lambda db, user_id, backend, zone: services[backend.id])
     monkeypatch.setattr(task_sync.coach_setup, "owner_timezone", lambda db, user_id: "Europe/Berlin")
-    monkeypatch.setattr(task_sync, "request_send", lambda user_id: None)
+    monkeypatch.setattr(task_sending, "request_send", lambda user_id: None)
     user = models.User(username="owner", hashed_password="x")
     db.add(user)
     db.commit()
@@ -435,13 +444,13 @@ def test_only_news_after_the_first_sync_start_automations(world, monkeypatch):
 def test_a_saved_change_asks_for_sending_and_a_sync_does_not(world, monkeypatch, request):
     """A saved change asks for sending and a sync does not."""
     asked = []
-    monkeypatch.setattr(task_sync._sender, "request", asked.append)
+    monkeypatch.setattr(task_sending._sender, "request", asked.append)
     listen = event.listen
     monkeypatch.setattr(
         event, "listen", lambda *args: (request.addfinalizer(lambda: event.remove(*args)), listen(*args))
     )
-    task_sync.install()
-    task_sync.install()
+    task_sending.install()
+    task_sending.install()
     world.google.add("One")
     world.choose(GOOGLE)
     assert asked == []
@@ -530,3 +539,123 @@ def test_equal_tasks_that_each_have_a_thread_stay_two(world):
     db.commit()
     world.choose(LOCAL, move=True)
     assert world.open() == ["Move house", "Move house"]
+
+
+def test_a_failed_fetch_stays_shown_after_a_change_was_sent(world):
+    """Sending a change says nothing about fetching, so its success must not hide why no tasks arrive."""
+    world.google.add("One")
+    world.choose(GOOGLE)
+    world.google.error = TaskListError("The Google Tasks API is not enabled.", stops_sync=True)
+    world.sync()
+    world.google.error = None
+    world.planner.update_task(world.user.id, world.row("One").id, {"title": "One!"})
+    world.send()
+    assert world.google.titles() == ["One!"]
+    assert world.account().last_sync_error == "The Google Tasks API is not enabled."
+    world.sync()
+    assert world.account().last_sync_error is None
+
+
+def test_a_task_the_service_will_not_show_does_not_hold_up_the_others(world, monkeypatch):
+    """One listed task that Google refuses to look up stays as it is, and new tasks still arrive."""
+    odd = world.google.add("Odd")
+    world.choose(GOOGLE)
+    world.google.change(odd.id, done=True)
+    world.google.add("New")
+
+    def refuse(list_id, task_id):
+        raise TaskListError("Google refused the request (400).")
+
+    monkeypatch.setattr(world.google, "get", refuse)
+    world.sync()
+    assert world.open() == ["New", "Odd"]
+    assert world.account().last_sync_error is None
+
+
+def test_choosing_a_service_counts_as_its_first_sync(world):
+    """The choice fetches the tasks, so the card does not claim that nothing was synced yet."""
+    world.google.add("One")
+    world.choose(GOOGLE)
+    overview = task_moves.overview(world.db, world.user.id)
+    assert overview.last_sync_at is not None
+    assert overview.error is None
+
+
+def test_the_quick_sync_fetches_tasks_only_where_a_service_holds_them(world, monkeypatch):
+    """Between the full syncs only the chosen to-do service is asked, and unchanged results are not logged."""
+    logged = []
+    monkeypatch.setattr(planner_service.event_logger, "log", lambda *args, **kwargs: logged.append(args))
+    service = planner_service.PlannerService(world.db)
+    monkeypatch.setattr(service, "get_connector", lambda account: pytest.fail("only the to-do service is asked"))
+    world.google.add("Before the choice")
+    service.sync_task_backends()
+    assert world.open() == []
+    world.choose(GOOGLE)
+    world.google.add("Added on the phone")
+    service.sync_task_backends()
+    assert world.open() == ["Added on the phone", "Before the choice"]
+    assert logged == []
+    world.google.error = TaskListError("Google is busy right now.", stops_sync=True)
+    service.sync_task_backends()
+    service.sync_task_backends()
+    assert len([entry for entry in logged if "Failed to sync" in entry[2]]) == 1
+
+
+def test_opening_the_tasks_asks_the_service_once_in_a_while(world, monkeypatch):
+    """Whoever looks at the tasks gets news soon, without asking the service on every refresh of the page."""
+    fetched = []
+    monkeypatch.setattr(task_refresh, "_asked", {})
+    monkeypatch.setattr(task_refresh, "_run", fetched.append)
+    monkeypatch.setattr(
+        task_refresh.threading, "Thread", lambda target, args, **_: SimpleNamespace(start=lambda: target(*args))
+    )
+    assert task_refresh.request(world.db, world.user.id) is False
+    world.choose(GOOGLE)
+    assert [task_refresh.request(world.db, world.user.id) for _ in range(2)] == [True, False]
+    assert fetched == [world.user.id]
+
+
+def test_a_refresh_brings_new_tasks_and_survives_a_failure(world, monkeypatch):
+    """The background fetch uses its own session and never raises."""
+    monkeypatch.setattr(task_refresh.database, "SessionLocal", lambda: world.db)
+    monkeypatch.setattr(world.db, "close", lambda: None)
+    world.choose(GOOGLE)
+    world.google.add("New")
+    task_refresh._run(world.user.id)
+    assert world.open() == ["New"]
+    monkeypatch.setattr(planner_service.PlannerService, "sync_task_backends", lambda *args: 1 / 0)
+    task_refresh._run(world.user.id)
+
+
+def test_the_worker_syncs_tasks_every_round_and_the_rest_every_sixth(monkeypatch):
+    """The first round and every sixth sync everything; those in between only the tasks."""
+    rounds = []
+    service = SimpleNamespace(
+        db=SimpleNamespace(close=lambda: None),
+        sync_all=lambda: rounds.append("all"),
+        sync_task_backends=lambda: rounds.append("tasks"),
+    )
+    monkeypatch.setattr(planner_worker.planner_service, "PlannerService", lambda: service)
+    monkeypatch.setattr(planner_worker.task_sending, "install", lambda: None)
+
+    def pause(seconds):
+        if len(rounds) == 7:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(planner_worker.time, "sleep", pause)
+    with pytest.raises(KeyboardInterrupt):
+        planner_worker.planner_sync_loop()
+    assert rounds == ["all", *["tasks"] * 5, "all"]
+
+
+def test_a_failed_background_fetch_reaches_the_open_page(world, monkeypatch):
+    """The page is told to look again when a fetch failed, although no task changed."""
+    published = []
+    domain_changes.install()
+    monkeypatch.setattr(domain_changes.bus, "has_subscribers", lambda: True)
+    monkeypatch.setattr(domain_changes.bus, "publish", lambda *args: published.append(args))
+    world.choose(GOOGLE)
+    published.clear()
+    world.google.error = TaskListError("Google is busy right now.", stops_sync=True)
+    planner_service.PlannerService(world.db).sync_task_backends(world.user.id)
+    assert published

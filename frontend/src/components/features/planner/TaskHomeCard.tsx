@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader } from '../../ui/Card';
 import { PLAN_QUERY_KEYS } from '../day/dayQueries';
 import { SyncProblem } from '../SyncProblem';
 import { MoveTasksDialog } from './MoveTasksDialog';
+import { TaskSyncStatus } from './TaskSyncStatus';
 
 const WANTED_KEY = 'janus.wantedTaskBackend';
 const count = (tasks: number) => (tasks === 1 ? '1 open task' : `${tasks} open tasks`);
@@ -101,6 +102,7 @@ const State: React.FC<{ backends: TaskBackends; left: TaskBackendOption[]; onMov
   const leftCount = left.reduce((total, option) => total + option.open_tasks, 0);
   return (
     <>
+      <TaskSyncStatus backends={backends} canSync />
       {backends.error && <SyncProblem message={backends.error} />}
       {backends.unsent > 0 && (
         <p role="status">
@@ -126,6 +128,8 @@ export const TaskHomeCard: React.FC = () => {
   const { data: backends } = useTaskBackends();
   const [picked, setPicked] = useState<TaskBackendId | null>(null);
   const [wanted, setWanted] = useState(takeWanted);
+  /** The wanted place once the sign-in allowed it, when no open tasks elsewhere raise a question first. */
+  const [allowed, setAllowed] = useState<TaskBackendId | null>(null);
 
   const choose = useMutation({
     mutationFn: async (choice: TaskBackendChoice) => (await taskBackendsApi.choose(choice)).data,
@@ -137,6 +141,11 @@ export const TaskHomeCard: React.FC = () => {
     },
     onError: () => setPicked(null),
   });
+
+  const { mutate: chooseNow } = choose;
+  useEffect(() => {
+    if (allowed) chooseNow({ backend: allowed, move: false, delete_originals: false });
+  }, [allowed, chooseNow]);
 
   const isOffered = (backends?.options.length ?? 0) > 1;
   useEffect(() => {
@@ -150,11 +159,14 @@ export const TaskHomeCard: React.FC = () => {
     if (originsFor(id).length > 0) setPicked(id);
     else choose.mutate({ backend: id, move: false, delete_originals: false });
   };
-  // Back from the sign-in: the question that follows the pick comes right away.
+  // Back from the sign-in: the pick goes on right away, with the question about open tasks if there are any.
   if (wanted) {
     setWanted(null);
     const option = backends.options.find(({ id }) => id === wanted);
-    if (option?.access === 'write' && backends.chosen !== option.id && originsFor(option.id).length > 0) setPicked(option.id);
+    if (option?.access === 'write' && backends.chosen !== option.id) {
+      if (originsFor(option.id).length > 0) setPicked(option.id);
+      else setAllowed(option.id);
+    }
   }
   const target = backends.options.find((option) => option.id === picked);
 

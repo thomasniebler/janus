@@ -41,7 +41,6 @@ def build_dashboard_tools(context: ToolContext) -> list[BaseTool]:
         briefing_context = dashboard.get_briefing_generation_context(
             context.user,
             include_calendar="calendar" in context.connected_capabilities,
-            include_tasks="jira" in context.connected_capabilities,
         )
         builtin_triggers.ensure_builtin_definitions(db, context.user.id)
         definition = definitions.get_builtin_definition(db, context.user.id, builtin_triggers.BUILTIN_BRIEFING)

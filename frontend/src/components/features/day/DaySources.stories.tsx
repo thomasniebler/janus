@@ -3,7 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { withQueryData } from '../../../test/storybookQueryClient';
+import { TASK_BACKENDS_KEY } from '../../../lib/taskBackendsApi';
 import type { PlannerAccount } from '../../../types';
+import { taskBackends } from '../planner/taskBackendFixtures';
 import { DaySources } from './DaySources';
 
 const google: PlannerAccount = {
@@ -28,6 +30,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Synced: Story = { decorators: [withQueryData(seed(true, [google]))] };
+/** The tasks live in Google Tasks, which is asked more often than the calendars. */
+export const WithTasks: Story = {
+  decorators: [
+    withQueryData((client) => {
+      seed(true, [google])(client);
+      client.setQueryData(TASK_BACKENDS_KEY, taskBackends({ chosen: 'google', last_sync_at: '2026-12-27T20:25:00' }));
+    }),
+  ],
+};
 export const SyncError: Story = {
   decorators: [withQueryData(seed(true, [{ ...google, last_sync_error: 'Google sign-in expired. Reconnect Google in Settings.' }]))],
 };

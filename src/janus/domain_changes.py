@@ -197,6 +197,8 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.PlannerEvent: _Tracked(PLANNER),
     models.PlannerSuggestion: _Tracked(PLANNER),
     models.PlannerLink: _Tracked(PLANNER),
+    # A sync that failed or found nothing new still changes what the pages say about it.
+    models.PlannerAccount: _Tracked(PLANNER),
     models.TaskRecord: _Tracked(PLANNER, owner_attr=None, via=_planner_account_owner(models.TaskRecord)),
     models.CalendarEvent: _Tracked(PLANNER, owner_attr=None, via=_planner_account_owner(models.CalendarEvent)),
     models.ReminderMemory: _Tracked(PLANNER, owner_attr=None, via=_REMINDER_OWNER),

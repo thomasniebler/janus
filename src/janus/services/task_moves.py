@@ -16,9 +16,10 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.connectors.task_lists import TaskListError
 from janus.schemas import planner as planner_schemas
-from janus.services import coach_setup, planner_item_deletion, task_backends, task_sync
+from janus.services import coach_setup, planner_item_deletion, task_backends, task_sending, task_sync
 from janus.services import oauth_connection_service as connections
 from janus.services.task_backends import LOCAL, REMOTE, RemoteBackend
+from janus.time_utils import utcnow
 
 
 def _open_tasks(db: Session, user_id: int) -> list[models.PlannerTask]:
@@ -52,7 +53,7 @@ def overview(db: Session, user_id: int) -> planner_schemas.TaskBackends:
             id=LOCAL, label=task_backends.label(LOCAL), access="write", open_tasks=counts[LOCAL]
         )
     ]
-    error = None
+    source = None
     current = task_backends.current(db, user_id)
     for backend in REMOTE.values():
         connection = connections.get_connection(db, user_id, backend.id)
@@ -69,13 +70,13 @@ def overview(db: Session, user_id: int) -> planner_schemas.TaskBackends:
             )
         )
         if backend.id == current:
-            account = task_backends.account_of(db, user_id, backend)
-            error = account.last_sync_error if account else None
+            source = task_backends.account_of(db, user_id, backend)
     return planner_schemas.TaskBackends(
         chosen=task_backends.chosen(db, user_id),
         options=options,
         unsent=task_sync.unsent_count(db, user_id),
-        error=error,
+        error=source.last_sync_error if source else None,
+        last_sync_at=source.last_sync_at if source else None,
     )
 
 
@@ -208,5 +209,9 @@ def choose(db: Session, user_id: int, target: str, *, move: bool, delete_origina
         _drop_read_only(db, user_id)
         db.flush()
         task_backends.align_accounts(db, user_id)
+        db.flush()
+        source = task_backends.account_of(db, user_id, backend) if backend else None
+        if source is not None:  # its tasks were fetched just now
+            source.last_sync_at, source.last_sync_error = utcnow(), None
         db.commit()
-    task_sync.request_send(user_id)
+    task_sending.request_send(user_id)
