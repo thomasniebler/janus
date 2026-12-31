@@ -108,6 +108,14 @@ def _matching_mail(
     return [row.id for row in rows if matcher.best(row.sender, row.subject, row.snippet, row.body) is group]
 
 
+def _topics_above(db: Session, user_id: int, group: models.TrackedTopic) -> set[int]:
+    """Topics above the group in the topic tree or, through its wiki page, in the page tree."""
+    above = wiki_hierarchy.topic_ancestor_ids(db, group)
+    page = wiki_service.page_for(db, user_id, wiki_service.TOPIC, group.id)
+    pages = wiki_hierarchy.ancestors(db, page) if page is not None else []
+    return above | {row.subject_id for row in pages if row.subject_type == wiki_service.TOPIC and row.subject_id}
+
+
 def _matching_topics(
     db: Session, user_id: int, group: models.TrackedTopic, matcher: topic_markers.GroupMatcher, matching: set[int]
 ) -> list[FoundTopic]:
@@ -127,7 +135,7 @@ def _matching_topics(
             topic.parent_id.is_(None),
             topic.status != models.TopicStatus.IGNORED,
             topic.id.not_in(filed_pages),
-            topic.id.not_in(wiki_hierarchy.topic_ancestor_ids(db, group)),
+            topic.id.not_in(_topics_above(db, user_id, group)),
         )
         .order_by(topic.last_seen_at.desc(), topic.id.desc())
     ).all()

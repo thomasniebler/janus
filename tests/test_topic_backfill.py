@@ -114,6 +114,23 @@ def test_what_has_a_place_stays_there(client, db, user, account, group):
     assert _preview(client, group) == (1, [])
 
 
+def test_a_topic_above_the_group_only_in_the_wiki_is_left_out(client, db, user):
+    """Topic page, entity page, group page: filing the topic under the group would close a loop of pages."""
+    above = _found(db, user, "CCS overview")
+    top = wiki_service.create_page(db, user.id, wiki_service.TOPIC, above.id)
+    person = models.WikiPage(
+        user_id=user.id, slug="ada", title="Ada", subject_type="entity", subject_id=1, body="", citations=[]
+    )
+    db.add(person)
+    db.flush()
+    wiki_hierarchy.move_page(db, user.id, person.id, top.id)
+    page = wiki_hierarchy.create_group(db, user.id, "CCS", [], person.id, ["CCS"])
+    db.commit()
+    url = f"/api/topics/{page.subject_id}/backfill"
+    assert client.get(url).json()["topics"] == []
+    assert client.post(url, json={"topic_ids": [above.id]}).json() == {"mail_count": 0, "topic_count": 0}
+
+
 def test_only_mail_that_counts_is_added(client, db, user, account, group):
     """Spam, mail not classified yet, other users' mail and mail of another group stay out."""
     make_mail(db, account, "CCS spam", priority=models.Priority.SPAM)
