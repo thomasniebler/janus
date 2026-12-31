@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic_core import PydanticSerializationError, to_jsonable_python
+from pydantic import TypeAdapter
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -55,9 +55,13 @@ class Asked:
     is_repeat: bool = False
 
 
+#: Turns whatever a tool takes (dates, models) into JSON values.
+_ANY: TypeAdapter[Any] = TypeAdapter(Any)
+
+
 def _exact_json(args: dict[str, Any], *, for_comparing: bool = False) -> str:
     """The arguments in the tool's own order, which is how the user reads them (a mail: to, subject, body)."""
-    return json.dumps(to_jsonable_python(args), ensure_ascii=False, sort_keys=for_comparing)
+    return json.dumps(_ANY.dump_python(args, mode="json"), ensure_ascii=False, sort_keys=for_comparing)
 
 
 def args_of(row: models.ChatApproval) -> dict[str, Any]:
@@ -92,7 +96,7 @@ def ask(user_id: int, conversation_id: int, card: dict[str, str], args: dict[str
             db.add(row)
             db.commit()
             return Asked(int(row.id))
-    except (PydanticSerializationError, TypeError, ValueError, SQLAlchemyError):
+    except (TypeError, ValueError, SQLAlchemyError):
         logger.warning("Could not keep the approval request of %s", card.get("tool_name"), exc_info=True)
         return None
 
