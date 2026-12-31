@@ -40,6 +40,10 @@ describe('splitReply', () => {
     expect(splitReply('One\n\nTwo\n\nSaved', [8])[0]).toEqual({ kind: 'text', text: 'One\n\nTwo' });
   });
 
+  it('keeps the indentation of a code block that starts the answer', () => {
+    expect(splitReply('Plan\n\n    first()\n    second()', [4])[1].text).toBe('    first()\n    second()');
+  });
+
   it('leaves a reply without steps, and ends past a cut text, alone', () => {
     expect(splitReply('One\n\nTwo', null)).toEqual([{ kind: 'text', text: 'One\n\nTwo' }]);
     expect(splitReply('Plan\n\nFou…', [4, 40])).toEqual([

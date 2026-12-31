@@ -23,6 +23,9 @@ export const noteStepEnd = (stepEnds: number[] | undefined, content: string, ste
   return [...(stepEnds ?? []), content.length];
 };
 
+/** Only whole blank lines: the indentation of the first line can make it a Markdown code block. */
+const BLANK_LINES_BEFORE = /^(?:[ \t]*\r?\n)+/;
+
 const isNote = (text: string): boolean => text.length <= MAX_NOTE_LENGTH && !/\n\s*\n/.test(text);
 
 /**
@@ -32,7 +35,7 @@ const isNote = (text: string): boolean => text.length <= MAX_NOTE_LENGTH && !/\n
 export const splitReply = (content: string, stepEnds: readonly number[] | null | undefined): ReplyPart[] => {
   if (!stepEnds?.length) return [{ kind: 'text', text: content }];
   const parts = [...stepEnds, content.length]
-    .map((end, index) => content.slice(index === 0 ? 0 : stepEnds[index - 1], end).trim())
+    .map((end, index) => content.slice(index === 0 ? 0 : stepEnds[index - 1], end).replace(BLANK_LINES_BEFORE, '').trimEnd())
     .filter(Boolean);
   return parts.map((text, index) => ({ kind: index < parts.length - 1 && isNote(text) ? 'note' : 'text', text }));
 };
