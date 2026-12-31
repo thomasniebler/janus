@@ -231,6 +231,7 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "jira",
         "dashboard",
         "github",
+        "github.issues",
         "linear",
         "web_search",
         "web_fetch",

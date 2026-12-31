@@ -92,6 +92,15 @@ class GitHubService:
             "repo": repo,
         }
 
+    def list_open_issues(self, *, repo: str) -> list[dict[str, Any]]:
+        """List the 100 newest open issues of a repository (GitHub mixes pull requests in; they are left out)."""
+        items = self._request("GET", f"/repos/{repo}/issues?state=open&per_page=100")
+        return [
+            {"number": item.get("number"), "title": item.get("title"), "url": item.get("html_url")}
+            for item in items
+            if "pull_request" not in item
+        ]
+
     def list_pull_requests(self, *, repo: str, state: str = "open", limit: int = 20) -> list[dict[str, Any]]:
         """List pull requests for a repository."""
         pulls = self._request("GET", f"/repos/{repo}/pulls?state={state}&sort=updated&direction=desc&per_page={limit}")

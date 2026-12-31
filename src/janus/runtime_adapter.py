@@ -95,6 +95,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "drive",  # Read-only Google Drive, once the owner allowed it under Connections.
             "dashboard",
             "github",
+            "github.issues",  # Files issues; confirmation="required", so each call is approved.
             "linear",
             "web_search",
             "web_fetch",  # One explicit web page (JAN-329); confirmation="required", so each call is approved.

@@ -16,7 +16,7 @@ Backend pytest suite: app, runtime, connectors, and repository tooling. Behavior
 | Memory, knowledge, planner | `test_memory_*.py`, `test_topic_service.py`, `test_topic_links.py`, `test_artifacts.py`, `test_year_review.py`, `test_year_wrapped.py`, `test_knowledge_*.py`, `test_wiki*.py`, `test_local_*.py`, `test_planner_*.py` |
 | Main chat and threads | `thread_fixtures.py` (users, chats, scripted model), `test_chat_threads.py`, `test_work_steps.py`, `test_thread_handovers.py` (passing on, closing, tasks), `test_chat_episodes.py` (lines of finished work), `test_chat_condense.py`, `test_history_timeline.py` (optional timeline) |
 | Coaches | `coach_fixtures.py` (invented plan, fake Drive), `test_coach_plan.py`, `test_coach_setup.py`, `test_coaches*.py` |
-| Connectors | `test_drive*.py`, `test_google_*.py`, `test_jira_connector.py`, `test_linear_*.py`, `test_microsoft_*.py`, `test_azure.py`, `test_whatsapp_*.py`, `test_telegram.py`, `test_connections.py` |
+| Connectors | `test_drive*.py`, `test_github_issues.py`, `test_google_*.py`, `test_jira_connector.py`, `test_linear_*.py`, `test_microsoft_*.py`, `test_azure.py`, `test_whatsapp_*.py`, `test_telegram.py`, `test_connections.py` |
 | Deploy, update | `test_update_*.py`, `test_systemd_service.py`, `test_deployment_capabilities.py`, `test_release_*.py`, `test_ops_metrics.py`, `test_todo_chat_installer.py` |
 | Repo tooling, CI | `test_workflows.py`, `test_ci_paths.py`, `test_actions_cost_report.py`, `test_openapi_export.py`, `test_coverage_gate.py`, `test_dependency_audit.py`, `test_semgrep_scan.py`, `test_quality_report.py`, `test_structural_review.py`, `test_complexity_baseline.py`, `test_code_quality_structure.py`, `test_import_contracts.py`, `test_docs_links.py` |
 

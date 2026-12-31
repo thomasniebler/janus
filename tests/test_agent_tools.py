@@ -86,6 +86,7 @@ def test_build_tool_set_gates_on_real_connections(db):
         "get_character_state",
         "list_prs",
         "merge_pr",
+        "create_github_issue",
         "list_linear_teams",
         "list_linear_tasks",
         "add_linear_task",
