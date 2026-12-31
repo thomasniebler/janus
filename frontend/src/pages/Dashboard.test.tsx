@@ -338,6 +338,16 @@ describe('Dashboard', () => {
     expect(dashboardApi.getWhatsAppMessages).toHaveBeenCalled();
   });
 
+  it('shows the user as the sender of their own WhatsApp message', async () => {
+    vi.mocked(dashboardApi.getWhatsAppMessages).mockResolvedValue(
+      mockResponse([{ ...whatsappMessages[0], direction: 'outgoing', sender_display_name: null }])
+    );
+    renderDashboard();
+
+    expect(await screen.findByText('You')).toBeInTheDocument();
+    expect(screen.queryByText('4912345@s.whatsapp.net')).not.toBeInTheDocument();
+  });
+
   it('renders topic badges on important emails and drills into the topic view', async () => {
     vi.mocked(dashboardApi.getImportantEmails).mockResolvedValueOnce({
       data: [

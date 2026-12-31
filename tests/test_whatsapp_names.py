@@ -206,6 +206,34 @@ def test_names_cannot_add_lines(db, wa):
     assert len(name) == 100
 
 
+def test_history_does_not_name_the_chat_partner_as_sender_of_the_users_message(db, wa):
+    """Regression: a backfilled own message in a direct chat was stored with the other person's id."""
+    from neonize.proto.Neonize_pb2 import HistorySync as HistorySyncEv
+    from neonize.proto.waCommon.WACommon_pb2 import MessageKey
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message as WAMessage
+    from neonize.proto.waHistorySync.WAWebProtobufsHistorySync_pb2 import Conversation, HistorySync, HistorySyncMsg
+    from neonize.proto.waWeb.WAWebProtobufsWeb_pb2 import WebMessageInfo
+
+    messages = [
+        HistorySyncMsg(
+            message=WebMessageInfo(
+                key=MessageKey(remoteJID=BEN_PHONE, fromMe=from_me, ID=message_id),
+                message=WAMessage(conversation="hi"),
+                messageTimestamp=1700000000,
+            )
+        )
+        for message_id, from_me in (("MINE", True), ("BENS", False))
+    ]
+    data = HistorySync(
+        syncType=HistorySync.INITIAL_BOOTSTRAP, conversations=[Conversation(ID=BEN_PHONE, messages=messages)]
+    )
+    wa.connector._on_history_sync(wa.client, HistorySyncEv(Data=data))
+
+    mine, bens = _message(db, "MINE"), _message(db, "BENS")
+    assert (mine.sender_identifier, mine.sender_display_name, mine.author) == (None, None, "User")
+    assert (bens.sender_identifier, bens.author) == (BEN_PHONE, "Ben Beispiel")
+
+
 def test_history_group_message_uses_the_participant_of_the_message(db, wa):
     """Regression: history often names the sender next to the key, and the group's id was stored instead."""
     from neonize.proto.Neonize_pb2 import HistorySync as HistorySyncEv

@@ -92,6 +92,34 @@ def world(db):
     return {"owner": owner, "other": other, "anna": anna, "team": team, "old": old, "secret": secret}
 
 
+# --- who wrote what -------------------------------------------------------------------------------------------
+
+
+def test_own_messages_are_marked_as_the_users(db, world):
+    """Regression: the user's own message looked like the chat partner's and as if it waited for an answer."""
+    anna = world["anna"]
+    own = _message(db, anna, "See you at 8", at=NOW, sender=None, direction=models.WhatsAppMessageDirection.OUTGOING)
+    own.sender_identifier = anna.provider_chat_id  # what older versions stored for backfilled messages
+    anna.latest_message_snippet = "Dinner at 8?"  # a redelivered message can leave its text here
+    db.commit()
+    tools = _tools(db, world["owner"])
+
+    chats = {row["title"]: row for row in tools["list_whatsapp_conversations"].invoke({})}
+    assert (chats["Anna"]["latest_message_from_user"], chats["Anna"]["latest_message_sender"]) == (True, "User")
+    assert chats["Anna"]["latest_message_snippet"] == "See you at 8"
+    assert (chats["Team"]["latest_message_from_user"], chats["Team"]["latest_message_sender"]) == (False, "Bob")
+    assert chats["Old friend"]["latest_message_from_user"] is None  # nothing stored
+
+    read = tools["read_whatsapp_messages"].invoke({"conversation_id": anna.id})
+    assert read["conversation"]["latest_message_from_user"] is True
+    assert [(row["body"], row["from_user"], row["sender"]) for row in read["messages"][:2]] == [
+        ("See you at 8", True, "User"),
+        ("Dinner at 8?", False, "Anna"),
+    ]
+    (found,) = tools["search_whatsapp_messages"].invoke({"text": "see you"})
+    assert (found["from_user"], found["sender"]) == (True, "User")
+
+
 # --- scoping --------------------------------------------------------------------------------------------------
 
 
@@ -138,7 +166,7 @@ def test_read_messages_newest_first_with_window(db, world):
     result = read.invoke({"conversation_id": world["anna"].id})
     assert result["conversation"]["title"] == "Anna"
     assert [row["body"] for row in result["messages"]] == ["Dinner at 8?", "Bring the invoice please", "Ok"]
-    assert result["messages"][2]["direction"] == "outgoing"
+    assert [row["from_user"] for row in result["messages"]] == [False, False, True]
     window = read.invoke(
         {
             "conversation_id": world["anna"].id,
@@ -285,10 +313,9 @@ def test_all_text_fields_are_capped(db, world):
     long_text = "y" * (MAX_BODY_CHARS + 100)
     anna = world["anna"]
     anna.participant_summary = long_text
-    anna.latest_message_snippet = long_text
     anna.account.last_sync_error = long_text
     message = _message(db, anna, "short", at=NOW)
-    message.attachment_summary = long_text
+    message.attachment_summary = message.snippet = long_text
     db.commit()
     tools = _tools(db, world["owner"])
     conversation = tools["list_whatsapp_conversations"].invoke({"search": "Anna"})[0]

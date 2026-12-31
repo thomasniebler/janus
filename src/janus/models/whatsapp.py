@@ -173,6 +173,19 @@ class WhatsAppMessage(database.Base):
     account = relationship("WhatsAppAccount", back_populates="messages")
     conversation = relationship("WhatsAppConversation", back_populates="messages")
 
+    @property
+    def is_from_user(self) -> bool:
+        """Whether the account's owner wrote the message, on any of their devices or through Janus."""
+        return self.direction == WhatsAppMessageDirection.OUTGOING
+
+    @property
+    def author(self) -> str:
+        """Who wrote the message, for text a model reads: ``User`` for the owner, else the sender's name or id.
+
+        The owner's stored name is the one other people see, which a model cannot tell from a chat partner's.
+        """
+        return "User" if self.is_from_user else self.sender_display_name or self.sender_identifier or "unknown"
+
     __table_args__ = (
         UniqueConstraint(
             "whatsapp_account_id",

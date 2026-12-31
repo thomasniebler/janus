@@ -3238,3 +3238,57 @@ def test_thread_todos_migration_keeps_existing_threads_as_they_are(tmp_path):
             assert conn.execute(text("SELECT count(*) FROM conversations WHERE done_at IS NOT NULL")).scalar() == 2
     finally:
         engine.dispose()
+
+
+def test_whatsapp_own_sender_migration_clears_the_chat_partners_id(tmp_path):
+    """Own messages lose the partner's id, and only chats with own messages are read into the knowledge base again."""
+    database_url = f"sqlite:///{tmp_path / 'whatsapp-own-sender.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    old = "2026-01-01 00:00:00.000000"
+    try:
+        command.upgrade(alembic_config, "b9e4c1d7a3f2")
+        with engine.begin() as connection:
+            for chat_id, partner in ((1, "49111@s.whatsapp.net"), (2, "49222@s.whatsapp.net")):
+                connection.execute(
+                    text(
+                        "INSERT INTO whatsapp_conversations (id, user_id, whatsapp_account_id, provider_chat_id, "
+                        "conversation_type, title, created_at, updated_at) "
+                        "VALUES (:id, 1, 1, :partner, 'DIRECT', 'Chat', :old, :old)"
+                    ),
+                    {"id": chat_id, "partner": partner, "old": old},
+                )
+            for message_id, chat_id, direction, sender in (
+                ("mine-backfilled", 1, "OUTGOING", "49111@s.whatsapp.net"),
+                ("mine-live", 1, "OUTGOING", "49000@s.whatsapp.net"),
+                ("theirs", 1, "INCOMING", "49111@s.whatsapp.net"),
+                ("theirs-only", 2, "INCOMING", "49222@s.whatsapp.net"),
+            ):
+                connection.execute(
+                    text(
+                        "INSERT INTO whatsapp_messages (user_id, whatsapp_account_id, whatsapp_conversation_id, "
+                        "provider_message_id, provider_timestamp, direction, sender_identifier, snippet, priority, "
+                        "created_at, updated_at) "
+                        "VALUES (1, 1, :chat, :id, :old, :direction, :sender, 'hi', 'DIGEST', :old, :old)"
+                    ),
+                    {"chat": chat_id, "id": message_id, "direction": direction, "sender": sender, "old": old},
+                )
+        command.upgrade(alembic_config, "c6d1e8a4f2b7")
+        with engine.connect() as connection:
+            senders = dict(
+                connection.execute(text("SELECT provider_message_id, sender_identifier FROM whatsapp_messages")).all()
+            )
+            changed = connection.execute(
+                text("SELECT id FROM whatsapp_conversations WHERE updated_at != :old"), {"old": old}
+            )
+            assert changed.scalars().all() == [1]
+        assert senders == {
+            "mine-backfilled": None,
+            "mine-live": "49000@s.whatsapp.net",
+            "theirs": "49111@s.whatsapp.net",
+            "theirs-only": "49222@s.whatsapp.net",
+        }
+        command.downgrade(alembic_config, "b9e4c1d7a3f2")
+    finally:
+        engine.dispose()

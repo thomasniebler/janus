@@ -431,7 +431,9 @@ const Dashboard: React.FC = () => {
               <div key={message.id} className="p-4">
                 <div className="mb-1 flex items-start justify-between gap-3">
                   <span className="truncate text-sm font-bold">
-                    {message.sender_display_name || message.sender_identifier || 'Unknown sender'}
+                    {message.direction === 'outgoing'
+                      ? 'You'
+                      : message.sender_display_name || message.sender_identifier || 'Unknown sender'}
                   </span>
                   <span className="shrink-0 text-xs text-gray-400">
                     {formatServerDateTime(message.provider_timestamp, {

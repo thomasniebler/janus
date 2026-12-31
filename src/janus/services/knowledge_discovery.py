@@ -185,8 +185,7 @@ def _stale_whatsapp(db: Session, limit: int) -> list[OwnerText]:
             .all()
         )
         text = "\n\n".join(
-            f"[{m.provider_timestamp:%Y-%m-%d %H:%M}] {m.sender_display_name or m.sender_identifier or 'unknown'}: "
-            f"{(m.body or m.snippet or '').strip()}"
+            f"[{m.provider_timestamp:%Y-%m-%d %H:%M}] {m.author}: {(m.body or m.snippet or '').strip()}"
             for m in messages
         )
         result.append(OwnerText(chat.id, chat.user_id, chat.title, text, _messages, chat.updated_at))

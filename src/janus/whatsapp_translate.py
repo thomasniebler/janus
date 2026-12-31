@@ -176,8 +176,11 @@ def translate_history_sync(event: Any) -> Iterator[tuple[NeonizeConversationPayl
                         if key.fromMe
                         else models.WhatsAppMessageDirection.INCOMING
                     ),
-                    # A group message names its sender in either place.
-                    sender_identifier=key.participant or web_message.participant or provider_chat_id,
+                    # A group message names its sender in either place. In a direct chat only the chat id is
+                    # given, which is the other person's: it must not become the sender of the user's own message.
+                    sender_identifier=(
+                        key.participant or web_message.participant or (None if key.fromMe else provider_chat_id)
+                    ),
                     sender_display_name=web_message.pushName or None,
                     body=body,
                     snippet=snippet,

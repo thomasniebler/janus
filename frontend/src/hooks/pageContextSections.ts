@@ -67,7 +67,9 @@ const calendarEventPageItem = (event: CalendarEvent) =>
   pageItem('calendar_event', calendarEventItemId(event), `${event.title} (${event.start_time})`);
 
 const whatsappSender = (message: WhatsAppMessage) =>
-  message.sender_display_name || message.sender_identifier || 'unknown sender';
+  message.direction === 'outgoing'
+    ? 'the user'
+    : message.sender_display_name || message.sender_identifier || 'unknown sender';
 
 /** Item builders per dashboard widget; WhatsApp names only the sender, never the text. */
 const DASHBOARD_WIDGET_ITEMS: Partial<Record<DashboardWidgetKey, (queries: DashboardQueries) => PageContextItem[]>> = {
