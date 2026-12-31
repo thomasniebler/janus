@@ -138,6 +138,8 @@ class WikiGroupCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=300)
     child_ids: list[int] = Field(default_factory=list, max_length=200)
+    #: New mail that contains one of these goes to the group.
+    marker_keywords: list[str] = Field(default_factory=list, max_length=100)
     #: Where the new group page goes; ``null`` for the top level.
     parent_id: int | None = None
 

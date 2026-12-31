@@ -265,13 +265,26 @@ describe('WikiManager', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'New group' }));
     const form = screen.getByRole('form', { name: 'New group' });
     await userEvent.type(within(form).getByLabelText('Group title'), 'ETO Explorer');
+    await userEvent.type(within(form).getByLabelText('Marker keywords (optional)'), 'eto, explorer');
     await userEvent.type(within(form).getByLabelText('Find pages to add'), 'eto');
     expect(within(form).queryByRole('checkbox', { name: 'Acme' })).toBeNull();
     await userEvent.click(within(form).getByRole('checkbox', { name: 'ETO API' }));
     await userEvent.click(within(form).getByRole('checkbox', { name: 'ETO UI' }));
     await userEvent.click(within(form).getByRole('button', { name: 'Create group with 2 pages' }));
-    await waitFor(() => expect(wikiApi.createGroup).toHaveBeenCalledWith('ETO Explorer', [2, 3]));
+    await waitFor(() => expect(wikiApi.createGroup).toHaveBeenCalledWith('ETO Explorer', [2, 3], ['eto', 'explorer']));
     await waitFor(() => expect(wikiApi.getPage).toHaveBeenCalledWith(9));
+  });
+
+  it('makes a first group for mail while there is no page yet', async () => {
+    vi.mocked(wikiApi.listPages).mockResolvedValue({ data: [] } as never);
+    vi.mocked(wikiApi.createGroup).mockResolvedValue({ data: detail({ id: 9, title: 'AI' }) } as never);
+    renderWiki();
+    await userEvent.click(await screen.findByRole('button', { name: 'New group' }));
+    expect(screen.queryByLabelText('Find pages to add')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Group title'), 'AI');
+    await userEvent.type(screen.getByLabelText('Marker keywords (optional)'), 'AI, LLM');
+    await userEvent.click(screen.getByRole('button', { name: 'Create group' }));
+    await waitFor(() => expect(wikiApi.createGroup).toHaveBeenCalledWith('AI', [], ['AI', 'LLM']));
   });
 
   it('shows why a group could not be created', async () => {

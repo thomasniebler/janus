@@ -10,6 +10,7 @@ import type { TopicDetail, TopicUpdate } from '../../../types';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
+import { ParentTopic } from './ParentTopic';
 import { TopicContentsView } from './TopicContentsView';
 import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topicWords';
 
@@ -24,14 +25,13 @@ const ManualTopicEditor: React.FC<{
 
   const canSave =
     title.trim().length > 0 &&
-    summary.trim().length > 0 &&
-    parseMarkerKeywords(markerKeywords).length > 0;
+    (topic.is_group || (summary.trim().length > 0 && parseMarkerKeywords(markerKeywords).length > 0));
 
   return (
     <div className="space-y-4 rounded-2xl border border-gray-100 dark:border-gray-800 p-4">
       <div className="flex items-center gap-2">
         <Save size={16} className="text-primary" />
-        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Edit manual topic</h4>
+        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{topic.is_group ? 'Edit group' : 'Edit manual topic'}</h4>
       </div>
       <Input
         label="Title"
@@ -58,6 +58,11 @@ const ManualTopicEditor: React.FC<{
         onChange={(event) => setMarkerKeywords(event.target.value)}
         placeholder="Comma-separated keywords, senders, or phrases"
       />
+      {topic.is_group && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Optional. New mail that contains one of these words goes to this group, and new topics Janus finds in it are filed under it.
+        </p>
+      )}
       <div className="flex justify-end">
         <Button
           type="button"
@@ -156,11 +161,13 @@ export const TopicPage: React.FC<TopicPageProps> = ({ topic, isLoading, isError,
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="min-w-0 break-words text-2xl font-bold tracking-tight md:text-3xl">{topic.title}</h2>
               <Badge variant={statusBadgeVariant(topic.status)}>{statusLabels[topic.status]}</Badge>
+              {topic.is_group && <Badge variant="gray">Group</Badge>}
               {topic.pinned && <Badge variant="primary">Pinned</Badge>}
               <Link to={`/memory?tab=wiki&topic=${topic.id}`} className="text-xs text-primary underline-offset-2 hover:underline">
                 Wiki page
               </Link>
             </div>
+            {topic.parent && <ParentTopic topic={topic.parent} />}
             {topic.summary && <p className="whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{topic.summary}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -189,7 +196,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({ topic, isLoading, isError,
               The thread could not be started. Try again.
             </p>
           )}
-          {!topic.is_group && <TopicContentsView topicId={topic.id} />}
+          <TopicContentsView topicId={topic.id} isGroup={topic.is_group} />
           <details>
             <summary className="cursor-pointer select-none text-sm font-semibold">What Janus knows this topic by</summary>
             <div className="mt-3 space-y-4">

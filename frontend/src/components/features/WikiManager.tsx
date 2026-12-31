@@ -106,7 +106,7 @@ const PageList: React.FC<PageListProps> = ({ query, onQueryChange, current, onPi
   return (
     <Card className="p-4 space-y-3 self-start">
       <Input label="Search pages" value={query} onChange={(event) => onQueryChange(event.target.value)} />
-      {!grouping && pages.length > 0 && !searching && (
+      {!grouping && !isLoading && !isError && !searching && (
         <Button type="button" variant="ghost" icon={<FolderPlus size={16} />} onClick={() => setGrouping(true)}>
           New group
         </Button>

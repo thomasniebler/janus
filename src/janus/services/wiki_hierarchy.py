@@ -6,8 +6,8 @@ topic page under another topic page moves the topic too. Any page can also
 be filed under an entity page; its topic then has no parent topic.
 
 A *group topic* (``TrackedTopic.is_group``) only gathers other topics and
-pages, such as "ETO Explorer" above the pages about its parts. It has no
-marker keywords and is never matched to mail on its own.
+pages, such as "ETO Explorer" above the pages about its parts. With marker
+keywords it also gathers the mail they match (``topic_markers``).
 
 Backlinks are the pages whose text links here with ``[[Title]]`` or
 ``[[slug]]``. Spec: ``tech-spec/data-model-migrations.md`` (Knowledge and wiki).
@@ -16,6 +16,7 @@ Backlinks are the pages whose text links here with ``[[Title]]`` or
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -53,6 +54,11 @@ def _chain(db: Session, model: type, start_id: int | None) -> list[int]:
         seen.add(current)
         current = db.scalar(select(model.parent_id).where(model.id == current))
     return chain
+
+
+def topic_ancestor_ids(db: Session, topic: models.TrackedTopic) -> set[int]:
+    """The ids of all topics above ``topic``."""
+    return set(_chain(db, models.TrackedTopic, topic.parent_id)) - {topic.id}
 
 
 def ancestors(db: Session, page: models.WikiPage) -> list[models.WikiPage]:
@@ -152,9 +158,10 @@ def sync_topic_pages(db: Session, user_id: int) -> int:
     return moved
 
 
-def topic_tree_fields(topic: models.TrackedTopic) -> dict[str, int | bool | None]:
+def topic_tree_fields(topic: models.TrackedTopic) -> dict[str, Any]:
     """A topic's place in the tree, as topic API responses carry it."""
-    return {"parent_id": topic.parent_id, "is_group": bool(topic.is_group)}
+    parent = {"id": topic.parent.id, "title": topic.parent.title} if topic.parent is not None else None
+    return {"parent_id": topic.parent_id, "parent": parent, "is_group": bool(topic.is_group)}
 
 
 def detach_topic(db: Session, topic: models.TrackedTopic) -> None:
@@ -173,9 +180,17 @@ def relations(db: Session, page: models.WikiPage) -> dict[str, list[models.WikiP
 
 
 def create_group(
-    db: Session, user_id: int, title: str, child_ids: list[int], parent_id: int | None = None
+    db: Session,
+    user_id: int,
+    title: str,
+    child_ids: list[int],
+    parent_id: int | None = None,
+    marker_keywords: list[str] | None = None,
 ) -> models.WikiPage:
-    """Creates a group topic with its page and files the pages ``child_ids`` under it. Flushes."""
+    """Creates a group topic with its page and files the pages ``child_ids`` under it. Flushes.
+
+    New mail that matches one of ``marker_keywords`` goes to the group (``topic_markers``).
+    """
     cleaned = topic_text.clean_text(title)
     slug = topic_text.slugify(cleaned) if cleaned else None
     if cleaned is None or slug is None:
@@ -190,6 +205,7 @@ def create_group(
         user_id=user_id,
         slug=slug,
         title=cleaned,
+        marker_keywords=topic_text.dump_marker_keywords(marker_keywords),
         status=models.TopicStatus.ACTIVE,
         user_confirmed=True,
         origin=models.TopicOrigin.MANUAL,

@@ -44220,6 +44220,29 @@
         "title": "StatusService",
         "description": "A top-level service group shown on the status page."
       },
+      "Subtopic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status"
+        ],
+        "title": "Subtopic",
+        "description": "A topic filed directly under another one."
+      },
       "SuggestionCounts": {
         "properties": {
           "planner": {
@@ -45335,6 +45358,13 @@
       },
       "TopicContents": {
         "properties": {
+          "subtopics": {
+            "items": {
+              "$ref": "#/components/schemas/Subtopic"
+            },
+            "type": "array",
+            "title": "Subtopics"
+          },
           "threads": {
             "items": {
               "$ref": "#/components/schemas/TopicThread"
@@ -45377,6 +45407,7 @@
         },
         "type": "object",
         "required": [
+          "subtopics",
           "threads",
           "tasks",
           "automations",
@@ -45467,6 +45498,16 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_group": {
             "type": "boolean",
@@ -45811,6 +45852,16 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_group": {
             "type": "boolean",
@@ -49289,6 +49340,14 @@
             "type": "array",
             "maxItems": 200,
             "title": "Child Ids"
+          },
+          "marker_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Marker Keywords"
           },
           "parent_id": {
             "anyOf": [

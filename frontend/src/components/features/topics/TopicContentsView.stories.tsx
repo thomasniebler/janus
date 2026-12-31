@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { withQueryData } from '../../../test/storybookQueryClient';
 import { TopicContentsView } from './TopicContentsView';
-import { emptyContents, kitchenContents } from './topicFixtures';
+import { aiContents, emptyContents, kitchenContents } from './topicFixtures';
 import { topicContentsQueryKey } from './topicLinks';
 
 const meta = {
@@ -19,3 +19,9 @@ type Story = StoryObj<typeof meta>;
 export const Full: Story = { decorators: [withQueryData((client) => client.setQueryData(topicContentsQueryKey(1), kitchenContents))] };
 
 export const Empty: Story = { decorators: [withQueryData((client) => client.setQueryData(topicContentsQueryKey(1), emptyContents))] };
+
+/** A group shows the topics under it and the mail it took. */
+export const Group: Story = {
+  args: { isGroup: true },
+  decorators: [withQueryData((client) => client.setQueryData(topicContentsQueryKey(1), aiContents))],
+};

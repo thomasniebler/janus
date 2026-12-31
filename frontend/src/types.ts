@@ -452,6 +452,8 @@ export interface TopicSummary {
   user_confirmed: boolean;
   origin: 'auto' | 'manual' | 'rule_suggestion';
   parent_id?: number | null;
+  /** The topic this one is filed under. */
+  parent?: { id: number; title: string } | null;
   is_group?: boolean;
   confidence?: ConfidenceLevel | null;
   first_seen_at: string;

@@ -488,9 +488,9 @@ export const wikiApi = {
   /** Files a page under another page, or at the top level (`null`); a topic page moves its topic along. */
   movePage: (id: number, parentId: number | null) =>
     wikiPage(api.put(`/api/wiki/pages/${id}/parent`, { parent_id: parentId })),
-  /** Creates a group topic with its page and files the given pages under it. */
-  createGroup: (title: string, childIds: number[], parentId: number | null = null) =>
-    wikiPage(api.post('/api/wiki/groups', { title, child_ids: childIds, parent_id: parentId })),
+  /** Creates a group topic with its page and files the given pages under it; mail with a marker keyword goes to it. */
+  createGroup: (title: string, childIds: number[], markerKeywords: string[] = []) =>
+    wikiPage(api.post('/api/wiki/groups', { title, child_ids: childIds, marker_keywords: markerKeywords })),
   acceptRevision: (id: number) => wikiPage(api.post(`/api/wiki/revisions/${id}/accept`)),
   dismissRevision: (id: number) => api.post<void>(`/api/wiki/revisions/${id}/dismiss`),
   restoreRevision: (id: number) => wikiPage(api.post(`/api/wiki/revisions/${id}/restore`)),

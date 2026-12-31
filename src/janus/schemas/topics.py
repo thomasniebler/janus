@@ -30,7 +30,8 @@ class TopicSummary(BaseModel):
     origin: models.TopicOrigin
     #: The more abstract topic this one is filed under.
     parent_id: int | None = None
-    #: A group topic only gathers other topics and pages.
+    parent: TopicRef | None = None
+    #: A group topic gathers other topics and pages, and the mail its marker keywords match.
     is_group: bool = False
     confidence: models.ConfidenceLevel | None = None
     first_seen_at: datetime
@@ -128,9 +129,18 @@ class ArtifactSummary(BaseModel):
     updated_at: datetime
 
 
+class Subtopic(BaseModel):
+    """A topic filed directly under another one."""
+
+    id: int
+    title: str
+    status: models.TopicStatus
+
+
 class TopicContents(BaseModel):
     """Everything that belongs to one topic."""
 
+    subtopics: list[Subtopic]
     threads: list[TopicThread]
     tasks: list[TopicTask]
     automations: list[TopicAutomation]

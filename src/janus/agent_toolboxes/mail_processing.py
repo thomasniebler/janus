@@ -33,6 +33,27 @@ def _parse_confidence(value: str | None) -> models.ConfidenceLevel:
     return _CONFIDENCE_BY_NAME.get((value or "medium").strip().lower(), models.ConfidenceLevel.MEDIUM)
 
 
+def _file_by_markers(context: ToolContext, record: models.EmailRecord) -> list[str]:
+    """Titles of the topics whose marker keywords the email contains, now that its priority is known.
+
+    Topic trouble never undoes a classification: it is logged, as on the synchronous path.
+    """
+    try:
+        topics = TopicService(context.db).file_by_markers(record, user_id=context.user.id)
+        context.db.commit()
+        return [topic.title for topic in topics]
+    except Exception as exc:
+        context.db.rollback()
+        event_logger.log(
+            models.EventType.WARNING,
+            "TopicService",
+            f"Failed to match topics for email {record.message_id}: {exc}",
+            {"message_id": record.message_id, "account_id": record.account_id},
+            user_id=context.user.id,
+        )
+        return []
+
+
 def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
     """Build the owner-scoped mail-processing toolbox."""
     db = context.db
@@ -59,6 +80,9 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         (a question, a request, an invitation). It is false for newsletters,
         notifications, receipts and no-reply senders. Such mail is listed
         beside the chat until the user answers or skips it.
+
+        ``topics`` in the answer names the topics the email was filed under
+        by their marker keywords; it needs no track_email_topic for those.
         """
         # Imported lazily: the processor and the email worker import the
         # runtime that builds this toolbox.
@@ -100,7 +124,13 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
             {"email_id": record.id, "priority": parsed.value},
             user_id=user.id,
         )
-        return {"email_id": record.id, "priority": parsed.value, "notified": notified_now, "marked_read": marked_read}
+        return {
+            "email_id": record.id,
+            "priority": parsed.value,
+            "notified": notified_now,
+            "marked_read": marked_read,
+            "topics": _file_by_markers(context, record),
+        }
 
     @tool("create_reminder")
     def create_reminder(
@@ -151,6 +181,8 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
 
         Reuse an existing topic's title or ``dedupe_hint`` to add evidence to it;
         a brand-new topic starts as a candidate until further mail corroborates it.
+        Do not start a topic for a single ticket or a newsletter issue. When the
+        email's text matches a group topic, a new topic is filed under that group.
         """
         record = _owned_email(email_id)
         topics = TopicService(db).record_email_topic(

@@ -44,6 +44,15 @@ db.commit()
 print(" ".join(f"{topic.id}:{topic.status.value}" for topic in topics))
 `;
 
+/** Files mail number \`args[1]\` by marker keywords, as mail processing does once it has a priority; prints the topics it went to. */
+const FILE_BY_MARKERS = `
+from janus.services.topic_service import TopicService
+
+email = db.query(models.EmailRecord).filter(models.EmailRecord.message_id == f"<{args[0]}-{args[1]}@topics-e2e.example>").one()
+print(", ".join(topic.title for topic in TopicService(db).file_by_markers(email, user_id=user.id)))
+db.commit()
+`;
+
 /** One mention, recorded for `username`; returns the topic's id and status after it. */
 const mention = async (username: string, stamp: string, title: string, uid: number) => {
   const [id, status] = (await runBackendPython(MENTION, [stamp, title, uid], { as: username })).trim().split(':');
@@ -183,6 +192,40 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(card.getByRole('button', { name: 'Add to a topic' })).toBeVisible();
     await page.goto(`/memory?tab=topics&topic=${id}`);
     await expect(contents).toContainText('No automation about this yet.');
+  });
+
+  test('a group takes the mail its keywords match, and new topics from it are filed under it', async ({ page }) => {
+    const group = `House ${stamp}`;
+    await page.goto('/memory?tab=wiki');
+    await page.getByRole('button', { name: 'New group' }).click();
+    const form = page.getByRole('form', { name: 'New group' });
+    await form.getByLabel('Group title').fill(group);
+    await form.getByLabel('Marker keywords (optional)').fill('plumber');
+    await form.getByRole('button', { name: 'Create group' }).click();
+    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: group })).toBeVisible();
+
+    // "Roof repair" does not match yet; its keywords are changed on the group's page.
+    expect((await runBackendPython(FILE_BY_MARKERS, [stamp, 1], { as: username })).trim()).toBe('');
+    await openTopics(page);
+    await topicCard(page, group).getByRole('button', { name: 'Open' }).click();
+    await page.getByText('What Janus knows this topic by').click();
+    const keywords = page.getByLabel('Edit manual topic marker keywords');
+    await expect(keywords).toHaveValue('plumber');
+    await keywords.fill('roof, plumber');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('roof', { exact: true })).toBeVisible();
+    expect((await runBackendPython(FILE_BY_MARKERS, [stamp, 1], { as: username })).trim()).toBe(group);
+
+    // A topic from that mail is watched under the group, and both pages lead to each other.
+    const title = `Roof repair ${stamp}`;
+    await mention(username, stamp, title, 1);
+    await page.reload();
+    const contents = page.getByTestId('topic-contents');
+    await expect(contents.getByRole('list', { name: 'Mentioned in' }).getByRole('listitem')).toHaveCount(1);
+    await contents.getByRole('list', { name: 'Subtopics' }).getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('link', { name: group }).click();
+    await expect(page.getByRole('heading', { name: group })).toBeVisible();
   });
 
   test('a topic spotted in one email is watched, and a second email promotes it onto the dashboard', async ({

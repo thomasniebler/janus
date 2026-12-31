@@ -146,7 +146,13 @@ def test_set_email_priority_records_reasoning_and_notifies_once(db, monkeypatch)
     )
 
     db.refresh(record)
-    assert first == {"email_id": record.id, "priority": "important", "notified": True, "marked_read": False}
+    assert first == {
+        "email_id": record.id,
+        "priority": "important",
+        "notified": True,
+        "marked_read": False,
+        "topics": [],
+    }
     assert second["notified"] is False
     assert record.reasoning == "Still urgent."
     assert record.classification_confidence == models.ConfidenceLevel.HIGH

@@ -23,6 +23,9 @@ export const Empty: Story = {
   },
 };
 
+/** No page exists yet: a group can still be made for the mail its keywords match. */
+export const NoPages: Story = { args: { pages: [] } };
+
 /** Pages picked through the filter; picked pages stay listed when the filter changes. */
 export const PagesPicked: Story = {
   decorators: [withApiOverride(wikiApi, 'createGroup', () => neverResolving())],

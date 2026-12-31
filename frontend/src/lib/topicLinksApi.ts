@@ -11,7 +11,8 @@ export type TopicRef = ApiSchemas['TopicRef'];
 export type TopicLink = ApiSchemas['TopicLink'];
 /** Something Janus made that the user keeps, with its newest version. */
 export type ArtifactSummary = Required<ApiSchemas['ArtifactSummary']>;
-export type TopicContents = Omit<Required<ApiSchemas['TopicContents']>, 'threads' | 'tasks' | 'automations' | 'artifacts' | 'mentions'> & {
+export type TopicContents = Omit<Required<ApiSchemas['TopicContents']>, 'subtopics' | 'threads' | 'tasks' | 'automations' | 'artifacts' | 'mentions'> & {
+  subtopics: Required<ApiSchemas['Subtopic']>[];
   threads: Required<ApiSchemas['TopicThread']>[];
   tasks: Required<ApiSchemas['TopicTask']>[];
   automations: Required<ApiSchemas['TopicAutomation']>[];
@@ -35,6 +36,13 @@ export const artifactSummarySchema = z.looseObject({
 });
 
 export const topicContentsSchema = z.looseObject({
+  subtopics: z.array(
+    z.looseObject({
+      id: z.number().int(),
+      title: z.string(),
+      status: z.enum(['candidate', 'active', 'snoozed', 'resolved', 'ignored']),
+    })
+  ),
   threads: z.array(
     z.looseObject({
       id: z.number().int(),
