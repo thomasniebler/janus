@@ -76,6 +76,7 @@ export const threadReportSchema = z.looseObject({
   content: z.string(),
   // Whether `content` is only the start of it.
   is_cut: z.boolean(),
+  step_ends: z.array(z.number().int()).nullable().optional(),
   created_at: z.string(),
   ui_blocks: z.array(
     z.looseObject({

@@ -5,7 +5,7 @@ import { resumeStubbedChat } from './helpers';
 // Progress narration: on a multi-step turn Janus writes a short plan before its first
 // tool call, one line after each round, then the answer. The backend
 // (plan_step_events.RoundTextJoiner) streams a blank line between rounds, so each part
-// renders as its own paragraph. The e2e account has no LLM provider, so the turn
+// renders as its own paragraph: the notes on a rail, the answer below it. The e2e account has no LLM provider, so the turn
 // replays the frames /ws/chat sends (page.routeWebSocket).
 
 const PLACEHOLDER = 'Ask a question...';
@@ -75,6 +75,9 @@ test('a multi-step turn shows its plan, progress line, and answer as separate pa
   for (const text of [PLAN, PROGRESS, ANSWER]) {
     await expect(chatPage.locator('p', { hasText: text })).toHaveCount(1);
   }
+  // The notes stand on their rail, the answer does not.
+  const rail = chatPage.getByRole('list', { name: 'Steps on the way' });
+  await expect(rail.getByRole('listitem')).toHaveText([PLAN, PROGRESS]);
   // No paragraph runs two parts together.
   await expect(chatPage.locator('p', { hasText: 'calendar.Found' })).toHaveCount(0);
   await expect(chatPage.locator('p', { hasText: PLAN }).filter({ hasText: ANSWER })).toHaveCount(0);

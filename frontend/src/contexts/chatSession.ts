@@ -13,6 +13,8 @@ export interface ChatMessage {
   id?: number;
   role: 'user' | 'assistant';
   content: string;
+  /** Where in `content` each note Janus wrote before a tool call ends (`lib/stepText.ts`). */
+  stepEnds?: number[];
   /** When it was stored, or shown live. */
   createdAt?: string;
   /** Files the user attached. */
