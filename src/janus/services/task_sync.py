@@ -4,7 +4,7 @@ A task remembers what both sides last agreed on (``remote_snapshot``). A field t
 has to be sent; a field that differs at the service is taken over, unless it was changed in Janus too: then Janus
 wins. So nothing has to announce a change, a failed one is sent with the next sync, and no write waits for Google.
 
-:func:`install` sends changes right after they are saved. ``PlannerService`` runs :func:`sync` every 30 minutes.
+``task_sending`` sends changes right after they are saved. ``PlannerService`` runs :func:`sync` every few minutes.
 Urgency, order, time of day and deeper levels of subtasks stay in Janus: the services cannot hold them.
 """
 
@@ -19,11 +19,10 @@ from datetime import UTC, date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import event
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from janus import database, models, planner_trigger_events
+from janus import models, planner_trigger_events
 from janus.connectors.task_lists import (
     NOTES_LIMIT,
     TITLE_LIMIT,
@@ -43,9 +42,11 @@ logger = logging.getLogger(__name__)
 _FIELDS = ("title", "notes", "done", "due", "parent")
 #: Stands for a due date in the snapshot that Janus changed since.
 _CHANGED_DUE = "changed"
-_SYNCING = "janus_task_sync"
-_CHANGED = "janus_task_sync_users"
+#: Marks a session whose changes come from a sync.
+SYNCING = "janus_task_sync"
 
+#: What was last reported about sending, by user and backend.
+_refusals: dict[tuple[int, str], str] = {}
 _locks: defaultdict[int, threading.RLock] = defaultdict(threading.RLock)
 
 
@@ -68,12 +69,12 @@ def is_same(ours: tuple[str, object, str | None], theirs: tuple[str, object, str
 def syncing(db: Session, user_id: int) -> Iterator[None]:
     """One sync per user at a time, whose own writes do not start another one."""
     with _locks[user_id]:
-        outer = db.info.get(_SYNCING, False)
-        db.info[_SYNCING] = True
+        outer = db.info.get(SYNCING, False)
+        db.info[SYNCING] = True
         try:
             yield
         finally:
-            db.info[_SYNCING] = outer
+            db.info[SYNCING] = outer
 
 
 class _Side:
@@ -178,6 +179,18 @@ class _Side:
         moved = self.db.query(task.moved_from).filter(task.user_id == self.user_id, task.moved_from.is_not(None))
         return {origin["id"] for (origin,) in moved if origin["backend"] == self.backend.id}
 
+    def _look_up(self, absent: list[tuple[str | None, str]]) -> dict[str, RemoteTask | None]:
+        """What became of tasks that are no longer listed; one the service will not show stays as it is."""
+        found = {}
+        for list_id, task_id in absent:
+            try:
+                found[task_id] = self.client.get(list_id, task_id)
+            except TaskListError as exc:
+                if exc.stops_sync:
+                    raise
+                logger.warning("%s does not show a task of user %s: %s", self.backend.label, self.user_id, exc)
+        return found
+
     def pull(self, *, baseline: bool) -> list[PendingPlannerEvent]:
         """Take over what is new, changed, finished or deleted at the service, and commit."""
         listed = self.client.open_tasks()
@@ -191,7 +204,7 @@ class _Side:
             if task.remote_id and task.remote_id not in seen and not (task.remote_snapshot or {}).get("done")
         ]
         self.db.commit()  # no open transaction while waiting for the service
-        found = {task_id: self.client.get(list_id, task_id) for list_id, task_id in absent}
+        found = self._look_up(absent)
         self.db.expire_all()
 
         pending: list[PendingPlannerEvent] = []
@@ -363,7 +376,7 @@ def _clear_originals(db: Session, user_id: int) -> None:
 
 @contextmanager
 def _reporting(db: Session, user_id: int, backend: RemoteBackend) -> Iterator[None]:
-    """Show a refusal at the backend's planner source instead of raising it."""
+    """Show a refusal at the backend's planner source instead of raising it; a failed fetch stays shown."""
     message = None
     try:
         yield
@@ -372,7 +385,11 @@ def _reporting(db: Session, user_id: int, backend: RemoteBackend) -> Iterator[No
         logger.warning("Sending tasks to %s failed for user %s: %s", backend.label, user_id, exc)
         message = str(exc)
     account = task_backends.account_of(db, user_id, backend)
-    if account is not None and account.last_sync_error != message:
+    earlier = _refusals.pop((user_id, backend.id), None)
+    if message:
+        _refusals[user_id, backend.id] = message
+    # Sending says nothing about fetching, so it only takes back what sending reported.
+    if account is not None and account.last_sync_error != message and (message or account.last_sync_error == earlier):
         account.last_sync_error = message
         db.commit()
 
@@ -426,71 +443,3 @@ def delete_task(db: Session, user_id: int, task_id: int) -> bool:
             with _side(db, user_id, task_backends.REMOTE[origin["backend"]]) as side:
                 side.delete_original(origin)
         return planner_item_deletion.delete_local_task(db, user_id, task_id)
-
-
-# --- Right after a change ---------------------------------------------------------
-
-
-class _Sender:
-    """One background thread that sends changes; users with several changes in a row are served once."""
-
-    def __init__(self) -> None:
-        self._waiting: set[int] = set()
-        self._wake = threading.Condition()
-        self._thread: threading.Thread | None = None
-
-    def request(self, user_ids: set[int]) -> None:
-        with self._wake:
-            self._waiting |= user_ids
-            if self._thread is None or not self._thread.is_alive():
-                self._thread = threading.Thread(target=self._run, name="task-sync", daemon=True)
-                self._thread.start()
-            self._wake.notify()
-
-    def _run(self) -> None:
-        while True:
-            with self._wake:
-                while not self._waiting:
-                    self._wake.wait()
-                user_id = self._waiting.pop()
-            db = database.SessionLocal()
-            try:
-                send_changes(db, user_id)
-            except Exception:
-                logger.exception("Sending the tasks of user %s failed", user_id)
-            finally:
-                db.close()
-
-
-_sender = _Sender()
-
-
-def request_send(user_id: int) -> None:
-    """Send the user's changes in the background."""
-    _sender.request({user_id})
-
-
-def _after_flush(session: Session, _context: Any) -> None:
-    if session.info.get(_SYNCING):
-        return
-    for row in (*session.new, *session.dirty):
-        if isinstance(row, models.PlannerTask) and row.backend != task_backends.LOCAL:
-            session.info.setdefault(_CHANGED, set()).add(row.user_id)
-
-
-def _after_commit(session: Session) -> None:
-    users = session.info.pop(_CHANGED, None)
-    if users:
-        _sender.request(users)
-
-
-def _after_rollback(session: Session) -> None:
-    session.info.pop(_CHANGED, None)
-
-
-def install() -> None:
-    """Attach the session listeners once per process (idempotent)."""
-    listeners = {"after_flush": _after_flush, "after_commit": _after_commit, "after_rollback": _after_rollback}
-    for name, listener in listeners.items():
-        if not event.contains(Session, name, listener):
-            event.listen(Session, name, listener)

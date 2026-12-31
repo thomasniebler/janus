@@ -219,6 +219,7 @@ class GoogleTasksConnector(GoogleCalendarConnector):
                 showCompleted=False,
                 showDeleted=False,
                 showHidden=False,
+                showAssigned=True,
             )
             for task in tasks:
                 results.append(

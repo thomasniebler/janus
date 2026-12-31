@@ -9,6 +9,7 @@ export const taskBackends = (overrides: Partial<TaskBackends> = {}, access: 'non
   ],
   unsent: 0,
   error: null,
+  last_sync_at: null,
   ...overrides,
 });
 

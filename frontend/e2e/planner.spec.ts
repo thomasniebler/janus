@@ -500,8 +500,15 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     await expect(page.getByRole('radio', { name: /Google Tasks/ })).toBeChecked();
     await expect.poll(() => [...googleTasks.values()].map((task) => task.title)).toContain(localTitle);
 
-    // Now it can be ticked off here, and is finished at Google too.
+    // What is added at Google arrives here; the card says when Janus last asked.
+    googleTasks.set('gtask-phone', { id: 'gtask-phone', title: 'E2E added on the phone', status: 'needsAction' });
+    await expect(page.getByText(/^Tasks from Google Tasks, synced /)).toBeVisible();
+    await page.getByRole('button', { name: 'Sync now' }).click();
     await page.goto('/day');
+    await expect(page.getByText('E2E added on the phone')).toBeVisible();
+    googleTasks.delete('gtask-phone');
+
+    // Now it can be ticked off here, and is finished at Google too.
     await expect(page.getByText('Google Tasks · E2E list').first()).toBeVisible();
     await page.getByRole('checkbox', { name: 'Mark E2E Google task done' }).click();
     await expect(page.getByText('Done: E2E Google task')).toBeVisible();

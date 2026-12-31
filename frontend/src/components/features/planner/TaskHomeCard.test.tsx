@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { plannerApi } from '../../../api';
 import { connectionsApi } from '../../../connectionsApi';
 import { remindersApi, taskBackendsApi, type TaskBackends } from '../../../lib/taskBackendsApi';
 import { ReadOnlyTasksNotice } from './ReadOnlyTasksNotice';
@@ -106,6 +107,36 @@ describe('TaskHomeCard', () => {
     serve(taskBackends());
     show(<TaskHomeCard />);
     expect(await screen.findByRole('dialog', { name: 'Move your tasks to Google Tasks?' })).toBeInTheDocument();
+  });
+
+  it('chooses the place right after the sign-in when there is nothing to move', async () => {
+    window.sessionStorage.setItem('janus.wantedTaskBackend', 'google');
+    const backends = taskBackends();
+    backends.options[0].open_tasks = 0;
+    const choose = serve(backends);
+    show(<TaskHomeCard />);
+    await waitFor(() => expect(choose).toHaveBeenCalledWith({ backend: 'google', move: false, delete_originals: false }));
+    expect(choose).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when the tasks were fetched, and fetches them on request', async () => {
+    serve(taskBackends({ chosen: 'google', last_sync_at: '2026-12-31T08:00:00' }));
+    const syncNow = vi.spyOn(plannerApi, 'syncNow').mockRejectedValueOnce(new Error('down')).mockResolvedValue({ data: {} } as never);
+    const user = userEvent.setup();
+    show(<TaskHomeCard />);
+    expect(await screen.findByText(/^Tasks from Google Tasks, synced /)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sync now' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The sync failed');
+    await user.click(screen.getByRole('button', { name: 'Sync now' }));
+    await waitFor(() => expect(taskBackendsApi.get).toHaveBeenCalledTimes(2));
+    expect(syncNow).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that a connected service is left out while the tasks live in Janus', async () => {
+    serve(taskBackends({ chosen: 'local' }));
+    show(<TaskHomeCard />);
+    expect(await screen.findByText('Your tasks live in Janus. Google Tasks is not synced.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument();
   });
 
   it('is not there when tasks can only live in Janus', async () => {

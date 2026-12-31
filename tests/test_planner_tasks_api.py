@@ -7,7 +7,13 @@ import pytest
 
 from janus import config, models, security
 from janus.connectors.task_lists import TaskListError
-from janus.services import microsoft_connect_service, oauth_connection_service, task_backends, task_sync
+from janus.services import (
+    microsoft_connect_service,
+    oauth_connection_service,
+    task_backends,
+    task_refresh,
+    task_sending,
+)
 from janus.time_utils import utcnow
 
 GOOGLE = task_backends.GOOGLE
@@ -19,7 +25,8 @@ def owner(client, db, monkeypatch):
     monkeypatch.setattr(config.settings, "google_client_id", "id")
     monkeypatch.setattr(config.settings, "google_client_secret", "secret")
     monkeypatch.setattr(config.settings, "microsoft_client_id", "")
-    monkeypatch.setattr(task_sync, "request_send", lambda user_id: None)
+    monkeypatch.setattr(task_refresh, "request", lambda db, user_id: False)
+    monkeypatch.setattr(task_sending, "request_send", lambda user_id: None)
     user = models.User(username="owner", hashed_password=security.security_service.get_password_hash("pw"))
     db.add(user)
     db.commit()

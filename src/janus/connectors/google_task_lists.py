@@ -99,7 +99,7 @@ class GoogleTaskLists:
         return self._names
 
     def open_tasks(self) -> list[RemoteTask]:
-        """Every open task of every list."""
+        """Every open task of every list, also those assigned to the owner in Docs or Chat."""
         found: list[RemoteTask] = []
         for list_id, name in self._load_names().items():
             raw = self._pages(
@@ -109,6 +109,7 @@ class GoogleTaskLists:
                 showCompleted=False,
                 showDeleted=False,
                 showHidden=False,
+                showAssigned=True,
             )
             found.extend(_task(item, list_id, name) for item in raw)
         return [task for task in found if not task.done]
@@ -143,7 +144,18 @@ class GoogleTaskLists:
             self._run(self._service.tasks().move(tasklist=list_id, task=task_id, **parent))
 
     def delete(self, list_id: str, task_id: str) -> None:
-        """Delete a task; one that is already gone is fine."""
+        """Delete a task; one that is already gone is fine.
+
+        Raises:
+            TaskListError: If it was assigned to the owner: Google would delete it in the document or chat as well.
+        """
+        task = self.get(list_id, task_id)
+        if task is None:
+            return
+        if task.assigned:
+            raise TaskListError(
+                "This task was assigned to you in Google Docs or Chat. Tick it off, or remove it there."
+            )
         try:
             self._run(self._service.tasks().delete(tasklist=list_id, task=task_id))
         except TaskGoneError:

@@ -973,7 +973,7 @@ export interface paths {
         };
         /**
          * Get Tasks Widget
-         * @description Return task data for the dashboard widget.
+         * @description Return task data for the dashboard widget; the to-do service is asked for news in the background.
          */
         get: operations["get_tasks_widget_api_dashboard_tasks_get"];
         put?: never;
@@ -3146,7 +3146,7 @@ export interface paths {
         };
         /**
          * Get Task Backends
-         * @description Returns the places the caller's tasks can live, and the chosen one.
+         * @description Returns the places the caller's tasks can live, and the chosen one, which is asked for news in the background.
          */
         get: operations["get_task_backends_api_planner_task_backends_get"];
         put?: never;
@@ -11002,6 +11002,8 @@ export interface components {
             unsent: number;
             /** Error */
             error?: string | null;
+            /** Last Sync At */
+            last_sync_at?: string | null;
         };
         /**
          * TaskCapture

@@ -4850,7 +4850,7 @@
           "dashboard"
         ],
         "summary": "Get Tasks Widget",
-        "description": "Return task data for the dashboard widget.",
+        "description": "Return task data for the dashboard widget; the to-do service is asked for news in the background.",
         "operationId": "get_tasks_widget_api_dashboard_tasks_get",
         "parameters": [
           {
@@ -16923,7 +16923,7 @@
           "planner"
         ],
         "summary": "Get Task Backends",
-        "description": "Returns the places the caller's tasks can live, and the chosen one.",
+        "description": "Returns the places the caller's tasks can live, and the chosen one, which is asked for news in the background.",
         "operationId": "get_task_backends_api_planner_task_backends_get",
         "parameters": [
           {
@@ -44811,6 +44811,18 @@
               }
             ],
             "title": "Error"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
           }
         },
         "type": "object",

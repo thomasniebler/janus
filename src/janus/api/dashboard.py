@@ -12,6 +12,7 @@ from janus.schemas import email as email_schemas
 from janus.schemas import planner as planner_schemas
 from janus.schemas import topics as topic_schemas
 from janus.schemas import whatsapp as whatsapp_schemas
+from janus.services import task_refresh
 from janus.services.dashboard_service import DashboardService
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -116,7 +117,8 @@ def get_schedule_widget(db: Session = Depends(database.get_db), user: models.Use
 
 @router.get("/tasks", response_model=list[planner_schemas.PlannerTaskTreeItem])
 def get_tasks_widget(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
-    """Return task data for the dashboard widget."""
+    """Return task data for the dashboard widget; the to-do service is asked for news in the background."""
+    task_refresh.request(db, user.id)
     service = DashboardService(db)
     return _load_widget_or_500("tasks", lambda: service.get_tasks_widget_data(user))
 

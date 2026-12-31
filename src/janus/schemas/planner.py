@@ -596,6 +596,8 @@ class TaskBackends(BaseModel):
     unsent: int = 0
     #: Why the last contact with the chosen service failed.
     error: str | None = None
+    #: When the tasks were last fetched from the chosen service.
+    last_sync_at: datetime | None = None
 
 
 class TaskBackendChoice(BaseModel):

@@ -63,6 +63,13 @@ class PlannerService:
             account, lambda: microsoft_connect_service.graph_client(self.db, connection)
         )
 
+    def sync_task_backends(self, user_id: int | None = None) -> None:
+        """Sync only the to-do services that hold tasks, which is cheap enough for every few minutes."""
+        providers = {backend.provider for backend in task_backends.REMOTE.values()}
+        for account in self._active_accounts(user_id):
+            if account.provider in providers and task_backends.chosen(self.db, account.user_id) is not None:
+                self._sync_account(account, datetime.now(UTC), is_routine=True)
+
     def _active_accounts(self, user_id: int | None) -> list[models.PlannerAccount]:
         """Returns the active planner accounts, restricted to one owner when ``user_id`` is given."""
         query = self.db.query(models.PlannerAccount).filter(models.PlannerAccount.is_active)
@@ -217,78 +224,77 @@ class PlannerService:
 
     def sync_all(self, user_id: int | None = None):
         """Syncs all active planner accounts (tasks and calendar events), or only ``user_id``'s."""
-        accounts = self._active_accounts(user_id)
         now = datetime.now(UTC)
+        for account in self._active_accounts(user_id):
+            self._sync_account(account, now)
 
-        for account in accounts:
-            # Each account syncs as its owner, so its events are owned (JAN-272).
-            with event_logger.owned_by(account.user_id):
-                previous_sync_at = account.last_sync_at
-                previous_error = account.last_sync_error
-                try:
+    def _sync_account(self, account: models.PlannerAccount, now: datetime, *, is_routine: bool = False) -> None:
+        """Sync one source and note how it went; a routine run logs no start, success or repeated error."""
+        # Each account syncs as its owner, so its events are owned (JAN-272).
+        with event_logger.owned_by(account.user_id):
+            before = (account.last_sync_at, account.last_sync_error)
+            try:
+                if not is_routine:
                     event_logger.log(
                         models.EventType.INFO,
                         "PlannerService",
                         f"Starting sync for planner account: {account.name}",
                         {"provider": account.provider.value},
                     )
-                    pending: list[PendingPlannerEvent] = []
-                    if not self._sync_items(account, now, pending):
-                        continue
+                pending: list[PendingPlannerEvent] = []
+                if not self._sync_items(account, now, pending):
+                    return
 
-                    self.db.commit()
-                    account.last_sync_at = datetime.now(UTC)
-                    account.last_sync_error = None
-                    self.db.commit()
-                    # Right after the commit, before the status bookkeeping below can fail (JAN-362).
-                    planner_trigger_events.publish(self.db, account, pending, synced_at=now)
-                    previous_status, _ = status_service._planner_status_details(previous_sync_at, previous_error, now)
-                    new_status, new_message = status_service._planner_status_details(
-                        account.last_sync_at, account.last_sync_error, now
-                    )
-                    if previous_status != new_status:
-                        status_service.log_status_transition(
-                            service_id="planner-sync",
-                            service_name="Planner Sync",
-                            component_id=f"planner-account-{account.id}",
-                            component_name=account.name,
-                            previous_status=previous_status,
-                            new_status=new_status,
-                            message=new_message,
-                        )
+                self.db.commit()
+                account.last_sync_at = datetime.now(UTC)
+                account.last_sync_error = None
+                self.db.commit()
+                # Right after the commit, before the status bookkeeping below can fail (JAN-362).
+                planner_trigger_events.publish(self.db, account, pending, synced_at=now)
+                self._note_transition(account, before, (account.last_sync_at, None), now)
+                if not is_routine:
                     event_logger.log(
                         models.EventType.SUCCESS,
                         "PlannerService",
                         f"Successfully synced planner account: {account.name}",
                     )
-                except Exception as e:
-                    self.db.rollback()
-                    error_message = google_errors.explain(e)
-                    logger.warning("Planner sync failed for account %s: %s", account.id, e)
-                    account.last_sync_error = error_message
-                    try:  # noqa: SIM105
-                        self.db.commit()
-                    except Exception:
-                        pass
-                    previous_status, _ = status_service._planner_status_details(previous_sync_at, previous_error, now)
-                    new_status, new_message = status_service._planner_status_details(
-                        previous_sync_at, error_message, now
-                    )
-                    if previous_status != new_status:
-                        status_service.log_status_transition(
-                            service_id="planner-sync",
-                            service_name="Planner Sync",
-                            component_id=f"planner-account-{account.id}",
-                            component_name=account.name,
-                            previous_status=previous_status,
-                            new_status=new_status,
-                            message=new_message,
-                        )
+            except Exception as e:
+                self.db.rollback()
+                error_message = google_errors.explain(e)
+                logger.warning("Planner sync failed for account %s: %s", account.id, e)
+                account.last_sync_error = error_message
+                try:  # noqa: SIM105
+                    self.db.commit()
+                except Exception:
+                    pass
+                self._note_transition(account, before, (before[0], error_message), now)
+                if not is_routine or before[1] != error_message:
                     event_logger.log(
                         models.EventType.ERROR,
                         "PlannerService",
                         f"Failed to sync planner account {account.name}: {error_message}",
                     )
+
+    @staticmethod
+    def _note_transition(
+        account: models.PlannerAccount,
+        before: tuple[datetime | None, str | None],
+        after: tuple[datetime | None, str | None],
+        now: datetime,
+    ) -> None:
+        """Log when the source's status changed; both sides are its last sync and error."""
+        previous_status, _ = status_service._planner_status_details(*before, now)
+        new_status, new_message = status_service._planner_status_details(*after, now)
+        if previous_status != new_status:
+            status_service.log_status_transition(
+                service_id="planner-sync",
+                service_name="Planner Sync",
+                component_id=f"planner-account-{account.id}",
+                component_name=account.name,
+                previous_status=previous_status,
+                new_status=new_status,
+                message=new_message,
+            )
 
     def get_briefing_payload(  # noqa: C901
         self,

@@ -19,6 +19,7 @@ const taskBackendsSchema = z.looseObject({
   ),
   unsent: z.number(),
   error: z.string().nullable(),
+  last_sync_at: z.string().nullable(),
 });
 
 const reminderSchema = z.looseObject({

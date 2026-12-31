@@ -222,6 +222,15 @@ def _stub_briefing_context(monkeypatch, prompt_override: str | None = None) -> d
     return captured
 
 
+def test_the_briefing_summary_names_the_users_tasks_without_jira(db):
+    """The user's own tasks belong in the briefing, whether or not a task tracker is connected."""
+    user = _make_user(db)
+    db.add(models.PlannerAccount(name="Cal", provider=models.Provider.GOOGLE_CALENDAR, token="t", user_id=user.id))
+    db.add(models.PlannerTask(user_id=user.id, title="Water the plants"))
+    db.commit()
+    assert "Water the plants" in _tool_map(db, user)["get_daily_briefing"].invoke({})["summary"]
+
+
 def _briefing_definition(db, user: models.User) -> models.TriggerDefinition:
     from janus import builtin_triggers
     from janus import trigger_definition_service as definitions
