@@ -70,6 +70,8 @@ class MessageResponse(BaseModel):
     id: int
     role: str
     content: str
+    #: Where in ``content`` each note before a tool call ends, in UTF-16 code units; ``None`` without any.
+    step_ends: list[int] | None = None
     created_at: datetime
     tool_calls: list[ToolCallResponse] = []
     ui_blocks: list[UIBlockResponse] = []
@@ -83,6 +85,8 @@ class ThreadReport(BaseModel):
     content: str
     #: Whether ``content`` is only the start of it.
     is_cut: bool
+    #: As in :class:`MessageResponse`; may point past a cut ``content``.
+    step_ends: list[int] | None = None
     created_at: datetime
     ui_blocks: list[UIBlockResponse]
 
@@ -93,6 +97,7 @@ class ThreadReport(BaseModel):
             message_id=message.id,
             content=message.content[:limit],
             is_cut=len(message.content) > limit,
+            step_ends=message.step_ends,
             created_at=message.created_at,
             ui_blocks=[UIBlockResponse.model_validate(block) for block in message.ui_blocks],
         )

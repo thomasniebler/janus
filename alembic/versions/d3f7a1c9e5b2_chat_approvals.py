@@ -1,7 +1,7 @@
 """Chat approvals: tool calls that wait until the user answers.
 
 Revision ID: d3f7a1c9e5b2
-Revises: c6d1e8a4f2b7
+Revises: d7b3f1a9c5e2
 Create Date: 2026-12-31 08:45:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d3f7a1c9e5b2"
-down_revision: str | Sequence[str] | None = "c6d1e8a4f2b7"
+down_revision: str | Sequence[str] | None = "d7b3f1a9c5e2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

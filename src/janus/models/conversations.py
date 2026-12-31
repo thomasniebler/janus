@@ -130,6 +130,8 @@ class ConversationMessage(database.Base):
     conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
     role = Column(Enum(MessageRole), nullable=False)
     content = Column(Text, nullable=False)
+    #: Where in ``content`` each note before a tool call ends (``plan_step_events.StepTextEnds``); NULL without any.
+    step_ends = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     conversation = relationship("Conversation", back_populates="messages")

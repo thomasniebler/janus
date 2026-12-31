@@ -7,6 +7,7 @@ import {
   TOOL_APPROVAL_PREFIX,
   toToolCallRecords,
 } from '../lib/toolCallEvents';
+import { noteStepEnd } from '../lib/stepText';
 import { parseUIBlockFrame, toQuestionAnswers, toUIBlockPayloads, UI_BLOCK_PREFIX } from '../lib/uiBlocks';
 import type { ChatMessage, ToolSelectionEvent } from './chatSession';
 
@@ -75,7 +76,11 @@ export const applyAssistantFrame = (message: string, appendMessages: MessageUpda
   if (message.startsWith(PLAN_EVENT_PREFIX)) {
     const step = parsePlanEvent(message.slice(PLAN_EVENT_PREFIX.length));
     if (step) {
-      appendMessages((prev) => updateLastAssistant(prev, (last) => ({ ...last, planSteps: upsertPlanStep(last.planSteps, step) })));
+      appendMessages((prev) => updateLastAssistant(prev, (last) => ({
+        ...last,
+        planSteps: upsertPlanStep(last.planSteps, step),
+        stepEnds: noteStepEnd(last.stepEnds, last.content, step),
+      })));
     }
     return true;
   }
@@ -129,13 +134,14 @@ export const parseToolSelectionEvent = (raw: string): ToolSelectionEvent | null 
 
 /** Messages of `GET /api/conversations/{id}` with their stored tool calls (JAN-249) and UI blocks (JAN-252). */
 export const toChatMessages = (
-  messages: Array<{ id?: number; role: string; content: string; created_at?: string; tool_calls?: unknown; ui_blocks?: unknown; attachments?: unknown }>
+  messages: Array<{ id?: number; role: string; content: string; created_at?: string; step_ends?: unknown; tool_calls?: unknown; ui_blocks?: unknown; attachments?: unknown }>
 ): ChatMessage[] =>
   messages
     .map((m) => {
       const message: ChatMessage = { role: m.role as ChatMessage['role'], content: m.content };
       if (m.id != null) message.id = m.id;
       if (m.created_at) message.createdAt = m.created_at;
+      if (Array.isArray(m.step_ends)) message.stepEnds = m.step_ends;
       const attachments = toChatAttachments(m.attachments);
       if (attachments.length > 0) message.attachments = attachments;
       const toolCalls = toToolCallRecords(m.tool_calls);

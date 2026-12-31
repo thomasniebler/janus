@@ -4,7 +4,7 @@ import { MessagesSquare } from 'lucide-react';
 import { hasOpenQuestion, toQuestionAnswers, toUIBlockPayloads } from '../../lib/uiBlocks';
 import type { ConversationSummary, ThreadReport } from '../../types';
 import { JanusBubble } from './JanusBubble';
-import { JanusMarkdown } from './JanusMarkdown';
+import { ReplyText } from './ReplyText';
 import { ThreadStateMarker } from './ThreadCard';
 import { ThreadCloseQuestion } from './ThreadCloseQuestion';
 import { ThreadDoneNote } from './ThreadDoneNote';
@@ -80,9 +80,9 @@ export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isO
             Thread
           </button>
         </div>
-        <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1 prose-p:leading-snug">
-          <JanusMarkdown>{report.is_cut ? `${report.content}…` : report.content}</JanusMarkdown>
-        </article>
+        <div className="mt-1">
+          <ReplyText content={report.is_cut ? `${report.content}…` : report.content} stepEnds={report.step_ends} />
+        </div>
         {report.is_cut && (
           <button type="button" onClick={onOpen} className="mt-1 text-xs font-medium underline underline-offset-4">
             Read the rest in the thread

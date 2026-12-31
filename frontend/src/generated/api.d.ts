@@ -8892,6 +8892,8 @@ export interface components {
             role: string;
             /** Content */
             content: string;
+            /** Step Ends */
+            step_ends?: number[] | null;
             /**
              * Created At
              * Format: date-time
@@ -11224,6 +11226,8 @@ export interface components {
             content: string;
             /** Is Cut */
             is_cut: boolean;
+            /** Step Ends */
+            step_ends?: number[] | null;
             /**
              * Created At
              * Format: date-time

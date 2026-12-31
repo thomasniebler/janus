@@ -38816,6 +38816,20 @@
             "type": "string",
             "title": "Content"
           },
+          "step_ends": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Ends"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -45349,6 +45363,20 @@
           "is_cut": {
             "type": "boolean",
             "title": "Is Cut"
+          },
+          "step_ends": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Ends"
           },
           "created_at": {
             "type": "string",

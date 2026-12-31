@@ -112,9 +112,37 @@ def test_opted_in_client_sees_both_steps_live(auth_client, fake_chat):
     detail = auth_client.get(f"/api/conversations/{conversation_id}").json()
     assistant = [message for message in detail["messages"] if message["role"] == "assistant"][0]
     assert assistant["content"] == "Done."
+    assert assistant["step_ends"] is None  # nothing was written before the calls
     # Live only: the stored tool-call rows keep the JAN-249 shape.
     assert [call["call_id"] for call in assistant["tool_calls"]] == ["call-1", "call-2"]
     assert all("step_id" not in call for call in assistant["tool_calls"])
+
+
+@pytest.mark.parametrize("path", ["/ws/chat?tool_events=1", "/ws/chat"])
+def test_a_reply_keeps_where_its_notes_end(auth_client, fake_chat, monkeypatch, path):
+    """The notes written before tool calls are found again after a reload, whatever client was connected."""
+
+    async def narrated(self, *_args, **_kwargs):
+        turn = TurnEventStream()
+        texts = ["Plan \U0001f989", "Found 3.", "You are free."]
+        rounds = [("list_memory_facts",), ("list_topics",), ("render_ui",)]
+        for number, (text, names) in enumerate(zip(texts, rounds, strict=True)):
+            started, ended = _round(*names)
+            for frame in turn.observe(started):
+                yield frame
+            yield turn.text.text(text)
+            for event in (ended, *_call(names[0], f"call-{number}")):
+                for frame in turn.observe(event):
+                    yield frame
+
+    monkeypatch.setattr(llm_mod.LLMService, "stream_agent_chat", narrated)
+    conversation_id, _frames = _turn(auth_client, path)
+
+    detail = auth_client.get(f"/api/conversations/{conversation_id}").json()
+    assistant = [message for message in detail["messages"] if message["role"] == "assistant"][0]
+    assert assistant["content"] == "Plan \U0001f989\n\nFound 3.\n\nYou are free."
+    # UTF-16 code units: the owl counts as two. The text before render_ui is the answer.
+    assert assistant["step_ends"] == [7, 17]
 
 
 def test_legacy_client_never_receives_plan_events(auth_client, fake_chat):

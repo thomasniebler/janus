@@ -815,6 +815,7 @@ async def ws_chat(  # noqa: C901
             )
 
             full_response = ""
+            step_ends = plan_step_events.StepTextEnds()
             await send("__START__")
             recorder = tool_call_events.ToolCallRecorder(
                 {**prepared.tool_ids_by_name, **prepared.left_out_ids_by_name}, broker.decisions
@@ -838,6 +839,7 @@ async def ws_chat(  # noqa: C901
                     raise RuntimeError(token)
                 if token.startswith(plan_step_events.PLAN_EVENT_PREFIX):
                     # The turn's step timeline (JAN-316): live only, never reply text.
+                    step_ends.observe(token, full_response)
                     if tool_events:
                         await send(token)
                     continue
@@ -881,6 +883,7 @@ async def ws_chat(  # noqa: C901
                 conversation_id=conversation_id,
                 role=models.MessageRole.ASSISTANT,
                 content=full_response,
+                step_ends=step_ends.offsets or None,
             )
             recorder.attach_to(assistant_record)
             block_turn.attach_to(assistant_record)

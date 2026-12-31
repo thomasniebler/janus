@@ -4,9 +4,9 @@ import { MessagesSquare, RefreshCw, User } from 'lucide-react';
 import { useChatSession, type ChatMessage } from '../../contexts/chatSession';
 import { DEFAULT_AGENT_COLOR } from '../../lib/agentColors';
 import { JanusBubble } from './JanusBubble';
-import { JanusMarkdown } from './JanusMarkdown';
 import { ToolCallInspector } from './ToolCallInspector';
 import { MessageAttachments } from './ChatAttachments';
+import { ReplyText } from './ReplyText';
 import { startedThreadId, type ThreadStart } from './chatThreads';
 import { handoverIdOf } from './handovers';
 import { TypingDots } from './TypingDots';
@@ -46,9 +46,7 @@ const JanusMessage: React.FC<{ message: ChatMessage; isActive: boolean }> = ({ m
   const toolCalls = message.toolCalls?.filter((call) => startedThreadId(call) === null && handoverIdOf(call) === null);
   return (
     <JanusBubble isActive={isActive}>
-        <article className="prose prose-sm max-w-none dark:prose-invert prose-p:my-0 prose-p:leading-snug prose-pre:my-2 prose-ul:my-2 prose-ol:my-2">
-          <JanusMarkdown>{message.content}</JanusMarkdown>
-        </article>
+        <ReplyText content={message.content} stepEnds={message.stepEnds} />
         {message.content === '' && !message.uiBlocks && <TypingDots color={DEFAULT_AGENT_COLOR} />}
         <UIBlockList
           blocks={message.uiBlocks}

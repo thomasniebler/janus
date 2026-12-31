@@ -63,6 +63,8 @@ export interface ThreadReport {
   content: string;
   /** Whether `content` is only the start of it. */
   is_cut: boolean;
+  /** Where in `content` each note before a tool call ends; may point past a cut `content`. */
+  step_ends?: number[] | null;
   created_at: string;
   ui_blocks: UIBlockRow[];
 }
