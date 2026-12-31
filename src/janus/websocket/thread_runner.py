@@ -71,13 +71,19 @@ class ThreadRunner:
         self._waiting: dict[int, deque[int]] = {}
         #: Conversations that hold a slot, whether their reply has begun yet or not.
         self._running: dict[int, set[int]] = {}
+        #: Conversations that get another look once their slot is free.
+        self._again: set[tuple[int, int]] = set()
         self._tasks: set[asyncio.Task[None]] = set()
 
-    def start(self, user_id: int, conversation_id: int) -> None:
-        """Answer what still has no reply in the conversation."""
+    def start(self, user_id: int, conversation_id: int, *, again: bool = False) -> None:
+        """Answer what still has no reply in the conversation; ``again``: also what comes up during its reply."""
         with self._lock:
             queue = self._waiting.setdefault(user_id, deque())
-            if conversation_id in queue or conversation_id in self._running.get(user_id, set()):
+            if conversation_id in queue:
+                return
+            if conversation_id in self._running.get(user_id, set()):
+                if again:
+                    self._again.add((user_id, conversation_id))
                 return
             queue.append(conversation_id)
         live_chats.announce(user_id)
@@ -93,6 +99,7 @@ class ThreadRunner:
     def forget(self, user_id: int, conversation_id: int) -> None:
         """Drop what waits for a conversation that is being deleted."""
         with self._lock:
+            self._again.discard((user_id, conversation_id))
             queue = self._waiting.get(user_id)
             if queue is not None:
                 self._waiting[user_id] = deque(item for item in queue if item != conversation_id)
@@ -133,6 +140,9 @@ class ThreadRunner:
             delivered.cancel()
             with self._lock:
                 self._running[user_id].discard(conversation_id)
+                if (user_id, conversation_id) in self._again:
+                    self._again.discard((user_id, conversation_id))
+                    self._waiting.setdefault(user_id, deque()).append(conversation_id)
             live_chats.announce(user_id)
             self._fill(user_id)
 

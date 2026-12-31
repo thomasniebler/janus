@@ -183,7 +183,8 @@ send there right away; no chat waits for another.
   reply finished that you have not seen.
 - When you come back, you see the running reply from its start and any card
   that still waits.
-- A restart or update of Janus ends replies that are still running.
+- A restart or update of Janus ends replies that are still running. Approval
+  cards stay open.
 
 What you say in one chat is not known in another right away. The nightly
 [Memory review](knowledge.md#memory-review) reads your chats, remembers what is
@@ -367,6 +368,29 @@ and so are actions on your page, which you can undo. While a tool runs, a
 For multi-step requests Janus also writes a short plan first and one line after
 each round. See [Tools](tools.md).
 
+## Waiting for you
+
+**Waiting for you** lists everything that needs your answer, and you answer it
+right there. The owl says how much it is, such as **3 things need you**; click
+that line to open the list (`/waiting`).
+
+- **I can't go on without you**: work that stands still. These are
+  [approval cards](#approval-cards), with everything the call would do, and
+  questions Janus asked in a thread. A thread's question stays on the list for
+  14 days, afterwards only in its thread. Questions in the main chat are not
+  listed, because you see them there.
+- **When you have a moment**: mail that needs an answer, planner suggestions
+  from your mail, a coach's question, a question from another agent, news from
+  Janus you have not read, suggested automations and vacation mode for a
+  vacation in your calendar.
+- **Tidying up**: possible duplicates, wiki changes, suggested skills and
+  changes to Janus's character. The line is folded and not part of the owl's
+  number.
+
+**Write a reply** has Janus draft the answer to a mail in the chat; nothing is
+sent without you. What another agent may know is decided in Settings, where you
+see the whole answer.
+
 ## Approval cards
 
 Some tools change things outside Janus, such as sending mail. Changes to
@@ -381,9 +405,14 @@ to use …**, with the tool, its risk level, and the exact arguments.
 | **Deny** | Refuses the call; Janus continues without it. |
 
 Stopping the reply refuses a card that is still waiting. Opening another chat or
-page does not: the card waits in its chat until you come back.
+page does not: the card stays open until you answer it, also after a restart.
 
-A card you don't answer counts as denied after 15 minutes.
+A reply waits up to 15 minutes for your answer. Then Janus finishes it without
+the result, and the card stays at the end of the chat and under
+[Waiting for you](#waiting-for-you). When you approve it later, Janus runs
+exactly that call and goes on in the same chat. When you deny it, Janus goes on
+without it. A yes written in the chat approves nothing, and closing a thread
+drops its open cards.
 
 Whether a tool asks, is off, or always runs in chat is its **In chat** switch
 (**Ask / Off / Always allow**) in **Settings → Tools & Safety**. The
@@ -524,14 +553,11 @@ Below 1280 px these lists appear inside the page, as in the other shells.
 In the Owl shell the page beside Chat is **Now** (`/now`; the other shells have
 the Dashboard there). The owl's left eye is a clock, its
 right eye counts what waits for you, and the page asks about one thing at a
-time:
+time, beginning with what is listed at the top of [Waiting for you](#waiting-for-you), with the
+same buttons.
 
-- a chat that waits for your approval, or a new thread Janus started: **Take a look** opens it;
-- a [planner suggestion](planner.md#planner-suggestions) from your mail: **Yes**
-  adds it, **No** dismisses it;
-- suggested automations: the button opens them in Settings.
-
-**Later** shows the next question and keeps this one for afterwards. Below or
+**Later** shows the next question and keeps this one for afterwards. **Then 2
+more** opens the whole list. Below or
 beside the question you see the day ahead and important mail. **All widgets**
 opens the widget dashboard, which every shell also has at `/dashboard`.
 

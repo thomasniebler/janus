@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from janus import security
+from janus import parked_approvals, security
 from janus.api import (
     a2a,
     a2a_peers,
@@ -63,6 +63,7 @@ from janus.api import (
     topics,
     trigger_definitions,
     vacation,
+    waiting,
     web_search,
     webhooks,
     whatsapp,
@@ -126,6 +127,7 @@ async def initialize_first_run_setup() -> None:
     telegram_chat.bind_to_running_loop()  # before the workers that deliver Telegram messages start
     thread_runner.bind_to_running_loop()
     ensure_runtime_initialized()
+    parked_approvals.recover()
 
 
 async def shutdown_runtime_workers() -> None:
@@ -226,6 +228,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(speech.router, dependencies=csrf_dependencies)
     api.include_router(vacation.router, dependencies=csrf_dependencies)
     api.include_router(suggestions.router, dependencies=csrf_dependencies)
+    api.include_router(waiting.router, dependencies=csrf_dependencies)
     api.include_router(coaches.router, dependencies=csrf_dependencies)
     api.include_router(history.router, dependencies=csrf_dependencies)
     # Its public delivery URL sends no session cookie, so the cookie-only CSRF check never applies to it.

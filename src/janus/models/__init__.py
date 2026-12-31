@@ -19,6 +19,7 @@ from janus.models.agents import (
     AgentSkill,
     CharacterProfile,
 )
+from janus.models.approvals import ChatApproval
 from janus.models.artifacts import Artifact, ArtifactVersion
 from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
@@ -233,6 +234,7 @@ __all__ = [
     "ConversationOrigin",
     "ConversationToolCall",
     "ConversationUIBlock",
+    "ChatApproval",
     "ChatAttachment",
     "ChatEpisode",
     "HistoryDecision",

@@ -71,6 +71,7 @@ from janus.runtime_adapter import INJECTION_REFUSAL_REASON, TASK_MODE_ALLOWED_TO
 from janus.schemas.conversations import AttachmentResponse
 from janus.services import (
     character_state_service,
+    chat_approvals,
     chat_attachments,
     chat_condense,
     chat_episodes,
@@ -378,6 +379,9 @@ _FINISHED_WORK_NOTE = (
 #: What the model reads as the message when a thread starts on its task (``conversations.brief``).
 _START_TASK = "(Start working on the task of this thread now.)"
 
+#: The same after the user answered an approval request whose reply had already ended.
+_GO_ON = "(Go on now that the user answered your approval request.)"
+
 
 @dataclass(frozen=True)
 class _Ask:
@@ -412,6 +416,16 @@ def _note_attached_documents(prepared: PreparedStep, history: list[HistoryTurn],
             prepared.trace.record(TurnToolCall(tool_id, tool_id, True, attachment.rules))
 
 
+def _with_approval_outcomes(
+    db: Session, conversation_id: int, message: str, prepared: PreparedStep
+) -> chat_approvals.Outcomes:
+    """``message`` with what became of the calls the user answered late; results from outside count as read now."""
+    outcomes = chat_approvals.with_outcomes(db, conversation_id, message)
+    for tool_id, tool_name, rules in outcomes.untrusted:
+        prepared.trace.record(TurnToolCall(tool_id, tool_name, True, rules))
+    return outcomes
+
+
 def _next_ask(
     db: Session,
     conversation: models.Conversation | None,
@@ -422,7 +436,8 @@ def _next_ask(
     """What ``inbound`` asks for, or ``None`` for a ``continue`` frame where nothing waits for a reply.
 
     ``files`` are the user's attachments named in ``inbound``. A ``continue`` frame
-    answers the last message if the user wrote it, else a new thread's task.
+    answers the last message if the user wrote it, else a new thread's task, else
+    what the user answered to an approval request (``services/chat_approvals.py``).
     """
     if not inbound.continues:
         text = inbound.text
@@ -441,7 +456,7 @@ def _next_ask(
         parent_files = chat_attachments.of_parent_message(db, conversation)
         return _Ask(_START_TASK, conversation.brief, "", attachments=chat_attachments.for_model(parent_files))
     if last.role != models.MessageRole.USER:
-        return None
+        return _Ask(_GO_ON, _GO_ON, "") if chat_approvals.has_outcomes(db, conversation.id) else None
     text, attached = last.content, chat_attachments.for_model(last.attachments)
     if history and not history[-1].assistant:
         waiting = history.pop()  # with the messages added to it
@@ -672,7 +687,7 @@ async def ws_chat(  # noqa: C901
                 # Deleted while the socket was idle (another tab): end with the notice.
                 _require_conversation(db, conversation_id, user.id)
             # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
-            conversation_id = conversation.id
+            conversation_id = broker.conversation_id = conversation.id
 
             shown_files = [AttachmentResponse.model_validate(row).model_dump() for row in files]
             user_message_id = _store_ask(db, conversation_id, conversation, ask, files)
@@ -771,6 +786,8 @@ async def ws_chat(  # noqa: C901
             llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
             llm_user_msg = mail_cards.with_outcomes(db, conversation_id, llm_user_msg)
             llm_user_msg = thread_handovers.with_moved(db, conversation, llm_user_msg)
+            outcomes = _with_approval_outcomes(db, conversation_id, llm_user_msg, prepared)
+            llm_user_msg = outcomes.message
             # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
             for call in chat_history.replayed_untrusted_reads(history):
                 prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
@@ -876,6 +893,7 @@ async def ws_chat(  # noqa: C901
             _require_conversation(db, conversation_id, user.id)
             is_last = not (turn_control.stopped or carried_over)
             _note_reply(db, conversation, assistant_record, prepared, watched=inbox.watched, is_last=is_last)
+            chat_approvals.tell(db, conversation_id, outcomes.ids)
             # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
             # that reloads the conversation right after the turn sees them; the
             # title below is best-effort and commits later.

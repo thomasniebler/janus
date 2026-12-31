@@ -30,7 +30,7 @@ const currentUser: User = { id: 1, username: 'janus-admin', is_admin: true, goog
 
 const renderLayout = (path = '/memory') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  queryClient.setQueryData(['planner', 'suggestions'], []);
+  queryClient.setQueryData(['waiting'], { items: [], tidying: [] });
   queryClient.setQueryData(['conversations'], []);
   queryClient.setQueryData(['dashboard', 'schedule'], []);
   queryClient.setQueryData(['dashboard', 'tasks'], []);

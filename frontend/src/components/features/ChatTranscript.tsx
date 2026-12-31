@@ -8,6 +8,7 @@ import type { Episode } from '../../lib/episodeApi';
 import type { ConversationSummary } from '../../types';
 import { Button } from '../ui/Button';
 import { ChatMessageRow } from './ChatMessageRow';
+import { ParkedApprovals } from './waiting/ParkedApprovals';
 import { FinishedWork, NewDivider, ThreadLine } from './FinishedWork';
 import { JanusPost } from './JanusPost';
 import { JanusStartedNote } from './JanusConversationMarkers';
@@ -285,6 +286,7 @@ export const ChatTranscript: React.FC<ChatTranscriptProps> = ({
           />
         );
       })}
+      <ParkedApprovals />
     </div>
   );
 };

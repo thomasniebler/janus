@@ -6,15 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dashboardApi, plannerApi } from '../api';
 import { email, event, task } from '../components/features/now/nowFixtures';
-import { triggerProposalCountQueryKey } from '../components/features/triggers/triggerProposalCount';
+import { approvalItem, coachItem, conversationItem, suggestionItem, waitingList } from '../components/features/waiting/waitingFixtures';
 import { createPageContextStore, PageContextStoreContext } from '../contexts/pageContext';
 import { coachesApi, type Coach } from '../lib/coachesApi';
 import { questionApi } from '../lib/questionApi';
 import { vacationApi } from '../lib/vacationApi';
+import { waitingApi, type WaitingItem } from '../lib/waitingApi';
 import { runningCoach } from '../test/coachFixtures';
 import { stubMatchMedia } from '../test/matchMedia';
 import { vacationOff } from '../test/vacationFixtures';
-import type { ConversationSummary, PlannerSuggestion } from '../types';
 import NowPage from './NowPage';
 
 vi.mock('../api', async (importOriginal) => {
@@ -29,22 +29,21 @@ vi.mock('../lib/vacationApi', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
-const suggestion = (id: number, title: string, type: PlannerSuggestion['suggestion_type'] = 'task'): PlannerSuggestion => ({
-  id, suggestion_type: type, status: 'pending', source: 'email_agent', title, reason: 'She needs it soon.', all_day: false,
-  source_email_sender: 'Anna Berg', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z',
-});
+const ok = <T,>(data: T) => ({ data }) as never;
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
-const renderNow = (conversations: ConversationSummary[] = [], store = createPageContextStore(), coaches: Coach[] = []) => {
+/** What the server answers, one list per request; the last one stays. */
+const waitsFor = (...lists: WaitingItem[][]) => {
+  // A spy, not a module mock: the module registry is shared between test files (`isolate: false`).
+  const list = vi.spyOn(waitingApi, 'list').mockReset().mockResolvedValue(ok(waitingList(lists.at(-1))));
+  for (const items of lists.slice(0, -1)) list.mockResolvedValueOnce(ok(waitingList(items)));
+};
+
+const renderNow = (store = createPageContextStore(), coaches: Coach[] = []) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // Queries of modules that other test files share are seeded (see `triggerProposalCount.ts`).
-  queryClient.setQueryDefaults(['conversations'], { staleTime: Infinity });
   queryClient.setQueryDefaults(['coaches'], { staleTime: Infinity });
   queryClient.setQueryData(['coaches'], { coaches, google_connected: false, drive_allowed: false });
-  queryClient.setQueryDefaults(triggerProposalCountQueryKey, { staleTime: Infinity });
-  queryClient.setQueryData(['conversations'], conversations);
-  queryClient.setQueryData(triggerProposalCountQueryKey, { open: 0 });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
@@ -56,12 +55,10 @@ const renderNow = (conversations: ConversationSummary[] = [], store = createPage
   );
 };
 
-const ok = <T,>(data: T) => ({ data }) as never;
-
 describe('NowPage', () => {
   beforeEach(() => {
     stubMatchMedia(true);
-    vi.mocked(plannerApi.getSuggestions).mockReset().mockResolvedValue(ok([]));
+    waitsFor([]);
     vi.mocked(plannerApi.approveSuggestion).mockReset().mockResolvedValue(ok({}));
     vi.mocked(plannerApi.dismissSuggestion).mockReset().mockResolvedValue(ok({}));
     vi.mocked(dashboardApi.getSchedule).mockReset().mockResolvedValue(ok([]));
@@ -73,10 +70,11 @@ describe('NowPage', () => {
 
   it('answers a coach right on the card and then has nothing left to ask', async () => {
     const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(ok({ ...runningCoach, question: null }));
-    renderNow([], createPageContextStore(), [runningCoach]);
+    waitsFor([coachItem], []);
+    renderNow(createPageContextStore(), [runningCoach]);
 
     const card = await screen.findByRole('region', { name: 'Next question' });
-    expect(within(card).getByRole('heading', { level: 1, name: 'How did it go today?' })).toBeInTheDocument();
+    expect(await within(card).findByRole('heading', { level: 1, name: 'How did it go today?' })).toBeInTheDocument();
     expect(within(card).getByText('Running, 45 min planned')).toBeInTheDocument();
     await userEvent.setup().click(within(card).getByRole('radio', { name: 'As planned' }));
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Save' }));
@@ -87,9 +85,8 @@ describe('NowPage', () => {
   });
 
   it('asks one question at a time and brings the next after an answer', async () => {
-    vi.mocked(plannerApi.getSuggestions)
-      .mockResolvedValueOnce(ok([suggestion(1, 'Sign the contract'), suggestion(2, 'Parents’ evening', 'event')]))
-      .mockResolvedValue(ok([suggestion(2, 'Parents’ evening', 'event')]));
+    const second = suggestionItem(2, 'Parents’ evening', 'event');
+    waitsFor([suggestionItem(1, 'Sign the contract'), second], [second]);
     renderNow();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Add “Sign the contract” to your tasks?' })).toBeInTheDocument();
@@ -103,7 +100,7 @@ describe('NowPage', () => {
   });
 
   it('dismisses on No, and Later only moves the question back', async () => {
-    vi.mocked(plannerApi.getSuggestions).mockResolvedValue(ok([suggestion(1, 'First'), suggestion(2, 'Second')]));
+    waitsFor([suggestionItem(1, 'First'), suggestionItem(2, 'Second')]);
     renderNow();
     const user = userEvent.setup();
 
@@ -118,7 +115,7 @@ describe('NowPage', () => {
   });
 
   it('keeps the question and says so when the answer could not be saved', async () => {
-    vi.mocked(plannerApi.getSuggestions).mockResolvedValue(ok([suggestion(1, 'First')]));
+    waitsFor([suggestionItem(1, 'First')]);
     vi.mocked(plannerApi.approveSuggestion).mockRejectedValue(new Error('offline'));
     renderNow();
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Yes, add it' }));
@@ -129,9 +126,8 @@ describe('NowPage', () => {
   it('skips what Janus wrote without opening it', async () => {
     // A spy, not a module mock: the module registry is shared between test files (`isolate: false`).
     vi.spyOn(questionApi, 'skip').mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok(undefined));
-    renderNow([
-      { id: 9, title: 'Bill', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z', origin: 'janus', unread: true },
-    ]);
+    waitsFor([conversationItem], [conversationItem], []);
+    renderNow();
     const user = userEvent.setup();
     expect(await screen.findByRole('link', { name: 'Read it' })).toHaveAttribute('href', '/chat?conversation=9');
     await user.click(screen.getByRole('button', { name: 'Skip' }));
@@ -142,15 +138,19 @@ describe('NowPage', () => {
     expect(questionApi.skip).toHaveBeenCalledWith(9);
   });
 
-  it('puts a tool call that waits for approval first', async () => {
-    vi.mocked(plannerApi.getSuggestions).mockResolvedValue(ok([suggestion(1, 'First')]));
-    const { container } = renderNow([
-      { id: 9, title: 'Contract', created_at: '2026-12-28T06:00:00Z', updated_at: '2026-12-28T06:00:00Z', origin: 'user', activity: 'approval' },
-    ]);
-    expect(await screen.findByText('Then 1 more.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'May I go on?' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Take a look' })).toHaveAttribute('href', '/chat?conversation=9');
+  it('shows all an approval would do, sends the answer, and leads to the whole list', async () => {
+    const answer = vi.spyOn(waitingApi, 'answerApproval').mockReset().mockResolvedValue(ok(undefined));
+    const next = suggestionItem(1, 'First');
+    waitsFor([approvalItem, next], [next]);
+    const { container } = renderNow();
+    expect(await screen.findByRole('link', { name: 'Then 1 more' })).toHaveAttribute('href', '/waiting');
+    expect(screen.getByRole('heading', { name: 'Send mail?' })).toBeInTheDocument();
+    expect(screen.getByText('office@heating.example')).toBeInTheDocument();
     expect(container.querySelector('[data-owl-mood="alert"]')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Send it' }));
+    expect(answer).toHaveBeenCalledWith(3, 'approve');
+    expect(await screen.findByRole('heading', { name: 'Add “First” to your tasks?' })).toBeInTheDocument();
+    answer.mockRestore();
   });
 
   it.each([true, false])('shows the day ahead and the important mail (wide=%s)', async (isWide) => {
@@ -191,7 +191,7 @@ describe('NowPage', () => {
     );
     vi.mocked(dashboardApi.getImportantEmails).mockResolvedValue(ok([1, 2, 3, 4].map((id) => email(id, 'Anna', `Mail ${id}`))));
     const store = createPageContextStore();
-    const { container } = renderNow([], store);
+    const { container } = renderNow(store);
     await screen.findByText('Late');
     await screen.findByText('Event 2');
     await screen.findByText('Mail 3');

@@ -20,7 +20,8 @@ up with them, and ``__USER_MESSAGE__`` for a message another socket sent. Reques
 
 The queue is bounded (:data:`MAX_QUEUED_MESSAGES`): a client that sends more messages than that
 while a turn runs ends the session with 1008 instead of growing the backlog of LLM turns. A
-server shutdown (close code 1012) refuses waiting approvals, so it is not held up by them.
+server shutdown (close code 1012) ends the wait for approvals, so it is not held up by them; the
+requests stay open (``services/chat_approvals.py``).
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from typing import Protocol
 from fastapi import WebSocket, WebSocketDisconnect, status
 
 from janus.services import live_chats, page_context, plan_step_events, tool_call_events
-from janus.services.tool_approval import TOOL_APPROVAL_PREFIX, ToolApprovalBroker
+from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX, ToolApprovalBroker
 from janus.services.ui_actions import UI_ACTION_PREFIX
 from janus.services.ui_blocks import UI_BLOCK_PREFIX
 from janus.services.ui_introspection import UI_INTROSPECTION_PREFIX
@@ -170,10 +171,14 @@ class ChatInbox:
             return None
         return "approval" if self._broker is not None and self._broker.waiting else "running"
 
-    @property
-    def waiting_approvals(self) -> list[live_chats.WaitingApproval]:
-        """The tool calls that wait for the owner."""
-        return self._broker.waiting_approvals if self._broker is not None else []
+    def decide(self, call_id: str, decision: str) -> bool:
+        """Answer an approval card from a worker thread (``live_chats.LiveChat.decide``)."""
+        frame = json.dumps({"type": TOOL_APPROVAL_FRAME_TYPE, "call_id": call_id, "decision": decision})
+
+        async def apply() -> bool:
+            return self.answer_approval(frame, call_id)
+
+        return asyncio.run_coroutine_threadsafe(apply(), self._loop).result(_POST_SECONDS)
 
     def answer_approval(self, frame: str, call_id: str) -> bool:
         """Apply the owner's ``tool_approval`` frame from outside a socket; whether ``call_id`` still waited."""

@@ -41,6 +41,7 @@ const PHASE_STYLES: Record<ToolCallPhase, PhaseStyle> = {
 const APPROVAL_LABELS: Record<ToolApprovalDecision, string> = {
   approved: 'approved by you',
   denied: 'denied by you',
+  waiting: 'waits for your answer',
   timeout: 'not answered in time',
   disconnected: 'not answered (disconnected)',
   unavailable: 'needs approval in the web UI',

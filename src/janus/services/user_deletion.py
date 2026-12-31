@@ -8,6 +8,7 @@ from janus import models
 from janus.services import (
     artifacts,
     character_state_service,
+    chat_approvals,
     coach_service,
     device_access,
     janus_notes,
@@ -26,6 +27,7 @@ _OWNING_SERVICES = (
     janus_notes,
     coach_service,
     artifacts,
+    chat_approvals,
 )
 
 

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { OWL_IN_BAR_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useOwlStatus } from '../features/now/useOwlStatus';
+import { OwlLine } from '../features/waiting/OwlLine';
 import { FacetOwl, type FacetShell } from '../ui/FacetOwl';
 
 const BAND_CLASSES: Record<FacetShell, string> = {
@@ -31,7 +32,7 @@ export const OwlBand: React.FC<OwlBandProps> = ({ shell, place, className = '', 
   return (
     <div data-testid="owl-band" className={`relative ${BAND_CLASSES[shell]} ${className}`}>
       <div className={`mx-auto flex h-14 w-full items-end justify-between gap-4 px-4 sm:px-6 md:h-[84px] lg:px-8 ${rowClassName}`}>
-        <p className="min-w-0 self-center truncate text-base font-semibold md:text-xl">{owl.line}</p>
+        <OwlLine owl={owl} className="min-w-0 self-center truncate text-base font-semibold md:text-xl" />
         <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-[84px] shrink-0 md:w-32" />
       </div>
     </div>

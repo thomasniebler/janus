@@ -123,6 +123,8 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 
 **Chat asks per call.** Chat does not use the unattended switch. A `required` tool pauses for an approval card showing the tool and its redacted arguments; it runs only if the user approves that call. `planner.local.write` defaults to *Always allow*, because its writes stay in Janus and delete nothing. Per tool, the **In chat: Ask / Off / Always allow** switch changes this; *Off* withholds the tool from chat entirely. The user-wide *In chat: Allow all* mode pre-confirms every requested tool that no toolbox or category setting sets to *Ask every time* or *Off*. Injection escalation still refuses consequential tools after a detection.
 
+**Approvals wait, and cover one call.** A request is stored in `chat_approvals` with the call's exact arguments (encrypted). When the user approves it after its reply ended, `parked_approvals.py` runs that tool with those stored arguments, once, and the model cannot change them. The tool is rebuilt through `RuntimeAdapter`, so a toolbox switched *Off* in the meantime is refused. Only the web session of the owner can answer; device tokens and text in a chat cannot. The result reaches the model as untrusted content if the tool's output is.
+
 **Approval cards show the whole call.** A card shows each string argument up to 24,000 characters and all arguments up to 48,000 (`tool_call_events.APPROVAL_*_MAX_CHARS`). A call whose arguments do not fit is refused without a card (`too_long_to_show`), so the user never approves a call they cannot see in full.
 
 ## Recipient check

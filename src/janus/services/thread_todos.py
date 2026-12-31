@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import models
-from janus.services import chat_threads, live_chats, task_backends, work_steps
+from janus.services import chat_approvals, chat_threads, live_chats, task_backends, work_steps
 from janus.services.chat_threads import ChatThreadError
 from janus.time_utils import utcnow
 
@@ -48,16 +48,22 @@ def link(db: Session, thread: models.Conversation, todo_id: int) -> None:
     db.commit()
 
 
-def _is_busy(thread: models.Conversation) -> bool:
+def _is_busy(db: Session, thread: models.Conversation) -> bool:
     runner = chat_threads.runner
     waiting = runner.waiting(thread.user_id) if runner is not None else frozenset()
-    return thread.id in live_chats.activities(thread.user_id) or thread.id in waiting
+    return thread.id in live_chats.activities(thread.user_id) or thread.id in waiting or _waits(db, thread)
+
+
+def _waits(db: Session, thread: models.Conversation) -> bool:
+    """Whether the thread waits for an approval."""
+    return bool(chat_approvals.waiting(db, thread.user_id, thread.id))
 
 
 def _close(db: Session, thread: models.Conversation, *, by_janus: bool) -> None:
     thread.done_at = utcnow()
     thread.done_by_janus = by_janus
     thread.close_asked = False
+    chat_approvals.drop_waiting(db, thread.id)  # nobody works on it any more
     todo = _todo(db, thread)
     if todo is not None and todo.status != models.TaskStatus.DONE:
         todo.status = models.TaskStatus.DONE
@@ -86,6 +92,8 @@ def set_done(db: Session, thread: models.Conversation, done: bool) -> None:
 def check_can_finish(db: Session, thread: models.Conversation, *, todo_done: bool) -> None:
     """Refuse to close a thread whose steps or task are still to do: a result is not always the end of the task."""
     work_steps.check_finished(thread)
+    if _waits(db, thread):
+        raise ChatThreadError("the user has not answered your approval request yet")
     todo = _todo(db, thread)
     if todo is not None and todo.status != models.TaskStatus.DONE and not todo_done:
         raise ChatThreadError(
@@ -98,7 +106,7 @@ def after_reply(db: Session, thread: models.Conversation, *, finished: bool, blo
 
     No commit of its own. The report stays new: the user has not seen the result yet.
     """
-    if thread.parent_id is None or thread.done_at is not None or block_types & _ASKING_BLOCKS:
+    if thread.parent_id is None or thread.done_at is not None or block_types & _ASKING_BLOCKS or _waits(db, thread):
         return
     todo = _todo(db, thread)
     if finished or (todo is not None and todo.status == models.TaskStatus.DONE):
@@ -121,7 +129,7 @@ def follow_task(db: Session, task: models.PlannerTask, *, was_done: bool) -> Non
     if not is_done:
         thread.done_at = None
         thread.close_asked = False
-    elif thread.done_at is None and _is_busy(thread):
+    elif thread.done_at is None and _is_busy(db, thread):
         thread.close_asked = True
     elif thread.done_at is None:
         _close(db, thread, by_janus=False)

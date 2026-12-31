@@ -29,6 +29,7 @@ const Login = lazy(withStaleChunkReload(() => import('./pages/Login')));
 const Emails = lazy(withStaleChunkReload(() => import('./pages/Emails')));
 const DayPage = lazy(withStaleChunkReload(() => import('./pages/DayPage')));
 const CoachesPage = lazy(withStaleChunkReload(() => import('./pages/CoachesPage')));
+const WaitingPage = lazy(withStaleChunkReload(() => import('./pages/WaitingPage')));
 const HistoryPage = lazy(withStaleChunkReload(() => import('./pages/HistoryPage')));
 const Settings = lazy(withStaleChunkReload(() => import('./pages/Settings')));
 const MorningBriefing = lazy(withStaleChunkReload(() => import('./pages/MorningBriefing')));
@@ -190,6 +191,7 @@ const AppRouter: React.FC = () => {
                 <Route path="/tasks" element={<RunsRedirect />} />
                 <Route path="/day" element={<DayPage />} />
                 <Route path="/planner" element={<Navigate to="/day" replace />} />
+                <Route path="/waiting" element={<WaitingPage />} />
                 <Route path="/coaches" element={<CoachesPage />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/emails" element={<Emails />} />

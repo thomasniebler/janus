@@ -15,7 +15,7 @@ from janus import config, models, security, tool_policy
 from janus import database as db_module
 from janus import llm_service as llm_mod
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
-from janus.services import live_chats
+from janus.services import chat_approvals
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, TOOL_EVENT_PREFIX, ToolEventTracker
 from janus.websocket.chat_inbox import ChatInbox
@@ -137,8 +137,10 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
         assert request["timeout_seconds"] == config.settings.chat_tool_approval_timeout_seconds
         assert _tasks(db) == []  # paused, nothing ran yet
         owner = db.query(models.User).filter(models.User.username == "approval-user").one()
-        ((_chat, waiting),) = live_chats.waiting_approvals(owner.id)
-        assert (waiting.call_id, waiting.tool) == (request["call_id"], "Change your tasks")
+        (waiting,) = chat_approvals.waiting(db, owner.id)
+        assert (waiting.call_id, waiting.display_name) == (request["call_id"], "Change your tasks")
+        assert chat_approvals.args_of(waiting)["title"] == "Buy milk"
+        assert "Buy milk" not in waiting.args_encrypted
 
         _answer(ws, request["call_id"], "approve")
         frames = _until_end(ws)
@@ -147,7 +149,7 @@ def test_required_tool_runs_only_after_approve(auth_client, script, db):
     assert (end["call_id"], end["phase"], end["approval"]) == (request["call_id"], "end", "approved")
     assert _tasks(db) == ["Buy milk"]
     assert _stored_calls(db) == [("create_local_task", "end", "approved")]
-    assert live_chats.waiting_approvals(owner.id) == []
+    assert db.query(models.ChatApproval).count() == 0
 
 
 def test_deny_blocks_the_call_and_is_recorded(auth_client, script, db):
@@ -168,8 +170,8 @@ def test_deny_blocks_the_call_and_is_recorded(auth_client, script, db):
     assert [event.message for event in refused] == ["Refused tool call create_local_task"]
 
 
-def test_unanswered_request_times_out_as_declined(auth_client, script, db, monkeypatch):
-    """No answer within the configured timeout counts as a refusal."""
+def test_a_reply_goes_on_without_an_answer_and_the_request_stays_open(auth_client, script, db, monkeypatch):
+    """After its own wait the reply ends; the call has not run, and still waits for the user."""
     monkeypatch.setattr(config.settings, "chat_tool_approval_timeout_seconds", 0.3)
     script.append(("create_local_task", {"title": "Later"}))
     with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
@@ -177,13 +179,14 @@ def test_unanswered_request_times_out_as_declined(auth_client, script, db, monke
         _, request = _until_approval(ws)
         assert request["timeout_seconds"] == 0.3
         frames = _until_end(ws)
-        # A late answer for the expired call changes nothing.
-        _answer(ws, request["call_id"], "approve")
 
     end = _events(frames)[-1]
-    assert (end["phase"], end["approval"]) == ("blocked", "timeout")
+    assert (end["phase"], end["approval"]) == ("blocked", "waiting")
+    assert "stays open" in end["result_preview"]
     assert _tasks(db) == []
-    assert _stored_calls(db) == [("create_local_task", "blocked", "timeout")]
+    assert _stored_calls(db) == [("create_local_task", "blocked", "waiting")]
+    (waiting,) = db.query(models.ChatApproval).all()
+    assert (waiting.call_id, waiting.status) == (request["call_id"], "waiting")
 
 
 def test_an_approval_outlives_its_socket_and_is_answered_after_coming_back(auth_client, script, db):

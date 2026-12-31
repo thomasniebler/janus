@@ -17,11 +17,17 @@ pauses until the user answers an approval request:
    :meth:`ToolApprovalBroker.handle_frame`, which resolves that call's future.
 
 Only ``approve`` for that exact ``call_id`` runs the tool, once, with the
-arguments the request showed. Deny, the timeout, a closed connection, or a
-client that cannot show the request answer the model with the tool-policy
-refusal shape (``BLOCKED: <tool> was not run because ...``), so the JAN-249
-recorder stores the call as ``blocked``; the decision itself is kept in
+arguments the request showed. Every other outcome answers the model with the
+tool-policy refusal shape (``BLOCKED: <tool> was not run because ...``), so the
+JAN-249 recorder stores the call as ``blocked``; the decision itself is kept in
 :attr:`ToolApprovalBroker.decisions` and persisted on the tool-call row.
+
+A request in a stored conversation is kept (``services/chat_approvals.py``)
+until the user answers. When the reply cannot wait any longer (the timeout, a
+closed session), the call is *parked*: the model hears that it still waits, and
+``parked_approvals.py`` runs it once the user approves. Deny, a stopped
+reply, or a client that cannot show the request end it.
+
 A broker belongs to one chat session (``websocket/chat_inbox.py``), not to a
 socket: a call keeps waiting when the user leaves the chat, and the same user
 answers it after opening that conversation again. No other conversation can.
@@ -47,9 +53,8 @@ from langchain_core.tools import BaseTool, StructuredTool
 from janus import event_logger, models
 from janus.agent_toolboxes.shared import TurnTrace, human_approved_call
 from janus.runtime_adapter import ToolCallLog, ToolCallRecord
-from janus.services.live_chats import WaitingApproval
+from janus.services import chat_approvals
 from janus.services.tool_call_events import APPROVAL_ARG_STRING_MAX_CHARS, APPROVAL_ARGS_MAX_CHARS, preview_args
-from janus.time_utils import utcnow
 from janus.tool_registry import ToolRegistryEntry
 
 logger = logging.getLogger(__name__)
@@ -64,6 +69,10 @@ TIMEOUT = "timeout"
 DISCONNECTED = "disconnected"
 UNAVAILABLE = "unavailable"
 STOPPED = "stopped"
+#: The reply went on without an answer; the request stays open.
+PARKED = "waiting"
+#: Outcomes that say nothing about what the user wants.
+_UNANSWERED = frozenset({TIMEOUT, DISCONNECTED})
 
 _CLIENT_DECISIONS = {"approve": APPROVED, "deny": DENIED, "always": APPROVED}
 #: Client decision that approves the call *and* switches the capability to *Always allow* (JAN-359).
@@ -87,6 +96,12 @@ _REFUSAL_REASONS = {
 
 def refusal_message(tool_name: str, decision: str) -> str:
     """Return what a refused call answers the model (the tool-policy ``BLOCKED`` shape)."""
+    if decision == PARKED:
+        return (
+            f"BLOCKED: {tool_name} was not run because the user has not answered the approval request yet. The request "
+            "stays open, and you will hear of the answer; if they approve, this exact call runs by itself. Do not call "
+            "it again and do not say it was done. Finish what does not depend on it, and tell the user it waits."
+        )
     reason = _REFUSAL_REASONS.get(decision, "the user declined")
     return (
         f"BLOCKED: {tool_name} was not run because {reason}. Nothing was changed. "
@@ -149,8 +164,8 @@ class ToolApprovalBroker:
         self.timeout_seconds = timeout_seconds
         self._loop = asyncio.get_running_loop()
         self._pending: dict[str, asyncio.Future[str]] = {}
-        #: What each pending call is, for the inbox. Replaced, never changed in place: other threads read it.
-        self._waiting_approvals: dict[str, WaitingApproval] = {}
+        #: The stored conversation the requests belong to; without one they end with their reply.
+        self.conversation_id: int | None = None
         #: Called on the event loop when a call starts or stops waiting for the user.
         self.on_waiting_change: Callable[[], None] = lambda: None
         self._started: dict[str, asyncio.Event] = {}
@@ -164,11 +179,6 @@ class ToolApprovalBroker:
     def waiting(self) -> frozenset[str]:
         """The ``call_id``s waiting for the user's answer."""
         return frozenset(self._pending)
-
-    @property
-    def waiting_approvals(self) -> list[WaitingApproval]:
-        """The waiting calls with their tool and the time they were asked; safe from any thread."""
-        return list(self._waiting_approvals.values())
 
     # -- event-loop side -------------------------------------------------
 
@@ -197,8 +207,6 @@ class ToolApprovalBroker:
                 return self._decide(call_id, STOPPED)
             future: asyncio.Future[str] = self._loop.create_future()
             self._pending[call_id] = future
-            waiting = WaitingApproval(call_id, request.display_name, utcnow())
-            self._waiting_approvals = {**self._waiting_approvals, call_id: waiting}
             self.on_waiting_change()
             try:
                 await self._send(request.to_marker())
@@ -207,9 +215,6 @@ class ToolApprovalBroker:
                 decision = TIMEOUT
             finally:
                 self._pending.pop(call_id, None)
-                self._waiting_approvals = {
-                    key: approval for key, approval in self._waiting_approvals.items() if key != call_id
-                }
                 self.on_waiting_change()
         finally:
             self._started.pop(call_id, None)
@@ -298,6 +303,31 @@ class ToolApprovalBroker:
             future.cancel()
             return TIMEOUT
 
+    def _ask(self, request: ToolApprovalRequest, kwargs: dict[str, Any]) -> str:
+        """Keep the request, wait for the answer as long as this reply can, and return what became of it."""
+        if self._send is None or self.conversation_id is None:
+            return self._await_decision(request)
+        card = {
+            "call_id": request.call_id,
+            "tool_id": request.tool_id,
+            "tool_name": request.tool_name,
+            "display_name": request.display_name,
+            "risk_level": request.risk_level,
+            "reason": request.reason,
+        }
+        asked = chat_approvals.ask(self._user_id, self.conversation_id, card, kwargs)
+        if asked is None:
+            return self._await_decision(request)
+        if asked.is_repeat:
+            return self._decide(request.call_id, PARKED)
+        decision = self._await_decision(request)
+        if decision in _UNANSWERED:
+            return self._decide(request.call_id, PARKED)
+        if not chat_approvals.claim(asked.id) and decision == APPROVED:
+            # Answered at the same moment from outside this reply, which acts on it.
+            return self._decide(request.call_id, PARKED)
+        return decision
+
     def _reason(self, entry: ToolRegistryEntry, tool_name: str, args: dict[str, Any]) -> str:
         """Why the tool wants to run, with what this call's arguments leave open."""
         reason = entry.approval_reason or entry.description
@@ -331,7 +361,7 @@ class ToolApprovalBroker:
                 # The user would approve text they cannot see: refuse instead of asking.
                 log.records.append(ToolCallRecord(tool.name, entry.id, "refused", "too_long_to_show"))
                 return refusal_message(tool.name, "too_long_to_show")
-            decision = self._await_decision(
+            decision = self._ask(
                 ToolApprovalRequest(
                     call_id=call_id,
                     tool_id=entry.id,
@@ -342,20 +372,22 @@ class ToolApprovalBroker:
                     args=args,
                     args_truncated=args_truncated,
                     timeout_seconds=self.timeout_seconds,
-                )
+                ),
+                kwargs,
             )
             if decision == APPROVED:
                 self._apply_always(call_id, entry)
                 with human_approved_call():
                     return tool.invoke(kwargs)
             log.records.append(ToolCallRecord(tool.name, entry.id, "refused", f"user_{decision}"))
-            event_logger.log(
-                models.EventType.WARNING,
-                "ToolApproval",
-                f"Refused tool call {tool.name}",
-                {"user_id": self._user_id, "tool_id": entry.id, "reason": f"user_{decision}"},
-                user_id=self._user_id,
-            )
+            if decision != PARKED:
+                event_logger.log(
+                    models.EventType.WARNING,
+                    "ToolApproval",
+                    f"Refused tool call {tool.name}",
+                    {"user_id": self._user_id, "tool_id": entry.id, "reason": f"user_{decision}"},
+                    user_id=self._user_id,
+                )
             return refusal_message(tool.name, decision)
 
         return _clone(tool, run)
@@ -366,6 +398,7 @@ __all__ = [
     "APPROVED",
     "DENIED",
     "DISCONNECTED",
+    "PARKED",
     "STOPPED",
     "TIMEOUT",
     "TOOL_APPROVAL_FRAME_TYPE",
