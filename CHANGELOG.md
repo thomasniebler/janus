@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.40.0](https://github.com/thomasniebler/janus/compare/v1.39.0...v1.40.0) (2026-12-31)
+
+
+### Features
+
+* **tools:** create GitHub issues from chat ([#142](https://github.com/thomasniebler/janus/issues/142)) ([9b09a65](https://github.com/thomasniebler/janus/commit/9b09a65b6a2008af677b9340795a0e14d8c436d5))
+* **topics:** let group topics gather mail by marker keywords ([#143](https://github.com/thomasniebler/janus/issues/143)) ([3175ed5](https://github.com/thomasniebler/janus/commit/3175ed50e33e1a748db242b38d3185b0385a4e5b))
+
+
+### Bug Fixes
+
+* **whatsapp:** tell the user's own messages from the chat partner's ([#141](https://github.com/thomasniebler/janus/issues/141)) ([64f3ed0](https://github.com/thomasniebler/janus/commit/64f3ed026e75fc7cf51f8df90274302234af0c4d))
+
 ## [1.39.0](https://github.com/thomasniebler/janus/compare/v1.38.0...v1.39.0) (2026-12-30)
 
 
