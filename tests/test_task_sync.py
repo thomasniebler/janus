@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import event
 
-from janus import models, planner_service, trigger_definition_service
+from janus import domain_changes, models, planner_service, trigger_definition_service
 from janus.connectors.task_lists import RemoteTask, TaskGoneError, TaskListError
 from janus.services import (
     oauth_connection_service,
@@ -646,3 +646,16 @@ def test_the_worker_syncs_tasks_every_round_and_the_rest_every_sixth(monkeypatch
     with pytest.raises(KeyboardInterrupt):
         planner_worker.planner_sync_loop()
     assert rounds == ["all", *["tasks"] * 5, "all"]
+
+
+def test_a_failed_background_fetch_reaches_the_open_page(world, monkeypatch):
+    """The page is told to look again when a fetch failed, although no task changed."""
+    published = []
+    domain_changes.install()
+    monkeypatch.setattr(domain_changes.bus, "has_subscribers", lambda: True)
+    monkeypatch.setattr(domain_changes.bus, "publish", lambda *args: published.append(args))
+    world.choose(GOOGLE)
+    published.clear()
+    world.google.error = TaskListError("Google is busy right now.", stops_sync=True)
+    planner_service.PlannerService(world.db).sync_task_backends(world.user.id)
+    assert published
