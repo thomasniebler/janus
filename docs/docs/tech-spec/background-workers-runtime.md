@@ -332,7 +332,7 @@ Each mail worker (`workers/email.py`) does a bounded initial sync (default 100 m
 
 1. store the email for its account's owner;
 2. apply the owner's regex rules (`re2`); a SPAM or IGNORE rule is final;
-3. if the trigger worker is enabled and the owner has an enabled `mail.received` definition whose filter admits this mail, emit `mail.received`: the Mail processing run decides through `mail.processing` (`set_email_priority`, which also sets `emails.needs_reply`, `create_reminder`, `track_email_topic`, `suggest_planner_item`), which write only Janus-local state;
+3. if the trigger worker is enabled and the owner has an enabled `mail.received` definition whose filter admits this mail, emit `mail.received`: the Mail processing run decides through `mail.processing` (`set_email_priority`, which also sets `emails.needs_reply` and files the mail by topic marker keywords, `create_reminder`, `track_email_topic`, `suggest_planner_item`), which write only Janus-local state;
 4. otherwise run the synchronous path: a constrained JSON classifier guided by the character profile, plus the reminder, topic and planner-suggestion extractors;
 5. stage attachments as knowledge sources (not for SPAM/IGNORE).
 
@@ -389,7 +389,7 @@ With `telegram_bots.chat_enabled` (off by default, `PUT /api/telegram/chat`) the
 - **Knowledge index** (`services/knowledge_index.py`). Every 60 s: ingest up to 50 knowledge sources (staged attachments and uploads parsed with markitdown when the `documents` extra is installed; mail, chats, events and tasks rebuilt as sources; a Janus chat only once the memory review has read all of it), then embed stale facts, topics, chunks and entities. It does nothing without an embedding provider or without sqlite-vec. Memory and topic writes also embed inline after commit. `janus knowledge backfill` and `janus knowledge reembed` run the same passes from the CLI.
 - **Memory compaction** runs on a background thread started from the Memory page; it merges overlapping facts and archives the originals (`memory_curation.apply_compactions`, shared with the memory review).
 - **Memory review** is the `builtin.memory_review` trigger, below.
-- **Topics** are captured from mail, corroborated by several mails before promotion, and read by the briefing, the digest and the topic tools.
+- **Topics** are captured from mail (by marker keywords once a mail has its priority, on both paths of [Mail ingestion](#mail-ingestion), and by the model), corroborated by several mails before promotion, and read by the briefing, the digest and the topic tools.
 
 ## Memory review
 

@@ -31,11 +31,12 @@ export const kitchenTopic: TopicDetail = {
   ],
 };
 
-export const emptyContents: TopicContents = { threads: [], tasks: [], automations: [], artifacts: [], mentions: [], mention_count: 0 };
+export const emptyContents: TopicContents = { subtopics: [], threads: [], tasks: [], automations: [], artifacts: [], mentions: [], mention_count: 0 };
 
 const thread = { step: null, step_count: null, preview: null, updated_at: '2026-12-30T08:00:00Z' };
 
 export const kitchenContents: TopicContents = {
+  subtopics: [],
   threads: [
     { ...thread, id: 11, title: 'Compare the three quotes', state: 'running', step: 2, step_count: 4 },
     { ...thread, id: 12, title: 'Find a date for the fitter', state: 'approval' },
@@ -56,4 +57,26 @@ export const kitchenContents: TopicContents = {
     { kind: 'email', id: 42, title: 'Quote no. 2 with delivery times', at: '2026-12-30T07:38:00Z', all_day: false },
   ],
   mention_count: 14,
+};
+
+/** A group with marker keywords, and what it gathered. */
+export const aiGroup: TopicDetail = {
+  ...kitchenTopic,
+  id: 5,
+  title: 'AI',
+  summary: null,
+  marker_keywords: ['AI', 'LLM'],
+  origin: 'manual',
+  confidence: null,
+  is_group: true,
+};
+
+export const aiContents: TopicContents = {
+  ...emptyContents,
+  subtopics: [
+    { id: 51, title: 'Local models at home', status: 'active' },
+    { id: 52, title: 'Agent conference in May', status: 'candidate' },
+  ],
+  mentions: [{ kind: 'email', id: 61, title: 'The AI weekly', at: '2026-12-30T07:38:00Z', all_day: false }],
+  mention_count: 1,
 };

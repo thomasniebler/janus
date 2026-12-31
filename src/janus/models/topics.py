@@ -42,7 +42,7 @@ class TrackedTopic(database.Base):
     pinned = Column(Boolean, default=False, server_default="0", nullable=False)
     #: The more abstract topic this one belongs to; one parent per topic, never a cycle.
     parent_id = Column(Integer, ForeignKey("tracked_topics.id", ondelete="SET NULL"), nullable=True, index=True)
-    #: A group topic only gathers other topics: no marker keywords, never matched to mail on its own.
+    #: A group topic gathers other topics, and the mail its marker keywords match (``services/topic_markers.py``).
     is_group = Column(Boolean, default=False, server_default="0", nullable=False)
     user_confirmed = Column(Boolean, default=False, server_default="0", nullable=False)
     origin = Column(Enum(TopicOrigin), default=TopicOrigin.AUTO, nullable=False)
@@ -56,6 +56,7 @@ class TrackedTopic(database.Base):
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     user = relationship("User")
+    parent = relationship("TrackedTopic", remote_side=[id], viewonly=True)
 
     __table_args__ = (UniqueConstraint("user_id", "slug", name="uq_tracked_topics_user_slug"),)
 

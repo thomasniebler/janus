@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from janus import llm_service, models, reminder_service, time_utils
-from janus.services import knowledge_index, topic_links, topic_text, wiki_hierarchy
+from janus.services import knowledge_index, topic_links, topic_markers, topic_text, wiki_hierarchy
 
 _CONFIDENCE_RANK = {
     models.ConfidenceLevel.LOW: 1,
@@ -338,6 +338,7 @@ class TopicService:
             )
             .order_by(
                 models.TopicEvidence.source_id.asc(),
+                models.TrackedTopic.is_group.desc(),  # the digest files a mail under its first topic
                 models.TrackedTopic.pinned.desc(),
                 models.TrackedTopic.last_seen_at.desc(),
                 models.TrackedTopic.created_at.desc(),
@@ -546,7 +547,7 @@ class TopicService:
             normalized_keywords = topic_text.normalize_marker_keywords(marker_keywords)
             if topic_text.matches_by_keywords(topic) and not normalized_keywords:
                 raise ValueError("manual topics require at least one marker keyword")
-            if normalized_keywords and effective_summary is None:
+            if normalized_keywords and effective_summary is None and not topic.is_group:
                 raise ValueError("manual topics require a description")
             topic.marker_keywords = topic_text.dump_marker_keywords(normalized_keywords)
             if normalized_keywords:
@@ -603,14 +604,6 @@ class TopicService:
         self.db.delete(topic)
         self.db.commit()
         return True
-
-    def _marker_keywords_match_email(self, topic: models.TrackedTopic, email_record: models.EmailRecord) -> bool:
-        """Return whether a manual topic's marker keywords match one processed email."""
-        marker_keywords = topic_text.load_marker_keywords(topic.marker_keywords)
-        if not marker_keywords:
-            return False
-        searchable_text = topic_text.build_email_search_text(email_record)
-        return any(keyword.lower() in searchable_text for keyword in marker_keywords)
 
     def _attach_email_topic_evidence(
         self,
@@ -691,30 +684,41 @@ class TopicService:
         else:
             topic.status = status_hint
 
-    def _match_manual_topics(
-        self,
-        *,
-        user_id: int,
-        email_record: models.EmailRecord,
-        when: datetime,
-    ) -> list[models.TrackedTopic]:
-        """Refresh manual topics whose marker keywords match the incoming email."""
-        matching_topics: list[models.TrackedTopic] = []
-        manual_topics = (
-            self.db.query(models.TrackedTopic)
-            .filter(
-                models.TrackedTopic.user_id == user_id,
-                models.TrackedTopic.origin == models.TopicOrigin.MANUAL,
-                models.TrackedTopic.marker_keywords.is_not(None),
-            )
-            .all()
-        )
-        for topic in manual_topics:
-            if not self._marker_keywords_match_email(topic, email_record):
-                continue
-            if self._refresh_topic_from_email(topic=topic, email_record=email_record, when=when):
-                matching_topics.append(topic)
-        return matching_topics
+    def _match_group(self, user_id: int, email_record: models.EmailRecord) -> models.TrackedTopic | None:
+        """The one group topic whose marker keywords fit the email best; it gets the email if that is in scope."""
+        group = topic_markers.match_group(self.db, user_id, email_record)
+        if group is not None and self._capture_preference(email_record, user_id) is not None:
+            when = email_record.received_at or time_utils.utcnow()
+            self._refresh_topic_from_email(topic=group, email_record=email_record, when=when)
+            self.db.flush()
+        return group
+
+    def _capture_preference(
+        self, email_record: models.EmailRecord, user_id: int
+    ) -> models.TopicTrackingPreference | None:
+        """The user's topic preferences when this email may count toward topics, else ``None``."""
+        if email_record.priority in {models.Priority.SPAM, models.Priority.IGNORE}:
+            return None
+        if not self._ensure_settings().topic_tracking_available:
+            return None
+        preference = self.get_or_create_preference(user_id)
+        if not preference.enabled or not self._priority_in_scope(email_record.priority, preference.extraction_scope):
+            return None
+        return preference
+
+    def file_by_markers(self, email_record: models.EmailRecord, *, user_id: int) -> list[models.TrackedTopic]:
+        """Attach a classified email to the topics and the one group whose marker keywords it contains; no model."""
+        if self._capture_preference(email_record, user_id) is None:
+            return []
+        when = email_record.received_at or time_utils.utcnow()
+        topics = [
+            topic
+            for topic in topic_markers.match_topics(self.db, user_id, email_record)
+            if self._refresh_topic_from_email(topic=topic, email_record=email_record, when=when)
+        ]
+        group = self._match_group(user_id, email_record)
+        self.db.flush()
+        return [*topics, *([group] if group is not None else [])]
 
     def _fetch_context_topics(
         self, user_id: int, status: models.TopicStatus, *, limit: int
@@ -770,31 +774,18 @@ class TopicService:
         planner_context: dict[str, Any] | None = None,
     ) -> list[models.TrackedTopic]:
         """Extract and upsert tracked topics for one processed email."""
-        if email_record.priority in {models.Priority.SPAM, models.Priority.IGNORE}:
-            return []
-
         resolved_user_id = self._resolve_user_id(user_id)
         if resolved_user_id is None:
             return []
+        preference = self._capture_preference(email_record, resolved_user_id)
+        if preference is None:
+            return []
 
         settings = self._ensure_settings()
-        if not settings.topic_tracking_available:
-            return []
-
-        preference = self.get_or_create_preference(resolved_user_id)
-        if not preference.enabled:
-            return []
-        if not self._priority_in_scope(email_record.priority, preference.extraction_scope):
-            return []
-
         now = email_record.received_at or time_utils.utcnow()
-        created_or_updated_by_id: dict[int, models.TrackedTopic] = {}
-        for topic in self._match_manual_topics(
-            user_id=resolved_user_id,
-            email_record=email_record,
-            when=now,
-        ):
-            created_or_updated_by_id[topic.id] = topic
+        marked = self.file_by_markers(email_record, user_id=resolved_user_id)
+        created_or_updated_by_id = {topic.id: topic for topic in marked}
+        group = next((topic for topic in marked if topic.is_group), None)
 
         reminder_context = (
             reminder_service.ReminderService(self.db).build_email_context(resolved_user_id, email_record.received_at)
@@ -828,7 +819,12 @@ class TopicService:
             return list(created_or_updated_by_id.values())
 
         for topic in self._apply_topic_candidates(
-            user_id=resolved_user_id, email_record=email_record, candidates=candidates, preference=preference, now=now
+            user_id=resolved_user_id,
+            email_record=email_record,
+            candidates=candidates,
+            preference=preference,
+            now=now,
+            group=group,
         ):
             created_or_updated_by_id[topic.id] = topic
 
@@ -843,24 +839,27 @@ class TopicService:
         candidates: list[Any],
         preference: models.TopicTrackingPreference,
         now: Any,
+        group: models.TrackedTopic | None = None,
     ) -> list[models.TrackedTopic]:
-        """Upsert extracted/agent-supplied topic candidates and attach this email as evidence."""
+        """Upsert extracted/agent-supplied topic candidates and attach this email as evidence.
+
+        ``group`` is the group topic the email's text put it in: new topics are filed under it, and a single
+        ticket gets no topic of its own there. Topics that exist already are never moved.
+        """
         resolved_user_id = user_id
         created_or_updated_by_id: dict[int, models.TrackedTopic] = {}
         for candidate in candidates:
-            title = topic_text.clean_text(candidate.get("title") if isinstance(candidate, dict) else None)
-            if title is None:
+            if not isinstance(candidate, dict):
                 continue
-            confidence = self._parse_confidence(candidate.get("confidence") if isinstance(candidate, dict) else None)
-            if not self._confidence_meets_threshold(confidence, preference.minimum_confidence):
+            title = topic_text.clean_text(candidate.get("title"))
+            confidence = self._parse_confidence(candidate.get("confidence"))
+            if title is None or not self._confidence_meets_threshold(confidence, preference.minimum_confidence):
                 continue
-            dedupe_hint = candidate.get("dedupe_hint") if isinstance(candidate, dict) else None
-            slug = topic_text.slugify(dedupe_hint) or topic_text.slugify(title)
+            slug = topic_text.slugify(candidate.get("dedupe_hint")) or topic_text.slugify(title)
             if slug is None:
                 continue
-            summary = topic_text.clean_text(candidate.get("summary") if isinstance(candidate, dict) else None)
-            status_hint_raw = candidate.get("status_hint") if isinstance(candidate, dict) else None
-            status_hint = self._parse_topic_status(status_hint_raw)
+            summary = topic_text.clean_text(candidate.get("summary"))
+            status_hint = self._parse_topic_status(candidate.get("status_hint"))
             topic = (
                 self.db.query(models.TrackedTopic)
                 .filter(
@@ -869,6 +868,8 @@ class TopicService:
                 )
                 .first()
             )
+            if topic_markers.is_settled(topic, group, email_record, title):
+                continue
             if topic is None:
                 # One email is weak evidence, so a newly discovered topic waits for corroboration
                 # from further mail before it is promoted and surfaced downstream.
@@ -877,6 +878,7 @@ class TopicService:
                     slug=slug,
                     title=title,
                     summary=summary,
+                    parent_id=group.id if group is not None else None,
                     status=models.TopicStatus.CANDIDATE,
                     origin=models.TopicOrigin.AUTO,
                     confidence=confidence,
@@ -886,8 +888,6 @@ class TopicService:
                 self.db.add(topic)
                 self.db.flush()
             else:
-                if topic.status == models.TopicStatus.IGNORED:
-                    continue
                 if not topic.user_confirmed:
                     topic.title = title
                     if summary is not None:
@@ -930,7 +930,8 @@ class TopicService:
 
         Applies the same candidate/corroboration rules and preference gates as
         automatic extraction; returns an empty list when topic tracking is off
-        or the confidence is below the user's threshold.
+        or the confidence is below the user's threshold. When the email matches a
+        group topic, mail in scope goes there as well, and the group is returned too.
         """
         settings = self._ensure_settings()
         if not settings.topic_tracking_available:
@@ -938,6 +939,7 @@ class TopicService:
         preference = self.get_or_create_preference(user_id)
         if not preference.enabled:
             return []
+        group = self._match_group(user_id, email_record)
         topics = self._apply_topic_candidates(
             user_id=user_id,
             email_record=email_record,
@@ -952,6 +954,8 @@ class TopicService:
             ],
             preference=preference,
             now=email_record.received_at or time_utils.utcnow(),
+            group=group,
         )
         self.db.flush()
-        return topics
+        filed = group is not None and self._capture_preference(email_record, user_id) is not None
+        return [*topics, group] if filed else topics

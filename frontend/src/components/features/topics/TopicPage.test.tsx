@@ -9,7 +9,7 @@ import { conversationApi, plannerApi, topicApi } from '../../../api';
 import { topicLinksApi } from '../../../lib/topicLinksApi';
 import { TopicChip } from './TopicChip';
 import { TopicPage } from './TopicPage';
-import { emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
+import { aiContents, aiGroup, emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
 
 vi.mock('../../../api', async (importOriginal) => {
   const { mockApiModule } = await import('../../../test/apiMock');
@@ -71,6 +71,31 @@ describe('TopicPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Talk about this' }));
     expect(conversationApi.startThread).toHaveBeenCalledWith(undefined, [], 1);
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/chat?conversation=99'));
+  });
+
+  it('shows what a group gathered, and saves its keywords or none', async () => {
+    vi.mocked(topicLinksApi.contents).mockResolvedValue(answer(aiContents));
+    const onUpdate = vi.fn();
+    const user = userEvent.setup();
+    show(<TopicPage topic={aiGroup} onLeave={vi.fn()} onUpdate={onUpdate} onDelete={vi.fn()} />);
+    const subtopics = await screen.findByRole('list', { name: 'Subtopics' });
+    expect(within(subtopics).getByRole('link', { name: /local models/i })).toHaveAttribute('href', '/memory?tab=topics&topic=51');
+    expect(screen.getByRole('list', { name: 'Mentioned in' })).toHaveTextContent('The AI weekly');
+    expect(screen.queryByRole('list', { name: 'Threads' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByText('What Janus knows this topic by'));
+    const keywords = screen.getByLabelText('Edit manual topic marker keywords');
+    await user.clear(keywords);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onUpdate).toHaveBeenLastCalledWith(5, { title: 'AI', summary: '', marker_keywords: [] });
+    await user.type(keywords, 'AI, GPT');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onUpdate).toHaveBeenLastCalledWith(5, { title: 'AI', summary: '', marker_keywords: ['AI', 'GPT'] });
+  });
+
+  it('names the topic it is filed under', () => {
+    show(<TopicPage topic={{ ...kitchenTopic, parent: { id: 5, title: 'AI' } }} onLeave={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'AI' })).toHaveAttribute('href', '/memory?tab=topics&topic=5');
   });
 
   it('says when nothing belongs to it yet, and when it could not be loaded', async () => {

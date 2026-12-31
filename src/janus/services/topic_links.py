@@ -103,12 +103,25 @@ def contents(db: Session, user_id: int, topic_id: int) -> dict[str, Any]:
         raise TopicLinkError("topic not found")
     mentions, mention_count = _mentions(db, user_id, topic_id)
     return {
+        "subtopics": _subtopics(db, user_id, topic_id),
         "threads": _threads(db, user_id, topic_id),
         "tasks": _tasks(db, user_id, topic_id),
         "automations": _automations(db, user_id, topic_id),
         "mentions": mentions,
         "mention_count": mention_count,
     }
+
+
+def _subtopics(db: Session, user_id: int, topic_id: int) -> list[dict[str, Any]]:
+    """The topics filed directly under a topic, the one last heard of first; ignored ones are left out."""
+    topic = models.TrackedTopic
+    rows = (
+        db.query(topic)
+        .filter(topic.user_id == user_id, topic.parent_id == topic_id, topic.status != models.TopicStatus.IGNORED)
+        .order_by(topic.last_seen_at.desc(), topic.id.desc())
+        .limit(MAX_LISTED)
+    )
+    return [{"id": row.id, "title": row.title, "status": row.status} for row in rows]
 
 
 def _threads(db: Session, user_id: int, topic_id: int) -> list[dict[str, Any]]:

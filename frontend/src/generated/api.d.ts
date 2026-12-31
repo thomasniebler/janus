@@ -10805,6 +10805,17 @@ export interface components {
             components: components["schemas"]["StatusComponent"][];
         };
         /**
+         * Subtopic
+         * @description A topic filed directly under another one.
+         */
+        Subtopic: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            status: components["schemas"]["TopicStatus"];
+        };
+        /**
          * SuggestionCounts
          * @description Open suggestions by kind.
          */
@@ -11301,6 +11312,8 @@ export interface components {
          * @description Everything that belongs to one topic.
          */
         TopicContents: {
+            /** Subtopics */
+            subtopics: components["schemas"]["Subtopic"][];
             /** Threads */
             threads: components["schemas"]["TopicThread"][];
             /** Tasks */
@@ -11350,6 +11363,7 @@ export interface components {
             origin: components["schemas"]["TopicOrigin"];
             /** Parent Id */
             parent_id?: number | null;
+            parent?: components["schemas"]["TopicRef"] | null;
             /**
              * Is Group
              * @default false
@@ -11507,6 +11521,7 @@ export interface components {
             origin: components["schemas"]["TopicOrigin"];
             /** Parent Id */
             parent_id?: number | null;
+            parent?: components["schemas"]["TopicRef"] | null;
             /**
              * Is Group
              * @default false
@@ -12743,6 +12758,8 @@ export interface components {
             title: string;
             /** Child Ids */
             child_ids?: number[];
+            /** Marker Keywords */
+            marker_keywords?: string[];
             /** Parent Id */
             parent_id?: number | null;
         };

@@ -113,7 +113,7 @@ A topic is an ongoing subject, such as a project, a deal or a trip. Janus uses a
 - **From mail.** When mail is processed, Janus extracts topics from messages in scope. By default that is IMPORTANT and DIGEST mail; SPAM and IGNORE mail never counts.
 - **Manually.** Create a topic on the Topics tab with a title, a description and **marker keywords**. Mail that contains a marker keyword is attached to the topic.
 - **In chat.** The `topics` toolbox lets Janus list, search, create and update topics, and put threads, tasks and automations under one.
-- **As a group.** **New group** on the Wiki tab creates a group topic that gathers other topics and pages, such as "ETO Explorer" above its parts. It has no marker keywords, never matches mail by itself, and stays out of the dashboard's topic widget and the briefing. See [Page tree and links](#page-tree-and-links).
+- **As a group.** **New group** on the Wiki tab creates a group topic that gathers other topics and pages, such as "ETO Explorer" above its parts, or "AI" above everything about AI. With marker keywords it also [gathers new mail](#how-groups-gather-mail). It stays out of the dashboard's topic widget and the briefing. See [Page tree and links](#page-tree-and-links).
 
 A topic can sit under a more abstract topic. Filing its wiki page under another topic's page makes it a subtopic.
 
@@ -129,6 +129,19 @@ An extracted topic starts as a **candidate**. It becomes **active** once enough 
 
 You can **pin** a topic to keep it visible. A pinned topic also gets a wiki page.
 
+### How groups gather mail
+
+Give a group **marker keywords** when you create it, or later on its topic page under **What Janus knows this topic by**. They are optional, and so is a group's description. New IMPORTANT and DIGEST mail that contains one of them in its sender, subject or text goes to the group.
+
+- **Whole words.** A group's keyword matches whole words, in upper or lower case: "AI" matches "AI weekly" but not "mail", and "CCS" matches "CCS-1234". The keywords of other topics also match inside longer words.
+- **One group per mail.** When several groups match, the narrower one wins if one sits above the other. Otherwise a keyword in the sender or subject counts more than one in the text, then more matching keywords, then the longer keyword, then the older group.
+- **New topics go under the group.** A topic Janus finds in such a mail is filed under the group. It still starts as a candidate and needs a second mail.
+- **No topic per ticket.** When the subject or the topic's title names a ticket such as `CCS-1234`, the mail stays with the group and Janus starts no topic for it. You can still create one yourself.
+- **What is there stays.** Topics that exist already are not moved and keep getting their mail, and older mail is not searched again when you add keywords. To move a topic, use **Filed under** on its wiki page.
+- **Closed groups rest.** A resolved or ignored group takes no mail.
+
+In the digest, a mail that belongs to a group is listed under the group.
+
 ### The topic page
 
 **Open** on the Topics tab, and every topic label in the app, lead to the page of a topic. It gathers what belongs to it:
@@ -138,6 +151,8 @@ You can **pin** a topic to keep it visible. A pinned topic also gets a wiki page
 - **Automations**, with their last and next run.
 - **Artifacts** Janus made for it, such as a comparison or a letter.
 - **Mentioned in:** the newest mail about the topic, and events made from the topic or from that mail.
+
+Topics filed under it are listed as **Subtopics**. The page of a group shows only its subtopics and its mail.
 
 A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic keeps everything that belonged to it.
 
@@ -294,7 +309,7 @@ You can edit a page yourself. From then on it is marked **Edited by you**, and J
 
 Pages can be nested. The page list on the Wiki tab is a tree: a page with pages under it shows how many it holds, and the arrow next to it opens them. A search shows the matching pages as a flat list.
 
-- **New group** gathers pages under a new parent page. Give the group a title, for example "ETO Explorer", and tick the pages that belong to it. The group is a topic of its own: it has no marker keywords and never matches mail by itself. Janus writes its page as an overview of the pages under it.
+- **New group** gathers pages under a new parent page. Give the group a title, for example "ETO Explorer", and tick the pages that belong to it. The group is a topic of its own. With **marker keywords** it also [gathers new mail](#how-groups-gather-mail). Janus writes its page as an overview of the pages under it.
 - **Filed under** on a page moves it under any other page, or back to the top level. A page cannot be moved under itself or one of its own subpages.
 - Topics nest the same way. Filing a topic page under another topic page makes it a subtopic of that topic, and a subtopic's page follows its topic.
 

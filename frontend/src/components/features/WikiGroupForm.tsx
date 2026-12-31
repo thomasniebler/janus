@@ -6,6 +6,7 @@ import { wikiApi } from '../../api';
 import type { WikiPageSummary } from '../../types';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { parseMarkerKeywords } from './topics/topicWords';
 
 type WikiGroupFormProps = {
   pages: WikiPageSummary[];
@@ -18,11 +19,12 @@ const errorMessage = (error: unknown) =>
 
 /**
  * Gathers pages under a new group page, such as "ETO Explorer" above the pages about its parts. The group is a
- * topic of its own that never matches mail; Janus writes its page as an overview of the pages under it.
+ * topic of its own that also takes the mail its marker keywords match, if it has any; Janus writes its page as an overview of the pages under it.
  */
 export const WikiGroupForm: React.FC<WikiGroupFormProps> = ({ pages, onCreated, onCancel }) => {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
+  const [markerKeywords, setMarkerKeywords] = useState('');
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const shown = useMemo(() => {
@@ -32,7 +34,7 @@ export const WikiGroupForm: React.FC<WikiGroupFormProps> = ({ pages, onCreated, 
       .sort((a, b) => a.title.localeCompare(b.title));
   }, [pages, filter, selected]);
   const create = useMutation({
-    mutationFn: () => wikiApi.createGroup(title.trim(), [...selected]),
+    mutationFn: () => wikiApi.createGroup(title.trim(), [...selected], parseMarkerKeywords(markerKeywords)),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['wiki-pages'] });
       queryClient.invalidateQueries({ queryKey: ['wiki-page'] });
@@ -58,17 +60,28 @@ export const WikiGroupForm: React.FC<WikiGroupFormProps> = ({ pages, onCreated, 
       }}
     >
       <Input label="Group title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="ETO Explorer" />
-      <Input label="Find pages to add" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      <fieldset className="max-h-64 overflow-y-auto space-y-1">
-        <legend className="sr-only">Pages to file under the group</legend>
-        {shown.map((page) => (
-          <label key={page.id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={selected.has(page.id)} onChange={() => toggle(page.id)} />
-            <span className="truncate">{page.title}</span>
-          </label>
-        ))}
-        {shown.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No pages match.</p>}
-      </fieldset>
+      <Input
+        label="Marker keywords (optional)"
+        value={markerKeywords}
+        onChange={(event) => setMarkerKeywords(event.target.value)}
+        placeholder="Comma-separated words, senders, or phrases"
+      />
+      <p className="text-xs text-gray-500 dark:text-gray-400">New mail that contains one of them goes to this group.</p>
+      {pages.length > 0 && (
+        <>
+          <Input label="Find pages to add" value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <fieldset className="max-h-64 overflow-y-auto space-y-1">
+            <legend className="sr-only">Pages to file under the group</legend>
+            {shown.map((page) => (
+              <label key={page.id} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={selected.has(page.id)} onChange={() => toggle(page.id)} />
+                <span className="truncate">{page.title}</span>
+              </label>
+            ))}
+            {shown.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No pages match.</p>}
+          </fieldset>
+        </>
+      )}
       {create.isError && (
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           {errorMessage(create.error)}

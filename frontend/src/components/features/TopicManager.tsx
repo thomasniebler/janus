@@ -11,6 +11,7 @@ import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
+import { ParentTopic } from './topics/ParentTopic';
 import { TopicPage } from './topics/TopicPage';
 import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topics/topicWords';
 import { useTopicsPageContext } from '../../hooks/pageContextSections';
@@ -259,10 +260,12 @@ export const TopicManager: React.FC = () => {
                         >
                           Wiki page
                         </Link>
+                        {topic.is_group && <Badge variant="gray">Group</Badge>}
                         {topic.pinned && <Badge variant="primary">Pinned</Badge>}
                         <Badge variant={statusBadgeVariant(topic.status)}>{statusLabels[topic.status]}</Badge>
                         {topic.confidence && <Badge variant="secondary">{topic.confidence}</Badge>}
                       </div>
+                      {topic.parent && <ParentTopic topic={topic.parent} />}
                       {topic.summary && (
                         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{topic.summary}</p>
                       )}

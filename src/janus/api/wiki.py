@@ -94,7 +94,9 @@ def create_group(
 ):
     """Creates a group topic with its page, such as "ETO Explorer", and files the given pages under it."""
     try:
-        page = wiki_hierarchy.create_group(db, user.id, payload.title, payload.child_ids, payload.parent_id)
+        page = wiki_hierarchy.create_group(
+            db, user.id, payload.title, payload.child_ids, payload.parent_id, payload.marker_keywords
+        )
     except wiki_service.WikiError as error:
         db.rollback()
         code = status.HTTP_404_NOT_FOUND if "not found" in str(error) else status.HTTP_422_UNPROCESSABLE_CONTENT

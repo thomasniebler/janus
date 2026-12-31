@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Mail, MessageSquare, Plus, RefreshCw, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Mail, MessageSquare, Plus, RefreshCw, Tags, Zap, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { plannerApi } from '../../../api';
@@ -12,12 +12,14 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { ArtifactRows } from '../artifacts/ArtifactRows';
-import { topicContentsQueryKey, useSetTopic } from './topicLinks';
+import { topicContentsQueryKey, topicPath, useSetTopic } from './topicLinks';
+import { statusBadgeVariant, statusLabels } from './topicWords';
 
 type Thread = TopicContents['threads'][number];
 type Task = TopicContents['tasks'][number];
 type Automation = TopicContents['automations'][number];
 type Mention = TopicContents['mentions'][number];
+type Subtopic = TopicContents['subtopics'][number];
 
 const ROW = 'flex items-center gap-3 rounded-2xl border border-gray-100 bg-white/60 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40';
 
@@ -149,8 +151,36 @@ const Tasks: React.FC<{ topicId: number; tasks: Task[] }> = ({ topicId, tasks })
   );
 };
 
-/** Everything that belongs to a topic: threads, tasks, automations, artifacts, and the mail and events about it. */
-export const TopicContentsView: React.FC<{ topicId: number }> = ({ topicId }) => {
+const Subtopics: React.FC<{ subtopics: Subtopic[] }> = ({ subtopics }) => (
+  <Section title="Subtopics" count={subtopics.length} empty="No topic is filed under this one yet.">
+    <ul aria-label="Subtopics" className="space-y-2">
+      {subtopics.map((topic) => (
+        <Row
+          key={topic.id}
+          icon={Tags}
+          title={topic.title}
+          detail=""
+          to={topicPath(topic.id)}
+          badge={<Badge variant={statusBadgeVariant(topic.status)}>{statusLabels[topic.status]}</Badge>}
+        />
+      ))}
+    </ul>
+  </Section>
+);
+
+const Mentions: React.FC<{ mentions: Mention[]; count: number }> = ({ mentions, count }) => (
+  <Section title="Mentioned in" count={count} empty="No mail or event about this yet.">
+    <ul aria-label="Mentioned in" className="space-y-2">
+      {mentions.map((mention) => (
+        <Row key={`${mention.kind}-${mention.id}`} icon={mention.kind === 'email' ? Mail : CalendarDays} title={mention.title} detail={mentionDetail(mention)} />
+      ))}
+    </ul>
+    {count > mentions.length && <p className="text-xs text-gray-500 dark:text-gray-400">The newest {mentions.length} are shown.</p>}
+  </Section>
+);
+
+/** Everything that belongs to a topic: threads, tasks, automations, artifacts, and the mail and events about it. A group holds only topics and mail. */
+export const TopicContentsView: React.FC<{ topicId: number; isGroup?: boolean }> = ({ topicId, isGroup }) => {
   const { data, isError } = useQuery({
     queryKey: topicContentsQueryKey(topicId),
     queryFn: async () => (await topicLinksApi.contents(topicId)).data,
@@ -163,9 +193,18 @@ export const TopicContentsView: React.FC<{ topicId: number }> = ({ topicId }) =>
     );
   }
   if (!data) return <RefreshCw className="animate-spin text-primary" aria-label="Loading what belongs to this topic" />;
+  if (isGroup) {
+    return (
+      <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="topic-contents">
+        <Subtopics subtopics={data.subtopics} />
+        <Mentions mentions={data.mentions} count={data.mention_count} />
+      </div>
+    );
+  }
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="topic-contents">
       <div className="space-y-4">
+        {data.subtopics.length > 0 && <Subtopics subtopics={data.subtopics} />}
         <Section title="Threads" count={data.threads.length} empty="No thread about this yet.">
           <ul aria-label="Threads" className="space-y-2">
             {data.threads.map((thread) => (
@@ -186,16 +225,7 @@ export const TopicContentsView: React.FC<{ topicId: number }> = ({ topicId }) =>
         <Section title="Artifacts" count={data.artifacts.length} empty="Janus made nothing about this yet.">
           <ArtifactRows artifacts={data.artifacts} />
         </Section>
-        <Section title="Mentioned in" count={data.mention_count} empty="No mail or event about this yet.">
-          <ul aria-label="Mentioned in" className="space-y-2">
-            {data.mentions.map((mention) => (
-              <Row key={`${mention.kind}-${mention.id}`} icon={mention.kind === 'email' ? Mail : CalendarDays} title={mention.title} detail={mentionDetail(mention)} />
-            ))}
-          </ul>
-          {data.mention_count > data.mentions.length && (
-            <p className="text-xs text-gray-500 dark:text-gray-400">The newest {data.mentions.length} are shown.</p>
-          )}
-        </Section>
+        <Mentions mentions={data.mentions} count={data.mention_count} />
       </div>
     </div>
   );
