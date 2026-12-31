@@ -23,7 +23,7 @@ from janus.agent_toolboxes.delegation import build_delegation_tools
 from janus.agent_toolboxes.docs import build_docs_tools
 from janus.agent_toolboxes.drive import DRIVE_ENTRY, DRIVE_WRITE_ENTRY
 from janus.agent_toolboxes.events import build_event_tools, build_trigger_history_tools
-from janus.agent_toolboxes.github import build_github_tools
+from janus.agent_toolboxes.github import GITHUB_ISSUES_ENTRY, build_github_tools
 from janus.agent_toolboxes.images import IMAGES_ENTRY
 from janus.agent_toolboxes.knowledge import build_knowledge_tools
 from janus.agent_toolboxes.linear import build_linear_tools
@@ -286,6 +286,7 @@ def _build_default_registry() -> ToolRegistry:
                 # (user_connected_capabilities) denies it with a real, auditable
                 # missing_capability reason when unconfigured.
             ),
+            GITHUB_ISSUES_ENTRY,
             ToolRegistryEntry(
                 id="linear",
                 reads_untrusted_content=True,

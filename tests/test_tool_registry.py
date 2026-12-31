@@ -133,6 +133,7 @@ def test_default_registry_preserves_existing_toolbox_order():
         "drive.write",
         "dashboard",
         "github",
+        "github.issues",
         "linear",
         "web_search",
         "web_fetch",

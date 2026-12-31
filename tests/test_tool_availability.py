@@ -22,6 +22,7 @@ OTHER_SERVICE_TOOLS = {
     "whatsapp.notify_me",
     "telegram.notify",
     "github",
+    "github.issues",
     "linear",
 }
 ACCOUNT_TOOLS = {"calendar", "calendar.write", "drive", "drive.write"}

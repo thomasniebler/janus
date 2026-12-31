@@ -100,7 +100,7 @@ The guardrails apply in chat and in every unattended run. They never scan or blo
 
 Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` child) uses one per-user, per-toolbox switch: **Unattended: Allowed / Off**.
 
-- **Defaults.** *Off* for `confirmation="required"` entries (`mail.send`, `calendar.write`, `drive.write`, `planner.local.write`, `rules.write`, `wiki.propose`, `github`, `linear`, `web_fetch`, `whatsapp.send`, the Microsoft sends, `skills`, `shell`, `coding_agents`); *Allowed* for the rest. `self_evolution` follows its own feature switch.
+- **Defaults.** *Off* for `confirmation="required"` entries (`mail.send`, `calendar.write`, `drive.write`, `planner.local.write`, `rules.write`, `wiki.propose`, `github`, `github.issues`, `linear`, `web_fetch`, `whatsapp.send`, the Microsoft sends, `skills`, `shell`, `coding_agents`); *Allowed* for the rest. `self_evolution` follows its own feature switch.
 - **Off is visible.** An *Off* tool is still offered, answers `BLOCKED: <tool> was not run because the user has switched it off ...`, logs a `WARNING`, and is listed under "Refused tool calls". A tool that raises is listed under "Failed tool calls". Run guidance tells the model to report both plainly.
 - **User-authored definitions are consent.** The tools a user selects on a definition they wrote (`origin="user"`) run even when *Off*. A Janus-drafted definition gets the same only while its approval is valid (below). Built-ins, ad-hoc API triggers and Janus follow-ups never get this exception; editing a built-in's tools does not confirm them.
 - **Withheld names.** Ad-hoc `trigger` runs never get `delete_fact`, `set_dashboard_widget_prompt` or `clear_dashboard_widget_prompt`.
@@ -195,7 +195,7 @@ The event log carries mail-derived text, so who may read a row is what keeps it 
 - **Speech.** A chosen cloud provider receives the recording and the [hints](backend-api.md#speech), or the reply to read aloud. The address of an own server is set by an administrator only.
 - **Vacation runs.** The urgent check and the vacation digest read mail, Teams messages and calendar titles from outside. Entries the injection scan flags are left out of both, so one hostile mail cannot block the alert for another; the digest names their senders. Both runs have only read tools for the owner's own data plus, for the urgent check, `whatsapp.notify_me`. Links are removed from the digest in code.
 - **Microsoft 365.** Instance-wide delegated sign-in, so every Microsoft entry is admin-only. Reads are flagged untrusted (bodies capped at 12,000 characters); sends are `required`. Tokens are only refreshed silently; no background code opens a browser.
-- **GitHub and Linear.** Instance-wide tokens, `required`. The Linear toolbox validates titles, descriptions, comments, priorities, teams and states before any request and answers `REFUSED: ...` with the valid choices.
+- **GitHub and Linear.** Instance-wide tokens, `required`. Creating issues is its own entry (`github.issues`), so *Always allow* on it does not cover merging; the repository must read `owner/name`, the card names it, and an open issue with the same title refuses the call. The Linear toolbox validates titles, descriptions, comments, priorities, teams and states before any request and answers `REFUSED: ...` with the valid choices.
 - **Azure resources.** Read-only ARM GETs with the host's identity, admin-only and only with `JANUS_AZURE_ENABLED`.
 
 ## Google Calendar changes

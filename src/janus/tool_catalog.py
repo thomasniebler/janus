@@ -96,7 +96,8 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "threads": _P("automation", "Threads", "Start, read, pass on, finish"),
     "conversations.start": _P("automation", "Threads", "Start from an automation"),
     # Developer
-    "github": _P("developer", "GitHub (pull requests)", "Read and write"),
+    "github": _P("developer", "GitHub", "Read and merge pull requests"),
+    "github.issues": _P("developer", "GitHub", "Create issues"),
     "azure.resources": _P("developer", "Azure", "Read resources"),
     "shell": _P("developer", "Shell", "Run commands"),
     "coding_agents": _P("developer", "Coding agents", "Run"),

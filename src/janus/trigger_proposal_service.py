@@ -40,7 +40,7 @@ from janus.trigger_approval import approval_fingerprint
 #: Registry ids a proposal may name. Everything else -- in particular
 #: ``triggers``/``triggers.propose`` (loops), ``events`` (not owner-scoped),
 #: ``delegation`` (fan-out), every ``confirmation="required"`` entry
-#: (``mail.send``, ``rules.write``, ``planner.local.write``, ``github``,
+#: (``mail.send``, ``rules.write``, ``planner.local.write``, ``github``, ``github.issues``,
 #: ``linear``, ``skills``, ``wiki.propose``, ``web_fetch``, ``shell``, ``drive``,
 #: ``calendar.write``), remote MCP tools,
 #: and ``web_search`` (an outbound channel) -- can only be added by the user

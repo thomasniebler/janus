@@ -54,7 +54,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 | Microsoft and Azure | `microsoft.mail`, `microsoft.calendar`, `microsoft.teams`, `microsoft.mail.send` (required), `microsoft.teams.send` (required), `azure.resources` |
 | Messaging | `whatsapp`, `whatsapp.send` (required), `whatsapp.notify_me`, `telegram.notify`, `conversations.start`, `threads` (main chat and its threads only) |
 | Knowledge | `memory`, `topics`, `knowledge`, `artifacts`, `drive`, `drive.write` (both required), `wiki`, `wiki.propose` (required), `character`, `character.propose` |
-| Web and integrations | `web_search`, `web_fetch` (required), `github` (required), `linear` (required), `dashboard` |
+| Web and integrations | `web_search`, `web_fetch` (required), `github` (required), `github.issues` (required), `linear` (required), `dashboard` |
 | Automation | `triggers`, `triggers.propose`, `delegation`, `skills` (required, admin) |
 | Chat UI | `ui_actions`, `ui_blocks`, `ui_introspection`, `images` |
 | Operator opt-in | `shell` (required, admin), `coding_agents` (required, admin), `self_evolution` (required, own switch) |

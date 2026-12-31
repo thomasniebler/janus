@@ -105,13 +105,13 @@ The token cache is stored in `microsoft_token_cache.enc` in the data directory (
 
 ## GitHub
 
-The `github` toolbox lets Janus inspect and manage pull requests and issues. An admin sets it up in Settings → Connections → Developer:
+The `github` toolbox lets Janus list and merge pull requests, and `github.issues` lets it [create issues](tools.md#github-issues). An admin sets both up in Settings → Connections → Developer:
 
 1. Create a **fine-grained token** on the target repository with **Pull requests: Read and write** and **Contents: Read and write** (needed to merge), plus **Issues: Read and write** to file issues from chat. The self-evolution loop also needs **Checks: Read** and **Commit statuses: Read**. A classic token with the `repo` scope covers all of these.
 2. Paste it as **Personal Access Token**.
-3. Optionally set a **Default Repository** (`owner/name`).
+3. Optionally set a **Default Repository** (`owner/name`). Pull requests and issues go there unless you name another one.
 
-The token is stored encrypted and shared by every user. The toolbox asks for approval in chat.
+The token is stored encrypted and shared by every user. Both toolboxes ask for approval in chat.
 
 ## Linear
 

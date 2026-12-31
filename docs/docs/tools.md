@@ -407,6 +407,16 @@ runs never get the widget-prompt tools.
 `github` · required, Unattended Off. List and merge pull requests with the
 instance's GitHub token, which an administrator sets up.
 
+## GitHub issues
+
+`github.issues` · required, Unattended Off. `create_github_issue` files a new
+issue with a title and a Markdown text, for example a bug you describe in chat.
+The approval card shows the full text and the repository; without a named one it
+is the default repository. An open issue with the same title is not filed again;
+you get its link instead. *Always allow* here covers issues only, not merging
+pull requests. The [GitHub token](integrations.md#github) needs
+**Issues: Read and write**. Anyone can read the issues of a public repository.
+
 ## Linear tools
 
 `linear` · required, Unattended Off. List teams and issues; create, update,

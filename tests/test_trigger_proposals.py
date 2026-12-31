@@ -411,6 +411,7 @@ def test_content_constraints(db, overrides, match):
         "rules.write",
         "planner.local.write",
         "github",
+        "github.issues",
         "linear",
         "wiki.propose",
     ],
