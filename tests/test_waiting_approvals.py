@@ -72,6 +72,7 @@ def test_a_late_approval_runs_the_call_once_and_the_thread_goes_on(client, model
     (item,) = _waiting(client)
     assert item["is_blocking"] and item["thread"]["id"] == thread
     assert item["approval"]["args"]["title"] == "Buy milk"
+    assert list(item["approval"]["args"])[0] == "title"  # in the tool's order, which is how the user reads it
     assert _tasks(db) == []
 
     assert _decide(client, item["id"], "approve") == 204

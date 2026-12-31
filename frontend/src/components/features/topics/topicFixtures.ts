@@ -1,4 +1,4 @@
-import type { TopicContents } from '../../../lib/topicLinksApi';
+import type { BackfillPreview, TopicContents } from '../../../lib/topicLinksApi';
 import { floorPlan, quoteComparison } from '../artifacts/artifactFixtures';
 import type { TopicDetail } from '../../../types';
 
@@ -79,4 +79,12 @@ export const aiContents: TopicContents = {
   ],
   mentions: [{ kind: 'email', id: 61, title: 'The AI weekly', at: '2026-12-30T07:38:00Z', all_day: false }],
   mention_count: 1,
+};
+
+export const ticketBackfill: BackfillPreview = {
+  mail_count: 42,
+  topics: [
+    { id: 71, title: 'CCS-1234 login fails', status: 'active', mail_count: 6, matching_mail_count: 6 },
+    { id: 72, title: 'Slow search page', status: 'candidate', mail_count: 3, matching_mail_count: 2 },
+  ],
 };

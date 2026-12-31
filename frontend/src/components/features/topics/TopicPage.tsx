@@ -10,6 +10,7 @@ import type { TopicDetail, TopicUpdate } from '../../../types';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
+import { GroupBackfill } from './GroupBackfill';
 import { ParentTopic } from './ParentTopic';
 import { TopicContentsView } from './TopicContentsView';
 import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topicWords';
@@ -197,6 +198,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({ topic, isLoading, isError,
             </p>
           )}
           <TopicContentsView topicId={topic.id} isGroup={topic.is_group} />
+          <GroupBackfill topic={topic} />
           <details>
             <summary className="cursor-pointer select-none text-sm font-semibold">What Janus knows this topic by</summary>
             <div className="mt-3 space-y-4">

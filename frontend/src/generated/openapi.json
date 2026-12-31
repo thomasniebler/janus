@@ -21189,6 +21189,196 @@
         }
       }
     },
+    "/api/topics/{topic_id}/backfill": {
+      "get": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Preview Backfill",
+        "description": "What older mail and which existing topics fit a group; changes nothing.",
+        "operationId": "preview_backfill_api_topics__topic_id__backfill_get",
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Apply Backfill",
+        "description": "Adds the older mail to a group and files the picked topics under it.",
+        "operationId": "apply_backfill_api_topics__topic_id__backfill_post",
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackfillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/{topic_id}": {
       "get": {
         "tags": [
@@ -32093,6 +32283,97 @@
         ],
         "title": "AttachmentResponse",
         "description": "A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``."
+      },
+      "BackfillPreview": {
+        "properties": {
+          "mail_count": {
+            "type": "integer",
+            "title": "Mail Count"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/BackfillTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mail_count",
+          "topics"
+        ],
+        "title": "BackfillPreview",
+        "description": "What older mail and which topics would go to a group."
+      },
+      "BackfillRequest": {
+        "properties": {
+          "topic_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Topic Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_ids"
+        ],
+        "title": "BackfillRequest",
+        "description": "The previewed topics to file under the group; its older mail is added in any case."
+      },
+      "BackfillResult": {
+        "properties": {
+          "mail_count": {
+            "type": "integer",
+            "title": "Mail Count"
+          },
+          "topic_count": {
+            "type": "integer",
+            "title": "Topic Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mail_count",
+          "topic_count"
+        ],
+        "title": "BackfillResult",
+        "description": "How much went to the group."
+      },
+      "BackfillTopic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicStatus"
+          },
+          "mail_count": {
+            "type": "integer",
+            "title": "Mail Count"
+          },
+          "matching_mail_count": {
+            "type": "integer",
+            "title": "Matching Mail Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "mail_count",
+          "matching_mail_count"
+        ],
+        "title": "BackfillTopic",
+        "description": "An existing topic that fits a group, and how many of its mails do."
       },
       "Body_transcribe_api_speech_transcribe_post": {
         "properties": {

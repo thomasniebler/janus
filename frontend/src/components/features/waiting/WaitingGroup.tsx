@@ -43,7 +43,7 @@ const WaitingRow: React.FC<{ item: WaitingItem }> = ({ item }) => {
           <TopicChip topic={item.topic} className="mt-1.5" />
         </div>
         {item.approval && <div className="mt-2.5 w-full"><ApprovalContent approval={item.approval} /></div>}
-        <div className={`mt-3 ${isWide ? 'w-full' : 'md:my-1 md:max-w-[60%]'}`}>
+        <div className={`mt-3 ${isWide ? 'w-full' : 'md:my-1'}`}>
           <WaitingAnswers item={item} />
         </div>
       </div>

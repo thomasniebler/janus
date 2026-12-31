@@ -55,8 +55,9 @@ class Asked:
     is_repeat: bool = False
 
 
-def _exact_json(args: dict[str, Any]) -> str:
-    return json.dumps(to_jsonable_python(args), ensure_ascii=False, sort_keys=True)
+def _exact_json(args: dict[str, Any], *, for_comparing: bool = False) -> str:
+    """The arguments in the tool's own order, which is how the user reads them (a mail: to, subject, body)."""
+    return json.dumps(to_jsonable_python(args), ensure_ascii=False, sort_keys=for_comparing)
 
 
 def args_of(row: models.ChatApproval) -> dict[str, Any]:
@@ -76,15 +77,15 @@ def ask(user_id: int, conversation_id: int, card: dict[str, str], args: dict[str
     for as long as its reply waits.
     """
     try:
-        exact = _exact_json(args)
+        exact = _exact_json(args, for_comparing=True)
         with database.SessionLocal() as db:
             for row in waiting(db, user_id, conversation_id):
-                if row.tool_name == card["tool_name"] and _exact_json(args_of(row)) == exact:
+                if row.tool_name == card["tool_name"] and _exact_json(args_of(row), for_comparing=True) == exact:
                     return Asked(int(row.id), is_repeat=True)
             row = models.ChatApproval(
                 user_id=user_id,
                 conversation_id=conversation_id,
-                args_encrypted=security.security_service.encrypt(exact),
+                args_encrypted=security.security_service.encrypt(_exact_json(args)),
                 status=WAITING,
                 **card,
             )

@@ -11,7 +11,7 @@ import { useAnswerWaiting, type WaitingAnswer } from './useAnswerWaiting';
 import { yesNo } from './waitingText';
 
 const LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded-xl px-3 text-[15px] underline-offset-4 hover:underline uiv2:rounded-none uiv3:rounded-md uiv4:rounded-full uiv4:text-v4-ink-muted uiv5:rounded-lg uiv5:text-v5-muted';
+  'inline-flex min-h-11 items-center rounded-xl px-2 text-[15px] underline-offset-4 hover:underline uiv2:rounded-none uiv3:rounded-md uiv4:rounded-full uiv4:text-v4-ink-muted uiv5:rounded-lg uiv5:text-v5-muted';
 const BUTTON_CLASS = 'min-h-11 px-4 py-2 text-[15px]';
 const OTHER_CLASS = `${BUTTON_CLASS} uiv4:bg-v4-surface-strong uiv4:hover:bg-v4-bg`;
 
