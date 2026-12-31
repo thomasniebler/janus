@@ -503,7 +503,9 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     // What is added at Google arrives here; the card says when Janus last asked.
     googleTasks.set('gtask-phone', { id: 'gtask-phone', title: 'E2E added on the phone', status: 'needsAction' });
     await expect(page.getByText(/^Tasks from Google Tasks, synced /)).toBeVisible();
+    const synced = page.waitForResponse((response) => response.url().endsWith('/api/planner/sync'));
     await page.getByRole('button', { name: 'Sync now' }).click();
+    expect(await (await synced).json()).toMatchObject({ errors: [] });
     await page.goto('/day');
     await expect(page.getByText('E2E added on the phone')).toBeVisible();
     googleTasks.delete('gtask-phone');
