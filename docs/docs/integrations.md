@@ -23,6 +23,20 @@ Some integrations are **instance-wide**: one credential, set by an admin, that e
 
 What a connected integration lets Janus *do* is governed by its toolboxes and their switches; see [Tools](tools.md#how-permissions-work).
 
+## How the connections work
+
+Janus opens almost every connection itself, so a Janus on your own computer needs no public address for them. Only two kinds come in from outside: webhooks, and questions from another Janus. An arrow starts at the side that opens the connection.
+
+```mermaid
+flowchart TB
+    HOOK["Services that<br/>send webhooks"] --> J
+    PEER["Another Janus<br/>that asks"] --> J
+    J(("Janus"))
+    J --> LIVE["<b>Listens all the time</b><br/>Mailboxes<br/>WhatsApp<br/>Telegram"]
+    J --> SYNC["<b>Syncs regularly</b><br/>Calendars<br/>Google Tasks, To Do<br/>Jira"]
+    J --> DEMAND["<b>Asks when needed</b><br/>Google Drive<br/>GitHub, Linear<br/>Web search<br/>MCP, remote agents"]
+```
+
 ## Google
 
 **Connect Google** gives Janus your Google Calendar, Google Tasks and Gmail. Calendars and tasks appear on the Day page; Gmail is added as a mailbox under Settings → Connections → Mail. The same OAuth client also enables **Sign in with Google** and linking a Google account to your Janus login.
@@ -42,6 +56,43 @@ An operator sets it up once (parts of it can be done [by command or as code](clo
 4. Set `JANUS_GOOGLE_CLIENT_ID` and `JANUS_GOOGLE_CLIENT_SECRET`.
 
 Then each user clicks **Connect** on the Google card in Settings → Connections → Calendar & tasks. Janus asks for Calendar, Tasks and full Gmail access (IMAP over XOAUTH2 has no narrower scope). After connecting, add the Gmail mailbox under Settings → Connections → Mail; Janus starts reading it right away. The same access lets Janus send from the mailbox, over Gmail's SMTP server, after you approve the mail.
+
+This is what happens when you click **Connect**. [Connect Microsoft](#connect-microsoft-per-user) works the same way:
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant J as Janus
+    participant G as Google
+    You->>J: Click Connect
+    J-->>You: Send you to Google's sign-in page
+    You->>G: Sign in and allow access
+    G-->>You: Send you back with a one-time code
+    You->>J: Hand over the code (automatic)
+    J->>G: Trade the code for tokens
+    G-->>J: Tokens
+    J->>J: Store the tokens encrypted
+    J-->>You: Settings shows the account as connected
+```
+
+Janus never sees your Google password. One connected account then serves several parts of Janus:
+
+```mermaid
+flowchart LR
+    CAL[Google Calendar] --> DAY[Day page]
+    TASKS[Google Tasks] --> DAY
+    GMAIL[Gmail] --> MAIL[Emails page]
+    DRIVE["Google Drive<br/>(allowed separately)"] --> CHAT[Chat and coaches]
+```
+
+When you ask in chat for a changed event, a changed file or a mail, Janus shows you first what it is about to do. ([Tasks](tools.md#change-your-tasks) change without asking, unless you set *Ask every time*.)
+
+```mermaid
+flowchart LR
+    ASK[You ask in chat] --> CARD{You approve?}
+    CARD -->|Yes| G["Google changes the event<br/>or file, or sends the mail"]
+    CARD -->|No| N[Nothing happens]
+```
 
 ### Calendar changes
 
@@ -65,6 +116,14 @@ Google then grants access to your whole Drive. What Janus does with it is narrow
 ## Microsoft
 
 Janus talks to Microsoft in two separate ways. Both use the same Entra ID app registration: set `JANUS_MICROSOFT_CLIENT_ID` and `JANUS_MICROSOFT_TENANT_ID` (a tenant id, or `common`). The registration can also be created [as code](cloud-setup.md).
+
+```mermaid
+flowchart LR
+    USER["<b>Connect Microsoft</b><br/>each user signs in"] --> A["Calendars, mail and,<br/>if allowed, To Do"]
+    A --> PAGES["Day and Emails pages<br/>of that user"]
+    HOST["<b>janus microsoft login</b><br/>one sign-in for the instance"] --> B["Mail, calendar<br/>and Teams chats"]
+    B --> TOOLS["microsoft.* toolboxes<br/>for admins"]
+```
 
 ### Connect Microsoft (per user)
 
@@ -205,6 +264,22 @@ Switch on **Chat with Janus in Telegram** in the same card. Your messages are th
 
 A webhook is a URL that any service can POST to. Each delivery emits `webhook.received`, which your automations can react to.
 
+For example, GitHub reports a failed build and Janus tells you on your phone:
+
+```mermaid
+sequenceDiagram
+    participant GH as GitHub
+    participant J as Janus
+    participant R as Your automation
+    participant T as Telegram
+    GH->>J: POST to your webhook URL, signed
+    J->>J: Check the signature
+    J-->>GH: 202 accepted
+    J->>R: webhook.received starts a run
+    R->>R: Read the build result
+    R->>T: Send you a short message
+```
+
 ### Create an endpoint
 
 On the **Automations** page, under **Webhooks**, enter a **Webhook name** and click **Create webhook**. Janus shows two values once:
@@ -305,6 +380,22 @@ The asking instance must be able to reach the answering one over the network. A 
 ### Asking a Janus that is not reachable
 
 A Janus on your own computer usually has no public address, so a hosted one cannot call it. Instead, the computer opens an outgoing HTTPS connection to the hosted Janus, keeps it open and collects its questions there. You need no tunnel, port forwarding or third party. One of the two must be reachable, and both need a version with this feature.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant H as Hosted Janus
+    participant C as Janus on your computer
+    C->>H: Open a connection and wait for questions
+    You->>H: Ask in chat and approve the question
+    H-->>C: Hand over the question
+    C->>C: Read only what you ticked
+    opt The answer goes beyond what is sent without asking
+        You->>C: Approve and send
+    end
+    C->>H: Send the answer
+    H-->>You: Show it in chat
+```
 
 1. Pair as above: **Pair a peer** on the hosted Janus, then **Add remote agent** with the pairing secret on the computer.
 2. On the computer, open that remote agent and click **Allow…** next to **May ask me too**. Tick what the hosted Janus may read (nothing ticked refuses every question), choose what is **Sent without asking you**, and click **Allow questions**.
