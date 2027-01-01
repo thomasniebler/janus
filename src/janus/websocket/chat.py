@@ -303,7 +303,8 @@ def _record_chat_toolset(
 
     def widen(tool_ids: tuple[str, ...]) -> None:
         on_widen(tool_ids)
-        toolset_store.add_widened(db, user_id, task_id, step_id, tool_ids)
+        with database.exclusive_session(db):  # other tools of this reply may be running
+            toolset_store.add_widened(db, user_id, task_id, step_id, tool_ids)
 
     widen_tool = toolset_selection.build_widen_tool(
         prepared.toolset,

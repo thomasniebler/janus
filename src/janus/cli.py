@@ -1,5 +1,6 @@
 """Typer CLI commands for Janus."""
 
+import faulthandler
 import json
 import logging
 import sys
@@ -188,6 +189,8 @@ def _serve(host: str, port: int, tray: bool, server_mode: bool) -> None:
     # client bypass TrustedProxyHeadersMiddleware's trusted_proxy_hops gating; disable it so
     # that middleware is the sole authority on forwarded-header trust.
     options = {"log_level": "info", "proxy_headers": False, "timeout_graceful_shutdown": 20}  # chats outlive browsers
+    if sys.__stderr__ is not None:  # a crash in native code then leaves the Python stack in the service log
+        faulthandler.enable(sys.__stderr__)
     server = uvicorn.Server(uvicorn.Config(api, host=host, port=port, **options))
     update_boot.attach_server(server)
     server.run()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from langchain_core.tools import BaseTool, tool
 
+from janus import database
 from janus.agent_toolboxes.shared import ToolContext
 from janus.services import web_search_service as ws
 
@@ -23,7 +24,8 @@ def build_web_search_tools(context: ToolContext) -> list[BaseTool]:
         if service is None:
             return ws.NOT_CONFIGURED_MESSAGE
         try:
-            results = service.search(query, max_results=max_results)
+            with database.released_session(context.db):
+                results = service.search(query, max_results=max_results)
         except (ValueError, ws.WebSearchError) as exc:
             return f"Web search failed: {exc}"
         finally:
