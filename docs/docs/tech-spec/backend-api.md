@@ -156,6 +156,8 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Waiting for you
 
+Both lists below read one registry (`services/question_sources.py`): a feature that asks the user something registers a `QuestionSource` (its kind, how to find the open items, whether it blocks work, and how a device sees it and may act on it). The shipped sources are in `services/waiting_sources.py`. A new kind of question is one registration there and no change in either list; a source without a device side is never announced to devices.
+
 `GET /api/waiting` (`services/waiting_list.py`) is the one list behind the owl's number, its question and the `/waiting` page. It stores nothing: each item belongs to the feature that asks and is answered through that feature's route.
 
 - `items`, blocking ones first (`is_blocking`), newest first in both parts. Blocking: `approval` and `question` (an open `replies` block with answers under the newest message of an open thread, at most 14 days old; the main chat's own questions are left out). Others: `mail`, `planner_suggestion`, `coach_question`, `peer_question`, `conversation` (unread, started by Janus, and not listed as a question), `trigger_proposal`, `vacation_proposal`.
