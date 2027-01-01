@@ -25,6 +25,7 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
+from janus.mail import conversations
 from janus.mail import corrections as mail_corrections
 from janus.mail import signals as mail_signals
 from janus.mail.incoming_mail import IncomingMail, MailAttachment
@@ -284,6 +285,7 @@ class EmailProcessor:
             reasoning=reasoning,
             classification_confidence=confidence,
             received_at=self._resolve_received_at(mail),
+            conversation_key=conversations.key(mail.message_id, mail.headers, mail.provider_conversation),
         )
 
         try:
@@ -496,6 +498,7 @@ class EmailProcessor:
             reasoning=PENDING_TRIGGER_PROCESSING_REASON if pending else "Matched user rule",
             classification_confidence=models.ConfidenceLevel.LOW if pending else models.ConfidenceLevel.HIGH,
             received_at=self._resolve_received_at(mail),
+            conversation_key=conversations.key(mail.message_id, mail.headers, mail.provider_conversation),
         )
         try:
             self.db.add(new_email)

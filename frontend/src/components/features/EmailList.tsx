@@ -3,6 +3,7 @@ import { Inbox } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { EmailItem } from './EmailItem';
 import type { Email } from '../../types';
+import { groupByConversation } from './emailConversations';
 
 interface EmailListProps {
   emails: Email[];
@@ -49,9 +50,39 @@ export const EmailList: React.FC<EmailListProps> = ({ emails, isLoading, onOpenE
 
   return (
     <Card className="divide-y divide-gray-100 dark:divide-gray-800 overflow-hidden">
-      {emails.map((email) => (
-        <EmailItem key={email.id} email={email} onOpenEmail={onOpenEmail} />
+      {groupByConversation(emails).map((conversation) => (
+        <Conversation key={conversation[0].id} emails={conversation} onOpenEmail={onOpenEmail} />
       ))}
     </Card>
+  );
+};
+
+/** The first mail of a conversation, and the others behind one line. */
+const Conversation: React.FC<{ emails: Email[]; onOpenEmail?: (emailId: number) => void }> = ({ emails, onOpenEmail }) => {
+  const [open, setOpen] = React.useState(false);
+  const [first, ...earlier] = emails;
+  return (
+    <div>
+      <EmailItem email={first} onOpenEmail={onOpenEmail} />
+      {earlier.length > 0 && (
+        <div className="border-t border-gray-100 dark:border-gray-800">
+          <button
+            type="button"
+            className="min-h-9 w-full px-5 py-2 text-left text-[13px] text-gray-600 hover:bg-gray-500/10 dark:text-gray-300"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Hide' : 'Show'} {earlier.length} more in this conversation
+          </button>
+          {open && (
+            <div className="divide-y divide-gray-100 border-t border-gray-100 pl-4 dark:divide-gray-800 dark:border-gray-800">
+              {earlier.map((email) => (
+                <EmailItem key={email.id} email={email} onOpenEmail={onOpenEmail} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 };

@@ -132,6 +132,9 @@ The **Day** page (`/day`) shows the next two weeks on one page.
   to remind you of, with its notes and the mail. Tick a reminder when it is
   settled; **Undo** brings it back. They also stand below the tasks beside the
   chat.
+- **Waiting for an answer.** Who waits for whom in your mail (see
+  [Conversations and who waits](inbox.md#conversations-and-who-waits)). The card
+  is absent while nobody waits.
 - **Mail that matters.** The newest important mails. **All mail** opens the full
   list.
 - **Sources.** One line names your connected calendars and the last sync.

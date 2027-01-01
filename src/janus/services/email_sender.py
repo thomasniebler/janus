@@ -5,15 +5,18 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 from email.policy import SMTP
+from email.utils import make_msgid
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from janus import event_logger, models, security
 from janus.connectors.microsoft_graph import GraphError
+from janus.mail import sent as mail_sent
 from janus.services import mailbox_oauth_service, oauth_connection_service
 from janus.services.base import BaseService
 from janus.services.email_service import EmailService
+from janus.time_utils import utcnow
 
 _GMAIL_SMTP_HOST = "smtp.gmail.com"
 #: One Message-ID token; long ones must stay on one line, because folding would encode them and break threading.
@@ -108,6 +111,23 @@ class EmailSender(BaseService):
         """
         candidate = (message_id or "").strip()
         return candidate if _MESSAGE_ID.fullmatch(candidate) else None
+
+    def _remember_sent(
+        self, account: models.EmailAccount, message: EmailMessage, *, to: list[str], subject: str, body: str
+    ) -> None:
+        """Keep a mail Janus sent, so its conversation counts as answered and a question in it as waiting."""
+        mail_sent.record(
+            self.db,
+            account,
+            mail_sent.SentItem(
+                message_id=str(message["Message-ID"]),
+                sent_at=utcnow(),
+                subject=subject,
+                body=body,
+                recipients=tuple(to),
+                headers={name: str(message[name]) for name in ("In-Reply-To", "References") if message[name]},
+            ),
+        )
 
     @staticmethod
     def _build_message(
@@ -253,7 +273,10 @@ class EmailSender(BaseService):
             if account.auth_type == oauth_connection_service.MICROSOFT:
                 route = self._send_over_graph(account, message, to=to, cc=cc, bcc=bcc, subject=subject, body=body)
             else:
+                # Named here so the mail is known as sent at once; an Outlook mail is read from Sent Items.
+                message["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
                 route = self._send_over_smtp(account, message, [*to, *cc, *bcc])
+                self._remember_sent(account, message, to=[*to, *cc], subject=subject, body=body)
         except oauth_connection_service.ConnectionUnusableError as exc:
             self._log_send_failure(account, exc, {})
             raise ValueError(str(exc)) from exc

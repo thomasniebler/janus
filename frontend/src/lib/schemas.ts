@@ -91,6 +91,7 @@ export const emailSchema = z.looseObject({
   classification_confidence: z.enum(['high', 'medium', 'low']).nullable().optional(),
   received_at: z.string(),
   account_id: z.number(),
+  conversation_key: z.string().nullable().optional(),
   topics: z.array(emailTopicBadgeSchema).default([]),
 });
 

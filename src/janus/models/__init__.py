@@ -58,6 +58,7 @@ from janus.models.email import (
     EmailClarificationRequest,
     EmailRecord,
     Rule,
+    SentMail,
 )
 from janus.models.enums import (
     CONNECTED_PLANNER_PROVIDERS,
@@ -317,6 +318,7 @@ __all__ = [
     "ReminderStatus",
     "RevokedSession",
     "Rule",
+    "SentMail",
     "RuntimeDelegation",
     "RuntimeDelegationStatus",
     "RuntimeToolSelection",

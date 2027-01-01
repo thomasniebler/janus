@@ -8,6 +8,7 @@ so no change here needs a Janus restart.
 from sqlalchemy.orm import Session
 
 from janus import models, security
+from janus.mail import sent as mail_sent
 from janus.services.email_service import EmailService
 
 # Fields that decide whether and how a mailbox's monitor runs; a change to any of them (re)starts it.
@@ -71,6 +72,7 @@ def delete_account_for_user(db: Session, account_id: int, user_id: int) -> bool:
     if not account:
         return False
     address = account.email
+    mail_sent.forget_mailbox(db, account.id)
     db.delete(account)
     db.commit()
     stop_mailbox_worker(account_id, address)

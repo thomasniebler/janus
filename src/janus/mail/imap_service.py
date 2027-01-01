@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from janus import database, event_logger, models, security, status_service
 from janus.mail.incoming_mail import KEPT_HEADERS, IncomingMail, MailAttachment
+from janus.mail.sent import SentFolderReader
 from janus.services import mailbox_oauth_service
 from janus.time_utils import format_imap_date
 
@@ -72,6 +73,7 @@ class IMAPMonitor:
         self.account = account
         self.client: IMAPClient | None = None
         self._stop = stop_event or threading.Event()
+        self._sent = SentFolderReader()
 
     def _server(self) -> IMAPClient:
         """The open connection; using the mailbox before :meth:`connect` is a programming error."""
@@ -434,6 +436,12 @@ class IMAPMonitor:
         results.sort(key=_arrival_order, reverse=True)
         return results
 
+    def _read_sent(self) -> None:
+        """Read the Sent folder when it is due, over a connection of its own."""
+        from janus.mail import imap_sent
+
+        self._sent.read_when_due(self.account, lambda since, known: imap_sent.fetch_sent(self.account, since, known))
+
     def _write_heartbeat(self, status: models.MonitorStatus, error: str | None = None) -> None:
         """Persists monitor liveness and status to the database."""
         write_heartbeat(self.account, status, error)
@@ -463,6 +471,8 @@ class IMAPMonitor:
                 if now - _last_heartbeat >= _heartbeat_interval:
                     self._write_heartbeat(models.MonitorStatus.RUNNING)
                     _last_heartbeat = now
+
+                self._read_sent()
 
                 if any(resp[1] == b"EXISTS" for resp in responses):
                     event_logger.log(

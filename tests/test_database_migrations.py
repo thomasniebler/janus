@@ -3594,3 +3594,31 @@ def test_run_transcripts_table_is_added_and_removed(tmp_path):
         assert not inspect(engine).has_table("run_transcript_entries")
     finally:
         engine.dispose()
+
+
+def test_mail_conversations_migration_keeps_existing_mail_and_downgrades_cleanly(tmp_path):
+    """Mail stored before conversations were kept survives the upgrade without a conversation."""
+    database_url = f"sqlite:///{tmp_path / 'mail-conversations.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "d8f2b6c4e1a7")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO emails (message_id, subject, needs_reply) VALUES ('<a@x>', 'Old', 0)"))
+
+        command.upgrade(alembic_config, "e4a8c2f6b0d3")
+        with engine.connect() as conn:
+            kept = conn.execute(text("SELECT subject, conversation_key, corrected_at FROM emails")).all()
+        upgraded_tables = set(inspect(engine).get_table_names())
+
+        command.downgrade(alembic_config, "d8f2b6c4e1a7")
+        columns = {column["name"] for column in inspect(engine).get_columns("emails")}
+
+        assert kept == [("Old", None, None)]
+        assert "sent_mails" in upgraded_tables
+        assert "sent_mails" not in inspect(engine).get_table_names()
+        assert not {"conversation_key", "corrected_at"} & columns
+    finally:
+        engine.dispose()

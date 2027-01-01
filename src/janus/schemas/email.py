@@ -71,6 +71,8 @@ class EmailRecord(BaseModel):
     received_at: datetime
     account_id: int
     needs_reply: bool = False
+    #: Mail with the same key is one conversation; mail stored before conversations were kept has none.
+    conversation_key: str | None = None
     topics: list[EmailTopicBadge] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
@@ -83,6 +85,28 @@ class RelevantMail(BaseModel):
     good_to_know: list[EmailRecord]
     #: Mail of the last two days that is in neither list.
     other_count: int
+
+
+class SentMail(BaseModel):
+    """A mail the user sent that got no answer yet."""
+
+    id: int
+    account_id: int
+    recipients: str
+    subject: str
+    snippet: str
+    sent_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class WaitingMail(BaseModel):
+    """Who waits for whom in the user's mail (``mail/sent.py``, ``services/mail_cards.py``)."""
+
+    #: Mail that waits for the user's answer, newest first.
+    for_me: list[EmailRecord]
+    #: Mail the user sent with a question that nobody answered for two days or more.
+    for_them: list[SentMail]
 
 
 class RuleBase(BaseModel):

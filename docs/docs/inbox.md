@@ -98,6 +98,30 @@ tools, payload filter, and rate limit like any other automation on the **Automat
 On the **Emails** page, filter by **all**, **important**, **digest**, or
 **spam**, and open a mail to see why Janus sorted it the way it did.
 
+### Conversations and who waits
+
+Janus keeps the conversation of every new mail. On the **Emails** page a
+conversation stands once, where its newest mail is; **Show N more in this
+conversation** unfolds the earlier ones. Mail that arrived before Janus kept
+conversations stands alone.
+
+Janus also reads the **Sent** folder of each mailbox (every 15 minutes, the last
+30 days the first time). It keeps the recipients, the subject and the first 200
+characters of what you wrote, not the whole mail. With that it knows two things,
+shown on the **Day** page under **Waiting for an answer**:
+
+- **You owe an answer.** Mail Janus found to be waiting for your reply. A line
+  goes away when you answer, from Janus or from any other mail program, or with
+  **Skip**.
+- **No answer yet.** Mail you sent with a question in your own text (the quoted
+  mail does not count) that nobody answered for two days. A line goes away when
+  an answer arrives in that conversation, when you write again, after 30 days,
+  or with **Stop waiting**.
+
+The Sent folder is the one the mail server marks as such; without that mark
+Janus looks for the usual names (`Sent`, `Sent Items`, `Gesendet` and similar).
+A mailbox without such a folder only knows the mail Janus sent itself.
+
 ## Mail prioritization rules
 
 Rules live in **Memory → Mail rules** (`/memory?tab=rules`).

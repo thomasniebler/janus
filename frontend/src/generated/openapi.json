@@ -5992,6 +5992,172 @@
         }
       }
     },
+    "/api/emails/waiting": {
+      "get": {
+        "tags": [
+          "emails"
+        ],
+        "summary": "Get Waiting Mail",
+        "description": "Returns the mail that waits for the user's answer and the sent mail nobody answered yet.",
+        "operationId": "get_waiting_mail_api_emails_waiting_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingMail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/emails/sent/{sent_id}/waiting": {
+      "delete": {
+        "tags": [
+          "emails"
+        ],
+        "summary": "Stop Waiting For Answer",
+        "description": "Stops waiting for an answer to one sent mail.",
+        "operationId": "stop_waiting_for_answer_api_emails_sent__sent_id__waiting_delete",
+        "parameters": [
+          {
+            "name": "sent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Sent Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/emails/{email_id}/needs-reply": {
       "delete": {
         "tags": [
@@ -37772,6 +37938,17 @@
             "title": "Needs Reply",
             "default": false
           },
+          "conversation_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Key"
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/EmailTopicBadge"
@@ -45548,6 +45725,46 @@
         "title": "SelfEvolutionSettingsUpdate",
         "description": "Partial update; omitted/``None`` leaves a field alone, ``\"\"`` (or ``{}``) clears it."
       },
+      "SentMail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "recipients": {
+            "type": "string",
+            "title": "Recipients"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "recipients",
+          "subject",
+          "snippet",
+          "sent_at"
+        ],
+        "title": "SentMail",
+        "description": "A mail the user sent that got no answer yet."
+      },
       "SessionCsrfToken": {
         "properties": {
           "csrf_token": {
@@ -52008,6 +52225,31 @@
         ],
         "title": "WaitingList",
         "description": "Everything that waits for the user: what blocks work first, each part newest first."
+      },
+      "WaitingMail": {
+        "properties": {
+          "for_me": {
+            "items": {
+              "$ref": "#/components/schemas/EmailRecord"
+            },
+            "type": "array",
+            "title": "For Me"
+          },
+          "for_them": {
+            "items": {
+              "$ref": "#/components/schemas/SentMail"
+            },
+            "type": "array",
+            "title": "For Them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "for_me",
+          "for_them"
+        ],
+        "title": "WaitingMail",
+        "description": "Who waits for whom in the user's mail (``mail/sent.py``, ``services/mail_cards.py``)."
       },
       "WatchChoice": {
         "properties": {
