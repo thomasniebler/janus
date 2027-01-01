@@ -31,7 +31,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `planner` | `cli.start` | sync every planner account every 30 minutes and the chosen to-do service every 5, emit `planner.*` events |
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
-| `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications for new inbox items to subscribed browsers |
+| `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications and reminders to subscribed browsers |
 | `vacation` | `cli.start` | every 60 s: [vacation mode](background-workers-runtime.md#vacation-mode): collect, queue the urgent check and the digest, propose vacations from the calendar |
 | `auto-update` | `workers/update.py` | check GitHub releases every `AUTO_UPDATE_INTERVAL_MINUTES` |
 

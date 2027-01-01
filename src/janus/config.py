@@ -250,7 +250,7 @@ class Settings(BaseSettings):
     )
     #: How a chat message gets its tools: ``selector`` asks the utility model, ``on_demand`` offers a fixed core.
     tool_selection_mode: Literal["selector", "on_demand"] = Field(
-        default="selector",
+        default="on_demand",
         validation_alias=AliasChoices("JANUS_TOOL_SELECTION_MODE", "tool_selection_mode"),
     )
     tool_selection_timeout_seconds: float = Field(

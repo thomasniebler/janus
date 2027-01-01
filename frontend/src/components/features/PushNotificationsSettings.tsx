@@ -10,6 +10,7 @@ import {
   type PushBrowser,
   type PushSupport,
 } from '../../lib/webPush';
+import { PushPreferencesForm } from './PushPreferencesForm';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader } from '../ui/Card';
 import { HelpTip } from '../ui/HelpTip';
@@ -41,7 +42,7 @@ const header = (
           Notifications
         </h2>
         <HelpTip label="Notifications">
-          Tells this device when something new is in your action inbox. The message shows the item&apos;s title and is encrypted on its way.
+          Tells this device when something waits for you. The message shows its title and is encrypted on its way.
         </HelpTip>
       </div>
     </div>
@@ -284,6 +285,8 @@ export const PushNotificationsSettings: React.FC<Props> = ({ browser = browserPu
         )}
 
         {feedback && <Notice tone={feedback.tone}>{feedback.text}</Notice>}
+
+        {subscriptions.length > 0 && <PushPreferencesForm />}
       </CardContent>
     </Card>
   );

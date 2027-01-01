@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from janus import config, models, security
-from janus.services import auth_service, web_push
+from janus.services import auth_service, push_preferences, web_push
 from janus.services.push_subscription_service import (
     MAX_FAILED_CHECKS,
     MAX_SINGLE_NOTIFICATIONS,
@@ -28,6 +28,12 @@ from janus.workers import push as push_worker
 
 PASSWORD = "push-pass-1234"
 ENDPOINT = "https://web.push.apple.com/QOabc123"
+
+
+@pytest.fixture(autouse=True)
+def _no_quiet_hours(monkeypatch):
+    """The checks must not depend on the time of day; ``test_push_occasions.py`` covers the quiet hours."""
+    monkeypatch.setattr(push_preferences, "is_quiet", lambda *_args: False)
 
 
 @pytest.fixture(autouse=True)

@@ -59,6 +59,7 @@ describe('PushNotificationsSettings', () => {
     } as never);
     vi.mocked(pushApi.list).mockResolvedValue({ data: [] } as never);
     vi.mocked(pushApi.remove).mockResolvedValue({ status: 204 } as never);
+    vi.mocked(pushApi.preferences).mockReturnValue(new Promise(() => undefined) as never);
   });
 
   it('subscribes this browser with the server key and registers it under the device name', async () => {

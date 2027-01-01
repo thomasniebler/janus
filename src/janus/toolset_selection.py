@@ -306,10 +306,18 @@ def build_selector_messages(objective: str, candidates: Sequence[ToolRegistryEnt
     return system, "Select the toolboxes for the task above. Answer with the JSON object only."
 
 
-def core_selector(_objective: str, candidates: Sequence[ToolRegistryEntry]) -> tuple[tuple[str, ...], str]:
-    """Select the fixed core without asking a model; Janus loads what else it needs with ``request_tools``."""
-    core = tuple(entry.id for entry in candidates if entry.id in CORE_TOOL_IDS)
-    return core, "A fixed core; Janus loads further toolboxes when it needs them."
+def core_selector(*also: str) -> ToolsetSelector:
+    """Return a selector that asks no model: the fixed core and ``also`` (what the situation calls for).
+
+    Janus loads what else it needs with ``request_tools``.
+    """
+    wanted = CORE_TOOL_IDS | frozenset(also)
+
+    def select(_objective: str, candidates: Sequence[ToolRegistryEntry]) -> tuple[tuple[str, ...], str]:
+        core = tuple(entry.id for entry in candidates if entry.id in wanted)
+        return core, "A fixed core; Janus loads further toolboxes when it needs them."
+
+    return select
 
 
 def llm_selector(llm: Any) -> ToolsetSelector:

@@ -55,7 +55,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
 | `/api/waiting` | `waiting.py` | everything that waits for the user, and the answer to an approval |
 | `/api/capture` | `capture.py` | add tasks from a device; see [Quick capture](#quick-capture) |
-| `/api/push` | `push.py` | Web Push subscriptions of the signed-in user |
+| `/api/push` | `push.py` | Web Push subscriptions of the signed-in user, and what they are notified about |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/artifacts` | `artifacts.py` | what Janus made and the user keeps: list (`text` searches titles), one with its versions, `GET /{id}/versions/{number}` (what a version holds), `PATCH` (title), `DELETE` |
 | `/api/images` | `images.py` | generated images, owner-scoped, `no-store` |
@@ -176,7 +176,7 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 
 ## Web Push
 
-A browser, or the web app installed to a Home Screen, subscribes to notifications about new inbox items. All routes need the web session.
+A browser, or the web app installed to a Home Screen, subscribes to notifications. All routes need the web session.
 
 | Route | Purpose |
 | --- | --- |
@@ -185,10 +185,14 @@ A browser, or the web app installed to a Home Screen, subscribes to notification
 | `POST /api/push/subscriptions` | store a subscription (`name`, `endpoint`, `keys.p256dh`, `keys.auth`); `422` for an endpoint outside the allowlist, malformed keys, or an eleventh device |
 | `DELETE /api/push/subscriptions/{id}` | remove one; `404` for another user's |
 | `POST /api/push/subscriptions/{id}/test` | send a test notification now; returns `{ok, error}` |
+| `GET`/`PUT /api/push/preferences` | the occasions, `remind` and the quiet hours, per user; `GET` takes the browser's `timezone` for seeding and returns the clock in use |
 
 - **Sending.** `services/web_push.py` implements the protocol on `cryptography`, `pyjwt` and `httpx`: the payload is encrypted for the browser with `aes128gcm` (RFC 8291) and the request is signed with a VAPID ES256 token (RFC 8292). Redirects are not followed. `404` and `410` mean the subscription is gone.
-- **What is sent.** The `web-push` worker checks each subscribed user's inbox every 60 seconds (`services/push_subscription_service.py`). Each subscription stores the inbox item keys it has seen (`seen_keys`); the first check only records them. Later checks send one message per new item (`title` by kind, `body` the item title, `url` its `open_url`, `tag`, `badge` the open count), or a single summary for more than three.
-- **Failures.** A gone subscription is deleted. Any other failure is recorded on the row (`failure_count`, `last_error`) and the same items are retried on the next check; after three failed checks they are given up.
+- **What is sent.** The `web-push` worker checks each subscribed user every 60 seconds. `services/push_notices.py` lists what there is to tell: the action inbox (always) and the occasions of `push_preferences` that are on: `replies` (an unread chat the user wrote in), `questions` (open questions of threads; one the user has seen only after 10 minutes), `tasks` (open tasks that are due) and `mail` (unread important mail that passes the user's sender and keyword filters). An open question replaces the notification about the reply that asks it. Replies, mail and tasks older than a day are not announced.
+- **New.** Each subscription stores the keys it was told about (`seen_keys`) and the occasions they cover (`watched_occasions`). The first check of a device, and of an occasion that was switched on, only records what is there. Later checks send one message per new notice (`title`, `body`, `url`, `tag`, `badge` the open count without mail), or a single summary for more than three.
+- **Reminders.** Approvals, questions (also of coaches and peers) and due tasks are repeated after 1 hour, 3 more hours and three times a day apart (`REMIND_AFTER`) until they are settled, unless `remind` is off. `reminders` holds the count and time per key. More than three at once become one summary.
+- **Quiet hours.** From `quiet_start_hour` to `quiet_end_hour` nothing is sent, and the next check after them catches up. They run on the owner's clock (`coach_setup.owner_timezone`). The test notification ignores them.
+- **Failures.** A gone subscription is deleted. Any other failure is recorded on the row (`failure_count`, `last_error`) and the unsent notices are retried on the next check; after three failed checks they are given up.
 - **Limits.** Ten subscriptions per user. An endpoint that is subscribed again replaces its row, also across users, so a browser belongs to the user who subscribed last.
 
 The browser side is covered in [frontend](frontend.md#installable-web-app-and-web-push), the trust boundary in [auth and security](auth-security.md#web-push).

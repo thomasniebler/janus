@@ -13,6 +13,7 @@ import random
 import threading
 import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from langchain_core.language_models import GenericFakeChatModel
@@ -798,3 +799,15 @@ def test_chat_falls_back_to_every_authorized_tool_on_malformed_output(chat_clien
     assert selection["toolset"]["tool_ids"] is None
     assert [tool["id"] for tool in selection["tools"]] == [tool["id"] for tool in baseline["tools"]]
     assert chat_models["offered"][1] == chat_models["offered"][0]
+
+
+def test_loading_on_demand_is_the_default_and_takes_the_page_tools_along_when_a_page_is_open():
+    """A fresh instance asks no model before a chat reply; page tools join the core only where a page is open."""
+    assert config.Settings().tool_selection_mode == "on_demand"
+    candidates = [SimpleNamespace(id=tool_id) for tool_id in ("core", "memory", "mail", "topics", "ui_actions")]
+
+    plain, _reason = toolset_selection.core_selector()("a question", candidates)
+    with_page, _reason = toolset_selection.core_selector("ui_actions", "ui_introspection")("a question", candidates)
+
+    assert plain == ("memory", "mail")
+    assert with_page == ("memory", "mail", "ui_actions")

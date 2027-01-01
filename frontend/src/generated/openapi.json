@@ -8699,6 +8699,196 @@
         }
       }
     },
+    "/api/push/preferences": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Get Push Preferences",
+        "description": "What the owner's devices are notified about, and their quiet hours.",
+        "operationId": "get_push_preferences_api_push_preferences_get",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The browser's IANA timezone, used for seeding.",
+              "title": "Timezone"
+            },
+            "description": "The browser's IANA timezone, used for seeding."
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushPreferencesInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Update Push Preferences",
+        "description": "Store the owner's preferences; an occasion that is switched on announces only what comes later.",
+        "operationId": "update_push_preferences_api_push_preferences_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushPreferences"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushPreferencesInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/github/settings": {
       "get": {
         "tags": [
@@ -42649,6 +42839,107 @@
         ],
         "title": "PushConfig",
         "description": "What a browser needs to subscribe."
+      },
+      "PushPreferences": {
+        "properties": {
+          "replies": {
+            "type": "boolean",
+            "title": "Replies"
+          },
+          "questions": {
+            "type": "boolean",
+            "title": "Questions"
+          },
+          "tasks": {
+            "type": "boolean",
+            "title": "Tasks"
+          },
+          "mail": {
+            "type": "boolean",
+            "title": "Mail"
+          },
+          "remind": {
+            "type": "boolean",
+            "title": "Remind"
+          },
+          "quiet_start_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Start Hour"
+          },
+          "quiet_end_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet End Hour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "replies",
+          "questions",
+          "tasks",
+          "mail",
+          "remind",
+          "quiet_start_hour",
+          "quiet_end_hour"
+        ],
+        "title": "PushPreferences",
+        "description": "What the user's devices are notified about besides the action inbox, and their quiet hours."
+      },
+      "PushPreferencesInfo": {
+        "properties": {
+          "replies": {
+            "type": "boolean",
+            "title": "Replies"
+          },
+          "questions": {
+            "type": "boolean",
+            "title": "Questions"
+          },
+          "tasks": {
+            "type": "boolean",
+            "title": "Tasks"
+          },
+          "mail": {
+            "type": "boolean",
+            "title": "Mail"
+          },
+          "remind": {
+            "type": "boolean",
+            "title": "Remind"
+          },
+          "quiet_start_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Start Hour"
+          },
+          "quiet_end_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet End Hour"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "replies",
+          "questions",
+          "tasks",
+          "mail",
+          "remind",
+          "quiet_start_hour",
+          "quiet_end_hour",
+          "timezone"
+        ],
+        "title": "PushPreferencesInfo",
+        "description": "The stored preferences with the clock the quiet hours run on."
       },
       "PushSubscriptionCreate": {
         "properties": {
