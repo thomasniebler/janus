@@ -7,7 +7,7 @@ import { isNavItemActive, type NavItem } from './useNavItems';
 const LOOKS = {
   v1: {
     row: 'border-[rgba(99,160,255,0.14)] lg:hidden',
-    link: 'rounded-[6px] font-medium sm:text-xs',
+    link: 'rounded-[6px] font-medium max-sm:tracking-tighter sm:text-xs',
     active: 'bg-[rgba(59,130,246,0.18)] text-[#93c5fd]',
     idle: 'text-[rgba(180,210,255,0.75)]',
   },
@@ -38,7 +38,7 @@ interface CompactNavProps {
 export const CompactNav: React.FC<CompactNavProps> = ({ shell, items, pathname }) => {
   const look = LOOKS[shell];
   return (
-    <nav aria-label="Primary (compact)" className={`flex h-14 items-stretch border-t px-1 sm:px-4 ${look.row}`}>
+    <nav aria-label="Primary (compact)" className={`flex h-12 items-stretch md:h-14 border-t px-1 sm:px-4 ${look.row}`}>
       {items.map((item) => {
         const isActive = isNavItemActive(item, pathname);
         return (

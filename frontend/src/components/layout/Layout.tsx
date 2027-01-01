@@ -7,7 +7,7 @@ import { statusApi } from '../../api';
 import { BriefingChat } from '../features/BriefingChat';
 import { AppSidebar } from './AppSidebar';
 import { CompactNav } from './CompactNav';
-import { OwlBand } from './OwlBand';
+import { OwlBand, OwlInHeader } from './OwlBand';
 import { isChatRoute, useNavItems } from './useNavItems';
 import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -74,11 +74,11 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
             borderBottomColor: 'rgba(99, 160, 255, 0.14)',
           }}
         >
-          <div className="w-full h-14 px-4 sm:px-5 lg:px-6 flex items-center justify-between">
+          <div className="w-full h-12 md:h-14 px-4 sm:px-5 lg:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-4 lg:gap-6">
               <Link to="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
                 <JanusMark size={24} />
-                <span className="leading-tight">
+                <span className="leading-tight max-md:sr-only">
                   <span
                     className="block text-[19px] font-bold tracking-tight"
                     style={{
@@ -99,6 +99,8 @@ const Layout: React.FC<LayoutProps> = ({ children, currentUser }) => {
                 </span>
               </Link>
             </div>
+
+            <OwlInHeader shell="v1" />
 
             <div className="flex items-center gap-1">
               <button

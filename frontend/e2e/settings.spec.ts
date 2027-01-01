@@ -16,8 +16,19 @@ test.describe('Settings page', () => {
     });
   });
 
-  test('defaults to the AI & Models tab and groups the pages under headings', async ({ page }) => {
-    await page.goto('/settings');
+  test('the section list stays slim beside the chat in every other shell', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const shell of ['v1', 'v3', 'v4', 'v5']) {
+      await page.goto(`/settings?ui=${shell}`);
+      const nav = page.getByRole('tablist', { name: 'Settings sections' });
+      await expect(nav.getByRole('tab', { name: 'Connections' })).toBeVisible();
+      // Two rows at most.
+      expect((await nav.boundingBox())!.height).toBeLessThan(80);
+    }
+  });
+
+  test('defaults to the AI & Models tab and groups the pages in the sidebar of UIv2', async ({ page }) => {
+    await page.goto('/settings?ui=v2');
 
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'AI & Models' })).toHaveAttribute('aria-selected', 'true');

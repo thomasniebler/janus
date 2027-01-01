@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { OwlBand } from '../layout/OwlBand';
+import { OwlBand, OwlInHeader } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -71,10 +71,10 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children, currentUser }) => {
           isChatOpen={isChatOpen}
           onToggleChat={onChatPage ? undefined : () => setIsChatOpen((open) => !open)}
           onLogout={handleLogout}
+          owl={<OwlInHeader shell="v2" />}
         >
-          <OwlBand place="bar" shell="v2" rowClassName="max-w-[2500px]" />
+          <OwlBand shell="v2" rowClassName="max-w-[2500px]" />
         </AppTopNav>
-        <OwlBand place="page" shell="v2" rowClassName="max-w-[2500px]" />
 
         <ShellRailsContext.Provider value={railSlots}>
           {/* The sidebars sit next to the content and the whole group is centred, so on an

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { CompactNav } from "../layout/CompactNav";
 import { NavBadge } from "../layout/NavBadge";
+import { JanusMark } from "../ui/JanusMark";
 import { LogOut, PanelRightClose, PanelRightOpen } from "lucide-react";
 
 import { isNavItemActive, type NavItem } from "../layout/useNavItems";
@@ -15,6 +16,8 @@ interface AppTopNavProps {
   /** Omitted on the /chat page, where there is no drawer to toggle (JAN-248). */
   onToggleChat?: () => void;
   onLogout: () => void;
+  /** Takes the free room of the row on a phone. */
+  owl?: React.ReactNode;
   /** Stays under the bar with it, such as the owl's band. */
   children?: React.ReactNode;
 }
@@ -77,6 +80,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
   isChatOpen,
   onToggleChat,
   onLogout,
+  owl,
   children,
 }) => {
   return (
@@ -86,18 +90,19 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
         className="h-[3px] w-full bg-gradient-to-r from-v2-accent via-v2-cyan to-transparent"
       />
 
-      <div className="mx-auto flex h-14 w-full max-w-[2500px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-12 w-full max-w-[2500px] items-center gap-3 md:h-14 md:gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="flex shrink-0 items-baseline gap-1.5"
           aria-label="Janus home"
         >
-          <span className="font-terminal text-[17px] font-bold uppercase tracking-[0.34em] text-v2-text">
+          <JanusMark size={24} className="md:hidden" />
+          <span className="max-md:hidden font-terminal text-[17px] font-bold uppercase tracking-[0.34em] text-v2-text">
             Janus
           </span>
           <span
             aria-hidden="true"
-            className="uiv2-caret font-terminal text-[15px] leading-none text-v2-accent"
+            className="uiv2-caret max-md:hidden font-terminal text-[15px] leading-none text-v2-accent"
           >
             ▮
           </span>
@@ -116,6 +121,8 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
             />
           ))}
         </nav>
+
+        {owl}
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <span

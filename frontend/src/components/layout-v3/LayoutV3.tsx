@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 import { BriefingChat } from '../features/BriefingChat';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { OwlBand } from '../layout/OwlBand';
+import { OwlBand, OwlInHeader } from '../layout/OwlBand';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { useLogout } from '../../hooks/useLogout';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -53,10 +53,10 @@ const LayoutV3: React.FC<LayoutV3Props> = ({ children, currentUser }) => {
           isChatOpen={isChatOpen}
           onToggleChat={onChatPage ? undefined : () => setIsChatOpen((open) => !open)}
           onLogout={handleLogout}
+          owl={<OwlInHeader shell="v3" />}
         >
-          <OwlBand place="bar" shell="v3" rowClassName="max-w-[1600px]" />
+          <OwlBand shell="v3" rowClassName="max-w-[1600px]" />
         </AppTopNavV3>
-        <OwlBand place="page" shell="v3" rowClassName="max-w-[1600px]" />
 
         {showDrawerChat && (
           <aside
