@@ -195,6 +195,7 @@ A checkout or tool install updates itself; the hosted instance does not. `servic
 | `memory` | no | the account's memory limit and current use |
 | `service-process` | no | automatic restarts of the service, its start time, and its current and peak memory |
 | `service-exits` | no | why the process ended in the last 36 hours: exit codes, signals, out-of-memory kills. Prints only the matched text, never a journal line |
+| `core-dump` | no | the functions and libraries the newest core dump crashed in, without addresses, paths or values |
 | `temporary-directory` | no | files in a temporary directory on tmpfs count against the memory limit |
 | `chromium-libraries` | no | the shared libraries headless Chromium needs |
 | `user-namespaces` | no | Chromium's sandbox needs unprivileged user namespaces |

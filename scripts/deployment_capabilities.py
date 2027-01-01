@@ -66,6 +66,9 @@ PROCESS_END = re.compile(
 )
 JOURNAL_SINCE = "-36h"
 MAX_JOURNAL_FINDINGS = 40
+# One frame of a core dump's stack trace: function and library, without addresses or paths.
+STACK_FRAME = re.compile(r"^\s*#(\d+)\s+0x[0-9a-f]+ (\S+) \((?:\S*/)?([^\s/)]+)")
+MAX_STACK_FRAMES = 45
 
 
 @dataclass
@@ -232,6 +235,39 @@ def check_service_exits() -> tuple[bool, str]:
     return not found, "; ".join(found[-MAX_JOURNAL_FINDINGS:]) or f"no unexpected end since {JOURNAL_SINCE}"
 
 
+def crashed_thread(report: str) -> list[str]:
+    """The frames of the first thread in ``coredumpctl info`` output, which is the one that crashed."""
+    frames: list[str] = []
+    for line in report.splitlines():
+        match = STACK_FRAME.match(line)
+        if not match:
+            continue
+        if match.group(1) == "0" and frames:
+            break
+        frames.append(f"{match.group(2)} ({match.group(3)})")
+    return frames
+
+
+def check_core_dump() -> tuple[bool, str]:
+    """Report the functions the newest core dump of this account's Python processes crashed in."""
+    if not shutil.which("coredumpctl"):
+        return True, "coredumpctl is not installed"
+    python = Path(sys.executable).resolve().name
+    env = dict(os.environ, LC_ALL="C")
+    command = ["coredumpctl", "info", "--no-pager", "--quiet", "-1", f"COREDUMP_UID={os.getuid()}"]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False, env=env)
+    if result.returncode != 0:
+        return True, f"none readable (coredumpctl exited with {result.returncode})"
+    when = re.search(r"Timestamp: (\w{3} [\d-]+ [\d:]+ \w+)", result.stdout)
+    storage = re.search(r"Storage: \S+ \((\w+)\)", result.stdout)
+    frames = crashed_thread(result.stdout)[:MAX_STACK_FRAMES]
+    tools = "gdb installed" if shutil.which("gdb") else "no gdb"
+    return not frames, (
+        f"{when.group(1) if when else 'unknown time'}, {storage.group(1) if storage else 'no file'}, {python}, {tools}: "
+        + (" < ".join(frames) or "no stack trace")
+    )
+
+
 def check_temporary_directory() -> tuple[bool, str]:
     """Files in a temporary directory on tmpfs count against the memory limit."""
     found = ("", "unknown")
@@ -292,6 +328,7 @@ CHECKS: list[tuple[str, bool, Callable[[], tuple[bool, str]]]] = [
     ("memory", False, check_memory),
     ("service-process", False, check_service_process),
     ("service-exits", False, check_service_exits),
+    ("core-dump", False, check_core_dump),
     ("temporary-directory", False, check_temporary_directory),
     ("chromium-libraries", False, check_chromium_libraries),
     ("user-namespaces", False, check_user_namespaces),

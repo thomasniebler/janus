@@ -97,3 +97,17 @@ def test_process_ends_report_why_the_service_died_and_nothing_janus_printed():
         "Fatal Python error: Segmentation fault",
     ]
     assert "example.org" not in "".join(found)
+
+
+def test_crashed_thread_names_functions_and_libraries_only():
+    """``coredumpctl info`` lists the crashed thread first; paths and the command line stay out."""
+    report = """
+  Command Line: /home/someone/janus/.venv/bin/janus start
+       Message: Process 1 (janus) of user 1000 dumped core.
+                Stack trace of thread 7:
+                #0  0x00007f01 sqlite3_step (/home/someone/lib/libsqlite3.so.0 + 0x10)
+                #1  0x00007f02 n/a (n/a + 0x0)
+                Stack trace of thread 8:
+                #0  0x00007f03 poll (libc.so.6 + 0x20)
+"""
+    assert capabilities.crashed_thread(report) == ["sqlite3_step (libsqlite3.so.0)", "n/a (n/a)"]
