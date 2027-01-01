@@ -9,8 +9,6 @@ from datetime import datetime
 from urllib.parse import urlparse, urlunparse
 
 from langchain_anthropic import ChatAnthropic
-from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
-from langchain_classic.agents.format_scratchpad.tools import format_to_tool_messages
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -21,6 +19,7 @@ from sqlalchemy.orm import Session
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
 from janus.services.agent_events import AGENT_PROMPT, StepLimit, agent_events, steps_allowed
+from janus.services.agent_loop import AgentLoop, format_to_tool_messages
 from janus.services.llm_messages import History, MessageAttachment
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
@@ -954,8 +953,8 @@ class LLMService:
         turn = plan_step_events.TurnEventStream()
         try:
             llm, tools = (offered.model(self.llm), offered.every()) if offered else (self.llm, tools)
-            agent = create_tool_calling_agent(llm, tools, AGENT_PROMPT, message_formatter=message_formatter)
-            executor = AgentExecutor(agent=agent, tools=tools, verbose=False, max_iterations=steps_allowed(step_limit))
+            steps = steps_allowed(step_limit)
+            executor = AgentLoop(llm, tools, AGENT_PROMPT, message_formatter=message_formatter, max_steps=steps)
 
             async for event in agent_events(
                 executor,

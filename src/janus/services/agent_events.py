@@ -11,6 +11,7 @@ from langchain_core.messages import HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from janus import config
+from janus.services.agent_loop import LOOP_NAME
 from janus.services.llm_messages import AttachmentBudget, History, MessageAttachment, has_images, history_to_messages
 
 #: What the agent's model gets; :func:`agent_events` fills all but the scratchpad.
@@ -28,11 +29,6 @@ _IMAGE_REFUSAL = re.compile(r"image|vision|multi-?modal|content (?:type|part)|mu
 _ANSWER_EVENTS = frozenset({"on_chat_model_stream", "on_chat_model_end", "on_tool_start"})
 
 
-#: ``AgentExecutor`` does not raise when it runs out of rounds or time: it *returns* a placeholder that begins
-#: like this as the agent's answer.
-EXECUTION_LIMIT_OUTPUT_PREFIX = "Agent stopped due to"
-
-
 @dataclass
 class StepLimit:
     """How many model rounds one reply may take, and whether the agent stopped there unfinished."""
@@ -42,14 +38,12 @@ class StepLimit:
     reached: bool = False
 
     def observe(self, event: dict[str, Any]) -> None:
-        """Count the model's rounds and notice the executor's placeholder answer."""
+        """Count the model's rounds and hear from the loop's closing event whether it ran out of them."""
         kind = event.get("event")
         if kind == "on_chat_model_start":
             self.rounds += 1
-        elif kind == "on_chain_end" and not event.get("parent_ids") and self.rounds >= self.steps:
-            output = event.get("data", {}).get("output")
-            answer = output.get("output") if isinstance(output, dict) else None
-            self.reached = isinstance(answer, str) and answer.startswith(EXECUTION_LIMIT_OUTPUT_PREFIX)
+        elif kind == "on_chain_end" and event.get("name") == LOOP_NAME:
+            self.reached = bool(getattr(event.get("data", {}).get("output"), "limit_reached", False))
 
 
 def steps_allowed(step_limit: StepLimit | None) -> int:

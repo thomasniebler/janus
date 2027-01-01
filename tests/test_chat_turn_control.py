@@ -12,7 +12,6 @@ import threading
 import time
 
 import pytest
-from langchain_classic.agents.output_parsers.tools import ToolAgentAction
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 
@@ -21,6 +20,7 @@ from janus import llm_service as llm_mod
 from janus import models, security, tool_policy
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
 from janus.runtime_adapter import ToolCallLog
+from janus.services.agent_loop import ToolCallAction
 from janus.services.llm_messages import HistoryTurn
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.services.tool_call_events import TOOL_EVENT_HANDLERS, TOOL_EVENT_PREFIX, ToolEventTracker
@@ -385,7 +385,7 @@ def test_format_scratchpad_keeps_each_steer_after_the_steps_before_it():
 
         def step(call_id: str):
             message = AIMessage(content="", tool_calls=[{"name": "t", "args": {}, "id": call_id}])
-            action = ToolAgentAction(tool="t", tool_input={}, log="", message_log=[message], tool_call_id=call_id)
+            action = ToolCallAction("t", {}, call_id, (message,))
             return (action, f"result {call_id}")
 
         first = [step("c1")]

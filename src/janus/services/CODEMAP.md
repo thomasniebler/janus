@@ -33,7 +33,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - What Janus made and the user keeps, with versions -> `artifacts.py`
 - What goes with a deleted user -> `user_deletion.py`
 - Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; what the model is told about its place there -> `thread_notes.py`; running them -> `../websocket/thread_runner.py`
-- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`; the agent run itself, repeated without images a model refuses -> `agent_events.py`
+- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`; the tool-calling loop of chat and unattended runs -> `agent_loop.py`; a chat run of it, repeated without images a model refuses, and its step limit -> `agent_events.py`
 - Numbers in the navigation -> `suggestion_counts.py`
 - Vacation mode -> `vacation_service.py`, `../workers/vacation.py`, `../vacation_triggers.py`
 - Built-in trigger work (Secretary, extraction, wiki) -> the service, then `../builtin_triggers.py`

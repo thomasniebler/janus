@@ -32,6 +32,7 @@ from typing import Any
 
 from janus.plan_graph import PlanStepStatus
 from janus.services import tool_call_events
+from janus.services.llm_messages import message_text
 
 PLAN_EVENT_PREFIX = "__PLAN_EVENT__:"
 
@@ -76,22 +77,8 @@ def requested_tool_names(output: Any) -> list[str]:
 
 
 def chunk_text(chunk: Any) -> str:
-    """Return the reply text of one ``on_chat_model_stream`` chunk (a string, or a message's text content parts)."""
-    if chunk is None:
-        return ""
-    if isinstance(chunk, str):
-        return chunk
-    content = getattr(chunk, "content", None)
-    if isinstance(content, str):
-        return content
-    if not isinstance(content, list):
-        return ""
-    parts = []
-    for item in content:
-        text = item if isinstance(item, str) else item.get("text") if isinstance(item, dict) else None
-        if isinstance(text, str):
-            parts.append(text)
-    return "".join(parts)
+    """Return the reply text of one ``on_chat_model_stream`` chunk, by the one rule for model content."""
+    return "" if chunk is None else message_text(chunk)
 
 
 class RoundTextJoiner:

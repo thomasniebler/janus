@@ -7,7 +7,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from langchain_core.runnables import RunnableLambda
 from langchain_core.tools import BaseTool
 
 
@@ -48,7 +47,7 @@ class OfferedTools:
         return [tool.name for tool in added]
 
     def model(self, llm: Any) -> _GrowingToolModel:
-        """Return ``llm`` for ``create_tool_calling_agent``, bound to :meth:`current` at every model call."""
+        """Return ``llm`` for the agent loop, bound to :meth:`current` at every model call."""
         return _GrowingToolModel(llm, self)
 
 
@@ -57,9 +56,9 @@ class _GrowingToolModel:
     llm: Any
     offered: OfferedTools
 
-    def bind_tools(self, _tools: Sequence[BaseTool]) -> RunnableLambda:
-        """Bind late: the lambda returns the bound model, which LangChain then runs (and streams)."""
-        return RunnableLambda(lambda _messages: self.llm.bind_tools(self.offered.current()))
+    def bind_tools(self, _tools: Sequence[BaseTool]) -> Any:
+        """Bind what is offered now; the agent loop asks before every model call."""
+        return self.llm.bind_tools(self.offered.current())
 
 
 __all__ = ["OfferedTools"]

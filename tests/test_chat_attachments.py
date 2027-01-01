@@ -351,7 +351,7 @@ def _reply(monkeypatch, error: Exception, attachments, history=()) -> tuple[list
     sent: list[dict] = []
 
     class Executor:
-        def __init__(self, **_kwargs):
+        def __init__(self, *_args, **_kwargs):
             pass
 
         async def astream_events(self, inputs, version):
@@ -361,8 +361,7 @@ def _reply(monkeypatch, error: Exception, attachments, history=()) -> tuple[list
             yield {"event": "on_chat_model_stream", "data": {"chunk": SimpleNamespace(content="I cannot see it.")}}
 
     monkeypatch.setattr(llm_service.LLMService, "__init__", lambda self: None)
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda *_a, **_kw: None)
-    monkeypatch.setattr(llm_service, "AgentExecutor", Executor)
+    monkeypatch.setattr(llm_service, "AgentLoop", Executor)
     monkeypatch.setattr(llm_service.event_logger, "log", lambda *_a, **_kw: None)
     service = llm_service.LLMService()
     service.llm = None
