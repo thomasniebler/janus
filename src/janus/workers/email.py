@@ -8,8 +8,9 @@ from typing import Any
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
-from janus import database, event_logger, graph_mail_service, imap_service, models, notifications, processor
-from janus.incoming_mail import IncomingMail
+from janus import database, event_logger, models, notifications
+from janus.mail import graph_mail_service, imap_service, processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import oauth_connection_service, vacation_service
 from janus.services.email_service import EmailService
 from janus.services.mail_alert_filters import email_matches as _email_matches_notification_filters

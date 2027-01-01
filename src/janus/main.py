@@ -46,7 +46,7 @@ from janus.cli import (
 )
 from janus.config import _normalize_allowed_origin, get_config_file_path, settings
 from janus.desktop.tray import create_tray_icon
-from janus.processor import validate_regex
+from janus.mail.processor import validate_regex
 from janus.services.dashboard_service import DashboardService
 from janus.services.mail_alert_filters import parse_filter_values as _parse_notification_filter_values
 from janus.services.topic_service import TopicService

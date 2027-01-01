@@ -13,7 +13,7 @@ from imapclient import IMAPClient
 from sqlalchemy import select
 
 from janus import database, event_logger, models, security, status_service
-from janus.incoming_mail import KEPT_HEADERS, IncomingMail, MailAttachment
+from janus.mail.incoming_mail import KEPT_HEADERS, IncomingMail, MailAttachment
 from janus.services import mailbox_oauth_service
 from janus.time_utils import format_imap_date
 

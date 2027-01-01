@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from janus.incoming_mail import IncomingMail, MailAttachment
+from janus.mail.incoming_mail import IncomingMail, MailAttachment
 
 
 def _mail(**fields):

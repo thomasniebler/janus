@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from janus import database, graph_mail_service, imap_service, models, security
+from janus import database, models, security
 from janus.connectors.microsoft_graph import MicrosoftGraphClient
+from janus.mail import graph_mail_service, imap_service
 from janus.services import mailbox_oauth_service, microsoft_connect_service, oauth_connection_service
 from janus.workers import email as email_worker
 

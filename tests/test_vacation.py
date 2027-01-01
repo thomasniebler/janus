@@ -12,7 +12,7 @@ from janus.agent_task_runner import AgentTaskRun
 from janus.agent_toolboxes.shared import ToolContext
 from janus.agent_toolboxes.telegram import build_telegram_notify_tools
 from janus.agent_toolboxes.whatsapp import build_whatsapp_notify_tools
-from janus.incoming_mail import IncomingMail
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import (
     microsoft_auth_service,
     push_subscription_service,
@@ -269,7 +269,7 @@ def test_important_mail_only_pops_up_when_not_away(db, user, monkeypatch, away):
     record = _mail(db, user, "Contract", priority=models.Priority.IMPORTANT)
     shown = []
     monkeypatch.setattr(notifications.NotificationService, "notify", lambda email: shown.append(email.id))
-    monkeypatch.setattr("janus.processor.EmailProcessor.process_email", lambda self, data: self.db.merge(record))
+    monkeypatch.setattr("janus.mail.processor.EmailProcessor.process_email", lambda self, data: self.db.merge(record))
 
     email_worker.email_callback(IncomingMail(account_id=record.account_id, sender="", subject="Contract", body=""))
 
@@ -401,7 +401,7 @@ def test_injection_does_not_block_the_alert_for_other_mail(db, user, monkeypatch
 
 def test_mail_waits_for_its_classification(db, user):
     """Otherwise spam would be judged for urgency before it is known to be spam."""
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON
 
     period = _period(db, user)
     first = _mail(db, user, "Done")

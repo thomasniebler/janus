@@ -5,10 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from janus import builtin_triggers, config, models, processor, trigger_approval
+from janus import builtin_triggers, config, models, trigger_approval
 from janus import trigger_definition_service as definitions
 from janus import trigger_proposal_service as proposals
-from janus.incoming_mail import IncomingMail
+from janus.mail import processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.trigger_event_filters import (
     EventFilterError,
     matches,

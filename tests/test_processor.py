@@ -8,8 +8,9 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from janus import database, llm_service, models, processor, reminder_service
-from janus.incoming_mail import IncomingMail
+from janus import database, llm_service, models, reminder_service
+from janus.mail import processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.schemas.character import CharacterProfilePayload
 from janus.services import topic_service
 from janus.services.character_service import save_character_profile

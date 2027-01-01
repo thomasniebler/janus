@@ -3,8 +3,8 @@
 import time
 
 from janus import models
-from janus.incoming_mail import IncomingMail
-from janus.processor import EmailProcessor
+from janus.mail.incoming_mail import IncomingMail
+from janus.mail.processor import EmailProcessor
 
 
 def test_safe_search_timeout():

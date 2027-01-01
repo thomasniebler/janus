@@ -12,8 +12,9 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, tool
 
-from janus import models, processor
+from janus import models
 from janus.agent_toolboxes.shared import ToolContext, parse_priority, run_isolated_tool_mutation
+from janus.mail import processor
 from janus.services.email_service import EmailService
 
 #: The email fields ``EmailProcessor._evaluate_rules`` can match a rule against.

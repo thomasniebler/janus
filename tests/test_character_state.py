@@ -295,7 +295,7 @@ def test_every_system_prompt_surface_renders_the_persisted_state(db, monkeypatch
 
 def test_mail_ingestion_guidance_renders_the_persisted_state(db):
     """The processor's per-user classifier guidance includes the adaptive state."""
-    from janus.processor import EmailProcessor
+    from janus.mail.processor import EmailProcessor
 
     user = _user(db, "state-processor")
     state_service.set_state(

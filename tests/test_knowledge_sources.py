@@ -9,9 +9,9 @@ import pytest
 from typer.testing import CliRunner
 
 from janus import cli, database, models, security, time_utils
-from janus.imap_service import IMAPMonitor
-from janus.incoming_mail import IncomingMail, MailAttachment
-from janus.processor import EmailProcessor
+from janus.mail.imap_service import IMAPMonitor
+from janus.mail.incoming_mail import IncomingMail, MailAttachment
+from janus.mail.processor import EmailProcessor
 from janus.services import embedding_service, knowledge_chunking, knowledge_index, knowledge_parsing
 from janus.services import knowledge_sources as ks
 
@@ -613,7 +613,7 @@ def test_processor_stages_attachments_but_not_for_spam(db):
 
 def test_provisional_mail_waits_for_its_classification(db):
     """Mail awaiting its mail.received run, and its attachments, are ingested only once classified (not SPAM)."""
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON
 
     user = _user(db)
     waiting = _email(db, user, subject="Pending")

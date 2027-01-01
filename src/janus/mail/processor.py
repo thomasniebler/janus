@@ -25,7 +25,7 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
-from janus.incoming_mail import IncomingMail, MailAttachment
+from janus.mail.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
 from janus.services.character_state_service import prompt_character
 from janus.services.email_service import EmailService

@@ -22,7 +22,7 @@ from typer.testing import CliRunner
 
 import janus
 from janus import database, models, runtime
-from janus.incoming_mail import IncomingMail
+from janus.mail.incoming_mail import IncomingMail
 from janus.security import security_service
 
 

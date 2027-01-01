@@ -6,10 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import janus.imap_service as imap_service
+import janus.mail.imap_service as imap_service
 from janus import database, models
-from janus.imap_service import _DEFAULT_INITIAL_LOOKBACK_DAYS, IMAPMonitor
-from janus.incoming_mail import IncomingMail
+from janus.mail.imap_service import _DEFAULT_INITIAL_LOOKBACK_DAYS, IMAPMonitor
+from janus.mail.incoming_mail import IncomingMail
 from janus.time_utils import format_imap_date
 from janus.worker_manager import WorkerManager, WorkerState
 
