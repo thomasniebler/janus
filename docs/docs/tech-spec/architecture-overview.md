@@ -54,7 +54,7 @@ Rule for background code: open a session per unit of work and close it in `final
 | Mail | `incoming_mail.py`, `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |
 | Messaging | `whatsapp_neonize.py`, `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
-| LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py` |
+| LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py`, `services/mail_analysis.py`, `services/mail_prompt.py`, `services/chat_replies.py` |
 | Domain services | `services/` (one module per domain; see its `CODEMAP.md`) |
 | Status and events | `status_service.py`, `event_logger.py`, `domain_changes.py` |
 

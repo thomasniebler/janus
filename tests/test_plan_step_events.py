@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage
 
 from janus import llm_service
 from janus.plan_graph import PlanStepStatus
+from janus.services import chat_replies
 from janus.services.plan_step_events import (
     PLAN_EVENT_PREFIX,
     PlanStepEvent,
@@ -222,7 +223,7 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
             yield _tool("on_tool_start", "list_memory_facts", "call-1")
             raise RuntimeError("provider went away")
 
-    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
+    monkeypatch.setattr(chat_replies, "AgentLoop", FakeAgentLoop)
 
     async def _collect():
         return [token async for token in service.stream_agent_chat("sys", [], [], "hi")]

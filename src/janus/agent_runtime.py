@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from janus import llm_service, models, prompt_injection
+from janus import models, prompt_injection
 from janus.character import CharacterConstitution, CharacterState
 from janus.plan_graph import (
     Plan,
@@ -16,7 +16,7 @@ from janus.plan_graph import (
     PlanStep,
     TaskContext,
 )
-from janus.services import memory_curation
+from janus.services import mail_prompt, memory_curation
 
 
 @dataclass(frozen=True)
@@ -300,7 +300,7 @@ def build_janus_system_prompt(
     prompt_parts = [
         character.render_system_prompt(character_state),
         _RUNTIME_GUARDRAILS,
-        llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING,
+        mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING,
         prompt_injection.UNTRUSTED_CONTENT_POLICY,
         _JANUS_TOOL_AVAILABILITY,
         CHAT_PROGRESS_UPDATES if progress_updates else "",

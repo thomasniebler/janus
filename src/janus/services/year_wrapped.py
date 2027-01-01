@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from janus import event_logger, llm_service, models
+from janus.services import mail_prompt
 from janus.services.knowledge_extraction import parse_output
 from janus.services.llm_messages import message_text
 from janus.services.year_review_service import YearReviewError, YearReviewService
@@ -123,7 +124,7 @@ def build_prompt(review: dict[str, Any], themes: list[dict[str, Any]], *, comple
         name = html.escape(theme["title"], quote=True)
         blocks.append(f'<topic id="{theme["topic_id"]}" name="{name}" items="{theme["total"]}">\n{lines}\n</topic>')
     return PROMPT.format(
-        warning=llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING,
+        warning=mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING,
         year=review["year"],
         so_far="" if complete else " (not over yet)",
         counts=", ".join(f"{name.replace('_', ' ')}: {count}" for name, count in review["totals"].items()),
