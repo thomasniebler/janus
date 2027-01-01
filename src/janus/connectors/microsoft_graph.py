@@ -244,7 +244,10 @@ class MicrosoftGraphClient:
                 "$filter": f"receivedDateTime ge {stamp}",
                 "$orderby": f"receivedDateTime {'desc' if newest_first else 'asc'}",
                 "$top": 50,
-                "$select": "id,internetMessageId,subject,from,receivedDateTime,hasAttachments,body,bodyPreview",
+                "$select": (
+                    "id,internetMessageId,subject,from,toRecipients,ccRecipients,"
+                    "receivedDateTime,hasAttachments,body,bodyPreview"
+                ),
             },
             {"Prefer": 'outlook.body-content-type="text"'},
             max_pages=max_pages,

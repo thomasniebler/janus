@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 
 from janus import config, models, security, time_utils, tool_policy
+from janus.incoming_mail import IncomingMail
 from janus.services import mailbox_service
 
 # ---------------------------------------------------------------------------
@@ -798,16 +799,18 @@ def recording_llm(monkeypatch):
     return _RecordingLLM
 
 
-def _incoming(account: models.EmailAccount, subject: str) -> dict:
-    return {
-        "message_id": f"<incoming-{subject.replace(' ', '-')}-{account.id}@test>",
-        "account_id": account.id,
-        "uid": 1,
-        "subject": subject,
-        "sender": _SHARED_SENDER,
-        "snippet": f"{subject} snippet",
-        "received_at": time_utils.utcnow(),
-    }
+def _incoming(account: models.EmailAccount, subject: str) -> IncomingMail:
+    return IncomingMail.from_mapping(
+        {
+            "message_id": f"<incoming-{subject.replace(' ', '-')}-{account.id}@test>",
+            "account_id": account.id,
+            "uid": 1,
+            "subject": subject,
+            "sender": _SHARED_SENDER,
+            "snippet": f"{subject} snippet",
+            "received_at": time_utils.utcnow(),
+        }
+    )
 
 
 def _add_priority_rule(db, user_id: int | None, priority: models.Priority, *, order: int) -> models.Rule:

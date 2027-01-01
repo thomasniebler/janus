@@ -7,6 +7,7 @@ import pytest
 
 from janus import database, event_logger, models, security, trigger_service
 from janus.agent_task_runner import AgentTaskRun
+from janus.incoming_mail import IncomingMail
 from janus.main import api
 from janus.trigger_adapters import ScheduledTriggerSpec
 from janus.trigger_runtime import build_runtime_trigger_handler
@@ -113,7 +114,9 @@ def test_mail_processing_logs_as_the_accounts_owner(db, logged_rows, monkeypatch
         lambda self, email_data: seen.append(event_logger.current_owner()),
     )
 
-    processor.EmailProcessor(db).process_email({"account_id": account.id, "message_id": "m-1"})
+    processor.EmailProcessor(db).process_email(
+        IncomingMail.from_mapping({"account_id": account.id, "message_id": "m-1"})
+    )
 
     assert seen == [owner.id]
 

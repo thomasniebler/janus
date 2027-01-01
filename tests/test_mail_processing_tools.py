@@ -1,5 +1,6 @@
 """Tests for event-driven mail processing: the mail.received trigger and its tools (JAN-232)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -8,6 +9,7 @@ from janus import builtin_triggers, config, models, notifications, processor
 from janus.agent_toolboxes.mail_processing import build_mail_processing_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.capability_profile import user_connected_capabilities
+from janus.incoming_mail import IncomingMail
 from janus.trigger_events import EVENTS, TriggerEvent
 
 
@@ -48,16 +50,18 @@ def _tools(db, user):
 
 
 def _email_data(account, message_id="<new-1>", sender="boss@example.com", subject="Budget review"):
-    return {
-        "message_id": message_id,
-        "account_id": account.id,
-        "uid": 42,
-        "subject": subject,
-        "sender": sender,
-        "snippet": "Can we meet tomorrow?",
-        "body": "Can we meet tomorrow at 10?",
-        "received_at": datetime(2026, 9, 28, 8, 0, tzinfo=UTC),
-    }
+    return IncomingMail.from_mapping(
+        {
+            "message_id": message_id,
+            "account_id": account.id,
+            "uid": 42,
+            "subject": subject,
+            "sender": sender,
+            "snippet": "Can we meet tomorrow?",
+            "body": "Can we meet tomorrow at 10?",
+            "received_at": datetime(2026, 9, 28, 8, 0, tzinfo=UTC),
+        }
+    )
 
 
 @pytest.fixture
@@ -355,11 +359,11 @@ def test_mail_without_a_message_id_is_not_taken_for_a_duplicate(db):
     _file_by_rule(db, user)
     proc = processor.EmailProcessor(db)
 
-    first = proc.process_email({**_email_data(account, message_id=None, subject="First"), "uid": 1})
-    second = proc.process_email({**_email_data(account, message_id=None, subject="Second"), "uid": 2})
+    first = proc.process_email(replace(_email_data(account, message_id=None, subject="First"), uid=1))
+    second = proc.process_email(replace(_email_data(account, message_id=None, subject="Second"), uid=2))
 
     assert (first.subject, second.subject) == ("First", "Second")
-    assert proc.process_email({**_email_data(account, message_id=None), "uid": 2}).id == second.id
+    assert proc.process_email(replace(_email_data(account, message_id=None), uid=2)).id == second.id
     assert db.query(models.EmailRecord).count() == 2
 
 
@@ -373,7 +377,7 @@ def test_the_mail_trigger_runs_for_each_mailbox_a_message_reached(db, worker_ena
 
     proc.process_email(_email_data(first, message_id="<shared@example.com>"))
     proc.process_email(_email_data(second, message_id="<shared@example.com>"))
-    proc.process_email({**_email_data(second, message_id=None), "uid": 43})
+    proc.process_email(replace(_email_data(second, message_id=None), uid=43))
 
     assert db.query(models.RuntimeTrigger).count() == 3
     assert db.query(models.EmailRecord).count() == 3
