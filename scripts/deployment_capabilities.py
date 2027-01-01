@@ -17,6 +17,7 @@ import json
 import os
 import platform
 import re
+import resource
 import shutil
 import sqlite3
 import struct
@@ -66,8 +67,9 @@ PROCESS_END = re.compile(
 )
 JOURNAL_SINCE = "-36h"
 MAX_JOURNAL_FINDINGS = 40
-# One frame of a core dump's stack trace: function and library, without addresses or paths.
-STACK_FRAME = re.compile(r"^\s*#(\d+)\s+0x[0-9a-f]+ (\S+) \((?:\S*/)?([^\s/)]+)")
+# One frame of gdb's backtrace: function and library, without addresses, arguments or paths.
+STACK_FRAME = re.compile(r"^#(\d+)\s+(?:0x[0-9a-f]+ in )?([^\s(]+).*?(?: from (?:\S*/)?([^\s/]+))?$")
+GDB_DATA_LIMIT = 400 * 2**20
 MAX_STACK_FRAMES = 45
 
 
@@ -235,37 +237,49 @@ def check_service_exits() -> tuple[bool, str]:
     return not found, "; ".join(found[-MAX_JOURNAL_FINDINGS:]) or f"no unexpected end since {JOURNAL_SINCE}"
 
 
-def crashed_thread(report: str) -> list[str]:
-    """The frames of the first thread in ``coredumpctl info`` output, which is the one that crashed."""
-    frames: list[str] = []
-    for line in report.splitlines():
-        match = STACK_FRAME.match(line)
-        if not match:
-            continue
-        if match.group(1) == "0" and frames:
-            break
-        frames.append(f"{match.group(2)} ({match.group(3)})")
-    return frames
+def crashed_thread(backtrace: str) -> list[str]:
+    """The frames of gdb's ``bt`` output as ``function (library)``; gdb starts in the thread that crashed."""
+    matches = (STACK_FRAME.match(line) for line in backtrace.splitlines())
+    return [f"{match.group(2)} ({match.group(3) or 'main program'})" for match in matches if match]
+
+
+def _spare_janus() -> None:
+    """gdb shares Janus's memory limit: bound what it allocates, and let it be the first to be killed."""
+    resource.setrlimit(resource.RLIMIT_DATA, (GDB_DATA_LIMIT, GDB_DATA_LIMIT))
+    Path("/proc/self/oom_score_adj").write_text("1000")
+    os.nice(19)
 
 
 def check_core_dump() -> tuple[bool, str]:
-    """Report the functions the newest core dump of this account's Python processes crashed in."""
-    if not shutil.which("coredumpctl"):
-        return True, "coredumpctl is not installed"
-    python = Path(sys.executable).resolve().name
+    """Report the functions in which the newest core dump of this account crashed."""
+    if not shutil.which("coredumpctl") or not shutil.which("gdb"):
+        return True, "coredumpctl or gdb is not installed"
     env = dict(os.environ, LC_ALL="C")
-    command = ["coredumpctl", "info", "--no-pager", "--quiet", "-1", f"COREDUMP_UID={os.getuid()}"]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False, env=env)
-    if result.returncode != 0:
-        return True, f"none readable (coredumpctl exited with {result.returncode})"
-    when = re.search(r"Timestamp: (\w{3} [\d-]+ [\d:]+ \w+)", result.stdout)
-    storage = re.search(r"Storage: \S+ \((\w+)\)", result.stdout)
-    frames = crashed_thread(result.stdout)[:MAX_STACK_FRAMES]
-    tools = "gdb installed" if shutil.which("gdb") else "no gdb"
-    return not frames, (
-        f"{when.group(1) if when else 'unknown time'}, {storage.group(1) if storage else 'no file'}, {python}, {tools}: "
-        + (" < ".join(frames) or "no stack trace")
+    match = f"COREDUMP_UID={os.getuid()}"
+    info = subprocess.run(
+        ["coredumpctl", "info", "--no-pager", "--quiet", "-1", match],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+        env=env,
     )
+    if info.returncode != 0:
+        return True, f"none readable (coredumpctl exited with {info.returncode})"
+    when = re.search(r"Timestamp: (\w{3} [\d-]+ [\d:]+ \w+)", info.stdout)
+    moment = when.group(1) if when else "unknown time"
+    arguments = f"-nx -batch -ex 'set print frame-arguments none' -ex 'bt {MAX_STACK_FRAMES}'"
+    debugger = subprocess.run(
+        ["coredumpctl", "debug", "--quiet", "-1", "--debugger=gdb", f"--debugger-arguments={arguments}", match],
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+        env=env,
+        preexec_fn=_spare_janus,  # noqa: PLW1509 - this script has no threads
+    )
+    frames = crashed_thread(debugger.stdout)
+    return not frames, f"{moment}: " + (" < ".join(frames) or f"no stack trace (gdb exited with {debugger.returncode})")
 
 
 def check_temporary_directory() -> tuple[bool, str]:
