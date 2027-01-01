@@ -21,7 +21,8 @@ const suggestion: SkillSuggestion = {
   key: 'k1',
   tools: ['search_mail', 'create_task'],
   optional: [false, false],
-  turns: 4,
+  turns: 8,
+  chats: 6,
   examples: ['Invoices', 'Travel'],
   requests: [],
   intent: 'Turn invoice mails into tasks',
@@ -52,7 +53,7 @@ describe('SkillSuggestions', () => {
     const user = userEvent.setup();
     expect(await screen.findByText('search_mail → create_task')).toBeInTheDocument();
     expect(screen.getByText('Turn invoice mails into tasks')).toBeInTheDocument();
-    expect(screen.getByText(/In 4 chats, e.g. Invoices, Travel/)).toBeInTheDocument();
+    expect(screen.getByText(/In 6 chats, e.g. Invoices, Travel/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Draft skill' }));
     expect(onDraft).toHaveBeenCalledWith(suggestion.brief, ['search_mail', 'create_task']);
     expect(skillSuggestionsApi.intents).not.toHaveBeenCalled();

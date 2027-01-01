@@ -27,6 +27,8 @@ class SkillSuggestionResponse(BaseModel):
     #: Per step of ``tools``: true where the step only sometimes belongs to the routine.
     optional: list[bool]
     turns: int
+    #: In how many different chats; each day of the main chat counts as one.
+    chats: int
     examples: list[str]
     #: Excerpts of what the user asked in those turns.
     requests: list[str]
@@ -60,6 +62,7 @@ def list_suggestions(
             tools=list(s.tools),
             optional=list(s.optional),
             turns=s.turns,
+            chats=s.chats,
             examples=s.examples,
             requests=s.requests,
             intent=s.intent,

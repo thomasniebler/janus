@@ -1,7 +1,7 @@
 import { runBackendPython } from './backendSeed';
 import { expect, test } from './fixtures';
 
-// JAN-407: skill suggestions. Three seeded chat turns (written by the real models, as the chat
+// JAN-407: skill suggestions. Five seeded chats (written by the real models, as the chat
 // handler would) used the same tools in the same order, each after a user request. Settings -> Skills
 // offers that routine with what the user asked; "Draft skill" opens the skill editor with the
 // designer's goal prefilled (nothing is saved), and "Not now" hides it. A routine that grows a skill
@@ -14,7 +14,7 @@ test.use({ asThrowawayUser: true });
 const SEED_TURNS = (admin: boolean) => `
 from janus import models
 user.is_admin = ${admin ? 'True' : 'False'}
-for index in range(3):
+for index in range(5):
     conversation = models.Conversation(user_id=user.id, title=f"E2E routine {index}")
     db.add(conversation)
     db.flush()
@@ -35,7 +35,7 @@ test('a repeated tool routine is offered as a skill, drafted, and dismissed', as
 
   const card = page.getByTestId('skill-suggestions');
   await expect(card).toContainText('e2e_search_mail → e2e_create_task');
-  await expect(card).toContainText('In 3 chats');
+  await expect(card).toContainText('In 5 chats');
   await expect(card).toContainText('You asked: “File invoice 0 as a task”');
 
   await card.getByRole('button', { name: 'Draft skill' }).click();
@@ -57,7 +57,7 @@ test('a routine that grows a library skill is extended into it and then covered'
 from janus import models
 user.is_admin = True
 db.add(models.AgentSkill(name="${skillName}", description="E2E", content="Call e2e_x_search, then e2e_x_read."))
-for index in range(3):
+for index in range(5):
     conversation = models.Conversation(user_id=user.id, title=f"E2E extend {index}")
     db.add(conversation)
     db.flush()

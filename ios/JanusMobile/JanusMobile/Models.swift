@@ -300,7 +300,7 @@ struct SkillDetail: Decodable {
 struct SkillSuggestion: Decodable, Identifiable {
     let key: String
     let tools: [String]
-    let turns: Int
+    let chats: Int
     let intent: String?
 
     var id: String { key }

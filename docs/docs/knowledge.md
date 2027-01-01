@@ -397,7 +397,7 @@ Every signed-in user can read the library on Settings → Skills. Admins can als
 
 ### Skill suggestions
 
-**Suggested skills** (shown to admins) looks at your chats from the last 30 days. When Janus handled at least three of your requests with the same run of tools, it offers that routine as a skill. Up to five suggestions are shown.
+**Suggested skills** (shown to admins) looks at your chats from the last 30 days. When Janus used the same run of tools in at least five different chats, it offers that routine as a skill. Repeating a request within one chat does not count again; in the main chat, which never ends, each day (UTC) counts as one chat. Up to five suggestions are shown.
 
 - **One routine, one suggestion.** A shorter routine that is part of a longer one is folded into it, and routines that continue each other are joined. Steps that only sometimes belong to a routine are shown in parentheses, for example `search_mail → create_task → (notify)`.
 - **What it is for.** Each suggestion shows what you asked in those chats, and a one-line goal that your configured model writes once per routine. Without a model, or if the call fails, you see your requests only.

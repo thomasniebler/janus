@@ -10721,6 +10721,8 @@ export interface components {
             optional: boolean[];
             /** Turns */
             turns: number;
+            /** Chats */
+            chats: number;
             /** Examples */
             examples: string[];
             /** Requests */

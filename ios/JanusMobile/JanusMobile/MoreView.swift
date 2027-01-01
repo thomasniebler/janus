@@ -94,7 +94,7 @@ struct SkillsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: suggestion.intent ?? suggestion.tools.joined(separator: " → "))
                                 .font(.subheadline)
-                            Text(verbatim: "Seen in \(suggestion.turns) chats · \(suggestion.tools.count) steps")
+                            Text(verbatim: "Seen in \(suggestion.chats) chats · \(suggestion.tools.count) steps")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

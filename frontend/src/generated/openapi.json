@@ -44114,6 +44114,10 @@
             "type": "integer",
             "title": "Turns"
           },
+          "chats": {
+            "type": "integer",
+            "title": "Chats"
+          },
           "examples": {
             "items": {
               "type": "string"
@@ -44160,6 +44164,7 @@
           "tools",
           "optional",
           "turns",
+          "chats",
           "examples",
           "requests",
           "brief"

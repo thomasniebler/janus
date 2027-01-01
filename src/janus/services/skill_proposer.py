@@ -4,7 +4,9 @@ Finding suggestions needs no model call. The user's chat turns from the last
 :data:`WINDOW_DAYS` days are read as tool-name sequences (one per assistant
 message, in call order, each call once). Every consecutive run of
 :data:`MIN_LENGTH`..:data:`MAX_LENGTH` tools that appears in at least
-:data:`MIN_TURNS` different turns is frequent. Frequent runs are then merged so
+:data:`MIN_CHATS` different chats is frequent: asking for the same thing again
+and again in one chat is not a habit yet. The main chat never ends, so each day
+(UTC) in it counts as a chat of its own. Frequent runs are then merged so
 that one routine yields one suggestion:
 
 - a run contained in a longer frequent run folds into it (``A -> B`` into
@@ -12,8 +14,8 @@ that one routine yields one suggestion:
 - runs that chain (the end of one is the start of the other, over at least
   :data:`MIN_LENGTH` tools) join into one longer routine.
 
-A suggestion counts every turn of the runs folded into it. Its *core* is the
-most repeated of them; the steps outside the core are marked optional ("often
+A suggestion counts every chat of the runs folded into it. Its *core* is the
+run seen in the most chats; the steps outside the core are marked optional ("often
 followed by C").
 
 A suggestion is then compared with the shared skill library
@@ -40,8 +42,9 @@ import bisect
 import hashlib
 import json
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -55,7 +58,8 @@ MIN_LENGTH = 2
 MAX_LENGTH = 4
 #: Joined routines stop growing here, so a long chat does not become one giant suggestion.
 MAX_CHAIN = 8
-MIN_TURNS = 3
+#: How many different chats a run must appear in; see :func:`_chats`.
+MIN_CHATS = 5
 DISMISS_DAYS = 30
 MAX_SUGGESTIONS = 5
 MAX_EXAMPLES = 3
@@ -76,6 +80,8 @@ class Suggestion:
     #: Per step: ``True`` where the step is outside the most repeated core of the routine.
     optional: tuple[bool, ...]
     turns: int
+    #: In how many different chats, each day of the main chat counted as one.
+    chats: int
     examples: list[str] = field(default_factory=list)
     #: Excerpts of what the user asked in those turns.
     requests: list[str] = field(default_factory=list)
@@ -146,6 +152,18 @@ class _Turn:
     conversation_id: int
     title: str
     tools: tuple[str, ...]
+    #: The day of the turn in the main chat, which never ends; ``None`` in any other chat.
+    day: date | None = None
+
+    @property
+    def chat(self) -> tuple[int, date | None]:
+        """What the turn counts towards: its conversation, or its day in the main chat."""
+        return self.conversation_id, self.day
+
+
+def _chats(turns: list[_Turn], indexes: Iterable[int]) -> int:
+    """In how many different chats the turns at ``indexes`` happened."""
+    return len({turns[index].chat for index in indexes})
 
 
 def _turns(db: Session, user_id: int, since) -> list[_Turn]:
@@ -157,6 +175,8 @@ def _turns(db: Session, user_id: int, since) -> list[_Turn]:
             models.ConversationToolCall.tool_name,
             models.Conversation.id,
             models.Conversation.title,
+            models.Conversation.is_main,
+            models.ConversationToolCall.created_at,
         )
         .join(models.ConversationMessage, models.ConversationMessage.id == models.ConversationToolCall.message_id)
         .join(models.Conversation, models.Conversation.id == models.ConversationMessage.conversation_id)
@@ -165,14 +185,16 @@ def _turns(db: Session, user_id: int, since) -> list[_Turn]:
     )
     names: dict[int, list[str]] = defaultdict(list)
     seen_calls: dict[int, set[str]] = defaultdict(set)
-    meta: dict[int, tuple[int, str]] = {}
-    for message_id, call_id, tool_name, conversation_id, title in rows:
+    meta: dict[int, tuple[int, str, date | None]] = {}
+    for message_id, call_id, tool_name, conversation_id, title, is_main, created_at in rows:
         if call_id in seen_calls[message_id]:
             continue
         seen_calls[message_id].add(call_id)
         names[message_id].append(tool_name)
-        meta[message_id] = (conversation_id, (title or "Untitled chat").strip()[:80])
-    return [_Turn(mid, meta[mid][0], meta[mid][1], tuple(tools)) for mid, tools in names.items()]
+        if message_id not in meta:
+            day = created_at.date() if is_main else None
+            meta[message_id] = (conversation_id, (title or "Untitled chat").strip()[:80], day)
+    return [_Turn(mid, meta[mid][0], meta[mid][1], tuple(tools), meta[mid][2]) for mid, tools in names.items()]
 
 
 def _excerpt(text: str) -> str:
@@ -252,7 +274,7 @@ def _cached_intents(db: Session, user_id: int, keys: list[str], now) -> dict[str
 
 
 def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
-    """The user's current suggestions, most repeated (then longest) first."""
+    """The user's current suggestions, seen in the most chats (then most often, then longest) first."""
     now = now or time_utils.utcnow()
     turns = _turns(db, user_id, now - timedelta(days=WINDOW_DAYS))
     turns_with: dict[tuple[str, ...], set[int]] = defaultdict(set)
@@ -263,7 +285,7 @@ def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
                 if len(set(gram)) < 2:  # the same tool repeated is not a routine
                     continue
                 turns_with[gram].add(index)
-    frequent = {gram: indexes for gram, indexes in turns_with.items() if len(indexes) >= MIN_TURNS}
+    frequent = {gram: indexes for gram, indexes in turns_with.items() if _chats(turns, indexes) >= MIN_CHATS}
 
     cutoff = now - timedelta(days=DISMISS_DAYS)
     dismissed = set(
@@ -280,7 +302,7 @@ def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
     for chain in _routines(frequent):
         members = [gram for gram in frequent if contains(chain, gram)]
         indexes = sorted(set().union(*(frequent[gram] for gram in members)))
-        core = max(members, key=lambda gram: (len(frequent[gram]), len(gram), gram))
+        core = max(members, key=lambda gram: (_chats(turns, frequent[gram]), len(gram), gram))
         start = next(i for i in range(len(chain)) if chain[i : i + len(core)] == core)
         optional = tuple(not start <= i < start + len(core) for i in range(len(chain)))
         key = pattern_key(chain)
@@ -299,13 +321,14 @@ def suggestions(db: Session, user_id: int, *, now=None) -> list[Suggestion]:
                 tools=chain,
                 optional=optional,
                 turns=len(indexes),
+                chats=_chats(turns, indexes),
                 examples=examples,
                 extends=extends,
                 turn_indexes=indexes,
             )
         )
 
-    result.sort(key=lambda item: (-item.turns, -len(item.tools), item.tools))
+    result.sort(key=lambda item: (-item.chats, -item.turns, -len(item.tools), item.tools))
     result = result[:MAX_SUGGESTIONS]
 
     requests = _requests(db, [turns[i] for item in result for i in item.turn_indexes])
@@ -420,7 +443,7 @@ def delete_all_for_user(db: Session, user_id: int) -> None:
 
 __all__ = [
     "DISMISS_DAYS",
-    "MIN_TURNS",
+    "MIN_CHATS",
     "SkillRef",
     "Suggestion",
     "brief",

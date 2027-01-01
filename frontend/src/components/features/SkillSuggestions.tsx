@@ -15,7 +15,7 @@ const Chain: React.FC<{ suggestion: SkillSuggestion }> = ({ suggestion }) => (
 );
 
 /**
- * Routines Janus noticed in your chats (the same tools in the same order, three times or more), offered as
+ * Routines Janus noticed in your chats (the same tools in the same order, in five chats or more), offered as
  * skills to write (JAN-407). Each one says what it is for: a model-written goal once available, and what you
  * asked in those chats. A routine that grows an existing skill is offered as an extension of that skill.
  * Drafting only prefills the skill designer; nothing is saved until you save it.
@@ -70,7 +70,7 @@ export const SkillSuggestions: React.FC<{
               ) : null}
               <Chain suggestion={suggestion} />
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                In {suggestion.turns} chats{suggestion.examples.length > 0 ? `, e.g. ${suggestion.examples.join(', ')}` : ''}
+                In {suggestion.chats} chats{suggestion.examples.length > 0 ? `, e.g. ${suggestion.examples.join(', ')}` : ''}
                 {suggestion.extends ? ` · extends the skill ${suggestion.extends.name}` : ''}
               </p>
             </div>

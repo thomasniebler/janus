@@ -10,6 +10,8 @@ export const skillSuggestionSchema = z.looseObject({
   /** Per step of `tools`: true where the step only sometimes belongs to the routine. */
   optional: z.array(z.boolean()),
   turns: z.number().int(),
+  /** In how many different chats; each day of the main chat counts as one. */
+  chats: z.number().int(),
   examples: z.array(z.string()),
   /** Excerpts of what the user asked in those turns. */
   requests: z.array(z.string()),
