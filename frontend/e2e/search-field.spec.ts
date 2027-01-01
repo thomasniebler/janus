@@ -52,7 +52,7 @@ test.describe('Search field', () => {
 
   test('the button opens it, a page is found by its name, and Escape closes it', async ({ page }) => {
     await page.goto('/day');
-    await page.getByRole('button', { name: 'Search' }).first().click();
+    await page.getByRole('button', { name: 'Search everything' }).first().click();
     const field = page.getByRole('combobox', { name: 'Search Janus' });
 
     await field.fill('appear');
