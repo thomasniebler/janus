@@ -122,6 +122,30 @@ The Sent folder is the one the mail server marks as such; without that mark
 Janus looks for the usual names (`Sent`, `Sent Items`, `Gesendet` and similar).
 A mailbox without such a folder only knows the mail Janus sent itself.
 
+### From an important mail to a sent answer
+
+With the template **Follow up on unanswered mail**
+([Start from a template](runtime-triggers.md#start-from-a-template)) the two
+lists above turn into a routine that needs you twice: once to approve the
+automation, and once per reply.
+
+1. An important mail arrives and Janus marks it as waiting for your answer.
+2. The next weekday morning the automation reads both lists, looks up what it
+   remembers about the sender, and starts one chat, **Mail waiting for an
+   answer**, with a line per mail and the buttons **Draft the replies** and
+   **Not now**. The run itself cannot send, draft or relabel mail.
+3. **Draft the replies** puts a card with a draft under each mail. You edit the
+   text and press **Send reply**; only then the mail leaves, to the address
+   your mailbox has for the sender.
+4. The sent reply counts as your answer. If it asks something and nobody
+   answers for two days, a later morning run lists it under *No answer yet* and
+   suggests a reminder in a new chat.
+5. When the answer arrives, the conversation is closed and the run ends with
+   "No mail waits for an answer".
+
+Every run and its result is in the automation's history on the
+[Automations](runtime-triggers.md#running-and-history) page.
+
 ## Mail prioritization rules
 
 Rules live in **Memory → Mail rules** (`/memory?tab=rules`).
