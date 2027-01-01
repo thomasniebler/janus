@@ -30,6 +30,9 @@ export const WriteAsksInChat: Story = { args: { tool: byId('mail.send') } };
 /** Read and write in one toolbox: both icons. */
 export const ReadWrite: Story = { args: { tool: byId('memory') } };
 
+/** The core tools are in every run: "Always included" and no switch. */
+export const AlwaysIncluded: Story = { args: { tool: byId('core') } };
+
 /** A locked line says why under its description and has no Unattended switch. */
 export const Locked: Story = { args: { tool: byId('triggers') } };
 
