@@ -110,6 +110,11 @@ tasks:
     cmds:
       - uv run ruff check .
 
+  evals:
+    desc: "Run the behaviour scenarios against a real model (JANUS_EVAL_PROVIDER, JANUS_EVAL_MODEL, JANUS_EVAL_API_KEY). `-- --list` lists them."
+    cmds:
+      - uv run python -m evals.run {{.CLI_ARGS}}
+
   typecheck:
     desc: Type-check the strict mypy scope (the `files` in [tool.mypy] of pyproject.toml).
     cmds:

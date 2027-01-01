@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_service, models
-from janus.services import knowledge_index
+from janus.services import backup_service, knowledge_index
 from janus.services.event_service import visible_events_condition
 from janus.time_utils import normalize_timestamp, utcnow
 from janus.worker_manager import worker_manager
@@ -286,6 +286,42 @@ def _knowledge_component_status(db: Session) -> dict[str, Any]:
     }
 
 
+def _megabytes(size: object) -> str:
+    return f"{int(size) / 1_000_000:.1f} MB" if isinstance(size, int) else "unknown size"
+
+
+def _backup_component_status(now: datetime) -> dict[str, Any] | None:
+    """The newest backup and the size of the database; ``None`` where Janus makes none (no SQLite file)."""
+    state = backup_service.status(now)
+    if state["database_bytes"] is None:
+        return None
+    database = f"The database is {_megabytes(state['database_bytes'])}."
+    last = state["last_backup_at"]
+    status = STATUS_OPERATIONAL
+    if not state["enabled"]:
+        message = f"Backups are off. {database}"
+    elif state["last_error"]:
+        status = STATUS_DEGRADED
+        message = f"The last backup failed ({state['last_error']}); the log has the details. {database}"
+    elif last is None:
+        message = f"The first backup has not been written yet. {database}"
+    else:
+        status = STATUS_DEGRADED if state["overdue"] else STATUS_OPERATIONAL
+        kind = "encrypted" if state["encrypted"] else "not encrypted"
+        late = " It is overdue." if state["overdue"] else ""
+        message = (
+            f"{state['count']} kept, the newest is {_megabytes(state['last_backup_bytes'])}, {kind}.{late} {database}"
+        )
+    return {
+        "id": "backup",
+        "name": "Backup",
+        "subtitle": "nightly" if state["enabled"] else "off",
+        "status": status,
+        "message": message,
+        "updated_at": last,
+    }
+
+
 def visible_accounts(accounts: list[Any], viewer: models.User) -> list[Any]:
     """The accounts whose details ``viewer`` may read: their own, or every one for an admin."""
     return [account for account in accounts if viewer.is_admin or account.user_id == viewer.id]
@@ -327,6 +363,7 @@ def get_status_overview(db: Session, viewer: models.User) -> dict[str, Any]:
     settings = db.query(models.Settings).first()
     llm_components = [_llm_component_status(settings, now)]
     knowledge_components = [_knowledge_component_status(db)]
+    storage_components = [component for component in [_backup_component_status(now)] if component]
 
     services = [
         _account_service(
@@ -367,6 +404,18 @@ def get_status_overview(db: Session, viewer: models.User) -> dict[str, Any]:
             "components": knowledge_components,
         },
     ]
+
+    if storage_components:
+        services.append(
+            {
+                "id": "storage",
+                "name": "Storage",
+                "status": _combine_statuses([component["status"] for component in storage_components]),
+                "summary": _service_summary("storage", storage_components),
+                "updated_at": _latest_timestamp(storage_components),
+                "components": storage_components,
+            }
+        )
 
     overall_status = _overall_status([service["status"] for service in services])
     overall_messages = {

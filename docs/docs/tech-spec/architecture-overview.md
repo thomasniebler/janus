@@ -83,6 +83,19 @@ Rule for background code: open a session per unit of work and close it in `final
 
     `tests/test_import_contracts.py` fails when a new top-level module is missing from the first contract.
 
+## Behaviour evals
+
+The test suite replaces the model with a stand-in everywhere, so it proves that the code around a prompt works and says nothing about whether the prompt does. `evals/` closes that gap: scenarios that run against a real model and check what a user would notice.
+
+- **A run** (`evals/harness.py`) starts Janus in the runner's own process on a throwaway data directory and a loopback port, with every background worker off. Each scenario gets its own user with seeded memory facts, tasks and stored mail, and talks to `/ws/chat` the way the web app does. Only the model provider is reached; no mailbox, calendar or messenger.
+- **A scenario** (`evals/scenarios.py`) is one behaviour: the messages of one conversation and checks on the transcript (`evals/checks.py`). Checks prefer what is observable and stable: which tools were called or not, whether an approval card was shown, whether a question came with answer buttons, and patterns the reply must or must not contain. An approval card is declined unless the scenario says otherwise. `tests/test_evals.py` keeps the tool names in step with the toolboxes.
+- **The model** is named by `JANUS_EVAL_PROVIDER` and `JANUS_EVAL_MODEL` (optionally `JANUS_EVAL_UTILITY_MODEL`), its key by `JANUS_EVAL_API_KEY`; it is set through the settings API like any instance's. `--provider fake` answers with one fixed sentence and checks the harness itself.
+- **Cost.** Tokens are read from `llm_usage`. Once a run has used `JANUS_EVAL_MAX_TOKENS` (default 600,000) the remaining scenarios are skipped and named in the report.
+- **The report** (`evals-report.json`, schema `janus.evals/1`) has the pass rate, tokens and, per scenario, the failed checks, the tools called and the start of the reply. Exit code 1 only when the pass rate is below `--min-pass-rate` (default 0: a run reports, it does not gate).
+- **When.** `task evals` by hand, and `.github/workflows/evals.yml` nightly when `main` moved and on dispatch. The workflow does nothing without the repository secret and variables, never runs on pull requests, and its summary leaves the replies out.
+
+A model's answers vary: a scenario that fails once is a signal to look, a scenario that flips is a scenario to tighten. Evals do not replace tests and are not a merge gate.
+
 ## Quality gates
 
 CI (`.github/workflows/ci.yml`) runs on pull requests to `main`, nightly at 03:07 UTC on `main`, and on dispatch. Every gate is also a `task` command.

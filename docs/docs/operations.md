@@ -105,20 +105,31 @@ The automatic restart interrupts running chats and automation runs, as any resta
 
 ## Backups
 
-Everything Janus keeps lives in two places:
+Janus writes a backup every night while it runs. A backup is one file with everything from the data directory: the database, the encryption key (`.janus_key`), the push key, generated images, messaging sessions and the Microsoft token cache, plus your `settings.toml`. An encryption key that `fernet_key_path` keeps outside the data directory is in the backup too. Logs and the pre-update snapshot are left out.
 
-- `~/.local/share/janus/`: the database, the encryption key (`.janus_key`), the push key (`.janus_vapid_key`, created when notifications are first used), generated images, WhatsApp sessions (`whatsapp_sessions/`) and the Microsoft token cache.
-- `~/.config/janus/settings.toml`: your instance settings.
+- **Where.** `backups/` inside the data directory (`~/.local/share/janus/backups/`). Set `backup_dir` to another disk or a folder that is synced elsewhere: a backup on the same server does not survive the loss of that server.
+- **How many.** The newest 14 (`backup_keep`).
+- **Encryption.** With `backup_passphrase` set, the file is encrypted and ends in `.tar.gz.enc`. Without it, the file is a plain `.tar.gz` that only your user can read. It holds the key to your stored passwords and API keys, so set a passphrase before a backup leaves the server, and keep the passphrase somewhere else.
+- **Checked.** Every backup is opened again and its database checked before it counts. A backup that fails the check is not kept, and **Settings → Status → Storage** shows the failure. The same place shows the size of the database, the age of the newest backup and whether it is encrypted.
+- **Off.** `backup_enabled = false`.
 
-Back up both. The database is useless without the key: stored passwords and API keys are encrypted with it.
-
-To copy a running SQLite database safely, use SQLite's backup command instead of copying the file:
+By hand:
 
 ```bash
-sqlite3 ~/.local/share/janus/janus.db ".backup '/backups/janus-$(date +%F).db'"
+janus db backup                 # write one now; Janus may be running
+janus db backups                # list them, newest first
+janus db verify <file>          # open a backup and check its database
 ```
 
-Or stop Janus and copy the whole directory. For PostgreSQL, use `pg_dump`.
+### Restore a backup
+
+1. Stop Janus.
+2. `janus db restore <file>`. It refuses while Janus runs.
+3. Start the release that matches the backup. A newer release migrates the database again.
+
+The data directory that was there is kept beside the restored one as `janus.before-restore-<time>`, and your backups stay in place. `settings.toml` is not overwritten: the copy from the backup is in `restored-extras/` inside the data directory. The same holds for an encryption key kept outside the data directory: it is in `restored-extras/config/janus_key`, and Janus can read your stored passwords only once it is back at `fernet_key_path`. To open an encrypted backup, `backup_passphrase` must be the one it was written with.
+
+A PostgreSQL instance is not backed up by Janus; use `pg_dump`, and copy the key files yourself.
 
 ### Snapshot before an update
 
@@ -132,6 +143,10 @@ To restore it by hand:
 4. Start the release that matches the snapshot. A newer release would migrate it again.
 
 Everything written after the snapshot is lost.
+
+## What Janus deletes by itself
+
+The event log keeps 90 days, and a finished automation run keeps its row and step details for 180 days. Your chats, memory, mail and tasks are never deleted by age. Change the limits with `retention_event_log_days` and `retention_run_days` ([Configuration](configuration.md)); `0` keeps everything.
 
 ## Monitoring
 
@@ -177,6 +192,10 @@ These work on the local install directly.
 | `janus config doctor` | Check the settings for common mistakes. |
 | `janus user bootstrap-admin NAME [--password P]` | Create the first admin in the database. Prompts for the password. |
 | `janus db copy --target URL [--source URL]` | Copy all data into an empty database, for example from SQLite to PostgreSQL. Stop Janus first. |
+| `janus db backup` | Write a [backup](#backups) now. |
+| `janus db backups` | List the backups, newest first. |
+| `janus db verify FILE` | Open a backup and check its database. |
+| `janus db restore FILE [--yes]` | Replace the data directory with a backup. Stop Janus first. |
 | `janus knowledge backfill` | Ingest all existing mail, chats, WhatsApp chats, tasks and calendar events as knowledge sources. |
 | `janus knowledge reembed [--force]` | Embed missing or stale memory facts and topics. `--force` re-embeds everything and rebuilds the keyword index. |
 | `janus microsoft login` | Sign in to Microsoft 365 in the browser for Outlook mail, calendar and Teams. |

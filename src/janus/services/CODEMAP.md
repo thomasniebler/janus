@@ -22,6 +22,8 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
 - Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
+- Nightly backup, its check and restore -> `backup_service.py`, `../cli_db.py` (`janus db ...`)
+- What leaves with age (event log, finished runs) -> `retention.py`
 - Optional history timeline (topics, noted decisions) -> `history_timeline.py`, `../models_history.py`, `../api/history.py`
 - What the main chat remembers -> `chat_episodes.py`, `chat_condense.py`, spec `docs/docs/tech-spec/memory.md`
 - Mail filed under topics and groups by marker keywords -> `topic_markers.py`; older mail and existing topics on request -> `topic_backfill.py`

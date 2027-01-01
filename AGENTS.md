@@ -27,6 +27,7 @@ task openapi:generate   # after an API change: schema + frontend/src/generated/a
 task openapi:check      # drift check (CI)
 task docs           # build the docs site (Zensical)
 task codemap:check  # CODEMAP size and stale-path check
+task evals          # behaviour scenarios against a real model (needs JANUS_EVAL_* and a key; `-- --list`)
 task security:semgrep  # Semgrep with the rules in .semgrep/
 task infra:check    # Terraform modules in infra/ (needs terraform)
 task docker:smoke   # build and start the container image (needs Docker)

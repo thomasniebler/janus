@@ -65,6 +65,17 @@ Not ORM tables: the `knowledge_fts_*` FTS5 tables (created and backfilled at sta
 
 Sensitive columns (mail passwords, provider keys, OAuth tokens, bot tokens, webhook secrets, MCP and A2A credentials; peer pairing secrets and tokens are stored only as SHA-256) are Fernet-encrypted with the key file at `JANUS_FERNET_KEY_PATH`. Without that file the encrypted values are unreadable, so it must be backed up and moved with the database. Embeddings are stored unencrypted.
 
+## Retention
+
+`services/retention.py` removes bookkeeping that only grows; nothing the user wrote or Janus remembers ever leaves by age (conversations, memory, mail, tasks, artifacts).
+
+| Kind | Rows | Setting | Default |
+| --- | --- | --- | --- |
+| Event log | `events` older than the limit | `retention_event_log_days` | 90 days |
+| Finished runs | `runtime_triggers` in `completed`, `exhausted` or `cancelled`, by `updated_at`, and the `plan_runtime_states` of a task once its last run is gone | `retention_run_days` | 180 days, never below 30 |
+
+`0` keeps a kind forever. The trigger scheduler tick calls `prune_due`, which works at most once an hour by the real clock and in batches of 500 rows, 20 batches per kind, each in its own transaction. References to a run that left are plain ids (`conversations.origin_trigger_id`, `runtime_triggers.parent_trigger_id`): they resolve to nothing and the chat or follow-up stays. A run keeps its idempotency key for at least 30 days, far longer than a schedule or event can be redelivered.
+
 ## Startup migration
 
 `janus start` (and `janus brief`/`digest`) call `database.ensure_schema_up_to_date()`:

@@ -268,7 +268,7 @@ def test_show_includes_public_surface_hardening_settings(tmp_path, monkeypatch):
 
 def test_settings_template_names_every_unprefixed_environment_variable(tmp_path, monkeypatch):
     """The template header lists exactly the settings whose environment variable has no JANUS_ prefix."""
-    from janus.config import _SETTINGS_TEMPLATE
+    from janus.settings_template import SETTINGS_TEMPLATE as _SETTINGS_TEMPLATE
 
     header = _SETTINGS_TEMPLATE.split("\n\n", 1)[0]
     unprefixed = {name for name, field in Settings.model_fields.items() if field.validation_alias is None}

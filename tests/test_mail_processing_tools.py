@@ -314,3 +314,66 @@ def test_a_mail_someone_waits_on_is_marked_until_it_is_spam(db, monkeypatch):
     assert record.needs_reply is True
     classify.invoke({**args, "priority": "SPAM"})
     assert record.needs_reply is False
+
+
+def _second_mailbox(db, user, address="second@example.com"):
+    account = models.EmailAccount(
+        user_id=user.id, name=address, email=address, imap_server="imap.example.com", username=address, password="x"
+    )
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return account
+
+
+def _file_by_rule(db, user):
+    """Every mail matches a rule, so no classifier is asked."""
+    db.add(models.Rule(user_id=user.id, name="all", field="subject", pattern=".*", priority=models.Priority.DIGEST))
+    db.commit()
+
+
+def test_the_same_message_is_kept_once_in_each_mailbox_it_reached(db):
+    """A mail sent to two mailboxes belongs to both: the Message-ID names it only within a mailbox (#200)."""
+    user, first = _owner_with_mailbox(db)
+    second = _second_mailbox(db, user)
+    _file_by_rule(db, user)
+    proc = processor.EmailProcessor(db)
+
+    in_first = proc.process_email(_email_data(first, message_id="<shared@example.com>"))
+    in_second = proc.process_email(_email_data(second, message_id="<shared@example.com>"))
+
+    assert in_first.id != in_second.id
+    assert (in_first.account_id, in_second.account_id) == (first.id, second.id)
+    # Fetched again, each mailbox still finds its own copy.
+    assert proc.process_email(_email_data(second, message_id="<shared@example.com>")).id == in_second.id
+    assert db.query(models.EmailRecord).count() == 2
+
+
+def test_mail_without_a_message_id_is_not_taken_for_a_duplicate(db):
+    """Two mails that both lack a Message-ID are two mails, told apart by their UID (#201)."""
+    user, account = _owner_with_mailbox(db)
+    _file_by_rule(db, user)
+    proc = processor.EmailProcessor(db)
+
+    first = proc.process_email({**_email_data(account, message_id=None, subject="First"), "uid": 1})
+    second = proc.process_email({**_email_data(account, message_id=None, subject="Second"), "uid": 2})
+
+    assert (first.subject, second.subject) == ("First", "Second")
+    assert proc.process_email({**_email_data(account, message_id=None), "uid": 2}).id == second.id
+    assert db.query(models.EmailRecord).count() == 2
+
+
+def test_the_mail_trigger_runs_for_each_mailbox_a_message_reached(db, worker_enabled):
+    """The event's id names the mailbox, so the second copy is not dropped as a redelivery of the first (#200)."""
+    user, first = _owner_with_mailbox(db)
+    second = _second_mailbox(db, user)
+    builtin_triggers.ensure_builtin_definitions(db, user.id)
+    proc = processor.EmailProcessor(db)
+    proc._get_llm = lambda: pytest.fail("the synchronous classifier must not run in event mode")  # noqa: SLF001
+
+    proc.process_email(_email_data(first, message_id="<shared@example.com>"))
+    proc.process_email(_email_data(second, message_id="<shared@example.com>"))
+    proc.process_email({**_email_data(second, message_id=None), "uid": 43})
+
+    assert db.query(models.RuntimeTrigger).count() == 3
+    assert db.query(models.EmailRecord).count() == 3

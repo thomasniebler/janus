@@ -26,7 +26,6 @@ COMPLEXITY_BASELINE = {
     "src/janus/api/planner.py:update_settings": 18,
     "src/janus/cli.py:config_doctor": 22,
     "src/janus/planner_service.py:get_briefing_payload": 21,
-    "src/janus/processor.py:_process_email": 16,
     "src/janus/runtime_adapter.py:prepare_step": 19,
     "src/janus/services/topic_service.py:update_topic": 21,
     "src/janus/websocket/chat.py:ws_chat": 29,

@@ -167,12 +167,10 @@ class EmailProcessor:
         with event_logger.owned_by(self._resolve_user_id(email_data)):
             return self._process_email(email_data)
 
-    def _process_email(self, email_data: dict) -> models.EmailRecord:  # noqa: C901
+    def _process_email(self, email_data: dict) -> models.EmailRecord:
         """File one message; see :meth:`process_email`."""
         # Check if email already exists
-        existing = (
-            self.db.query(models.EmailRecord).filter(models.EmailRecord.message_id == email_data["message_id"]).first()
-        )
+        existing = self._stored(email_data)
         if existing:
             return existing
 
@@ -307,22 +305,7 @@ class EmailProcessor:
             return new_email
         except IntegrityError as exc:
             self.db.rollback()
-            existing = None
-            if email_data.get("uid") is not None:
-                existing = (
-                    self.db.query(models.EmailRecord)
-                    .filter(
-                        models.EmailRecord.account_id == email_data["account_id"],
-                        models.EmailRecord.imap_uid == email_data["uid"],
-                    )
-                    .first()
-                )
-            if existing is None and email_data.get("message_id"):
-                existing = (
-                    self.db.query(models.EmailRecord)
-                    .filter(models.EmailRecord.message_id == email_data["message_id"])
-                    .first()
-                )
+            existing = self._stored(email_data)
             if existing is not None:
                 return existing
             event_logger.log(
@@ -341,6 +324,27 @@ class EmailProcessor:
                 {"subject": new_email.subject, "sender": new_email.sender},
             )
             raise
+
+    def _stored(self, email_data: dict) -> models.EmailRecord | None:
+        """The row this message already has in its own mailbox, if any.
+
+        A message is the same one only within its account: the same Message-ID in another mailbox is that
+        mailbox's own copy. A message without a Message-ID is known by its UID alone, never by the missing id.
+        """
+        in_account = self.db.query(models.EmailRecord).filter(models.EmailRecord.account_id == email_data["account_id"])
+        if email_data.get("uid") is not None:
+            existing = in_account.filter(models.EmailRecord.imap_uid == email_data["uid"]).first()
+            if existing is not None:
+                return existing
+        if email_data.get("message_id"):
+            return in_account.filter(models.EmailRecord.message_id == email_data["message_id"]).first()
+        return None
+
+    @staticmethod
+    def _mail_event_id(email_data: dict) -> str:
+        """What makes a ``mail.received`` event of this message unique: its mailbox, then its id or UID."""
+        message_key = email_data.get("message_id") or f"uid-{email_data.get('uid')}"
+        return f"{email_data['account_id']}:{message_key}"
 
     def _hand_over_to_triggers(
         self, email_data: dict, rule_priority: models.Priority | None
@@ -460,11 +464,7 @@ class EmailProcessor:
             self.db.refresh(new_email)
         except IntegrityError:
             self.db.rollback()
-            existing = (
-                self.db.query(models.EmailRecord)
-                .filter(models.EmailRecord.message_id == email_data["message_id"])
-                .first()
-            )
+            existing = self._stored(email_data)
             if existing is not None:
                 return existing
             raise
@@ -473,7 +473,7 @@ class EmailProcessor:
                 self.db,
                 user_id,
                 TriggerEvent.MAIL_RECEIVED,
-                new_email.message_id,
+                self._mail_event_id(email_data),
                 self._mail_event_data(email_data, rule_priority, new_email),
             )
         except Exception as exc:

@@ -157,6 +157,7 @@ RULES: tuple[Rule, ...] = (
     _rule("tests/**", (BACKEND,), "backend tests"),
     _rule("scripts/ios_test.sh", (IOS, SEMGREP), "iOS build and test script, in the Semgrep scan scope"),
     _rule("scripts/docker_smoke.sh", (DOCKER, SEMGREP), "container image check, in the Semgrep scan scope"),
+    _rule("evals/**", (BACKEND,), "behaviour scenarios and their harness, checked by the backend tests"),
     _rule("scripts/**/*.md", NONE, "script documentation"),
     _rule("scripts/**", (BACKEND, SEMGREP), "scripts and their tests"),
     _rule(".env.example", (BACKEND,), "example environment"),
