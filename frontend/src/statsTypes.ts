@@ -68,7 +68,11 @@ export interface StatsSummary {
   };
   /** LLM calls and tokens (JAN-408); days follow UTC. */
   llm: {
-    per_day: { date: string; calls: number; input_tokens: number; output_tokens: number }[];
+    /** US dollars for the range at the configured prices; null when a used model has no price. */
+    estimated_cost?: number | null;
+    /** What one morning briefing used on average in the range. */
+    briefing?: { runs: number; average_tokens: number; average_cost?: number | null };
+    per_day: { date: string; calls: number; input_tokens: number; output_tokens: number; estimated_cost?: number | null }[];
     by_surface: { surface: string; calls: number; input_tokens: number; output_tokens: number }[];
     by_model: { model: string; calls: number; input_tokens: number; output_tokens: number }[];
     totals: Record<'calls' | 'input_tokens' | 'output_tokens' | 'unreported_calls' | 'cached_input_tokens', number>;

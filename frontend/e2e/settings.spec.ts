@@ -950,6 +950,23 @@ test.describe('Automations (JAN-224)', () => {
     await api(page, 'delete', `/api/runtime/definitions/${successorId}`);
   });
 
+  test('sets a daily limit for automations and keeps it', async ({ page }) => {
+    await page.goto('/automations');
+    const costs = page.getByTestId('automation-costs');
+    await expect(costs.getByTestId('automation-used-today')).toHaveText('Used today: 0 tokens. Days follow UTC.');
+    await expect(costs).toContainText('No automation ran in the last 30 days.');
+    const save = costs.getByRole('button', { name: 'Save limits' });
+    await expect(save).toBeDisabled();
+
+    await costs.getByLabel('All automations, tokens per day').fill('200000');
+    await save.click();
+    await expect(costs.getByTestId('automation-used-today')).toHaveText('Used today: 0 tokens of 200k. Days follow UTC.');
+
+    await page.reload();
+    await expect(page.getByTestId('automation-costs').getByLabel('All automations, tokens per day')).toHaveValue('200000');
+    await expect(page.getByTestId('automation-costs').getByLabel('Each automation, tokens per day')).toHaveValue('0');
+  });
+
   test('creates a recurring schedule trigger with its next run, which disabling clears', async ({ page }) => {
     const name = `E2E weekday sweep ${Date.now()}`;
     await page.goto('/automations');

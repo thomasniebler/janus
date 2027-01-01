@@ -229,6 +229,14 @@ A failed plan raises after its state is persisted, so the row's status follows t
 - **Disable and delete.** Disabling or deleting cancels the definition's queued, waiting and retry-pending runs in the same transaction; delete also unlinks its runs (`definition_id = NULL`), because SQLite reuses ids. Built-ins cannot be deleted, only disabled or edited.
 - **Model choice.** A definition's model runs through `ModelChoice`; an unusable explicit choice is terminal, never a fallback. Each result starts with a `Model: <provider>/<model>` line.
 
+### Cost and daily limits
+
+- **Per run.** `trigger_runtime` runs a step inside `llm_usage.usage_run(trigger_id)`, so every model call of the step adds to the run's `llm_calls`, `input_tokens`, `output_tokens` and `llm_model` (the model of the last call). After the step it adds `write_calls`: the step's calls to tools whose toolbox is not `operation="read"`, less the calls that were refused or that a trial recorded. Calls of a delegated child count on the `delegated` surface of the day, not on the parent run.
+- **Estimate.** `llm_costs.py` multiplies tokens by `settings.llm_prices` (dollars per million input and output tokens per `provider/model`). Janus ships no price list. A sum that includes a model without a price is `None`, never a partial sum.
+- **Where it shows.** The run response carries the counters and `estimated_cost`. `GET /api/runtime/definitions/usage?days=` sums runs, tokens, cost and runs with a write per automation, without trials (`services/automation_budget.usage_by_automation`). `/api/stats` adds the cost per UTC day and for the range, and the average tokens and cost of a run of the morning briefing.
+- **Limits.** `automation_budgets` holds two limits per user in tokens per UTC day, `0` for none: all unattended work (`llm_usage_days` on the surfaces `trigger` and `delegated`) and each automation (its runs' own counters). `trigger_runtime` asks `automation_budget.reason_to_skip()` before a step calls a model. A run over a limit ends with a terminal error that names the limit, so it is not retried, and `tell_once()` opens one conversation per UTC day.
+- **What passes.** Manual runs and trials are the user's own request and are not checked. A run that already called a model (it waited for delegated work) finishes. The check is made before the run, so the run that crosses a limit completes.
+
 ### Events and filters
 
 `trigger_events.py` is the single catalog. Producers emit catalog members only; `emit_event()` rejects anything else, and adding an event means adding the member, its `EventSpec` (label, description, payload fields) and the producer call in one change. `GET /api/runtime/definitions/event-catalog` serves it to the editor.

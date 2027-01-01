@@ -136,6 +136,16 @@ class LlmUsageDay(BaseModel):
     calls: int
     input_tokens: int
     output_tokens: int
+    #: US dollars at the configured prices; ``None`` when a model used that day has no price.
+    estimated_cost: float | None = None
+
+
+class BriefingCost(BaseModel):
+    """What one morning briefing costs on average in the range; runs before per-run accounting are not counted."""
+
+    runs: int
+    average_tokens: int
+    average_cost: float | None = None
 
 
 class LlmUsageSurface(BaseModel):
@@ -162,6 +172,9 @@ class LlmUsageStats(BaseModel):
     ``totals.cached_input_tokens`` is the part of the input the provider read from its prompt cache.
     """
 
+    #: US dollars for the whole range; ``None`` when a model that was used has no configured price.
+    estimated_cost: float | None = None
+    briefing: BriefingCost = BriefingCost(runs=0, average_tokens=0)
     per_day: list[LlmUsageDay]
     by_surface: list[LlmUsageSurface]
     by_model: list[LlmUsageModel]

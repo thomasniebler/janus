@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.services import (
     artifacts,
+    automation_budget,
     character_state_service,
     chat_approvals,
     coach_service,
@@ -36,6 +37,7 @@ _OWNING_SERVICES = (
     topic_notes,
     push_preferences,
     notification_gate,
+    automation_budget,
     watch_service,
     run_transcript,
 )

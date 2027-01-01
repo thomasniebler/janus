@@ -67,6 +67,42 @@ A trial is as close to a real run as it can be, with three limits:
 - Built-in automations cannot be tried. They do work of their own before and
   after the model.
 
+### Cost and limits
+
+Every run shows what it used under its result: how many times it called the
+model, how many tokens that took, and how many of its tool calls went to tools
+that can send, create, change or delete something. A run without such a call
+says **only read**. Tools that both read and write, such as memory and topics,
+count as writing even when a call only read.
+
+The **Cost and limits** card on the Automations page sums this up per
+automation for the last 7, 30 or 90 days: runs, runs with writing tools,
+tokens, and the estimated cost. Trial runs are not counted. Runs from before
+this counting existed count as runs with no tokens.
+
+A cost in dollars appears only when the person who runs your Janus has set the
+prices of the models in use
+([`llm_prices`](configuration.md#workers-chat-and-tools)). Without a price
+Janus shows tokens and no cost, rather than a cost that is too low.
+**Settings → Stats** shows the estimated cost per day and what one morning
+briefing costs on average.
+
+The same card sets two daily limits, in tokens, both off at first (`0`):
+
+- **All automations** together: once the day's unattended work has used this
+  many tokens, further runs of that day are skipped.
+- **Each automation** on its own.
+
+A skipped run appears in the run list with the reason, and Janus tells you
+once per day under **Waiting for you**. The next day the automations run
+again. Three things to know:
+
+- The limit is checked before a run starts. The run that crosses the limit
+  finishes, so a day can end somewhat above it.
+- Runs you start yourself with **Run now** or **Try it** always run.
+- A day is a UTC day. The limit counts for built-in automations too,
+  including the morning briefing and the checks of vacation mode.
+
 ## Event catalog
 
 | Event | Fires when | Payload fields |

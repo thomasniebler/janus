@@ -324,6 +324,11 @@ class Settings(BaseSettings):
         default_factory=list,
         validation_alias=AliasChoices("JANUS_CODING_AGENTS_ENV_PASSTHROUGH", "coding_agents_env_passthrough"),
     )
+    #: Prices for the cost estimate, per ``provider/model`` label: US dollars for a million input and a million
+    #: output tokens, e.g. ``{"openai/gpt-x": [1.25, 10]}``. A model without a price shows tokens only.
+    llm_prices: dict[str, list[float]] = Field(
+        default_factory=dict, validation_alias=AliasChoices("JANUS_LLM_PRICES", "llm_prices")
+    )
     coding_agents_commands: dict[str, list[str]] = Field(
         default_factory=dict,
         validation_alias=AliasChoices("JANUS_CODING_AGENTS_COMMANDS", "coding_agents_commands"),

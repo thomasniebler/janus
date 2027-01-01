@@ -143,7 +143,14 @@ def test_stats_summary_reports_usage_by_day_surface_and_model(usage_db):
     }
     assert [m["model"] for m in llm["by_model"]] == ["b/y", "a/x"]
     assert {s["surface"]: s["calls"] for s in llm["by_surface"]} == {"chat": 2, "trigger": 1}
-    assert llm["per_day"][-1] == {"date": today.isoformat(), "calls": 3, "input_tokens": 600, "output_tokens": 60}
+    # No price is configured for these models, so the day has no cost estimate.
+    assert llm["per_day"][-1] == {
+        "date": today.isoformat(),
+        "calls": 3,
+        "input_tokens": 600,
+        "output_tokens": 60,
+        "estimated_cost": None,
+    }
 
 
 def test_stats_window_follows_utc_days_not_the_local_calendar(usage_db):

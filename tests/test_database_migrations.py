@@ -3718,3 +3718,47 @@ def test_trial_runs_migration_marks_stored_runs_as_real_and_downgrades_cleanly(t
         assert "dry_run" not in columns
     finally:
         engine.dispose()
+
+
+def test_run_costs_migration_keeps_stored_runs_at_zero_and_downgrades_cleanly(tmp_path):
+    """What a run used before per-run accounting is unknown: it stays at zero, and the limits table comes and goes."""
+    database_url = f"sqlite:///{tmp_path / 'costs.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e7a1c5f9b3d6")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, dry_run, created_at, updated_at) VALUES ('t1',"
+                    " 'k1', 'briefing', 'manual', 'definition-manual', '{}', 'completed', 1, 0, 0, 0,"
+                    " '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "f8b2d6a0c4e7")
+        with engine.begin() as conn:
+            kept = conn.execute(
+                text(
+                    "SELECT trigger_id, llm_calls, input_tokens, output_tokens, write_calls, llm_model"
+                    " FROM runtime_triggers"
+                )
+            ).all()
+            conn.execute(text("INSERT INTO automation_budgets (user_id) VALUES (1)"))
+            limits = conn.execute(
+                text("SELECT daily_tokens, per_automation_daily_tokens, notified_day FROM automation_budgets")
+            ).all()
+
+        command.downgrade(alembic_config, "e7a1c5f9b3d6")
+        inspector = inspect(engine)
+        columns = {column["name"] for column in inspector.get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0, 0, 0, 0, None)]
+        assert limits == [(0, 0, None)]
+        assert not columns & {"llm_calls", "input_tokens", "output_tokens", "write_calls", "llm_model"}
+        assert "automation_budgets" not in inspector.get_table_names()
+    finally:
+        engine.dispose()
