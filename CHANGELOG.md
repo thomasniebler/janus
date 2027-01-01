@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.43.0](https://github.com/thomasniebler/janus/compare/v1.42.0...v1.43.0) (2027-01-01)
+
+
+### Features
+
+* **docker:** run Janus in a container with one command ([#195](https://github.com/thomasniebler/janus/issues/195)) ([c43527e](https://github.com/thomasniebler/janus/commit/c43527ecc526cd39d5e77c03a91914ff1f3952f7))
+* **evals:** behaviour scenarios against a real model ([#204](https://github.com/thomasniebler/janus/issues/204)) ([aad3594](https://github.com/thomasniebler/janus/commit/aad359426843eb04b9c62e22dd5a715a91e53196))
+* **memory:** bring topics and knowledge together on one page ([#193](https://github.com/thomasniebler/janus/issues/193)) ([2633eda](https://github.com/thomasniebler/janus/commit/2633eda0a61a4a906bf959b26fcad974faaac9f7))
+* **ops:** let the event log and finished runs leave with age ([#203](https://github.com/thomasniebler/janus/issues/203)) ([aad3594](https://github.com/thomasniebler/janus/commit/aad359426843eb04b9c62e22dd5a715a91e53196))
+* **ops:** nightly backup of the data directory, checked, with restore ([#202](https://github.com/thomasniebler/janus/issues/202)) ([aad3594](https://github.com/thomasniebler/janus/commit/aad359426843eb04b9c62e22dd5a715a91e53196))
+* safety net (mail no longer lost, nightly backup, retention, behaviour evals) ([#250](https://github.com/thomasniebler/janus/issues/250)) ([aad3594](https://github.com/thomasniebler/janus/commit/aad359426843eb04b9c62e22dd5a715a91e53196))
+* **skills:** write a skill for what the user keeps asking for ([#191](https://github.com/thomasniebler/janus/issues/191)) ([309a9b0](https://github.com/thomasniebler/janus/commit/309a9b016fc5cb62df61c9193f0db1bc8d28739d))
+* **tools:** keep the core tools in every run, and minimal ([#197](https://github.com/thomasniebler/janus/issues/197)) ([d6bf94e](https://github.com/thomasniebler/janus/commit/d6bf94e156293d8517f0b604f954a4a42ef3101f))
+* **topics:** keep notes on topics and clear out memory that is no fact ([#196](https://github.com/thomasniebler/janus/issues/196)) ([6cc6afb](https://github.com/thomasniebler/janus/commit/6cc6afb3b5fe21ee415d0400f56552d6d271ca35))
+* **ui:** keep the navigation slim in every look ([#199](https://github.com/thomasniebler/janus/issues/199)) ([07a94e6](https://github.com/thomasniebler/janus/commit/07a94e619bfa7d677ad11fee765bf876f3d66b6d))
+
+
+### Bug Fixes
+
+* **mail:** keep a message in every mailbox it reached, and mail without a Message-ID ([#200](https://github.com/thomasniebler/janus/issues/200), [#201](https://github.com/thomasniebler/janus/issues/201)) ([aad3594](https://github.com/thomasniebler/janus/commit/aad359426843eb04b9c62e22dd5a715a91e53196))
+* **memory:** remember only real facts about people and things ([#192](https://github.com/thomasniebler/janus/issues/192)) ([4a56256](https://github.com/thomasniebler/janus/commit/4a56256a0dc6f2eade51609fe02f44f86fe0091a))
+
 ## [1.42.0](https://github.com/thomasniebler/janus/compare/v1.41.0...v1.42.0) (2026-12-31)
 
 
