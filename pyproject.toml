@@ -216,6 +216,7 @@ source_modules = [
   "janus.runtime_trigger_handler",
   "janus.schemas",
   "janus.security",
+  "janus.settings_template",
   "janus.services",
   "janus.startup",
   "janus.status_service",

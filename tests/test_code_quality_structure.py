@@ -51,7 +51,6 @@ CORE_MODULE_BUDGET_EXCEPTIONS = {
     # Documented settings.toml template for the Google/Microsoft OAuth client keys;
     # raised to 675 for the coding agents tool's settings and template block (JAN-403),
     # then to 680 for the Telegram Bot API test seam (JAN-405).
-    "src/janus/config.py": 680,
     # 1199 after the tool-call event recording of JAN-249; 1166 after the per-provider
     # model-name helper, the GitHub Models / Azure OpenAI dispatch, and resolved_value
     # moving to services/llm_provider_clients.py (JAN-340).

@@ -8,12 +8,12 @@ import threading
 import typer
 import uvicorn
 
-from janus import cli_client, database, models, notifications, status_service
+from janus import cli_client, database, models, notifications, settings_template, status_service
 from janus.app_factory import api
 from janus.cli_microsoft import microsoft_app
 from janus.cli_service import service_app
 from janus.cli_update import update
-from janus.config import _SETTINGS_TEMPLATE, _normalize_allowed_origin, get_config_file_path, settings
+from janus.config import _normalize_allowed_origin, get_config_file_path, settings
 from janus.desktop.tray import create_tray_icon, set_tray_dashboard_url
 from janus.processor import validate_regex
 from janus.request_origin import browser_origins
@@ -462,7 +462,7 @@ def config_init():
         typer.secho(f"Config file already exists at {config_path}; not overwriting.", fg=typer.colors.YELLOW)
         return
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(_SETTINGS_TEMPLATE, encoding="utf-8")
+    config_path.write_text(settings_template.SETTINGS_TEMPLATE, encoding="utf-8")
     typer.secho(f"Created {config_path}", fg=typer.colors.GREEN)
     typer.secho(
         f"Edit {config_path} to set your persistent configuration.",
