@@ -77,7 +77,7 @@ def _issue_session_cookie(response: Response, request: Request, user: models.Use
 
 
 @router.post("/login")
-async def login(
+def login(
     login_data: auth_schemas.LoginRequest,
     request: Request,
     response: Response,
@@ -110,14 +110,14 @@ async def login(
 
 
 @router.get("/setup", response_model=auth_schemas.SetupStatus)
-async def get_setup_status(db: Session = Depends(database.get_db)):
+def get_setup_status(db: Session = Depends(database.get_db)):
     """Returns whether Janus still needs its initial admin account."""
     _require_public_setup_enabled()
     return {"needs_setup": auth_service.needs_initial_setup(db)}
 
 
 @router.post("/setup", response_model=auth_schemas.User)
-async def complete_initial_setup(
+def complete_initial_setup(
     setup_data: auth_schemas.InitialSetupRequest,
     request: Request,
     db: Session = Depends(database.get_db),
@@ -139,7 +139,7 @@ async def complete_initial_setup(
 
 
 @router.post("/logout")
-async def logout(
+def logout(
     request: Request,
     response: Response,
     db: Session = Depends(database.get_db),
@@ -153,7 +153,7 @@ async def logout(
 
 
 @router.post("/change-password")
-async def change_password(
+def change_password(
     payload: auth_schemas.PasswordChangeRequest,
     request: Request,
     db: Session = Depends(database.get_db),
@@ -200,7 +200,7 @@ async def get_me(current_user: models.User = Depends(security.get_current_user))
 
 
 @router.patch("/me/ui-preference", response_model=auth_schemas.User)
-async def update_ui_preference(
+def update_ui_preference(
     payload: auth_schemas.UIPreferenceUpdate,
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.get_current_user),
@@ -211,7 +211,7 @@ async def update_ui_preference(
 
 
 @router.post("/users", response_model=auth_schemas.User)
-async def create_user(
+def create_user(
     user_data: auth_schemas.UserCreate,
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.admin_required),
@@ -224,7 +224,7 @@ async def create_user(
 
 
 @router.get("/users", response_model=list[auth_schemas.User])
-async def list_users(
+def list_users(
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.admin_required),
 ):
@@ -233,7 +233,7 @@ async def list_users(
 
 
 @router.delete("/users/{username}")
-async def delete_user(
+def delete_user(
     username: str,
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.admin_required),
@@ -247,7 +247,7 @@ async def delete_user(
 
 
 @router.post("/users/{username}/revoke-sessions")
-async def revoke_user_sessions(
+def revoke_user_sessions(
     username: str,
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.admin_required),
@@ -283,7 +283,7 @@ def _build_google_login_flow(request: Request, state: str | None = None, code_ve
 
 
 @router.get("/google")
-async def google_login(request: Request, db: Session = Depends(database.get_db)):
+def google_login(request: Request, db: Session = Depends(database.get_db)):
     """Initiates Google OAuth2 login. Redirects to Google's consent screen."""
     state_token = secrets.token_urlsafe(32)
     oauth_state = models.OAuthState(state=state_token, user_id=None)
@@ -355,7 +355,7 @@ def finish_google_login(
 
 
 @router.post("/users/{username}/link-google")
-async def link_google_account(
+def link_google_account(
     username: str,
     body: auth_schemas.LinkGoogleRequest,
     db: Session = Depends(database.get_db),
@@ -381,7 +381,7 @@ async def link_google_account(
 
 
 @router.delete("/google/link")
-async def google_unlink(
+def google_unlink(
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.get_current_user),
 ):

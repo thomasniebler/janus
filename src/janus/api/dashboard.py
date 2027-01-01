@@ -55,9 +55,7 @@ def _load_widget_or_500(widget_key: str, loader: Callable[[], WidgetPayload]) ->
 
 
 @router.get("/", response_model=planner_schemas.DashboardData)
-async def get_dashboard_data(
-    db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
-):
+def get_dashboard_data(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Aggregates data for the main dashboard."""
     service = DashboardService(db)
     try:

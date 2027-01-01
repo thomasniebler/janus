@@ -112,3 +112,26 @@ rules:
     metadata:
       category: security
       subcategory: [tenant-isolation]
+
+  - id: janus-async-route-with-session
+    message: >-
+      An `async def` route runs on the event loop, and a database session blocks: while this handler
+      waits for SQLite, every other request waits too. Make it a plain `def` route (FastAPI runs it on
+      its thread pool), or do every use of the session inside `run_in_threadpool` and say so on a
+      `nosemgrep` line.
+    severity: ERROR
+    languages: [python]
+    paths:
+      include: ["src/janus/api/"]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              async def $HANDLER(..., $DB: Session = Depends(database.get_db), ...): ...
+          - pattern: |
+              async def $HANDLER(..., $DB = Depends(database.get_db), ...): ...
+      # A WebSocket handler has to be a coroutine; its database work is the chat turn's concern.
+      - pattern-not: |
+          async def $HANDLER(..., $WS: WebSocket, ...): ...
+    metadata:
+      category: correctness
+      subcategory: [event-loop]

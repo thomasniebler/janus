@@ -20,6 +20,7 @@ import json
 import logging
 
 from fastapi import Depends, WebSocket, WebSocketDisconnect, status
+from fastapi.concurrency import run_in_threadpool
 
 from janus import database, domain_changes, models, security
 
@@ -29,11 +30,11 @@ HEARTBEAT_SECONDS = 25.0
 COALESCE_SECONDS = 0.1
 
 
-async def _session_still_valid(token: security.AuthToken | None, user_id: int) -> bool:
-    """Re-run the handshake's session checks with a short-lived DB session."""
+def _session_still_valid(token: security.AuthToken | None, user_id: int) -> bool:
+    """Re-run the handshake's session checks with a short-lived DB session; blocks, so call it on a thread."""
     db = database.SessionLocal()
     try:
-        user = await security.get_user_or_none(db=db, token=token)
+        user = security.get_user_or_none(db=db, token=token)
         return user is not None and user.id == user_id
     finally:
         db.close()
@@ -78,7 +79,7 @@ async def ws_changes(
                 changed = changed | subscription.take()
                 await websocket.send_text(json.dumps({"type": "changed", "domains": sorted(changed)}))
                 continue
-            if not await _session_still_valid(token, user_id):
+            if not await run_in_threadpool(_session_still_valid, token, user_id):
                 await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
                 break
             await websocket.send_text(json.dumps({"type": "ping"}))

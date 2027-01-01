@@ -24,7 +24,7 @@ def _janus_version() -> str:
 
 
 @router.get("/health")
-async def health(response: Response, db: Session = Depends(database.get_db)):
+def health(response: Response, db: Session = Depends(database.get_db)):
     """Returns 200 if all active IMAP monitors are healthy, 500 otherwise.
 
     Public, so it carries a count and nothing that names an account.
@@ -52,7 +52,7 @@ async def health(response: Response, db: Session = Depends(database.get_db)):
 
 
 @router.get("/workers")
-async def workers(
+def workers(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
@@ -95,7 +95,7 @@ async def workers(
 
 
 @router.get("/summary", response_model=status_schemas.StatusOverview)
-async def summary(
+def summary(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
