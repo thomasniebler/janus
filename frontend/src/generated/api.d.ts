@@ -5393,6 +5393,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Returns what the user's own mail, tasks and topics hold for ``q``; nothing for a question without a word.
+         */
+        get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/waiting": {
         parameters: {
             query?: never;
@@ -10919,6 +10939,37 @@ export interface components {
             running: boolean;
         };
         /**
+         * SearchHit
+         * @description One thing found; ``id`` is what the source's own page opens it with.
+         */
+        SearchHit: {
+            /** Source */
+            source: string;
+            /** Id */
+            id: number | string;
+            /** Title */
+            title: string;
+            /**
+             * Snippet
+             * @default
+             */
+            snippet: string;
+            /** When */
+            when?: string | null;
+        };
+        /**
+         * SearchResult
+         * @description The merged hits of one search, and the sources that are missing from it.
+         */
+        SearchResult: {
+            /** Hits */
+            hits: components["schemas"]["SearchHit"][];
+            /** Searched */
+            searched: string[];
+            /** Not Searched */
+            not_searched: components["schemas"]["SourceNotSearched"][];
+        };
+        /**
          * SelfEvolutionAction
          * @description One recorded action of the loop.
          */
@@ -11518,6 +11569,16 @@ export interface components {
             entries: number;
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * SourceNotSearched
+         * @description A source that could not answer, and why.
+         */
+        SourceNotSearched: {
+            /** Source */
+            source: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * SpeechStatus
@@ -25936,6 +25997,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
                 };
             };
             /** @description Validation Error */

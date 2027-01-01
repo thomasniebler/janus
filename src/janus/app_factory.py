@@ -55,6 +55,7 @@ from janus.api import (
     push,
     runtime_tasks,
     runtime_triggers,
+    search,
     self_evolution,
     skill_suggestions,
     skills,
@@ -245,6 +246,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(speech.router, dependencies=csrf_dependencies)
     api.include_router(vacation.router, dependencies=csrf_dependencies)
     api.include_router(suggestions.router, dependencies=csrf_dependencies)
+    api.include_router(search.router, dependencies=csrf_dependencies)
     api.include_router(waiting.router, dependencies=csrf_dependencies)
     api.include_router(coaches.router, dependencies=csrf_dependencies)
     api.include_router(polar.router, dependencies=csrf_dependencies)

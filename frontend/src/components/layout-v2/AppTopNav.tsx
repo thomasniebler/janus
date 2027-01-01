@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { CompactNav } from "../layout/CompactNav";
 import { NavBadge } from "../layout/NavBadge";
+import { SearchButton } from "../layout/SearchButton";
 import { JanusMark } from "../ui/JanusMark";
 import { LogOut, PanelRightClose, PanelRightOpen } from "lucide-react";
 
@@ -168,6 +169,7 @@ export const AppTopNav: React.FC<AppTopNavProps> = ({
             <span className="sr-only">{currentUser.username}</span>
           </span>
 
+          <SearchButton className="inline-flex h-10 w-10 items-center justify-center border border-transparent text-v2-text-muted transition-colors hover:border-v2-border-bright hover:text-v2-accent" />
           <button
             type="button"
             onClick={onLogout}

@@ -35,10 +35,10 @@ _UNAVAILABLE = (SQLAlchemyError, OSError, RuntimeError, ValueError)
 
 @dataclass(frozen=True, slots=True)
 class Hit:
-    """One thing found. ``ref`` is what the source's own tools and pages open it with."""
+    """One thing found. ``id`` is what the source's own tools and pages open it with."""
 
     source: str
-    ref: int | str
+    id: int | str
     title: str
     snippet: str = ""
     when: str | None = None
@@ -86,7 +86,7 @@ def _mail(db: Session, user_id: int, query: str, limit: int) -> list[Hit]:
             "mail",
             row.id,
             _clip(row.subject) or "(no subject)",
-            _clip(f"{row.sender}: {row.snippet or ''}"),
+            _clip(f"{row.sender}: {row.body or row.snippet or ''}"),
             _day(row.received_at),
         )
         for row in rows

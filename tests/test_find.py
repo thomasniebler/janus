@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from janus import models
+from janus import models, security
 from janus.agent_toolboxes.find import NOT_GRANTED, build_find_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.runtime_adapter import RuntimeAdapter
@@ -100,7 +100,7 @@ def test_merge_leads_with_every_source_and_then_ranks_by_words():
 
     merged = find.merge({"mail": mails, "tasks": tasks}, "daycare closing", limit=3)
 
-    assert [(hit.source, hit.ref) for hit in merged] == [("mail", 1), ("tasks", 9), ("mail", 3)]
+    assert [(hit.source, hit.id) for hit in merged] == [("mail", 1), ("tasks", 9), ("mail", 3)]
 
 
 def test_unknown_sources_and_an_empty_question_are_refused(db, user):
@@ -145,3 +145,22 @@ def test_a_chat_step_grants_find_its_sources_and_a_narrow_run_does_not(db, user)
 
     assert sources(chat) == ["mail", "tasks"]
     assert sources(narrow) == ["tasks"]
+
+
+def test_the_search_field_answers_from_the_users_own_mail_tasks_and_topics(client, db, user):
+    """GET /api/search needs a session, searches three sources and answers a wordless question with nothing."""
+    assert client.get("/api/search", params={"q": "daycare"}).status_code == 401
+    user.hashed_password = security.security_service.get_password_hash("pw")
+    db.commit()
+    response = client.post("/api/auth/login", json={"username": user.username, "password": "pw"})
+    client.headers[security.CSRF_HEADER_NAME] = response.json()["csrf_token"]
+
+    body = client.get("/api/search", params={"q": "daycare closing"}).json()
+
+    assert body["searched"] == ["mail", "tasks", "topics"] and body["not_searched"] == []
+    assert [(hit["source"], hit["title"]) for hit in body["hits"]] == [
+        ("mail", "Closing days in February"),
+        ("tasks", "Ask the daycare about summer closing days"),
+    ]
+    assert client.get("/api/search", params={"q": "  "}).json() == {"hits": [], "searched": [], "not_searched": []}
+    assert client.get("/api/search", params={"q": "x" * 201}).status_code == 422

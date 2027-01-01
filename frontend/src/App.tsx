@@ -11,6 +11,7 @@ import { PHONE_MEDIA_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { PhoneChatFrame } from './components/layout/PhoneChatFrame';
 import { isChatRoute } from './components/layout/useNavItems';
 import { WhatsNewFlash } from './components/features/WhatsNewFlash';
+import { SearchPalette } from './components/features/search/SearchPalette';
 import { UIVersionProvider } from './contexts/UIVersionContext';
 import { useSyncUIVersionFromServer, useUIVersion, type UIVersion } from './contexts/uiVersion';
 import { authApi } from './api';
@@ -172,6 +173,7 @@ const AppRouter: React.FC = () => {
         <ChatSessionProvider userId={currentUser.id}>
           <DomainChangeSync userId={currentUser.id} />
           <WhatsNewFlash userId={currentUser.id} />
+          <SearchPalette />
           <AppShellHost version={resolvedUIVersion} currentUser={currentUser}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
