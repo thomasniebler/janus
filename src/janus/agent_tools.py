@@ -88,7 +88,7 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="core",
                 display_name="Core tools",
-                description="Always-available Janus utility tools.",
+                description="The current time, and reading your skills. Every run has them.",
                 required_capabilities=(),
                 operation="read",
                 risk_level="low",

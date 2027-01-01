@@ -349,13 +349,19 @@ expires = 2027-03-26
 [[tool.janus.dependency_audit.exceptions]]
 id = "RUSTSEC-2026-0724"
 package = "zbus"
-reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.2, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
+reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.3, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
 expires = 2027-01-31
 
 [[tool.janus.dependency_audit.exceptions]]
 id = "RUSTSEC-2026-0740"
 package = "zbus"
-reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.2, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
+reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.3, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
+expires = 2027-01-31
+
+[[tool.janus.dependency_audit.exceptions]]
+id = "RUSTSEC-2026-0752"
+package = "zbus"
+reason = "No fix exists for the 4.x line, and it is never compiled: zbus 4.4.0 is in Cargo.lock only for the optional async-secret-service feature of keyring 3, which Todo Chat does not enable (`cargo tree --target all -i zbus@4.4.0` prints nothing). The zbus that is compiled, 5.19.3, is patched. Revisit when Todo Chat moves to keyring 4; the exception expires so it cannot be forgotten."
 expires = 2027-01-31
 
 [[tool.janus.dependency_audit.exceptions]]

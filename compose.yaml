@@ -1,0 +1,63 @@
+# Janus in containers. Guide: docs/docs/docker.md
+#
+#   docker compose up -d                                     build and start Janus
+#   docker compose exec janus janus user bootstrap-admin admin
+#
+# A `.env` file beside this one may set JANUS_DOMAIN, JANUS_PORT and COMPOSE_PROFILES
+# (`https` adds Caddy, `ollama` adds a local model server). Any other Janus setting goes into
+# `janus.env` or into /data/config/janus/settings.toml on the volume.
+
+name: janus
+
+services:
+  janus:
+    image: ${JANUS_IMAGE:-janus:local}
+    build: .
+    init: true
+    restart: unless-stopped
+    # Running chats get 20 seconds to finish.
+    stop_grace_period: 30s
+    env_file:
+      - path: ${JANUS_ENV_FILE:-janus.env}
+        required: false
+    environment:
+      PORT: ${JANUS_PORT:-8080}
+      # A domain means that one HTTPS proxy stands in front of Janus.
+      JANUS_BASE_URL: ${JANUS_DOMAIN:+https://}${JANUS_DOMAIN:-http://localhost:${JANUS_PORT:-8080}}
+      JANUS_ALLOWED_HOSTS: localhost,127.0.0.1,${JANUS_DOMAIN:-localhost}
+      JANUS_TRUSTED_PROXY_HOPS: 0${JANUS_DOMAIN:+1}
+    ports:
+      # Only this machine reaches Janus directly; other machines go through the proxy.
+      - 127.0.0.1:${JANUS_PORT:-8080}:${JANUS_PORT:-8080}
+    extra_hosts:
+      # An Ollama that runs on the host itself: http://host.docker.internal:11434
+      - host.docker.internal:host-gateway
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  proxy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${JANUS_DOMAIN:-localhost} --to janus:${JANUS_PORT:-8080}
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - caddy:/data
+    depends_on: [janus]
+
+  ollama:
+    # No published port: only Janus reaches it, at http://ollama:11434
+    image: ollama/ollama
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  data:
+  caddy:
+  ollama:

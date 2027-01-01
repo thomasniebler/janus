@@ -154,8 +154,14 @@ export const ToolLine: React.FC<{
         <ToolNotices tool={tool} cardSaysNotConnected={cardSaysNotConnected} />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 md:flex-col md:items-end">
-        <ChatSwitch tool={tool} busy={busy} onChange={onChat} />
-        {!tool.locked_reason && (
+        {tool.always_on ? (
+          <p className="text-xs text-gray-500" aria-label={`Always included: ${tool.display_name}`}>
+            Always included
+          </p>
+        ) : (
+          <ChatSwitch tool={tool} busy={busy} onChange={onChat} />
+        )}
+        {!tool.locked_reason && !tool.always_on && (
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-400" htmlFor={`unattended-${tool.id}`}>
               Unattended

@@ -35,6 +35,7 @@ gha-creds-*.json
 
 *.log
 /.env
+/janus.env
 frontend/dist
 modules/todo-chat/src-tauri/target/
 modules/todo-chat/src-tauri/gen/

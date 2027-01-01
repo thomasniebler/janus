@@ -32,6 +32,18 @@
 
 `janus service install` (`services/systemd_unit.py`, Linux) writes a systemd user unit that runs `<janus> start` with the installing shell's working directory, `PATH` and XDG variables (no other environment, so no secrets in the unit), `Restart=on-failure`, then enables it. `status`, `logs` and `uninstall` wrap systemctl and journalctl. The production host has its own [unit](#host-setup).
 
+## Container image
+
+The root `Dockerfile` builds one image in three stages: the web app (Node), the locked dependencies and the installed package (uv, with the `whatsapp`, `documents` and `postgres` extras), and a slim Python runtime that gets only the finished environment. `.dockerignore` is an allowlist, so no `.env`, key or database reaches the build.
+
+- **State.** The three XDG directories point below the volume `/data`. The instance lock is there too, so a second container on the same volume refuses to start.
+- **Secret key.** `docker/entrypoint.sh` writes a `settings.toml` with a random `secret_key` when neither that file nor `JANUS_SECRET_KEY` exists.
+- **Runtime.** Janus runs as user 1000 in server mode. Self-update is off: `install_kind()` finds none of the supported installs, and a new image replaces the code.
+- **Health.** `docker/healthcheck.py` accepts any HTTP answer. The health endpoint answers 500 while a mailbox is unreachable, and that must not mark the container as broken.
+- **Compose.** `compose.yaml` runs Janus, and by profile a Caddy proxy (`https`) and Ollama (`ollama`). `JANUS_DOMAIN` sets `base_url`, `allowed_hosts` and one trusted proxy hop together. Janus itself stays one process; the services beside it are never parts of Janus.
+
+`scripts/docker_smoke.sh` (`task docker:smoke`, CI job `docker-smoke`) checks all of it on a throwaway volume, including the required [capability checks](#deployment-capability-checks). The image is not published to a registry; it is built from a checkout. User guide: [Docker](../docker.md).
+
 ## Release workflow
 
 Release Please (`.github/workflows/release-please.yml`, manifest mode) maintains a release PR that bumps `pyproject.toml`, `CHANGELOG.md`, `.release-please-manifest.json` and Janus's own entry in `uv.lock`. Tags are `vX.Y.Z`. When the release PR merges:

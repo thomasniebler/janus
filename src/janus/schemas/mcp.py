@@ -127,6 +127,8 @@ class MCPBuiltinResponse(BaseModel):
     #: A locked capability is never available in unattended runs, so the
     #: trigger definition editor does not offer it.
     locked_reason: str | None = None
+    #: Every run has it and no switch changes that (``tool_policy.ALWAYS_ON_TOOL_IDS``).
+    always_on: bool = False
     #: What applies once the blanket modes (JAN-359) are taken into account: whether unattended runs may use it,
     #: and whether chat still shows an approval card for it.
     effective_unattended_allowed: bool = False
@@ -194,6 +196,8 @@ class ToolPolicyResponse(BaseModel):
     default_chat_mode: ChatModeValue
     overridden: bool
     locked_reason: str | None = None
+    #: Every run has it and no switch changes that (``tool_policy.ALWAYS_ON_TOOL_IDS``).
+    always_on: bool = False
     effective_unattended_allowed: bool = False
     effective_chat_asks: bool = False
     withheld_unattended_tools: list[str] = []

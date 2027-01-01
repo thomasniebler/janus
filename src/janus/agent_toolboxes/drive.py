@@ -1,10 +1,10 @@
 """The owner's Google Drive for the agent: read it (``drive``), create and change Docs and Sheets (``drive.write``).
 
-The owner allows Drive once under Settings → Connections; without that neither entry is offered, and the core tools say
-how to allow it. Google's permission covers the whole Drive, so the limits are here: no tool moves, shares or deletes
-a file. Reading runs in chat without an approval card, every change asks for one. Unattended runs have both off by
-default, because a run started by an incoming mail should not look through private documents unless the owner
-switched that on.
+The owner allows Drive once under Settings → Connections; without that neither entry is offered, and the documentation
+toolbox says how to allow it. Google's permission covers the whole Drive, so the limits are here: no tool moves,
+shares or deletes a file. Reading runs in chat without an approval card, every change asks for one. Unattended runs
+have both off by default, because a run started by an incoming mail should not look through private documents unless
+the owner switched that on.
 """
 
 from __future__ import annotations

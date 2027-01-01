@@ -556,6 +556,8 @@ test.describe('Settings page: per-user settings', () => {
     await expect(tools.getByRole('combobox', { name: 'Unattended: Schedule automations' })).toHaveValue('allowed');
     await expect(tools.getByRole('combobox', { name: 'Unattended: System introspection tools' })).toHaveValue('allowed');
 
+    await expect(tools.getByText('Always included')).toHaveCount(1);
+    await expect(tools.getByRole('combobox', { name: 'Unattended: Core tools' })).toHaveCount(0);
     const memory = tools.getByRole('combobox', { name: 'Unattended: Memory tools' });
     await expect(memory).toHaveValue('allowed');
     await memory.selectOption('off');
@@ -877,6 +879,9 @@ test.describe('Automations (JAN-224)', () => {
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel(/objective/i).fill('Draft a one-line status update.');
     await expect(editor.getByLabel('When')).toHaveValue('manual');
+    // Every run has the core tools, so there is nothing to tick.
+    await expect(editor.getByRole('checkbox', { name: /Memory tools/ })).toBeVisible();
+    await expect(editor.getByRole('checkbox', { name: /Core tools/ })).toHaveCount(0);
     await editor.getByRole('button', { name: 'Save automation' }).click();
     await expect(editor).toHaveCount(0);
 

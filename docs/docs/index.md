@@ -33,4 +33,5 @@ Janus reads this documentation. Ask it in chat, for example "how do I connect my
 - **Install and set up:** [Quickstart](quickstart.md).
 - **Tune settings, paths and the database:** [Configuration](configuration.md).
 - **Run Janus long-term, update it, back it up:** [Operations](operations.md).
+- **Run Janus in a container, at home or in a cloud:** [Docker](docker.md).
 - **Understand how it is built:** the [architecture overview](architecture.md) and the [technical specification](tech-spec/index.md).

@@ -43,6 +43,7 @@ jobs:
       ios: ${{ steps.select.outputs.ios }}
       todo_chat: ${{ steps.select.outputs.todo_chat }}
       infra: ${{ steps.select.outputs.infra }}
+      docker: ${{ steps.select.outputs.docker }}
       semgrep: ${{ steps.select.outputs.semgrep }}
       dependency_audit: ${{ steps.select.outputs.dependency_audit }}
       full: ${{ steps.select.outputs.full }}
@@ -446,6 +447,19 @@ jobs:
       - name: Check the modules and examples
         run: task infra:check
 
+  # Builds the container image, starts it with compose and logs in, twice on the same volume.
+  docker-smoke:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Task
+        uses: go-task/setup-task@v2
+      - name: Build and start the container
+        run: task docker:smoke
+
   semgrep:
     needs: changes
     if: needs.changes.outputs.semgrep == 'true'
@@ -472,6 +486,7 @@ jobs:
       - openapi-check
       - ios-build
       - infra-check
+      - docker-smoke
       - todo-chat
       - semgrep
       - dependency-audit

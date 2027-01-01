@@ -1,4 +1,8 @@
-"""Always-on Janus agent tools."""
+"""The core tools: the time and the skills.
+
+Every run carries them and nothing switches them off (``tool_policy.ALWAYS_ON_TOOL_IDS``), so keep them to what every
+run needs; anything else belongs in a toolbox of its own.
+"""
 
 from __future__ import annotations
 
@@ -9,11 +13,10 @@ from sqlalchemy import func, select
 
 from janus import models, time_utils
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import drive_service
 
 
 def build_common_tools(context: ToolContext) -> list[BaseTool]:
-    """Build tools that are always available regardless of agent flags."""
+    """Build the tools every run carries."""
 
     @tool("get_current_datetime")
     def get_current_datetime() -> str:
@@ -35,15 +38,4 @@ def build_common_tools(context: ToolContext) -> list[BaseTool]:
             return {"error": f"no skill named {cleaned!r}", "available_skills": [n for n in names if n]}
         return {"name": skill.name, "description": skill.description, "content": skill.content or ""}
 
-    @tool("google_drive_permission")
-    def google_drive_permission() -> str:
-        """Says what the user must do before Janus can use their Google Drive, Docs and Sheets.
-
-        Use it when the user asks for a file, document or spreadsheet at Google: the permission is still missing.
-        """
-        return drive_service.NOT_ALLOWED
-
-    tools: list[BaseTool] = [get_current_datetime, read_skill]
-    if drive_service.needs_permission(context.db, context.user.id):
-        tools.append(google_drive_permission)
-    return tools
+    return [get_current_datetime, read_skill]

@@ -38466,6 +38466,11 @@
             ],
             "title": "Locked Reason"
           },
+          "always_on": {
+            "type": "boolean",
+            "title": "Always On",
+            "default": false
+          },
           "effective_unattended_allowed": {
             "type": "boolean",
             "title": "Effective Unattended Allowed",
@@ -46302,6 +46307,11 @@
               }
             ],
             "title": "Locked Reason"
+          },
+          "always_on": {
+            "type": "boolean",
+            "title": "Always On",
+            "default": false
           },
           "effective_unattended_allowed": {
             "type": "boolean",

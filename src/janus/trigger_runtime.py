@@ -235,7 +235,7 @@ def _execute_authorized_step(
                     step,
                     guidance=_TRIGGER_EXECUTION_GUIDANCE,
                     task_executor=task_executor,
-                    allowed_tool_ids=(frozenset(automation.tool_ids or ()) | {"core"}) if automation else None,
+                    allowed_tool_ids=frozenset(automation.tool_ids or ()) if automation else None,
                     definition=automation,
                     model_choice=(
                         ModelChoice(

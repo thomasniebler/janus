@@ -27,7 +27,8 @@ nav = [
     {"Cloud setup as code" = "cloud-setup.md"},
     {"Desktop" = "desktop.md"},
     {"Phone and notifications" = "mobile.md"},
-    {"Operations" = "operations.md"}
+    {"Operations" = "operations.md"},
+    {"Docker" = "docker.md"}
   ]},
   {"Architecture" = "architecture.md"},
   {"Technical Spec" = [

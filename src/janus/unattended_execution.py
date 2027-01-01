@@ -322,6 +322,11 @@ def execute_unattended_step_detailed(
     else:
         adapter = RuntimeAdapter(db, user)
     registry_entries = adapter.registry.entries()
+    # The owner's own runs always carry the core tools, whatever list they come with: their prompt names the skills,
+    # and read_skill opens them. A peer's question gets only what the owner picked for that peer.
+    always_on = frozenset(tool_policy.ALWAYS_ON_TOOL_IDS if private_context else ())
+    if allowed_tool_ids is not None:
+        allowed_tool_ids |= always_on
     effective_allowed, confirmed = tool_policy.unattended_tool_sets(
         db,
         user.id,
@@ -339,7 +344,11 @@ def execute_unattended_step_detailed(
     # asked for it would only bloat its toolset.
     explicitly_requested = bool(step.required_tool_ids)
     sweep = effective_allowed if definition is not None else confirmed
-    requested_tool_ids = step.required_tool_ids or tuple(entry.id for entry in registry_entries if entry.id in sweep)
+    requested_tool_ids = (
+        tuple(dict.fromkeys((*sorted(always_on), *step.required_tool_ids)))
+        if explicitly_requested
+        else tuple(entry.id for entry in registry_entries if entry.id in sweep)
+    )
     granted_capabilities = user_connected_capabilities(db, user)
     # JAN-300: an ad-hoc trigger or a delegated child that named no tools gets a
     # brain-selected subset of its sweep. A definition run keeps the tools its

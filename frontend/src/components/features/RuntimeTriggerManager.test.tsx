@@ -184,7 +184,7 @@ describe('RuntimeTriggerManager', () => {
     vi.mocked(mcpApi.getRegistry).mockResolvedValue({
       data: {
         builtins: [
-          { id: 'core', display_name: 'Core tools', description: 'Always-available', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', unattended_allowed: true },
+          { id: 'core', display_name: 'Core tools', description: 'Always-available', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', unattended_allowed: true, always_on: true },
           { id: 'mail.send', display_name: 'Send mail', description: 'Send email', required_capabilities: ['mail'], operation: 'write', risk_level: 'high', confirmation: 'required', source: 'builtin', unattended_allowed: false },
         ],
         remote_servers: [],
@@ -207,7 +207,7 @@ describe('RuntimeTriggerManager', () => {
           name: 'Weekly status mail',
           objective: 'Send my weekly status mail',
           kind: 'manual',
-          tool_ids: ['core', 'mail.send'],
+          tool_ids: ['mail.send'],
         })
       )
     );
@@ -307,7 +307,7 @@ describe('RuntimeTriggerManager', () => {
       expect(triggerDefinitionApi.create).toHaveBeenCalledWith({
         name: 'Family group',
         objective: 'Summarize the family group',
-        tool_ids: ['core'],
+        tool_ids: [],
         kind: 'event',
         schedule: null,
         timezone: expect.any(String),
@@ -422,7 +422,7 @@ describe('RuntimeTriggerManager', () => {
     vi.mocked(mcpApi.getRegistry).mockResolvedValue({
       data: {
         builtins: [
-          { id: 'core', display_name: 'Core tools', description: 'Always-available', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null },
+          { id: 'core', display_name: 'Core tools', description: 'Always-available', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null, always_on: true },
           { id: 'trigger-history', display_name: 'Run history', description: 'Own trigger outcomes', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: null },
           { id: 'events', display_name: 'System introspection tools', description: 'System-wide event log', required_capabilities: [], operation: 'read', risk_level: 'low', confirmation: 'never', source: 'builtin', locked_reason: 'Never in unattended runs.' },
         ],

@@ -94,6 +94,7 @@ CI (`.github/workflows/ci.yml`) runs on pull requests to `main`, nightly at 03:0
 | `frontend-quality` | Vitest with coverage, ESLint, knip, production build |
 | `todo-chat` | the companion's frontend: ESLint, type check and build, Vitest, Playwright with a stand-in for its Rust commands |
 | `infra-check` | format, validation and tests of the optional Terraform modules (`task infra:check`) |
+| `docker-smoke` | builds the container image, starts it with compose, creates an admin and logs in, then repeats the login in a new container on the same volume (`task docker:smoke`) |
 | `openapi-check` | committed schema and generated types match the backend (`task openapi:check`) |
 | `migration-tests` | the Alembic chain on PostgreSQL |
 | `e2e-tests` | Playwright against a real backend, 4 shards; `e2e-report` merges the reports |
@@ -124,6 +125,7 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 | `frontend/e2e/**` | e2e |
 | `modules/todo-chat/frontend/**` | companion frontend, backend |
 | `infra/**` | cloud setup modules (Terraform), backend |
+| `Dockerfile`, `compose.yaml`, `.dockerignore`, `docker/**` | container image |
 | `docs/**`, `TECH_SPEC.md` | docs |
 | `pyproject.toml`, `uv.lock` | everything, narrowed when only `[tool.*]` tables or the version changed |
 | `ci.yml`, `Taskfile.yml` | everything |
@@ -137,7 +139,7 @@ On a pull request, `scripts/ci_paths.py select` lists the changed files (merge-b
 
 A draft PR runs only the cheap checks. `ci.yml` passes the draft flag to `ci_paths.py select --draft`, which:
 
-- skips `migration-tests`, `e2e-tests` and `semgrep` (`DRAFT_SKIPPED`), and
+- skips `migration-tests`, `e2e-tests`, `semgrep` and `docker-smoke` (`DRAFT_SKIPPED`), and
 - sets the `full` output to `false`, which skips the test steps inside `backend-quality`, `frontend-quality` and `todo-chat`.
 
 Lint, formatting, type checks, import contracts, dead-code scans, builds, the docs build, the OpenAPI check and the dependency audit still run. Marking the PR ready (`gh pr ready`) starts a full run, and every later push to a non-draft PR runs the full selection.

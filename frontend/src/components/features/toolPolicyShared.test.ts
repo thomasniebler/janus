@@ -20,4 +20,9 @@ describe('isOfferedToTriggers', () => {
     expect(isOfferedToTriggers(locked, ['triggers'])).toBe(true);
     expect(isOfferedToTriggers({ ...locked, effective_unattended_allowed: true }, [])).toBe(true);
   });
+
+  it('never offers the core tools as a choice, also when an older automation lists them', () => {
+    expect(isOfferedToTriggers(tool('core'), [])).toBe(false);
+    expect(isOfferedToTriggers(tool('core'), ['core'])).toBe(false);
+  });
 });

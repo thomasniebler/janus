@@ -21,6 +21,12 @@ updates:
     multi-ecosystem-group: "weekly-dependencies"
     patterns: ["*"]
 
+  # Base images of the Dockerfile.
+  - package-ecosystem: "docker"
+    directory: "/"
+    multi-ecosystem-group: "weekly-dependencies"
+    patterns: ["*"]
+
   - package-ecosystem: "npm"
     directory: "/"
     multi-ecosystem-group: "weekly-dependencies"

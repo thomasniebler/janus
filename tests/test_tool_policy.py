@@ -328,6 +328,7 @@ def test_policy_api_and_registry_report_the_effective_policy(client, db):
             "chat_mode": "ask",
             "default_chat_mode": "ask",
             "overridden": True,
+            "always_on": False,
             "locked_reason": None,
             "effective_unattended_allowed": True,
             "effective_chat_asks": True,

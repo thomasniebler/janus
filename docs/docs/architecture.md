@@ -62,4 +62,4 @@ Connectors bring outside data in and, where you allow it, act on it: IMAP and Ou
 
 ## Deployment
 
-Janus runs as a single process per database: from a git checkout, as an installed Python tool, or as a systemd user service. It can update itself from GitHub releases. See [Operations](operations.md) and [Deployment and Operations](tech-spec/deployment-operations.md). The full technical index is the [Technical Specification](tech-spec.md).
+Janus runs as a single process per database: from a git checkout, as an installed Python tool, as a systemd user service, or in a [container](docker.md). It can update itself from GitHub releases. See [Operations](operations.md) and [Deployment and Operations](tech-spec/deployment-operations.md). The full technical index is the [Technical Specification](tech-spec.md).

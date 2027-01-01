@@ -13,6 +13,7 @@ Start here; open the area's map and follow child maps only as far as needed.
 | `.github/` | [`.github/CODEMAP.md`](.github/CODEMAP.md) |
 | `.agents/`, `.claude/` (skills) | [`.agents/CODEMAP.md`](.agents/CODEMAP.md) |
 | `infra/` (optional Terraform modules, Pulumi example) | [`infra/README.md`](infra/README.md) |
+| `Dockerfile`, `compose.yaml`, `docker/` (container image) | [`docs/docs/docker.md`](docs/docs/docker.md) |
 | `modules/`, `scripts/`, `.semgrep/` | Read directly |
 
 Non-obvious root files: `TECH_SPEC.md` (spec index), `Taskfile.yml` (all dev commands), `hatch_build.py` (wheel bundles migrations and frontend).

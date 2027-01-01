@@ -67,6 +67,7 @@ def test_ci_jobs_follow_the_selection():
         "ios-build": "ios",
         "todo-chat": "todo_chat",
         "infra-check": "infra",
+        "docker-smoke": "docker",
         "semgrep": "semgrep",
         "dependency-audit": "dependency_audit",
     }

@@ -314,8 +314,9 @@ def build_janus_system_prompt(
         prompt_parts.extend(
             [
                 "# Agent Skills",
-                "Your skill library, one line per skill: its name and when to use it. Before you follow a skill, "
-                "load its full instructions with read_skill(name).",
+                "Your skill library, one line per skill: its name and when to use it. Before you start a task, check "
+                "this list. When a skill fits, load its full instructions with read_skill(name) and follow them; do "
+                "not wait for the user to name it. When none fits, go on without one.",
                 "\n".join(skill_lines),
             ]
         )

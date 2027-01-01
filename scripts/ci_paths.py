@@ -58,18 +58,19 @@ OPENAPI = "openapi"
 IOS = "ios"
 TODO_CHAT = "todo_chat"
 INFRA = "infra"
+DOCKER = "docker"
 SEMGREP = "semgrep"
 DEPENDENCY_AUDIT = "dependency_audit"
 
 #: Jobs ``ci.yml`` runs on the nightly ``main`` run and on a manual dispatch.
-CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS, TODO_CHAT, INFRA)
+CI_JOBS: tuple[str, ...] = (BACKEND, MIGRATIONS, FRONTEND, E2E, DOCS, OPENAPI, IOS, TODO_CHAT, INFRA, DOCKER)
 #: Security scans that also run on a schedule; on pull requests they follow the selection.
 SECURITY_JOBS: tuple[str, ...] = (SEMGREP, DEPENDENCY_AUDIT)
 ALL_JOBS: tuple[str, ...] = CI_JOBS + SECURITY_JOBS
 FULL = frozenset(ALL_JOBS)
 NONE: frozenset[str] = frozenset()
 #: Jobs a draft pull request skips; they run once the PR is ready for review.
-DRAFT_SKIPPED: tuple[str, ...] = (MIGRATIONS, E2E, SEMGREP)
+DRAFT_SKIPPED: tuple[str, ...] = (MIGRATIONS, E2E, SEMGREP, DOCKER)
 #: Output naming whether the test steps inside the backend, frontend and companion jobs run
 #: (false only on a draft pull request).
 FULL_OUTPUT = "full"
@@ -122,7 +123,7 @@ RULES: tuple[Rule, ...] = (
     _rule("pyproject.toml", FULL, "Python dependencies and tool configuration"),
     _rule("uv.lock", FULL, "Python dependency lock"),
     _rule(".python-version", FULL, "Python version"),
-    _rule("hatch_build.py", (BACKEND,), "wheel build hook, checked by scripts/wheel_smoke.sh"),
+    _rule("hatch_build.py", (BACKEND, DOCKER), "wheel build hook, checked by scripts/wheel_smoke.sh"),
     _rule(".gitignore", FULL, "ignore rules read by knip, jscpd and the docs build"),
     # Security scan definitions.
     _rule(".github/workflows/semgrep.yml", (SEMGREP, BACKEND), "Semgrep workflow"),
@@ -155,6 +156,7 @@ RULES: tuple[Rule, ...] = (
     _rule("tests/**/*.md", NONE, "test documentation"),
     _rule("tests/**", (BACKEND,), "backend tests"),
     _rule("scripts/ios_test.sh", (IOS, SEMGREP), "iOS build and test script, in the Semgrep scan scope"),
+    _rule("scripts/docker_smoke.sh", (DOCKER, SEMGREP), "container image check, in the Semgrep scan scope"),
     _rule("scripts/**/*.md", NONE, "script documentation"),
     _rule("scripts/**", (BACKEND, SEMGREP), "scripts and their tests"),
     _rule(".env.example", (BACKEND,), "example environment"),
@@ -185,6 +187,11 @@ RULES: tuple[Rule, ...] = (
     # Optional Terraform modules; tests/test_infra.py compares them with the backend.
     _rule("infra/**/*.md", NONE, "infrastructure documentation"),
     _rule("infra/**", (INFRA, BACKEND), "cloud setup modules and examples"),
+    # The container image and its compose file.
+    _rule("Dockerfile", (DOCKER,), "container image"),
+    _rule(".dockerignore", (DOCKER,), "container build context"),
+    _rule("compose.yaml", (DOCKER,), "container setup"),
+    _rule("docker/**", (DOCKER,), "scripts inside the container image"),
     # Documentation.
     _rule("docs/**", (DOCS,), "documentation site"),
     _rule("TECH_SPEC.md", (DOCS,), "root technical spec, part of the docs site"),

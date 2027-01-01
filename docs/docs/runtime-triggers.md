@@ -29,7 +29,7 @@ Click **New automation** and fill in:
 | --- | --- |
 | **Name** | Shown on the card and on every run. |
 | **Objective** | The prompt: what Janus should do on each run. |
-| **Tools** | The toolboxes the run may use (*Tools this automation may use*). Only these, plus *Core tools*, are offered. |
+| **Tools** | The toolboxes the run may use (*Tools this automation may use*). Only these are offered, plus *Core tools* (the time, and reading your skills), which every run has. |
 | **Model** | Optional. *Default model* follows Settings → AI & Models. Pick a provider and model to use another one. If that model cannot be used, the run fails instead of falling back. |
 | **Run limits** | Optional. Tool-calling rounds per run (default 8, up to 500) and seconds per run (default 180, up to 24 h). Each can be left at the default, set, or switched to **No limit**. A run that hits a limit fails and is retried. |
 | **When** | When it runs (below). |

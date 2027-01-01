@@ -612,6 +612,7 @@ const toolPolicy = {
   default_chat_mode: 'allowed',
   overridden: true,
   locked_reason: null,
+  always_on: false,
   effective_unattended_allowed: true,
   effective_chat_asks: true,
   withheld_unattended_tools: [],

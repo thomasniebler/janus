@@ -8,7 +8,7 @@ from googleapiclient.http import HttpMockSequence
 
 from janus import models
 from janus.agent_toolboxes import drive as drive_toolbox
-from janus.agent_toolboxes.common import build_common_tools
+from janus.agent_toolboxes.docs import build_docs_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.capability_profile import user_connected_capabilities
 from janus.connectors import google_drive
@@ -221,14 +221,14 @@ def test_unattended_runs_do_not_get_drive_by_default(db, owner):
 def test_only_a_google_account_without_drive_is_told_how_to_allow_it(db, owner):
     """Otherwise Janus would just say in chat that it cannot open the file."""
 
-    def core_tools(user):
-        return {tool.name: tool for tool in build_common_tools(ToolContext(db=db, user=user))}
+    def docs_tools(user):
+        return {tool.name: tool for tool in build_docs_tools(ToolContext(db=db, user=user))}
 
-    assert "google_drive_permission" not in core_tools(owner)
+    assert "google_drive_permission" not in docs_tools(owner)
     other = models.User(username="other", hashed_password="x")
     db.add(other)
     db.commit()
-    assert "google_drive_permission" not in core_tools(other)
+    assert "google_drive_permission" not in docs_tools(other)
     connections.upsert_connection(db, other.id, connections.GOOGLE, account_email=None, credentials="{}", scopes=[])
     db.commit()
-    assert "Allow Google Drive" in core_tools(other)["google_drive_permission"].invoke({})
+    assert "Allow Google Drive" in docs_tools(other)["google_drive_permission"].invoke({})
