@@ -72,6 +72,8 @@ class EmailRecord(database.Base):
     notified: Mapped[bool | None] = mapped_column(Boolean, default=False)
     #: Janus found that someone waits for the user's answer; cleared by a sent reply or a skip (``mail_cards``).
     needs_reply: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    #: When the user last chose the label themselves; such mail teaches the classifier (``mail/corrections.py``).
+    corrected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
 
     account: Mapped["EmailAccount | None"] = relationship("EmailAccount", back_populates="emails")
 

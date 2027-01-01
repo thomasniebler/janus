@@ -25,6 +25,7 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
+from janus.mail import corrections as mail_corrections
 from janus.mail import signals as mail_signals
 from janus.mail.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
@@ -203,9 +204,14 @@ class EmailProcessor:
         planner_context = None
 
         signals = None
+        filed_by_signals = False
         if priority is None:
-            signals = mail_signals.of(self.db, mail, self.db.get(models.EmailAccount, mail.account_id))
-            if signals.digest_reason:
+            account = self.db.get(models.EmailAccount, mail.account_id)
+            signals = mail_signals.of(self.db, mail, account)
+            corrections = mail_corrections.of(self.db, mail, account)
+            # A sender the user keeps marking important is looked at, list headers or not.
+            if signals.digest_reason and not corrections.wants_sender:
+                filed_by_signals = True
                 priority, reasoning = models.Priority.DIGEST, signals.digest_reason
                 confidence = models.ConfidenceLevel.MEDIUM
 
@@ -237,7 +243,11 @@ class EmailProcessor:
                         },
                     )
                 priority, reasoning, confidence = self._get_llm().classify_email(
-                    {**mail.summary(), "signals": signals.lines()},
+                    {
+                        **mail.summary(),
+                        "signals": [*signals.lines(), *corrections.lines()],
+                        "corrections": corrections.examples_text(),
+                    },
                     planner_context,
                     system_prompt=self._get_mail_ingestion_guidance(user_id),
                 )
@@ -281,7 +291,7 @@ class EmailProcessor:
             self.db.commit()
             self.db.refresh(new_email)
             self._stage_attachments(new_email, mail, self._resolve_user_id(mail.account_id))
-            if signals is not None and signals.digest_reason:
+            if filed_by_signals:
                 # Mail nobody has to read gets no model at all: only its place under topics that name it.
                 self._follow_up("topics", new_email, self._file_by_topic_markers)
             else:

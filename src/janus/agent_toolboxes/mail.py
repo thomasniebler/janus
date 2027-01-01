@@ -141,6 +141,11 @@ def _resolve_email_time_bounds(
     return (resolved_start, resolved_end)
 
 
+def _in_a_chat(context: ToolContext) -> bool:
+    """Whether the user is there and asked for this: only a live chat turn collects UI blocks."""
+    return context.ui_blocks is not None
+
+
 def _received(row: models.EmailRecord) -> datetime:
     """When the email arrived, comparable for every row (an unknown time sorts last)."""
     return row.received_at.replace(tzinfo=None) if row.received_at else datetime.min
@@ -310,7 +315,9 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
     @tool("relabel_email")
     def relabel_email(email_id: int, priority: str) -> dict[str, Any]:
         """Updates EmailRecord.priority (IMPORTANT/DIGEST/IGNORE/SPAM)."""
-        row = service.update_email_priority_for_user(email_id, parse_priority(priority), context.user)
+        row = service.update_email_priority_for_user(
+            email_id, parse_priority(priority), context.user, by_user=_in_a_chat(context)
+        )
         if row is None:
             raise ValueError(f"email {email_id} not found")
         return {
@@ -326,7 +333,9 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         updated: list[dict[str, Any]] = []
         missing_ids: list[int] = []
         for email_id in normalized_ids:
-            row = service.update_email_priority_for_user(email_id, parsed_priority, context.user)
+            row = service.update_email_priority_for_user(
+                email_id, parsed_priority, context.user, by_user=_in_a_chat(context)
+            )
             if row is None:
                 missing_ids.append(email_id)
                 continue

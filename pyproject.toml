@@ -581,6 +581,7 @@ files = [
   "src/janus/plan_graph.py",
   "src/janus/mail/processor.py",
   "src/janus/mail/signals.py",
+  "src/janus/mail/corrections.py",
   "src/janus/prompt_injection.py",
   "src/janus/prompt_injection_rules.py",
   "src/janus/prompt_injection_text.py",
