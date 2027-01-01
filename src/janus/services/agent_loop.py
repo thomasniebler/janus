@@ -43,6 +43,8 @@ class ToolCallAction:
     tool_call_id: str
     #: The model message that asked; the calls of one round share it.
     message_log: tuple[AIMessage, ...] = ()
+    #: Why the call cannot run (its arguments were no valid JSON); the model reads this instead of a result.
+    refused: str = ""
 
 
 #: A call and what the tool answered.
@@ -92,6 +94,10 @@ def _actions(message: AIMessage) -> list[ToolCallAction]:
         # A tool with one unnamed string argument gets it bare.
         tool_input = args["__arg1"] if set(args) == {"__arg1"} else args
         actions.append(ToolCallAction(call["name"], tool_input, call.get("id") or uuid.uuid4().hex, (message,)))
+    for broken in message.invalid_tool_calls:
+        why = f"The arguments of this call were not valid JSON ({broken.get('error') or 'no detail'}). Call it again."
+        call_id = broken.get("id") or uuid.uuid4().hex
+        actions.append(ToolCallAction(broken.get("name") or "", {}, call_id, (message,), refused=why))
     return actions
 
 
@@ -125,8 +131,13 @@ class AgentLoop:
             return True
         return self._max_seconds is not None and time.monotonic() - started >= self._max_seconds
 
-    def _unknown(self, name: str) -> str:
-        return f"{name} is not a valid tool, try one of [{', '.join(self._by_name)}]."
+    def _refusal(self, action: ToolCallAction) -> str | None:
+        """What the model reads in place of a result when the call cannot run, else ``None``."""
+        if action.refused:
+            return action.refused
+        if action.tool not in self._by_name:
+            return f"{action.tool} is not a valid tool, try one of [{', '.join(self._by_name)}]."
+        return None
 
     def invoke(self, inputs: dict[str, Any]) -> AgentResult:
         """Run to the end on the calling thread."""
@@ -139,8 +150,8 @@ class AgentLoop:
                 result.output = message_text(message)
                 return result
             for action in actions:
-                tool = self._by_name.get(action.tool)
-                observation = tool.invoke(action.tool_input) if tool else self._unknown(action.tool)
+                refusal = self._refusal(action)
+                observation = self._by_name[action.tool].invoke(action.tool_input) if refusal is None else refusal
                 result.steps.append((action, observation))
         result.limit_reached = True
         return result
@@ -167,9 +178,12 @@ class AgentLoop:
             for action in actions:
                 call_run = uuid.uuid4().hex
                 yield _event("on_tool_start", action.tool, call_run, input=action.tool_input)
-                tool = self._by_name.get(action.tool)
+                refusal = self._refusal(action)
                 try:
-                    observation = await tool.ainvoke(action.tool_input) if tool else self._unknown(action.tool)
+                    if refusal is None:
+                        observation = await self._by_name[action.tool].ainvoke(action.tool_input)
+                    else:
+                        observation = refusal
                 except Exception as error:
                     yield _event("on_tool_error", action.tool, call_run, error=error)
                     raise

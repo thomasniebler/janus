@@ -126,8 +126,9 @@ async def initialize_first_run_setup() -> None:
         ThreadPoolExecutor(max_workers=CHAT_WORKER_THREADS, thread_name_prefix="janus-worker")
     )
     telegram_chat.bind_to_running_loop()  # before the workers that deliver Telegram messages start
-    thread_runner.bind_to_running_loop()
+    threads = thread_runner.bind_to_running_loop()
     ensure_runtime_initialized()
+    threads.resume_owed()  # reads `thread_replies`, so only once the database is upgraded
     parked_approvals.recover()
 
 

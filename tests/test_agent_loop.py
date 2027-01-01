@@ -124,3 +124,33 @@ def test_the_calls_of_one_round_follow_their_one_model_message():
         ("tool", "a-0", "one"),
         ("tool", "b-1", '{"n": 2}'),
     ]
+
+
+def test_a_call_with_broken_arguments_is_told_to_the_model_and_is_no_answer():
+    """Arguments that are no JSON arrive as invalid calls; taken as the answer, they would end the work undone."""
+    ran = []
+
+    @tool
+    def save(text: str) -> str:
+        """Save a text."""
+        ran.append(text)
+        return "saved"
+
+    broken = AIMessage(
+        content="", invalid_tool_calls=[{"name": "save", "args": '{"text": ', "id": "c1", "error": "cut off"}]
+    )
+    again = AIMessage(content="", tool_calls=[{"name": "save", "args": {"text": "hello"}, "id": "c2"}])
+    model = _Scripted(responses=[broken, again, AIMessage(content="Done.")])
+    inputs = {"input": [HumanMessage(content="go")], "history": [], "system_prompt": "sys"}
+
+    result = AgentLoop(model, [save], AGENT_PROMPT, max_steps=5).invoke(inputs)
+
+    assert result.output == "Done." and ran == ["hello"]
+    assert "not valid JSON" in result.steps[0][1]
+    streamed = _events(
+        AgentLoop(_Scripted(responses=[broken, AIMessage(content="Done.")]), [save], AGENT_PROMPT, max_steps=5)
+    )
+    assert streamed[-1]["data"]["output"].output == "Done."
+    assert [event["data"]["output"] for event in streamed if event["event"] == "on_tool_end"][0].startswith(
+        "The arguments"
+    )

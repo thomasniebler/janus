@@ -257,7 +257,7 @@ class ThreadRunner:
             logger.exception("Thread %s of user %s failed", conversation_id, user_id)
 
 
-def bind_to_running_loop() -> None:
-    """Run threads on the app's event loop (called at startup)."""
+def bind_to_running_loop() -> ThreadRunner:
+    """Run threads on the app's event loop (startup); the caller resumes what is owed once the database is ready."""
     chat_threads.runner = runner = ThreadRunner(asyncio.get_running_loop())
-    runner.resume_owed()
+    return runner

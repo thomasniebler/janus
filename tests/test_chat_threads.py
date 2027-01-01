@@ -606,3 +606,24 @@ def test_forgetting_a_thread_drops_its_owed_reply_in_the_callers_transaction(db,
     assert db.query(models.ThreadReply).count() == 0
     db.rollback()  # the caller decides: not committed by forget
     assert db.query(models.ThreadReply).count() == 1
+
+
+def test_owed_replies_are_resumed_only_after_the_database_is_upgraded(monkeypatch):
+    """A server database gets the `thread_replies` table in the startup upgrade; reading it before fails the start."""
+    from janus import app_factory
+
+    order: list[str] = []
+
+    class _Runner:
+        def resume_owed(self) -> int:
+            order.append("resume")
+            return 0
+
+    monkeypatch.setattr(app_factory.telegram_chat, "bind_to_running_loop", lambda: None)
+    monkeypatch.setattr(app_factory.thread_runner, "bind_to_running_loop", lambda: _Runner())
+    monkeypatch.setattr(app_factory, "ensure_runtime_initialized", lambda: order.append("upgrade"))
+    monkeypatch.setattr(app_factory.parked_approvals, "recover", lambda: None)
+
+    asyncio.run(app_factory.initialize_first_run_setup())
+
+    assert order == ["upgrade", "resume"]
