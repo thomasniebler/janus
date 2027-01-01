@@ -54,6 +54,7 @@ DATA_MEMBER = "data"
 
 _SQLITE_HEADER = b"SQLite format 3\x00"
 _SKIPPED_SUFFIXES = ("-wal", "-shm", "-journal", ".log", ".lock")
+_VERIFY_PREFIX = ".janus-verify-"
 _SKIPPED_NAMES = frozenset({"janus.pre-release.db"})
 
 _running = threading.Lock()
@@ -115,6 +116,8 @@ def _files(root: Path, skip: Path | None) -> Iterator[Path]:
         if not path.is_file() or path.is_symlink():
             continue
         if skip is not None and path.is_relative_to(skip):
+            continue
+        if path.relative_to(root).parts[0].startswith(_VERIFY_PREFIX):  # a check that runs now, or was cut off
             continue
         if path.name in _SKIPPED_NAMES or path.name.endswith(_SKIPPED_SUFFIXES):
             continue
@@ -286,7 +289,10 @@ def verify(path: Path) -> int:
     database_name = runtime.sqlite_database_path(config.settings.database_url)
     if database_name is None:
         raise BackupError("Only a SQLite instance can be backed up here; use pg_dump for PostgreSQL.")
-    with tempfile.TemporaryDirectory(prefix="janus-verify-") as scratch:
+    # Not the system's temporary directory: where that lives in memory, a copy of all data could use up the limit.
+    # The data directory holds the same content unencrypted anyway; on a new machine it may not exist yet.
+    root = data_dir()
+    with tempfile.TemporaryDirectory(prefix=_VERIFY_PREFIX, dir=root if root.is_dir() else None) as scratch:
         content = _extract(path, Path(scratch))
         database = content / DATA_MEMBER / database_name.name
         if not database.is_file():
