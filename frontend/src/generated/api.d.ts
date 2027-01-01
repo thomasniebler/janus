@@ -8248,6 +8248,39 @@ export interface components {
          */
         EventType: "INFO" | "WARNING" | "ERROR" | "SUCCESS";
         /**
+         * FollowUpStats
+         * @description Runs another run scheduled for itself, by how they ended.
+         */
+        FollowUpStats: {
+            /**
+             * Scheduled
+             * @default 0
+             */
+            scheduled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Given Up
+             * @default 0
+             */
+            given_up: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /** Completion Rate */
+            completion_rate?: number | null;
+        };
+        /**
          * GitHubIssueCreate
          * @description Payload for creating a GitHub issue.
          */
@@ -8496,6 +8529,44 @@ export interface components {
             enabled?: boolean | null;
             /** Monthly Token Budget */
             monthly_token_budget?: number | null;
+        };
+        /**
+         * InterruptedRunStats
+         * @description Runs that needed more than one attempt or were queued again by hand, by how they ended.
+         */
+        InterruptedRunStats: {
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Recovered
+             * @default 0
+             */
+            recovered: number;
+            /**
+             * Given Up
+             * @default 0
+             */
+            given_up: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Retried By Hand
+             * @default 0
+             */
+            retried_by_hand: number;
+            /** Recovery Rate */
+            recovery_rate?: number | null;
         };
         /**
          * IssueCreate
@@ -13345,6 +13416,27 @@ export interface components {
             success_rate: number | null;
             /** Definitions */
             definitions: components["schemas"]["TriggerDefinitionStats"][];
+            /**
+             * @default {
+             *       "scheduled": 0,
+             *       "completed": 0,
+             *       "given_up": 0,
+             *       "cancelled": 0,
+             *       "pending": 0
+             *     }
+             */
+            follow_ups: components["schemas"]["FollowUpStats"];
+            /**
+             * @default {
+             *       "runs": 0,
+             *       "recovered": 0,
+             *       "given_up": 0,
+             *       "cancelled": 0,
+             *       "pending": 0,
+             *       "retried_by_hand": 0
+             *     }
+             */
+            interrupted: components["schemas"]["InterruptedRunStats"];
         };
         /**
          * TriggerSubsystem

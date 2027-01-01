@@ -46,6 +46,10 @@ export interface StatsSummary {
     total: number;
     success_rate: number | null;
     definitions: TriggerDefinitionStats[];
+    /** Runs another run scheduled for itself, by how they ended. */
+    follow_ups?: { scheduled: number; completed: number; given_up: number; cancelled: number; pending: number; completion_rate: number | null };
+    /** Runs that needed more than one attempt or were queued again by hand. */
+    interrupted?: { runs: number; recovered: number; given_up: number; cancelled: number; pending: number; retried_by_hand: number; recovery_rate: number | null };
   };
   memory: {
     per_day: { date: string; new_facts: number }[];

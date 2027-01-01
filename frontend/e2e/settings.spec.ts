@@ -165,6 +165,11 @@ test.describe('Settings page', () => {
     // JAN-408: LLM token usage by surface and model.
     await expect(page.getByRole('heading', { name: 'LLM usage' })).toBeVisible();
     await expect(page.getByTestId('stat-Model calls')).toBeVisible();
+    // What the model calls cost, and how well unattended runs carry themselves.
+    await expect(page.getByTestId('stat-Estimated cost')).toBeVisible();
+    await expect(page.getByTestId('stat-Per morning briefing')).toBeVisible();
+    await expect(page.getByTestId('stat-Follow-ups completed')).toBeVisible();
+    await expect(page.getByTestId('stat-Interrupted runs recovered')).toBeVisible();
 
     const statsRequest = page.waitForRequest((request) => request.url().includes('/api/stats') && request.url().includes('days=7'));
     await page.getByRole('button', { name: '7 days' }).click();

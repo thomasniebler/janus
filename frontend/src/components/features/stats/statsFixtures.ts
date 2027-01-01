@@ -52,6 +52,8 @@ export const makeStatsSample = (days = 30): StatsSummary => {
         pending: total(triggers, 'pending'),
       },
       total: triggers.reduce((sum, row) => sum + row.completed + row.failed + row.cancelled + row.pending, 0),
+      follow_ups: { scheduled: 12, completed: 9, given_up: 1, cancelled: 1, pending: 1, completion_rate: 0.9 },
+      interrupted: { runs: 6, recovered: 4, given_up: 2, cancelled: 0, pending: 0, retried_by_hand: 1, recovery_rate: 0.6667 },
       success_rate: 0.96,
       definitions: [
         { definition_id: 3, name: 'Mail processing', origin: 'system', runs: 96, completed: 93, failed: 3, cancelled: 0, pending: 0, success_rate: 0.97, avg_duration_seconds: 14.2, last_run_at: '2026-09-30T09:12:00Z' },
