@@ -45517,6 +45517,11 @@
             ],
             "title": "Next Attempt At"
           },
+          "skipped_occurrences": {
+            "type": "integer",
+            "title": "Skipped Occurrences",
+            "default": 0
+          },
           "result": {
             "anyOf": [
               {

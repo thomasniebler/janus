@@ -41,9 +41,9 @@ Click **New automation** and fill in:
     - **Daily at a time**, optionally on selected weekdays, in a timezone you choose.
     - **Every N minutes**, from 5 minutes to 7 days.
 
-    If Janus was down when a run was due, only the most recent missed
-    occurrence runs once it is back. A briefing missed for three days fires
-    once.
+    If Janus was down when runs were due, the automation runs once when it
+    is back. A briefing missed for three days fires once. That run says in the
+    run list how many scheduled runs were skipped.
 - **Event**: one run per event. Pick a **Subsystem**, then one of its events.
   The editor lists the payload fields each run receives.
 

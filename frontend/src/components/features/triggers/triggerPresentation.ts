@@ -197,6 +197,16 @@ export const formatDuration = (from?: string | null, to?: string | null): string
 export const formatAttempts = (count: number): string =>
   `${count} attempt${count === 1 ? '' : 's'}`;
 
+/** The most skipped occurrences the server counts. */
+const MAX_COUNTED_SKIPS = 500;
+
+/** What a run says about the scheduled occurrences it stands for; `null` when it skipped none. */
+export const formatSkipped = (count: number | null | undefined): string | null => {
+  if (!count) return null;
+  if (count >= MAX_COUNTED_SKIPS) return `More than ${MAX_COUNTED_SKIPS} scheduled runs were skipped while Janus was not running.`;
+  return `${count} scheduled run${count === 1 ? ' was' : 's were'} skipped while Janus was not running.`;
+};
+
 export interface LifecycleStep {
   key: 'created' | 'claimed' | 'completed' | 'retry';
   label: string;

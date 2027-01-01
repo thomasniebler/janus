@@ -1,11 +1,11 @@
 """Tests for saved trigger definitions: validation, scheduling, events, and the API (JAN-228)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
-from janus import models, security, trigger_events
+from janus import models, security, trigger_events, trigger_schedules
 from janus import trigger_definition_service as definitions
 from janus.main import api
 from janus.trigger_events import TriggerEvent, TriggerSubsystem
@@ -115,8 +115,29 @@ def test_due_schedule_enqueues_once_and_advances(db):
     assert run.kind == "scheduled"
     assert run.payload["task_mode"] == definitions.AUTOMATION_TASK_MODE
     assert run.payload["objective"] == "Check my calendar."
+    assert run.skipped_occurrences == 2
     db.refresh(definition)
     assert definition.next_run_at == datetime(2026, 9, 30, 7, 30)
+
+
+def test_a_run_on_time_skipped_nothing_and_a_long_outage_is_counted_up_to_the_cap(db, monkeypatch):
+    """The count is the occurrences that passed unrun; an every-minute schedule does not count forever."""
+    user = _user(db)
+    daily = _definition(db, user.id, timezone="UTC")
+    [on_time] = definitions.run_due_schedules(db, now=datetime(2026, 9, 27, 7, 31, tzinfo=UTC))
+    assert on_time.skipped_occurrences == 0
+
+    definitions.update_definition(db, daily, schedule={"type": "interval", "minutes": 60})
+    db.refresh(daily)
+    start = definitions._utc_aware(daily.next_run_at)
+    [late] = definitions.run_due_schedules(db, now=start + timedelta(hours=5, minutes=10))
+    assert late.skipped_occurrences == 5
+
+    monkeypatch.setattr(trigger_schedules, "MAX_COUNTED_SKIPS", 3)
+    db.refresh(daily)
+    start = definitions._utc_aware(daily.next_run_at)
+    [capped] = definitions.run_due_schedules(db, now=start + timedelta(days=2))
+    assert capped.skipped_occurrences == 3
 
 
 def test_disabled_definitions_have_no_next_run(db):
