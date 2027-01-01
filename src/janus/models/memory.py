@@ -48,6 +48,8 @@ class AgentMemoryFact(database.Base):
     pin = Column(String(10), nullable=True)
     #: ``AgentMemoryCategory`` value; ``NULL`` until the memory review sorts the fact.
     category = Column(String(20), nullable=True)
+    #: When the memory review checked that the fact is no one-off; ``NULL`` until then and after an edit.
+    screened_at = Column(DateTime, nullable=True)
 
     user = relationship("User")
     compacted_into = relationship("AgentMemoryFact", remote_side=[id])

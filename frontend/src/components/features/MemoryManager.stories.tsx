@@ -83,6 +83,14 @@ const reviewedFacts: AgentMemoryFact[] = [
     evidence_quote: 'I stopped going to the office on Fridays.',
     in_memory_index: false,
   },
+  {
+    ...facts[2],
+    id: 16,
+    summary: 'The user wants a topic created.',
+    source: 'agent',
+    verification: 'one-off',
+    in_memory_index: false,
+  },
 ];
 
 const runningCompaction: AgentMemoryCompactionRun = {

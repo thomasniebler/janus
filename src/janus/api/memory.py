@@ -29,7 +29,7 @@ class AgentMemoryFactResponse(BaseModel):
     last_accessed_at: datetime | None
     #: Times Janus's memory tools returned the fact.
     access_count: int = 0
-    #: ``unverified``, ``confirmed``, ``corrected``, ``unsupported``, or ``contradicted`` (memory review).
+    #: ``unverified``, ``confirmed``, ``corrected``, ``unsupported``, ``contradicted`` or ``one-off`` (memory review).
     verification: str = models.AgentMemoryVerification.UNVERIFIED.value
     verified_at: datetime | None = None
     #: The exact passage of the source conversation that supports the fact.

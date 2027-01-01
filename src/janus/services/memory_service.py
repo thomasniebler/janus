@@ -153,9 +153,12 @@ class MemoryService:
         source: models.AgentMemorySource = models.AgentMemorySource.USER,
         conversation_id: int | None = None,
         user_stated: bool = False,
+        asked_for: bool = False,
         category: models.AgentMemoryCategory | None = None,
     ) -> models.AgentMemoryFact:
         """Create or refresh a durable memory fact.
+
+        ``asked_for`` marks a fact the user asked Janus to remember: the review never archives it as a one-off.
 
         ``user_stated`` marks a fact the user wrote themselves (the Memory page):
         it is ``confirmed`` at once, since the user is its source. Every other
@@ -189,6 +192,8 @@ class MemoryService:
                 existing.category = category.value
             if user_stated:
                 self._mark_confirmed_by_user(existing, now)
+            if asked_for:
+                existing.screened_at = now
             existing.updated_at = now
             existing.last_accessed_at = now
             self.db.commit()
@@ -205,6 +210,7 @@ class MemoryService:
             source_conversation_id=conversation_id,
             last_accessed_at=now,
             category=category.value if category is not None else None,
+            screened_at=now if asked_for else None,
         )
         if user_stated:
             self._mark_confirmed_by_user(fact, now)
@@ -265,6 +271,8 @@ class MemoryService:
             fact.verified_at = None
             fact.evidence_quote = None
             fact.review_due_at = None
+        # In a chat Janus writes memory only when the user asks for it.
+        fact.screened_at = now if conversation_id is not None else None
         fact.updated_at = now
         self.db.commit()
         knowledge_index.embed_owner(self.db, knowledge_index.FACT, fact.id)

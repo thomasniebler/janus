@@ -58,6 +58,7 @@ Each fact shows how far it was checked:
 | corrected | The memory review rewrote it to match its chat |
 | unsupported | Its chat does not mention it. It is kept, but never added to the memory index on its own |
 | contradicted | Its chat says otherwise, so the memory review archived it |
+| one-off | It only mattered for one piece of work, so the memory review archived it |
 
 A checked fact shows the **Evidence**: the exact words from the chat that support it.
 
@@ -65,7 +66,7 @@ A checked fact shows the **Evidence**: the exact words from the chat that suppor
 
 The **Memory review** built-in automation runs every night (03:17 UTC; change or switch it off on the Automations page). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. A fact describes you or something else in broad strokes: who someone is, a general preference, a standing wish ("always answer in German"), a decision or plan that matters. A job ("create a topic") or a wish about one detail of one piece of work ("make that button light green") is not stored, unless you ask Janus to remember it. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. A fact describes you or something else in broad strokes: who someone is, a general preference, a standing wish ("always answer in German"), a decision or plan that matters. A job ("create a topic") or a wish about one detail of one piece of work ("make that button light green") is not stored, unless you ask Janus to remember it. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab. Entries that are already stored but are no facts in this sense are archived, never deleted: tick **Show archived** under **All facts** to see them. What you wrote, confirmed or pinned, or asked Janus to remember in a chat, is left alone.
 2. **Check.** Up to 8 facts Janus wrote are compared with the chat they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the chat.
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
 4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
