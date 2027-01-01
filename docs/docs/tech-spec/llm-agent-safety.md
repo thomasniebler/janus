@@ -4,7 +4,7 @@ This page specifies what the model may see and do, and the fences that hold when
 
 ## LLM providers
 
-`llm_service.py` builds LangChain chat models; `services/llm_provider_clients.py` holds the GitHub Models and Azure OpenAI clients.
+`llm_service.py` builds LangChain chat models; `services/llm_provider_clients.py` holds the GitHub Models and Azure OpenAI clients. What runs on a built model lives beside it: the mail prompts (priority, reminders, topics, planner suggestions) in `services/mail_analysis.py`, the streamed chat reply, conversation titles and memory merges in `services/chat_replies.py`. `services/mail_prompt.py` wraps mail as untrusted content and cuts context to a prompt's budget for every prompt that shows mail.
 
 | Provider | Notes |
 | --- | --- |

@@ -13,13 +13,13 @@ describe('FacetOwl', () => {
   });
 
   it('caps the count so that it fits the eye', () => {
-    const { container } = render(<FacetOwl shell="v1" mood="awake" count={12} />);
+    const { container } = render(<FacetOwl shell="v2" mood="awake" count={12} />);
     expect(container.querySelector('text')).toHaveTextContent('9+');
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it.each(['alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick'] as const)('shows neither clock nor count while %s', (mood) => {
-    const { container } = render(<FacetOwl shell="v3" mood={mood} count={3} />);
+    const { container } = render(<FacetOwl shell="v2" mood={mood} count={3} />);
     expect(container.querySelector('svg')).toHaveAttribute('data-owl-mood', mood);
     expect(container.querySelector('text')).toBeNull();
     expect(container.querySelector('line')).toBeNull();

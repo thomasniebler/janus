@@ -81,13 +81,13 @@ interface ChatMessageRowProps {
 const UserMessage: React.FC<Omit<ChatMessageRowProps, 'isActive'>> = ({ message, onContinueInThread, handovers }) => (
   <div className="group/message flex flex-row-reverse gap-2.5">
     <div
-      className={`${AVATAR_CLASS} bg-primary text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]`}
+      className={`${AVATAR_CLASS} bg-primary text-white uiv2:bg-v2-accent uiv2:text-v2-bg`}
     >
       <User size={16} />
     </div>
     <div className="flex max-w-[85%] flex-col items-end">
       {message.attachments && <MessageAttachments attachments={message.attachments} />}
-      {message.content && <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
+      {message.content && <div className="max-w-full rounded-2xl rounded-tr-md uiv2:rounded-none uiv4:rounded-[22px] uiv4:rounded-tr-md bg-primary px-3.5 py-2 text-sm text-white uiv2:bg-v2-accent uiv2:text-v2-bg">
         <span className="whitespace-pre-wrap">{message.content}</span>
       </div>}
       {handovers}

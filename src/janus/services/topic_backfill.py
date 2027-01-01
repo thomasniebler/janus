@@ -91,7 +91,7 @@ def _matching_mail(
     scope: list[models.Priority],
 ) -> list[int]:
     """Ids of the user's classified mail in ``scope`` that fits this group best, oldest first."""
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON  # lazy: the processor imports the services
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON  # lazy: the processor imports the services
 
     mail, account = models.EmailRecord, models.EmailAccount
     rows = db.execute(

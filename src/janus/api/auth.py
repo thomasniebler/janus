@@ -205,7 +205,7 @@ def update_ui_preference(
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(security.get_current_user),
 ):
-    """Switches the current user's app shell between the classic UI (v1), UIv2 and UIv3."""
+    """Switches the current user's app shell to another look."""
     service = auth_service.AuthService(db)
     return service.update_ui_preference(current_user, payload.ui_version)
 

@@ -7,6 +7,7 @@ import pytest
 
 from janus import database, event_logger, models, security, trigger_service
 from janus.agent_task_runner import AgentTaskRun
+from janus.mail.incoming_mail import IncomingMail
 from janus.main import api
 from janus.trigger_adapters import ScheduledTriggerSpec
 from janus.trigger_runtime import build_runtime_trigger_handler
@@ -100,7 +101,7 @@ def test_everything_a_trigger_run_logs_belongs_to_its_owner(db, logged_rows, tes
 
 def test_mail_processing_logs_as_the_accounts_owner(db, logged_rows, monkeypatch):
     """The processor attributes what it logs while filing a message to the account's owner."""
-    from janus import processor
+    from janus.mail import processor
 
     owner = _make_user(db, "mail-owner")
     account = models.EmailAccount(name="Mail", email="owner@example.com", password="x", user_id=owner.id)
@@ -113,7 +114,9 @@ def test_mail_processing_logs_as_the_accounts_owner(db, logged_rows, monkeypatch
         lambda self, email_data: seen.append(event_logger.current_owner()),
     )
 
-    processor.EmailProcessor(db).process_email({"account_id": account.id, "message_id": "m-1"})
+    processor.EmailProcessor(db).process_email(
+        IncomingMail.from_mapping({"account_id": account.id, "message_id": "m-1"})
+    )
 
     assert seen == [owner.id]
 
@@ -142,7 +145,7 @@ def test_deleting_a_user_turns_their_events_into_system_rows(client, db):
 
 def test_an_imap_connection_test_logs_as_the_accounts_owner(client, db, logged_rows, monkeypatch):
     """``POST /api/emails/accounts/{id}/test`` attributes the monitor's events to the account owner."""
-    from janus import imap_service
+    from janus.mail import imap_service
 
     owner = _make_user(db, "imap-test-owner")
     account = models.EmailAccount(name="Mail", email="imap@example.com", password="x", user_id=owner.id)

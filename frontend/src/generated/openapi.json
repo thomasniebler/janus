@@ -559,7 +559,7 @@
           "auth"
         ],
         "summary": "Update Ui Preference",
-        "description": "Switches the current user's app shell between the classic UI (v1), UIv2 and UIv3.",
+        "description": "Switches the current user's app shell to another look.",
         "operationId": "update_ui_preference_api_auth_me_ui_preference_patch",
         "parameters": [
           {
@@ -50603,9 +50603,7 @@
           "ui_version": {
             "type": "string",
             "enum": [
-              "v1",
               "v2",
-              "v3",
               "v4",
               "v5"
             ],
@@ -50654,14 +50652,12 @@
           "ui_version": {
             "type": "string",
             "enum": [
-              "v1",
               "v2",
-              "v3",
               "v4",
               "v5"
             ],
             "title": "Ui Version",
-            "default": "v1"
+            "default": "v4"
           }
         },
         "type": "object",

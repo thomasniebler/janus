@@ -372,7 +372,7 @@ def test_chat_how_do_i_question_calls_search_docs_and_read_doc(auth_client, db):
     chat_llm.stream_agent_chat = service.stream_agent_chat
 
     with patch("janus.main.llm_service.LLMService", return_value=chat_llm):  # noqa: SIM117
-        with auth_client.websocket_connect("/ws/chat") as ws:
+        with auth_client.websocket_connect("/ws/chat?tool_events=1") as ws:
             ws.send_text("How do I stop Janus from sending mail in triggers?")
             messages = []
             while True:
@@ -384,8 +384,8 @@ def test_chat_how_do_i_question_calls_search_docs_and_read_doc(auth_client, db):
 
     selection = json.loads(next(m for m in messages if m.startswith("__TOOL_SELECTION__:")).split(":", 1)[1])
     assert "docs" in {tool["id"] for tool in selection["tools"]}
-    assert "__TOOL_CALL__:search_docs" in messages
-    assert "__TOOL_CALL__:read_doc" in messages
+    events = [json.loads(m.split(":", 1)[1]) for m in messages if m.startswith("__TOOL_EVENT__:")]
+    assert [e["tool_name"] for e in events if e["phase"] == "start"] == ["search_docs", "read_doc"]
     assert not any(m.startswith("__ERROR__") for m in messages)
     search_output, read_output = _SEEN_TOOL_OUTPUTS
     assert "results" in search_output

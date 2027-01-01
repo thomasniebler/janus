@@ -86,8 +86,8 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         """
         # Imported lazily: the processor and the email worker import the
         # runtime that builds this toolbox.
-        from janus import imap_service
-        from janus.processor import PENDING_TRIGGER_PROCESSING_REASON
+        from janus.mail import imap_service
+        from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON
 
         record = _owned_email(email_id)
         was_provisional = record.reasoning == PENDING_TRIGGER_PROCESSING_REASON

@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from janus import event_logger, llm_service, models, planner_service, time_utils
+from janus import event_logger, models, planner_service, time_utils
 from janus.schemas import planner as planner_schemas
+from janus.services import mail_prompt
 from janus.services.base import BaseService
 from janus.services.character_state_service import prompt_character
 from janus.services.email_service import EmailService
@@ -302,7 +303,7 @@ class DashboardService(BaseService):
 
         header = f"📬 Email Summary ({label}, {_format_email_count_label(len(payloads))}):"
         listed = "\n".join(
-            llm_service.format_email_content(
+            mail_prompt.format_email_content(
                 index,
                 payload.get("sender"),
                 payload.get("subject"),

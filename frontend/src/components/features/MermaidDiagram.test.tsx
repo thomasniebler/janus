@@ -43,7 +43,7 @@ describe('MermaidDiagram', () => {
   });
 
   it('draws again in the colours of the shell when the shell changes', async () => {
-    const { rerender } = render(inShell('v1', 'a'));
+    const { rerender } = render(inShell('v5', 'a'));
     await screen.findByText('drawn a');
     expect(mermaid.initialize).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }));
 

@@ -48,18 +48,6 @@ SERVICE_MODULE_BUDGET_EXCEPTIONS = {
 }
 
 CORE_MODULE_BUDGET_EXCEPTIONS = {
-    # Documented settings.toml template for the Google/Microsoft OAuth client keys;
-    # raised to 675 for the coding agents tool's settings and template block (JAN-403),
-    # then to 680 for the Telegram Bot API test seam (JAN-405).
-    # 1199 after the tool-call event recording of JAN-249; 1166 after the per-provider
-    # model-name helper, the GitHub Models / Azure OpenAI dispatch, and resolved_value
-    # moving to services/llm_provider_clients.py (JAN-340).
-    # Raised to 1172 for routing OpenAI proxies to Chat Completions unless the model is
-    # Responses-only (JAN-354; the helpers live in llm_provider_clients).
-    # Raised to 1173 for attaching the LLM usage callback to every model (JAN-408; the logic is llm_usage.py).
-    # Lowered to 1152 after sharing the API key lookup of four providers, then to 1086 when
-    # the memory review took over learning from chats (memory_learning.py).
-    "src/janus/llm_service.py": 1086,
     # Raised from 600 for the proposal activation guards (JAN-235); the
     # approval rules themselves live in trigger_approval.py and the proposal
     # lifecycle in trigger_proposal_service.py. Raised to 660 to thread the event filter and

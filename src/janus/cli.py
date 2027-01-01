@@ -17,7 +17,7 @@ from janus.cli_service import service_app
 from janus.cli_update import update
 from janus.config import _normalize_allowed_origin, get_config_file_path, settings
 from janus.desktop.tray import create_tray_icon, set_tray_dashboard_url
-from janus.processor import validate_regex
+from janus.mail.processor import validate_regex
 from janus.request_origin import browser_origins
 from janus.services import auth_service, update_boot
 from janus.services.topic_service import TopicService

@@ -31,7 +31,7 @@ export const ReadOnlyTasksNotice: React.FC<{ className?: string }> = ({ classNam
   return (
     <section
       aria-label="Tick off your tasks"
-      className={`rounded-xl bg-primary/10 px-4 py-3 text-sm uiv2:rounded-none uiv2:bg-v2-accent-soft uiv3:rounded-md uiv3:bg-v3-accent-soft uiv4:rounded-2xl uiv4:bg-[#ffe7b5] uiv4:text-v4-ink ${className}`}
+      className={`rounded-xl bg-primary/10 px-4 py-3 text-sm uiv2:rounded-none uiv2:bg-v2-accent-soft uiv4:rounded-2xl uiv4:bg-[#ffe7b5] uiv4:text-v4-ink ${className}`}
     >
       <p>
         Tasks from {service.label} can only be read here so far. Keep all your tasks there, or move them to Janus, to tick

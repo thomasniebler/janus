@@ -31,10 +31,10 @@ const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
       role="tab"
       aria-selected={tab === id}
       onClick={() => open(id)}
-      className={`min-h-10 rounded-full px-4 text-sm font-semibold uiv2:rounded-none uiv3:rounded-md ${
+      className={`min-h-10 rounded-full px-4 text-sm font-semibold uiv2:rounded-none ${
         tab === id
-          ? 'bg-primary/10 text-primary dark:text-gray-100 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv3:bg-v3-accent-soft uiv3:text-v3-text uiv4:bg-v4-surface-strong uiv4:text-v4-ink'
-          : 'text-gray-500 hover:bg-gray-500/10 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted'
+          ? 'bg-primary/10 text-primary dark:text-gray-100 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv4:bg-v4-surface-strong uiv4:text-v4-ink'
+          : 'text-gray-500 hover:bg-gray-500/10 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted'
       }`}
     >
       {label}
@@ -43,7 +43,7 @@ const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
   );
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-gray-200 p-3 dark:border-gray-700 uiv2:border-v2-border uiv3:border-v3-border uiv4:border-v4-bg">
+      <div className="flex items-center justify-between gap-2 border-b border-gray-200 p-3 dark:border-gray-700 uiv2:border-v2-border uiv4:border-v4-bg">
         <div role="tablist" aria-label="Beside the chat" className="flex gap-1">
           {tabButton('tasks', 'Tasks', counts.tasks)}
           {tabButton('mail', 'Mail', counts.mails)}
@@ -70,7 +70,7 @@ const PanelContent: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
 };
 
 const FRAME_CLASS =
-  'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-bg uiv4:rounded-[28px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink';
+  'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv4:rounded-[28px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink';
 
 /** Tasks and relevant mail, in the column (or UIv2's sidebar) beside the chat. */
 export const SidePanel: React.FC<{ className?: string }> = ({ className = '' }) => {
@@ -126,7 +126,7 @@ const Fold: React.FC<{ panel: SidePanelValue }> = ({ panel }) => {
       onClick={() => panel.open(hasNews ? 'tasks' : counts.tasks === 0 && counts.mails > 0 ? 'mail' : panel.tab)}
       className={`mx-3 mb-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-4 text-left text-sm font-semibold uiv2:rounded-none uiv4:rounded-full ${
         hasNews
-          ? 'bg-primary/15 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv3:bg-v3-accent-soft uiv4:bg-[#ffe7b5] uiv4:text-v4-ink'
+          ? 'bg-primary/15 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv4:bg-[#ffe7b5] uiv4:text-v4-ink'
           : 'bg-gray-500/10 uiv4:bg-v4-surface-strong uiv4:text-v4-ink'
       }`}
     >

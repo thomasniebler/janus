@@ -51,10 +51,10 @@ Rule for background code: open a session per unit of work and close it in `final
 | Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py`, `injection_guard.py` |
 | Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py`, `builtin_trigger_types.py`, `vacation_triggers.py` |
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
-| Mail | `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
+| Mail | `mail/incoming_mail.py`, `mail/imap_service.py`, `mail/graph_mail_service.py`, `mail/processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |
 | Messaging | `whatsapp_neonize.py`, `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
-| LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py` |
+| LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py`, `services/mail_analysis.py`, `services/mail_prompt.py`, `services/chat_replies.py` |
 | Domain services | `services/` (one module per domain; see its `CODEMAP.md`) |
 | Status and events | `status_service.py`, `event_logger.py`, `domain_changes.py` |
 
@@ -193,6 +193,8 @@ The weekly quality report runs `collect` and `report` over the last seven days.
 - **Schema.** `janus.quality-report/1` with fixed top-level keys (`schema`, `generated_at`, `commit`, `ref`, `run`, `tools`, `scope`, `checks`, `hotspots`, `previous`, `delta`, `baselines`, `regressions`). `validate()` rejects any deviation before the report is written, gated or published.
 - **History.** On `main` the `history` job appends the report to `reports/quality-report.jsonl` on the orphan branch `quality-history` (`scripts/history_branch.py`, append-only, never force-pushed). Reports from other refs are never published. `task quality:history COUNT=4` prints the newest main reports.
 - **Baselines.** Each metric's baseline starts at its first main value and only moves in its better direction. A worse value is listed under `regressions`. Nothing in the report changes a gate floor.
+- **Strict typing.** The `types` check also measures how many `src/janus` modules are in `[tool.mypy] files` (`types.strict_modules`, `types.strict_percent`). With the baselines above that scope is a ratchet: it grows a module at a time, and a module that leaves it is a regression. The safety modules (`tool_policy.py`, `guarded_tools.py`, `outbound_guard.py`, `security.py`, `runtime_adapter.py`) and mail ingestion are in it. A module that reads ORM attributes joins once its models use `Mapped[...]` columns.
+- **Broad handlers.** `complexity.broad_excepts` counts the handlers in `src/janus` that catch `Exception` (or everything) and do not raise again. Such a handler belongs at an edge: a worker loop, a tool wrapper, a socket handler, or a follow-up step that must not lose stored data (`EmailProcessor._follow_up` records the step and the error type). Anywhere else a handler names what it expects. The baseline only falls.
 - **Hotspots.** Files ranked by `max complexity / 15 + lines / budget + duplicated lines / 50`; above 1 means at least one limit is exceeded.
 - **Failure.** The final `gate` step fails when a gated check is `fail` or `error`, after the report was written and published.
 

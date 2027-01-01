@@ -1,5 +1,8 @@
 # Mobile iOS Architecture
 
+!!! note "Frozen"
+    The app is frozen: it builds and its unit tests run when `ios/` changes, but it gets no new features and the web app installed to the Home Screen is the supported phone client. New server features are not held back for it.
+
 `ios/JanusMobile` is a SwiftUI app for iOS 17+, generated with XcodeGen (`project.yml`). It is a client of the same REST API and `/ws/chat` the web app uses. It has five tabs: Inbox, Chat, Today, Tasks and More.
 
 ## Modules

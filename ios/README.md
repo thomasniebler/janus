@@ -2,6 +2,8 @@
 
 This directory contains a native SwiftUI iOS client for Janus.
 
+**Frozen.** This app is not developed further and gets no new features; it can fall behind the server. On a phone, use the web app installed to the Home Screen (see the Mobile page of the user guide): it has notifications, speech and uploads.
+
 ## Prerequisites
 
 - Xcode 16+

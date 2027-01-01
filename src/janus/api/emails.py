@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from janus import builtin_triggers, database, event_logger, models, processor, security
-from janus.graph_mail_service import GraphMailMonitor
-from janus.imap_service import IMAPMonitor
+from janus import builtin_triggers, database, event_logger, models, security
+from janus.mail import processor
+from janus.mail.graph_mail_service import GraphMailMonitor
+from janus.mail.imap_service import IMAPMonitor
 from janus.schemas import email as email_schemas
 from janus.services import email_service, mail_cards, mailbox_service, oauth_connection_service
 from janus.services.whatsapp_service import phone_to_jid

@@ -13,7 +13,7 @@ const POPUP_CLASS = [
   // The popup sits next to the label it explains, so it resets the type styles it would inherit from it.
   'fixed inset-auto z-50 m-0 max-h-[60dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 text-left font-sans text-sm font-normal normal-case leading-relaxed tracking-normal text-gray-700 shadow-2xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200',
   '[&_a]:underline [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_p+p]:mt-2 [&_p+ol]:mt-2',
-  'uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv2:text-v2-text uiv3:rounded-md uiv3:border-v3-border-bright uiv3:bg-v3-bg uiv3:text-v3-text uiv4:rounded-[22px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink',
+  'uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv2:text-v2-text uiv4:rounded-[22px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink',
 ].join(' ');
 
 /** Puts the popup under the button, or above it where there is more room, always inside the viewport. */
@@ -83,7 +83,7 @@ export const HelpTip: React.FC<HelpTipProps> = ({ label, children }) => {
         aria-expanded={isOpen}
         aria-controls={isOpen ? popupId : undefined}
         onClick={() => setIsOpen((open) => !open)}
-        className="-my-2 inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition-colors hover:text-primary aria-expanded:text-primary uiv2:hover:text-v2-accent uiv2:aria-expanded:text-v2-accent uiv3:hover:text-v3-accent-bright uiv3:aria-expanded:text-v3-accent-bright uiv4:text-v4-ink-muted uiv4:hover:text-v4-ink uiv4:aria-expanded:text-v4-ink"
+        className="-my-2 inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition-colors hover:text-primary aria-expanded:text-primary uiv2:hover:text-v2-accent uiv2:aria-expanded:text-v2-accent uiv4:text-v4-ink-muted uiv4:hover:text-v4-ink uiv4:aria-expanded:text-v4-ink"
       >
         <CircleHelp size={16} aria-hidden="true" />
         {/* Text instead of aria-label, so looking a field up by its label finds only the field. */}

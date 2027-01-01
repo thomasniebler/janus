@@ -24,8 +24,9 @@ from typing import Any
 from imapclient import IMAPClient
 from sqlalchemy.orm import Session
 
-from janus import event_logger, graph_mail_service, imap_service, models
+from janus import event_logger, models
 from janus.connectors.microsoft_graph import html_to_text
+from janus.mail import graph_mail_service, imap_service
 from janus.services import oauth_connection_service
 from janus.services.email_service import EmailService
 

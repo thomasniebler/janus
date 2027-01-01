@@ -3,7 +3,8 @@
 import time
 
 from janus import models
-from janus.processor import EmailProcessor
+from janus.mail.incoming_mail import IncomingMail
+from janus.mail.processor import EmailProcessor
 
 
 def test_safe_search_timeout():
@@ -90,8 +91,10 @@ def _spy_safe_search(monkeypatch) -> list[str]:
     return seen
 
 
-def _mail(account, sender: str, subject: str = "Hello") -> dict:
-    return {"message_id": f"<m-{account.id}@t>", "account_id": account.id, "sender": sender, "subject": subject}
+def _mail(account, sender: str, subject: str = "Hello") -> IncomingMail:
+    return IncomingMail(
+        account_id=account.id, message_id=f"<m-{account.id}@t>", sender=sender, subject=subject, body=""
+    )
 
 
 def test_another_users_catastrophic_pattern_is_never_evaluated_for_this_users_mail(db, monkeypatch):
