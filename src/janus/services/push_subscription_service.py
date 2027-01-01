@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from janus import models
-from janus.services import push_notices, push_preferences, vacation_service, web_push
+from janus.services import notification_gate, push_notices, push_preferences, vacation_service, web_push
 from janus.services.base import BaseService
 from janus.services.push_notices import Notice
 from janus.time_utils import to_naive_utc, utcnow
@@ -214,8 +214,8 @@ class PushSubscriptionService(BaseService):
         notices = push_notices.collect(self.db, user, occasions, now)
         # What arrives during a vacation is announced once, by the digest.
         is_away = vacation_service.is_away(self.db, user.id)
-        is_silent = is_away or push_preferences.is_quiet(self.db, preferences, now)
-        sent = 0
+        is_silent = is_away or notification_gate.verdict(self.db, user.id, "push", now) != notification_gate.SEND
+        sent = most = 0
         for record in subscriptions:
             memory = _DeviceMemory(record)
             memory.take_baseline(notices, occasions)
@@ -223,11 +223,13 @@ class PushSubscriptionService(BaseService):
                 memory.seen, memory.reminders = {notice.key for notice in notices}, {}
             if not is_silent and not memory.is_new:
                 count, is_gone = self._notify_one(memory, notices, sender or web_push.send, now, preferences.remind)
-                sent += count
+                sent, most = sent + count, max(most, count)
                 if is_gone:
                     self.db.delete(record)
                     continue
             memory.save(notices)
+        # One notification on three devices is one on the owner's day.
+        notification_gate.count(self.db, user.id, most, now)
         self.db.commit()
         return sent
 

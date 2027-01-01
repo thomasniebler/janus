@@ -314,7 +314,8 @@ number: at most one per run and three a day, 600 characters, no links.
 Unattended runs only. Needs a connected WhatsApp account and *WhatsApp alerts*
 with your number on Automations → Daily briefing. During a
 [vacation](planner.md#vacation-mode) only really urgent alerts are sent; the
-rest waits for the digest.
+rest waits for the digest. In your [quiet hours](mobile.md#quiet-hours), and
+past the day's limit, an alert is not sent and waits under **Waiting for you**.
 
 ## Telegram alerts
 
@@ -322,7 +323,10 @@ rest waits for the digest.
 message to the Telegram chat you linked: 600 characters, no links, at most 20
 a day. Unattended runs only. Needs a linked bot (see
 [Integrations](integrations.md)). During a [vacation](planner.md#vacation-mode)
-alerts wait for the digest. To chat with Janus there, see
+alerts wait for the digest. In your
+[quiet hours](mobile.md#quiet-hours), and past the day's limit, an alert waits
+under **Waiting for you** and arrives afterwards with the others in one message.
+To chat with Janus there, see
 [Chat with Janus in Telegram](integrations.md#chat-with-janus-in-telegram).
 
 ## Calendar tools

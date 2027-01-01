@@ -314,12 +314,13 @@ def test_preferences_are_read_changed_and_checked(client, db, user):
     clock = stored.pop("timezone")
     assert clock
     switches = dict.fromkeys(("replies", "questions", "tasks", "mail", "remind"), True)
-    assert stored == {**switches, "quiet_start_hour": 22, "quiet_end_hour": 7}
+    assert stored == {**switches, "quiet_start_hour": 22, "quiet_end_hour": 7, "daily_limit": 30}
 
-    changed = {**stored, "mail": False, "quiet_end_hour": 9}
+    changed = {**stored, "mail": False, "quiet_end_hour": 9, "daily_limit": 0}
     assert client.put("/api/push/preferences", json=changed).json() == {**changed, "timezone": clock}
     assert client.get("/api/push/preferences").json() == {**changed, "timezone": clock}
     assert client.put("/api/push/preferences", json={**changed, "quiet_end_hour": 24}).status_code == 422
+    assert client.put("/api/push/preferences", json={**changed, "daily_limit": -1}).status_code == 422
 
 
 def test_deleting_a_user_deletes_their_preferences(db, user):

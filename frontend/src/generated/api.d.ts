@@ -10260,6 +10260,11 @@ export interface components {
             quiet_start_hour: number;
             /** Quiet End Hour */
             quiet_end_hour: number;
+            /**
+             * Daily Limit
+             * @default 30
+             */
+            daily_limit: number;
         };
         /**
          * PushPreferencesInfo
@@ -10280,6 +10285,11 @@ export interface components {
             quiet_start_hour: number;
             /** Quiet End Hour */
             quiet_end_hour: number;
+            /**
+             * Daily Limit
+             * @default 30
+             */
+            daily_limit: number;
             /** Timezone */
             timezone: string;
         };

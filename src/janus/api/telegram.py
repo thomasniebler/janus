@@ -92,7 +92,7 @@ def switch_chat(
 def send_test(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Send a test message to the linked chat (counts toward the daily cap)."""
     try:
-        telegram_service.send_to_owner(db, user.id, "Test message from Janus.")
+        telegram_service.send_to_owner(db, user.id, "Test message from Janus.", kind="test")
     except telegram_service.TelegramError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -103,9 +103,12 @@ test.describe('Push notifications', () => {
     await expect(page.getByLabel('Quiet until')).toBeEnabled();
     await page.getByLabel('Quiet until').selectOption('08:00');
     await expect(page.getByLabel('Quiet until')).toBeEnabled();
+    await page.getByLabel('At most per day').selectOption('No limit');
+    await expect(page.getByLabel('At most per day')).toBeEnabled();
     await page.reload();
     await expect(mail).not.toBeChecked();
     await expect(page.getByLabel('Quiet until')).toHaveValue('8');
+    await expect(page.getByLabel('At most per day')).toHaveValue('0');
 
     await devices
       .first()

@@ -4,6 +4,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -128,3 +129,31 @@ class PushPreferences(database.Base):
     #: Nothing is sent from the start hour to the end hour, on the user's clock; equal hours mean no quiet time.
     quiet_start_hour = Column(Integer, default=22, server_default="22", nullable=False)
     quiet_end_hour = Column(Integer, default=7, server_default="7", nullable=False)
+    #: The most notifications of a day, on all channels together; ``0`` means no limit.
+    daily_limit = Column(Integer, default=30, server_default="30", nullable=False)
+    #: The day ``sent_count`` counts, on the user's clock.
+    sent_day = Column(Date, nullable=True)
+    sent_count = Column(Integer, default=0, server_default="0", nullable=False)
+
+
+class HeldMessage(database.Base):
+    """A message to the owner that the notification gate held back (quiet hours, or the day's limit)."""
+
+    __tablename__ = "held_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: Where it was meant to go: ``telegram`` or ``whatsapp``.
+    channel = Column(String, nullable=False)
+    #: The gate's kind of the message (``notification_gate.LEVELS``).
+    kind = Column(String, nullable=False)
+    #: ``quiet`` or ``limit``.
+    reason = Column(String, nullable=False)
+    #: What sent it, as the owner knows it (an automation's name).
+    origin = Column(String, nullable=False, default="Janus", server_default="Janus")
+    text = Column(Text, nullable=False)
+    #: The conversation it waits in meanwhile; the id stays when that conversation is deleted.
+    conversation_id = Column(Integer, nullable=True)
+    #: When it went out with the gathered message; set at once where the channel sends none.
+    released_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

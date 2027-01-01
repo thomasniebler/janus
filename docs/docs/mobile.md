@@ -83,6 +83,22 @@ fields names the time zone in use. It is the one of your coach or, without a
 coach, of your morning briefing. The same hour in both fields means no quiet
 time.
 
+The quiet hours also hold for the Telegram and WhatsApp messages your
+automations send you. A message from that time is not lost. It opens a
+conversation, so it shows under **Waiting for you**, and Telegram brings
+everything that was held in one message once the quiet hours are over. Three
+things come through at any hour: a conversation an automation marked as urgent,
+the answer to a Telegram message you just wrote yourself, and the alert of the
+urgent check during a vacation.
+
+### At most per day
+
+**At most per day** limits how many notifications reach you in one day, on all
+channels together (30 at first; **No limit** switches it off). One notification
+counts once, however many of your devices show it. What goes over the limit
+waits like a message in the quiet hours and arrives the next day. Urgent
+messages are not held back by the limit.
+
 During a [vacation](planner.md#vacation-mode) nothing is sent either. Items from
 that time are not announced afterwards; the vacation digest is.
 

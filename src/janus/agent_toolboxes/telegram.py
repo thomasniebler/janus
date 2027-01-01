@@ -21,7 +21,7 @@ _TASK_MODES = frozenset({"trigger", "automation"})
 
 def build_telegram_notify_tools(context: ToolContext, *, run_trigger_id: str | None = None) -> list[BaseTool]:
     """Build ``notify_me_on_telegram`` for one unattended step."""
-    from janus.services import telegram_service, vacation_service
+    from janus.services import notification_gate, telegram_service, vacation_service
     from janus.services.conversation_service import JanusConversationError, refuse_external_references
 
     user_id = context.user.id
@@ -49,7 +49,15 @@ def build_telegram_notify_tools(context: ToolContext, *, run_trigger_id: str | N
                 context.db, user_id, text, trigger_id=run_trigger_id, channel="Telegram"
             ):
                 return vacation_service.HELD_NOTE
-            telegram_service.send_to_owner(context.db, user_id, text)
+            verdict = telegram_service.send_to_owner(
+                context.db,
+                user_id,
+                text,
+                kind=notification_gate.kind_of_run(context.db, user_id, run_trigger_id),
+                origin=notification_gate.origin_of_run(context.db, user_id, run_trigger_id),
+            )
+            if verdict != notification_gate.SEND:
+                return notification_gate.note(verdict)
         except (JanusConversationError, telegram_service.TelegramError) as exc:
             return f"ERROR: {TOOL_NAME} failed: {exc}."
         context.db.commit()

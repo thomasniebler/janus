@@ -5,6 +5,8 @@ import { Select } from '../ui/Input';
 
 const preferencesQueryKey = ['push', 'preferences'] as const;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+/** The day's limits on offer; 0 means none. */
+const LIMITS = [0, 10, 20, 30, 50, 100];
 const formatHour = (hour: number): string => `${String(hour).padStart(2, '0')}:00`;
 
 const SWITCHES = [
@@ -89,6 +91,22 @@ export const PushPreferencesForm: React.FC = () => {
         {shown.quiet_start_hour === shown.quiet_end_hour
           ? 'No quiet time: notifications arrive day and night.'
           : `Nothing arrives in the quiet hours (${shown.timezone} time); Janus catches up afterwards.`}
+      </p>
+      <Select
+        label="At most per day"
+        value={LIMITS.includes(shown.daily_limit) ? shown.daily_limit : 30}
+        onChange={(event) => change({ daily_limit: Number(event.target.value) })}
+      >
+        {LIMITS.map((limit) => (
+          <option key={limit} value={limit}>
+            {limit === 0 ? 'No limit' : `${limit} notifications`}
+          </option>
+        ))}
+      </Select>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        Quiet hours and the limit also hold for Telegram and WhatsApp messages from your automations. What is held
+        back waits in Waiting for you; Telegram gets it in one message afterwards. Urgent messages and answers to
+        your own messages always arrive.
       </p>
       {save.isError && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

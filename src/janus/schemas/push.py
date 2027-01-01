@@ -68,6 +68,8 @@ class PushPreferences(BaseModel):
     #: Full hours on the user's clock; equal hours mean no quiet time.
     quiet_start_hour: int = Field(ge=0, le=23)
     quiet_end_hour: int = Field(ge=0, le=23)
+    #: The most notifications of a day, on all channels together; ``0`` means no limit.
+    daily_limit: int = Field(default=30, ge=0, le=200)
 
     model_config = {"from_attributes": True}
 

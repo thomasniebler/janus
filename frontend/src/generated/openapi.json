@@ -43879,6 +43879,13 @@
             "maximum": 23.0,
             "minimum": 0.0,
             "title": "Quiet End Hour"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Daily Limit",
+            "default": 30
           }
         },
         "type": "object",
@@ -43927,6 +43934,13 @@
             "maximum": 23.0,
             "minimum": 0.0,
             "title": "Quiet End Hour"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Daily Limit",
+            "default": 30
           },
           "timezone": {
             "type": "string",
