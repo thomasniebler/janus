@@ -39,11 +39,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   /**
    * Last-resort kill switch: drops the cached UI shell preference and reloads with the
-   * `?ui=v1` override so the classic shell renders even if the stored/server preference
+   * `?ui=` override for the default shell, so that one renders even if the stored/server preference
    * still names another shell. Works from anywhere, including a crashed alternate shell,
    * and stays correct however many shells exist because it always targets the default.
    */
-  private handleResetToClassicUI = () => {
+  private handleResetToDefaultLook = () => {
     clearStoredUIVersion();
     const url = new URL(window.location.href);
     url.searchParams.set(UI_VERSION_QUERY_PARAM, DEFAULT_UI_VERSION);
@@ -61,7 +61,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </div>
             <p className="text-gray-600 dark:text-gray-400">
               Reload the page to recover this view. If the problem started after switching the app
-              appearance, reset to the classic UI.
+              appearance, reset to the default look.
             </p>
             {this.state.detail && (
               <p className="break-words font-mono text-xs text-gray-500 dark:text-gray-400">{this.state.detail}</p>
@@ -73,10 +73,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <Button
                 variant="outline"
                 size="sm"
-                onClick={this.handleResetToClassicUI}
+                onClick={this.handleResetToDefaultLook}
                 icon={<Undo2 size={14} />}
               >
-                Reset to classic UI (v1)
+                Reset to the default look
               </Button>
             </div>
           </div>

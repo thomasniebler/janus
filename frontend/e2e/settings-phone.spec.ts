@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 test.use({ asThrowawayUser: true, viewport: { width: 390, height: 844 }, hasTouch: true });
 
 test.describe('Settings on a phone', () => {
-  for (const shell of ['v1', 'v2', 'v4', 'v5']) {
+  for (const shell of ['v2', 'v4', 'v5']) {
     test(`opens inside the screen and closes again in shell ${shell}`, async ({ page }) => {
       await page.goto(`/settings?tab=tools&ui=${shell}`);
       const button = page.getByRole('button', { name: 'Help: Built-in Janus tools' });
@@ -29,7 +29,7 @@ test.describe('Settings on a phone', () => {
     }
   });
 
-  for (const shell of ['v1', 'v2', 'v4', 'v5']) {
+  for (const shell of ['v2', 'v4', 'v5']) {
     test(`keeps the navigation above a settings page short in shell ${shell}`, async ({ page }) => {
       await page.goto(`/settings?tab=connections&ui=${shell}`);
       const subTabs = page.getByRole('tablist', { name: 'Connections sections' });

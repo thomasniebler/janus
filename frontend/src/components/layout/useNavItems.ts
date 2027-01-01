@@ -10,7 +10,7 @@ import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../features
 
 export interface NavItem {
   name: string;
-  /** Name for the classic shell's phone row, where all entries share one line. */
+  /** Name for the narrow row of pages, where all entries share one line. */
   shortName?: string;
   path: string;
   icon: LucideIcon;

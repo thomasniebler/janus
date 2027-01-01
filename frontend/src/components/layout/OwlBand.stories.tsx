@@ -8,7 +8,7 @@ import { OwlBand, OwlInHeader } from './OwlBand';
 const meta = {
   title: 'Layout/OwlBand',
   component: OwlBand,
-  args: { shell: 'v1' },
+  args: { shell: 'v2' },
   decorators: [
     (Story) => <MemoryRouter><Story /></MemoryRouter>,
     withQueryData((queryClient) => {
@@ -22,8 +22,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Classic: Story = {};
-export const Terminal: Story = { args: { shell: 'v2' } };
+export const Terminal: Story = {};
 
 /** What a phone shows instead: the owl inside the header row. Needs a viewport below 768 px. */
 export const InAPhoneHeader: Story = {

@@ -18,7 +18,7 @@ test.describe('Settings page', () => {
 
   test('the section list stays slim beside the chat in every other shell', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const shell of ['v1', 'v4', 'v5']) {
+    for (const shell of ['v4', 'v5']) {
       await page.goto(`/settings?ui=${shell}`);
       const nav = page.getByRole('tablist', { name: 'Settings sections' });
       await expect(nav.getByRole('tab', { name: 'Connections' })).toBeVisible();
@@ -640,7 +640,6 @@ test.describe('Settings page: per-user settings', () => {
 // runs as its own throwaway user, so a parallel worker's admin never renders another shell.
 test.describe('Appearance: app shell switching', () => {
   const SHELL_NAMES: Record<UIVersion, RegExp> = {
-    v1: /Classic \(UIv1\)/,
     v2: /Terminal \(UIv2\)/,
     v4: /Owl \(UIv4\)/,
     v5: /Plain \(UIv5\)/,
@@ -661,7 +660,7 @@ test.describe('Appearance: app shell switching', () => {
   const shellOfClass = (className: string): UIVersion => {
     const classes = className.split(/\s+/);
     const match = Object.entries(UI_VERSION_HTML_CLASSES).find(([, name]) => name && classes.includes(name));
-    return (match?.[0] as UIVersion | undefined) ?? 'v1';
+    return (match?.[0] as UIVersion | undefined) ?? 'v4';
   };
 
   /**
@@ -717,10 +716,10 @@ test.describe('Appearance: app shell switching', () => {
   }) => {
     await page.goto('/settings?tab=appearance');
     const shells = page.getByRole('radiogroup', { name: 'App shell' });
-    await expect(shells.getByRole('radio', { name: SHELL_NAMES.v1 })).toHaveAttribute('aria-checked', 'true');
-    await expectShellClass(page, 'v1');
+    await expect(shells.getByRole('radio', { name: SHELL_NAMES.v5 })).toHaveAttribute('aria-checked', 'true');
+    await expectShellClass(page, 'v5');
 
-    for (const shell of ['v2', 'v4', 'v5', 'v1'] as const) {
+    for (const shell of ['v2', 'v4', 'v5'] as const) {
       const saved = page.waitForResponse(
         (response) => response.url().endsWith('/api/auth/me/ui-preference') && response.request().method() === 'PATCH',
       );
@@ -745,8 +744,8 @@ test.describe('Appearance: app shell switching', () => {
     await expectShellClass(page, 'v5');
     await expect.poll(() => cachedShell(page)).toBe('v5');
 
-    // The rollback escape hatch: `?ui=v1` pins the classic shell for this load only.
-    await loadWithoutFlash(page, 'v1', '/settings?tab=appearance&ui=v1');
+    // The rollback escape hatch: `?ui=v4` pins the default shell for this load only.
+    await loadWithoutFlash(page, 'v4', '/settings?tab=appearance&ui=v4');
     await expect(page.getByText(/override is pinning the shell for this page load/)).toBeVisible();
     await expect(page.getByRole('radio', { name: SHELL_NAMES.v5 })).toHaveAttribute('aria-checked', 'true');
 

@@ -71,7 +71,6 @@ export const createAppShellRegistry = (loaders: AppShellLoaders): AppShellRegist
  * a deploy removed reloads the tab into the new build instead of crashing it.
  */
 export const appShellRegistry = createAppShellRegistry({
-  v1: withStaleChunkReload(() => import('./layout/Layout')),
   v2: withStaleChunkReload(() => import('./layout-v2/LayoutV2')),
   v4: withStaleChunkReload(() => import('./layout-v4/LayoutV4')),
   v5: withStaleChunkReload(() => import('./layout-v5/LayoutV5')),

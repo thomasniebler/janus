@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Info, Palette } from 'lucide-react';
 
 import { authApi } from '../../api';
-import { UI_VERSIONS, useUIVersion, type UIVersion } from '../../contexts/uiVersion';
+import { DEFAULT_UI_VERSION, UI_VERSIONS, useUIVersion, type UIVersion } from '../../contexts/uiVersion';
 import { loadAppShell } from '../appShells';
 import { Card } from '../ui/Card';
 import { HelpTip } from '../ui/HelpTip';
@@ -17,13 +17,6 @@ interface ShellOption {
 }
 
 const SHELL_OPTIONS: ShellOption[] = [
-  {
-    id: 'v1',
-    name: 'Classic (UIv1)',
-    tagline: 'Dark wallpaper, glass panels',
-    description:
-      'The original Janus shell: a blurred wallpaper backdrop, translucent glass header and panels, and a left sidebar for navigation.',
-  },
   {
     id: 'v2',
     name: 'Terminal (UIv2)',
@@ -147,7 +140,7 @@ export const AppearanceSettings: React.FC = () => {
       <p className="mt-4 flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400">
         <Info size={15} className="mt-0.5 shrink-0" />
         <span>
-          Having trouble? Add <code>?ui=v1</code> to the URL to force the classic UI.
+          Having trouble? Add <code>?ui={DEFAULT_UI_VERSION}</code> to the URL to force the default look.
         </span>
       </p>
     </Card>

@@ -7,7 +7,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from janus.security import validate_password_length
 
-UIVersion = Literal["v1", "v2", "v4", "v5"]
+UIVersion = Literal["v2", "v4", "v5"]
 # A password being set (not merely checked): bcrypt only covers 72 UTF-8 bytes, so longer ones are rejected.
 NewPassword = Annotated[str, AfterValidator(validate_password_length)]
 
@@ -38,7 +38,7 @@ class User(UserBase):
     is_admin: bool = False
     last_login: datetime | None = None
     google_linked: bool = False
-    ui_version: UIVersion = "v1"
+    ui_version: UIVersion = "v4"
 
     model_config = ConfigDict(from_attributes=True)
 

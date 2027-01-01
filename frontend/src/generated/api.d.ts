@@ -12862,7 +12862,7 @@ export interface components {
              * Ui Version
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v4" | "v5";
+            ui_version: "v2" | "v4" | "v5";
         };
         /**
          * User
@@ -12887,10 +12887,10 @@ export interface components {
             google_linked: boolean;
             /**
              * Ui Version
-             * @default v1
+             * @default v4
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v4" | "v5";
+            ui_version: "v2" | "v4" | "v5";
         };
         /**
          * UserCreate

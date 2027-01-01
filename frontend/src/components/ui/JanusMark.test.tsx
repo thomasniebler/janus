@@ -8,7 +8,7 @@ describe('JanusMark', () => {
   it('is decorative unless it gets a label', () => {
     const { container } = render(<JanusMark size={24} />);
     const img = container.querySelector('img');
-    expect(img).toHaveAttribute('src', UI_VERSION_ICONS.v1);
+    expect(img).toHaveAttribute('src', UI_VERSION_ICONS.v4);
     expect(img).toHaveAttribute('alt', '');
     expect(img).toHaveAttribute('aria-hidden', 'true');
     expect(img).toHaveAttribute('width', '24');

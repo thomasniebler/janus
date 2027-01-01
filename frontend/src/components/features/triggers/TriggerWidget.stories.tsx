@@ -15,16 +15,16 @@ import { RUNTIME_TRIGGER_KINDS, RUNTIME_TRIGGER_STATUSES } from './triggerPresen
  * so the design can be picked by looking rather than by guessing.
  */
 
-type Shell = 'v1' | 'v2';
+type Shell = 'v2' | 'v5';
 
 const SHELL_LABEL: Record<Shell, string> = {
-  v1: 'UIv1 — Classic glass',
   v2: 'UIv2 — Terminal HUD',
+  v5: 'UIv5 — Plain',
 };
 
 const SHELL_CLASS: Record<Shell, string> = {
-  v1: 'dark bg-[#04091c] text-[#e8f0ff]',
   v2: 'ui-v2 dark bg-v2-bg-deep text-v2-text',
+  v5: 'ui-v5 dark bg-v5-bg text-v5-text',
 };
 
 const STYLE_LABEL: Record<TriggerWidgetStyle, string> = {
@@ -66,7 +66,7 @@ const Panel: FC<{ shell: Shell; title: string; note?: string; children: ReactNod
 
 const Gallery: FC<GalleryProps> = ({ shell, widgetStyle, triggers, compareStyles, compareShells }) => {
   const styles: TriggerWidgetStyle[] = compareStyles ? ['row', 'card', 'timeline'] : [widgetStyle];
-  const shells: Shell[] = compareShells ? ['v1', 'v2'] : [shell];
+  const shells: Shell[] = compareShells ? ['v2', 'v5'] : [shell];
   return (
     <div className="min-h-screen">
       {shells.map((current) =>
@@ -89,14 +89,14 @@ const meta = {
   title: 'Features/Runtime triggers/TriggerWidget',
   component: Gallery,
   args: {
-    shell: 'v1',
+    shell: 'v2',
     widgetStyle: 'card',
     triggers: triggerMatrix,
     compareStyles: false,
     compareShells: false,
   },
   argTypes: {
-    shell: { control: 'inline-radio', options: ['v1', 'v2'] },
+    shell: { control: 'inline-radio', options: ['v2', 'v5'] },
     widgetStyle: { control: 'inline-radio', options: ['row', 'card', 'timeline'] },
   },
   parameters: { layout: 'fullscreen' },
@@ -135,7 +135,7 @@ export const AllStylesComparison: Story = {
 };
 
 /* ------------------------------------ *
- * 3. Shell coverage (UIv1 / UIv2)
+ * 3. Shell coverage (UIv2 / UIv5)
  * ------------------------------------ */
 
 export const AcrossAllShells: Story = {

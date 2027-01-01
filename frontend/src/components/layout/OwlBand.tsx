@@ -6,7 +6,6 @@ import { OwlLine } from '../features/waiting/OwlLine';
 import { FacetOwl, type FacetShell } from '../ui/FacetOwl';
 
 const BAND_CLASSES: Record<FacetShell, string> = {
-  v1: 'border-b-2 border-[rgba(99,160,255,0.24)] bg-[rgba(6,18,54,0.72)]',
   v2: 'border-b-2 border-v2-accent bg-[rgba(5,9,12,0.9)] font-terminal text-v2-text',
   v5: 'border-b border-v5-line bg-v5-bg text-v5-text',
 };
@@ -19,7 +18,7 @@ interface OwlBandProps {
 }
 
 /**
- * The owl of UIv1 and UIv2 looking over the edge of the page, next to a line that says what it
+ * The owl of UIv2 looking over the edge of the page, next to a line that says what it
  * wants. From `md` up; on a phone `OwlInHeader` takes its place. UIv4 and UIv5 draw their own.
  */
 export const OwlBand: React.FC<OwlBandProps> = ({ shell, className = '', rowClassName = '' }) => {
@@ -36,9 +35,9 @@ export const OwlBand: React.FC<OwlBandProps> = ({ shell, className = '', rowClas
   );
 };
 
-const HEADER_FONTS: Record<FacetShell, string> = { v1: '', v2: 'font-terminal', v5: '' };
+const HEADER_FONTS: Record<FacetShell, string> = { v2: 'font-terminal', v5: '' };
 
-/** The owl and its line inside the header row of UIv1 and UIv2 on a phone, where a band of its own would cost a row. */
+/** The owl and its line inside the header row of UIv2 on a phone, where a band of its own would cost a row. */
 export const OwlInHeader: React.FC<{ shell: FacetShell }> = ({ shell }) => {
   const owl = useOwlStatus();
   const hasBand = useMediaQuery(OWL_BAND_MEDIA_QUERY);
