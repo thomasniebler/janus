@@ -440,7 +440,7 @@ class IMAPMonitor:
         """Read the Sent folder when it is due, over a connection of its own."""
         from janus.mail import imap_sent
 
-        self._sent.read_when_due(self.account, lambda since: imap_sent.fetch_sent(self.account, since))
+        self._sent.read_when_due(self.account, lambda since, known: imap_sent.fetch_sent(self.account, since, known))
 
     def _write_heartbeat(self, status: models.MonitorStatus, error: str | None = None) -> None:
         """Persists monitor liveness and status to the database."""

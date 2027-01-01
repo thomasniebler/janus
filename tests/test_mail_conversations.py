@@ -217,6 +217,51 @@ def test_an_imap_sent_message_is_read_with_its_thread(account):
     assert imap_sent.item(b"Subject: no id\r\n\r\nText", None, imap_sent.imap_service.IMAPMonitor(account)) is None
 
 
+def test_a_known_sent_mail_is_not_downloaded_again(account, monkeypatch):
+    """Only the ids are read first; the text of a mail that is stored already stays on the server."""
+    new = EmailMessage()
+    new["Message-ID"] = "<new@me>"
+    new["Date"] = "Mon, 04 Jan 2027 10:00:00 +0000"
+    new.set_content("Any news?")
+    asked = []
+
+    class _Server:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def list_folders(self):
+            return [((b"\\Sent",), b"/", "Sent")]
+
+        def select_folder(self, name, readonly=False):
+            asked.append((name, readonly))
+
+        def search(self, criteria):
+            return [2, 1]
+
+        def fetch(self, uids, parts):
+            asked.append((list(uids), parts))
+            if parts == [imap_sent._ID_ONLY]:
+                return {
+                    uid: {imap_sent._ID_ANSWER: b"Message-ID: <%s@me>\r\n\r\n" % name}
+                    for uid, name in ((1, b"old"), (2, b"new"))
+                }
+            return {2: {b"BODY[]": new.as_bytes()}}
+
+    monkeypatch.setattr(imap_sent, "IMAPClient", _Server)
+    monkeypatch.setattr(imap_sent.imap_service, "log_in", lambda client, account: None)
+
+    (item,) = imap_sent.fetch_sent(account, utcnow(), frozenset({"<old@me>"}))
+
+    assert item.message_id == "<new@me>" and conversations.asks(item.body)
+    assert asked == [("Sent", True), ([1, 2], [imap_sent._ID_ONLY]), ([2], [b"BODY.PEEK[]", b"INTERNALDATE"])]
+
+
 def test_outlook_mail_carries_the_conversation_outlook_names(account):
     """Inbox mail and Sent Items of one Outlook conversation share a key."""
 
@@ -260,16 +305,18 @@ def test_the_reader_reads_when_due_and_survives_an_unreachable_mailbox(db, accou
     asked = []
     reader = sent.SentFolderReader()
 
-    assert reader.read_when_due(account, lambda since: asked.append(since) or [_item("<q@me>", days_ago=3)]) == 1
-    assert reader.read_when_due(account, lambda since: pytest.fail("not due yet")) == 0
+    assert reader.read_when_due(account, lambda since, known: asked.append(since) or [_item("<q@me>", days_ago=3)]) == 1
+    assert reader.read_when_due(account, lambda since, known: pytest.fail("not due yet")) == 0
     assert utcnow() - asked[0] > timedelta(days=29)
 
-    def refused(since):
+    def refused(since, known):
+        asked.append(known)
         asked.append(since)
         raise OSError("connection refused")
 
     assert sent.SentFolderReader().read_when_due(account, refused) == 0
-    assert timedelta(days=3, hours=23) < utcnow() - asked[1] < timedelta(days=4, hours=1)
+    assert asked[1] == {"<q@me>"}
+    assert timedelta(days=3, hours=23) < utcnow() - asked[2] < timedelta(days=4, hours=1)
 
 
 def test_a_mail_janus_sends_is_known_as_sent_at_once(db, user, account, monkeypatch):

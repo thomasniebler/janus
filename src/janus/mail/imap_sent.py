@@ -74,8 +74,28 @@ def item(raw: bytes, internal_date: datetime | None, monitor: imap_service.IMAPM
     )
 
 
-def fetch_sent(account: models.EmailAccount, since: datetime) -> list[SentItem]:
-    """The newest ``MAX_MESSAGES`` mails sent since the day of ``since``; empty without a Sent folder."""
+_ID_ONLY = b"BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]"
+_ID_ANSWER = b"BODY[HEADER.FIELDS (MESSAGE-ID)]"
+
+
+def _unknown(client: IMAPClient, uids: list[int], known: frozenset[str]) -> list[int]:
+    """The messages whose id is not stored yet, so that a mail is downloaded once."""
+    if not known or not uids:
+        return uids
+    headers = client.fetch(uids, [_ID_ONLY])
+    return [
+        uid
+        for uid in uids
+        if imap_service._header(email.message_from_bytes(headers.get(uid, {}).get(_ID_ANSWER) or b""), "Message-ID")
+        not in known
+    ]
+
+
+def fetch_sent(account: models.EmailAccount, since: datetime, known: frozenset[str] = frozenset()) -> list[SentItem]:
+    """The newest ``MAX_MESSAGES`` mails sent since the day of ``since`` that are not ``known``.
+
+    Empty without a Sent folder.
+    """
     monitor = imap_service.IMAPMonitor(account)
     with IMAPClient(account.imap_server, port=account.imap_port, ssl=True, timeout=30) as client:
         imap_service.log_in(client, account)
@@ -83,7 +103,7 @@ def fetch_sent(account: models.EmailAccount, since: datetime) -> list[SentItem]:
         if folder is None:
             return []
         client.select_folder(folder, readonly=True)
-        uids = sorted(client.search(["SINCE", since.date()]))[-MAX_MESSAGES:]
+        uids = _unknown(client, sorted(client.search(["SINCE", since.date()]))[-MAX_MESSAGES:], known)
         if not uids:
             return []
         fetched = client.fetch(uids, [b"BODY.PEEK[]", b"INTERNALDATE"])

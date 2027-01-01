@@ -145,8 +145,8 @@ class GraphMailMonitor:
             )
         return emails
 
-    def fetch_sent(self, since: datetime) -> list[SentItem]:
-        """The mail sent from this mailbox since ``since``."""
+    def fetch_sent(self, since: datetime, known: frozenset[str] = frozenset()) -> list[SentItem]:
+        """The mail sent from this mailbox since ``since``; ``known`` ids are left out."""
         client = self._client_factory()
         try:
             raw = client.list_sent_since(since.replace(tzinfo=since.tzinfo or UTC))
@@ -162,7 +162,7 @@ class GraphMailMonitor:
                 provider_conversation=item.get("conversationId") or None,
             )
             for item in raw
-            if item.get("internetMessageId") and item.get("sentDateTime")
+            if item.get("internetMessageId") and item.get("sentDateTime") and item["internetMessageId"] not in known
         ]
 
     def _is_stored(self, message_id: str) -> bool:

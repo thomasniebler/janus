@@ -59,6 +59,16 @@ def read_since(db: Session, account: models.EmailAccount) -> datetime:
     return (known - OVERLAP) if known is not None else utcnow() - FIRST_LOOK_BACK
 
 
+def known_since(db: Session, account: models.EmailAccount, since: datetime) -> frozenset[str]:
+    """The message ids of the mailbox's sent mail stored from ``since`` on."""
+    ids = db.scalars(
+        select(models.SentMail.message_id).where(
+            models.SentMail.account_id == account.id, models.SentMail.sent_at >= since
+        )
+    )
+    return frozenset(ids)
+
+
 def _answered(
     db: Session, account: models.EmailAccount, item: SentItem, conversation: str | None, sent_at: datetime
 ) -> None:
@@ -127,8 +137,13 @@ class SentFolderReader:
         """Start due, so the first pass of a monitor reads the folder."""
         self._next = 0.0
 
-    def read_when_due(self, account: models.EmailAccount, fetch: Callable[[datetime], list[SentItem]]) -> int:
-        """Read and record the folder when it is time; returns how many mails were new."""
+    def read_when_due(
+        self, account: models.EmailAccount, fetch: Callable[[datetime, frozenset[str]], list[SentItem]]
+    ) -> int:
+        """Read and record the folder when it is time; returns how many mails were new.
+
+        ``fetch`` gets the time to read from and the message ids known since then, which it need not load again.
+        """
         if time.monotonic() < self._next:
             return 0
         self._next = time.monotonic() + READ_EVERY_SECONDS
@@ -137,7 +152,8 @@ class SentFolderReader:
             stored = db.get(models.EmailAccount, account.id)
             if stored is None:
                 return 0
-            return record_all(db, stored, fetch(read_since(db, stored)))
+            since = read_since(db, stored)
+            return record_all(db, stored, fetch(since, known_since(db, stored, since)))
         except _UNREACHABLE as exc:
             event_logger.log(
                 models.EventType.WARNING,
@@ -207,6 +223,7 @@ __all__ = [
     "SentFolderReader",
     "SentItem",
     "forget_mailbox",
+    "known_since",
     "read_since",
     "record",
     "record_all",
