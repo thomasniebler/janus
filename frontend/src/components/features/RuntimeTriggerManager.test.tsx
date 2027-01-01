@@ -180,6 +180,22 @@ describe('RuntimeTriggerManager', () => {
     await waitFor(() => expect(triggerDefinitionApi.runs).toHaveBeenCalledWith(7));
   });
 
+  it('tries a definition of the user without running it for real', async () => {
+    vi.mocked(triggerDefinitionApi.list).mockResolvedValue({ data: [userDefinition] } as never);
+    vi.mocked(triggerDefinitionApi.tryOut).mockResolvedValue({ data: { ...trigger, dry_run: true } } as never);
+    vi.mocked(triggerDefinitionApi.runs).mockResolvedValue({
+      data: [{ ...trigger, definition_id: 7, dry_run: true }],
+    } as never);
+    renderManager();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }));
+
+    await waitFor(() => expect(triggerDefinitionApi.tryOut).toHaveBeenCalledWith(7));
+    expect(triggerDefinitionApi.run).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('trigger-trial-note')).toBeInTheDocument();
+  });
+
   it('creates a manual trigger with the selected tools', async () => {
     vi.mocked(mcpApi.getRegistry).mockResolvedValue({
       data: {

@@ -197,6 +197,9 @@ export const formatDuration = (from?: string | null, to?: string | null): string
 export const formatAttempts = (count: number): string =>
   `${count} attempt${count === 1 ? '' : 's'}`;
 
+/** What a trial run says about itself. */
+export const TRIAL_NOTE = 'Trial run: nothing was changed. Tools that would change something were only recorded.';
+
 /** The most skipped occurrences the server counts. */
 const MAX_COUNTED_SKIPS = 500;
 

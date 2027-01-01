@@ -908,18 +908,24 @@ test.describe('Automations (JAN-224)', () => {
     await expect(run).toHaveAttribute('data-kind', 'manual');
     await expect(run.getByTestId('trigger-status-badge')).toHaveText('Queued');
 
-    // Recent runs lists it too, and filtering by the definition keeps only it.
+    // A trial is queued as a run of its own and says so.
+    await card.getByRole('button', { name: 'Try it' }).click();
+    await expect(run).toHaveCount(2);
+    await expect(card.getByTestId('trigger-trial-note')).toHaveCount(1);
+    await expect(card.getByTestId('trigger-trial-note')).toContainText('Trial run: nothing was changed.');
+
+    // Recent runs lists them too, and filtering by the definition keeps only them.
     const history = page.locator('[data-ui-section="trigger_runs"]');
     await history.getByRole('combobox', { name: 'Filter runs by automation' }).selectOption({ label: name });
-    await expect(history.getByTestId('trigger-widget')).toHaveCount(1);
-    await expect(history.getByTestId('trigger-widget')).toHaveAttribute('data-status', 'queued');
-    await expect(history.getByTestId('trigger-widget').getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(history.getByTestId('trigger-widget')).toHaveCount(2);
+    await expect(history.locator('[data-testid="trigger-widget"][data-status="queued"]')).toHaveCount(2);
+    await expect(history.getByTestId('trigger-widget').getByRole('button', { name, exact: true })).toHaveCount(2);
 
-    // Disabling the definition cancels its pending run.
+    // Disabling the definition cancels its pending runs.
     await card.getByRole('checkbox', { name: `Enable ${name}` }).click();
     await expect(card.getByText('Disabled', { exact: true })).toBeVisible();
-    await expect(history.getByTestId('trigger-widget')).toHaveAttribute('data-status', 'cancelled');
-    await expect(history.getByTestId('trigger-status-badge')).toHaveText('Cancelled');
+    await expect(history.locator('[data-testid="trigger-widget"][data-status="cancelled"]')).toHaveCount(2);
+    await expect(history.getByTestId('trigger-status-badge')).toHaveText(['Cancelled', 'Cancelled']);
 
     // Deleting asks first; Cancel keeps the trigger.
     await card.getByRole('button', { name: `Delete ${name}` }).click();

@@ -1,7 +1,7 @@
 import { formatServerDateTime, parseServerDate } from '../../../lib/serverTime';
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Pencil, Play, Plus, Trash2, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, XCircle } from 'lucide-react';
 import { mcpApi, triggerDefinitionApi } from '../../../api';
 import type {
   MCPBuiltin,
@@ -36,6 +36,7 @@ import {
   useTriggerDefinitionActions,
   useTriggerDefinitions,
 } from './triggerDefinitionQueries';
+import { AutomationRunButtons } from './AutomationRunButtons';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const selectClass =
@@ -370,7 +371,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
     },
     onError: (err) => setError(errorDetail(err, 'Could not save the automation.')),
   });
-  const { toggle: toggleMutation, run: runMutation, remove: deleteMutation } = useTriggerDefinitionActions(setExpanded);
+  const { toggle: toggleMutation, run: runMutation, tryOut: tryMutation, remove: deleteMutation } = useTriggerDefinitionActions(setExpanded);
 
   return (
     <Card data-ui-section="trigger_definitions">
@@ -454,9 +455,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                     <input type="checkbox" checked={definition.enabled} onChange={() => toggleMutation.mutate(definition)} aria-label={`Enable ${definition.name}`} />
                     Enabled
                   </label>
-                  <Button size="sm" variant="outline" icon={<Play size={14} />} isLoading={runMutation.isPending && runMutation.variables === definition.id} onClick={() => runMutation.mutate(definition.id)}>
-                    Run now
-                  </Button>
+                  <AutomationRunButtons isBuiltin={definition.builtin_key !== null} running={runMutation.isPending && runMutation.variables === definition.id} trying={tryMutation.isPending && tryMutation.variables === definition.id} onRun={() => runMutation.mutate(definition.id)} onTry={() => tryMutation.mutate(definition.id)} />
                   <Button size="sm" variant="outline" icon={<Pencil size={14} />} onClick={() => { setError(null); setEditing({ id: definition.id, builtin: definition.builtin_key !== null, userAuthored: definition.origin === 'user' || definition.proposal_status === 'approved', draft: draftFrom(definition) }); }}>
                     Edit
                   </Button>

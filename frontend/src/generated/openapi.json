@@ -19811,7 +19811,7 @@
           "runtime-triggers"
         ],
         "summary": "Run Definition",
-        "description": "Queue an immediate run of a definition, whatever its activation kind.",
+        "description": "Queue an immediate run of a definition, whatever its activation kind; with ``dry_run``, a trial.",
         "operationId": "run_definition_api_runtime_definitions__definition_id__run_post",
         "parameters": [
           {
@@ -19822,6 +19822,18 @@
               "type": "integer",
               "title": "Definition Id"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try it: reading tools run, every other tool only records.",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try it: reading tools run, every other tool only records."
           },
           {
             "name": "X-CSRF-Token",
@@ -45521,6 +45533,11 @@
             "type": "integer",
             "title": "Skipped Occurrences",
             "default": 0
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
           },
           "result": {
             "anyOf": [

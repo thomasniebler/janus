@@ -7,6 +7,7 @@ A toolbox that joins a reply late (``request_tools``) is wrapped by the same obj
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Collection, Iterable, Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, injection_guard, models, outbound_guard
 from janus.agent_toolboxes.shared import TurnToolCall, TurnTrace, is_human_approved_call
+from janus.services import tool_call_events
 from janus.services.injection_classifier import InjectionClassifier
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
 
@@ -59,6 +61,10 @@ class ToolCallLog:
         """Return calls that raised while running."""
         return [record for record in self.records if record.outcome == "failed"]
 
+    def recorded(self) -> list[ToolCallRecord]:
+        """Return calls a trial run recorded instead of running."""
+        return [record for record in self.records if record.outcome == "dry_run"]
+
 
 def _clone_tool(tool: BaseTool, func: Callable[..., Any]) -> BaseTool:
     """Build a tool with the same name, description, and arguments that runs ``func``."""
@@ -93,6 +99,27 @@ def refusal_stub(
         return message
 
     return _clone_tool(tool, refuse)
+
+
+#: How much of a recorded call's arguments a trial run keeps.
+DRY_RUN_ARGS_MAX_CHARS = 400
+
+
+def dry_run_stub(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
+    """Return a stand-in for a tool of a trial run: it records the call and changes nothing."""
+
+    def record(**kwargs: object) -> str:
+        given = {name: value for name, value in kwargs.items() if value is not None}  # unset optional arguments
+        shown = json.dumps(tool_call_events.redact(given), ensure_ascii=False, default=str, sort_keys=True)
+        if len(shown) > DRY_RUN_ARGS_MAX_CHARS:
+            shown = shown[: DRY_RUN_ARGS_MAX_CHARS - 1] + "…"
+        log.records.append(ToolCallRecord(tool.name, tool_id, "dry_run", shown))
+        return (
+            f"TRIAL RUN: {tool.name} was not run and nothing was changed. The call is recorded for the user. "
+            "Go on as if it had worked, and say in your answer that this was a trial."
+        )
+
+    return _clone_tool(tool, record)
 
 
 def _traced(

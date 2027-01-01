@@ -29,7 +29,7 @@ export const useRefreshTriggerDefinitions = () => {
   };
 };
 
-/** The per-definition actions of the definitions card: enable/disable, run now, and delete. */
+/** The per-definition actions of the definitions card: enable/disable, run now, try it, and delete. */
 export const useTriggerDefinitionActions = (onRun: (definitionId: number) => void) => {
   const refresh = useRefreshTriggerDefinitions();
   const toggle = useMutation({
@@ -43,6 +43,13 @@ export const useTriggerDefinitionActions = (onRun: (definitionId: number) => voi
       refresh();
     },
   });
+  const tryOut = useMutation({
+    mutationFn: (id: number) => triggerDefinitionApi.tryOut(id),
+    onSuccess: (_response, id) => {
+      onRun(id);
+      refresh();
+    },
+  });
   const remove = useMutation({ mutationFn: (id: number) => triggerDefinitionApi.delete(id), onSuccess: refresh });
-  return { toggle, run, remove };
+  return { toggle, run, tryOut, remove };
 };

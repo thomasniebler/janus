@@ -70,6 +70,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -210,6 +211,10 @@ def _execute_authorized_step(
                 f"trigger definition {definition.id} is a suggested automation that is {definition.proposal_status}"
             )
         builtin = builtin_triggers.builtin_for(definition)
+        # Read from the run's own row, never from its payload: a trial cannot be asked for, or lifted, from outside.
+        dry_run = bool(db.scalar(select(models.RuntimeTrigger.dry_run).where(_this_run(trigger))))
+        if dry_run and (definition is None or definition.builtin_key):
+            raise TerminalTriggerError("only a saved automation of the user's own can be tried")
         # A Janus follow-up (JAN-257) has a definition only so it is visible;
         # it runs exactly as the ad-hoc trigger it used to be, with the
         # ``trigger`` mode's allowlist, plain tool policy and default model.
@@ -248,6 +253,7 @@ def _execute_authorized_step(
                         else None
                     ),
                     trigger_id=trigger.trigger_id,
+                    dry_run=dry_run,
                 )
             result, output = outcome.result, outcome.output
             if sink is not None and sink.delegation_ids:
@@ -272,6 +278,10 @@ def _execute_authorized_step(
         return result
     finally:
         db.close()
+
+
+def _this_run(trigger: TriggerEnvelope) -> Any:
+    return models.RuntimeTrigger.trigger_id == trigger.trigger_id
 
 
 def _record_output(db: Session, trigger_id: str, output: str) -> None:

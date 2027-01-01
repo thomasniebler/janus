@@ -107,6 +107,8 @@ class RuntimeTriggerResponse(BaseModel):
     next_attempt_at: datetime | None
     #: Scheduled occurrences that passed while Janus was not running; this run stands for them (at most 500 counted).
     skipped_occurrences: int = 0
+    #: A trial: reading tools ran, every other tool only recorded what it was called with.
+    dry_run: bool = False
     #: What the run actually produced, decoded from the trigger's persisted
     #: plan state (JAN-192): the automation's summary plus the trace of tools
     #: it invoked. Deliberately not sourced from ``RuntimeTrigger.payload``,
