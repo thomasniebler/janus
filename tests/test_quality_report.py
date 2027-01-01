@@ -144,7 +144,7 @@ def test_collect_measures_every_check_and_follows_the_schema(tmp_path):
     assert checks["types"] == {
         "status": "fail",
         "detail": "Found 3 errors in 2 files (checked 40 source files)",
-        "measurements": {"types.errors": 3},
+        "measurements": {"types.errors": 3, **qr.strict_scope()},
     }
     assert checks["dependencies"]["measurements"] == {"dependencies.blocking": 0, "dependencies.reported": 1}
     assert checks["deployment"]["status"] == "unavailable"
@@ -652,3 +652,53 @@ def test_finalize_cli_aborts_when_the_history_cannot_be_read(tmp_path, monkeypat
     with pytest.raises(subprocess.CalledProcessError):
         qr.main(["finalize", str(raw), "--out", str(out), "--repo", str(tmp_path)])
     assert not out.exists()
+
+
+def test_the_strict_scope_counts_files_and_whole_packages(tmp_path):
+    """A listed file counts once, a listed directory with everything below it; caches do not count."""
+    package = tmp_path / "src" / "janus"
+    (package / "schemas" / "nested").mkdir(parents=True)
+    (package / "__pycache__").mkdir()
+    for name in ("a.py", "b.py", "c.py", "schemas/__init__.py", "schemas/x.py", "schemas/nested/y.py"):
+        (package / name).write_text("", encoding="utf-8")
+    (package / "__pycache__" / "a.py").write_text("", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.mypy]\nfiles = ["src/janus/a.py", "src/janus/schemas", "src/janus/gone.py"]\n', encoding="utf-8"
+    )
+
+    assert qr.strict_scope(tmp_path) == {"types.strict_modules": 4, "types.strict_percent": 66.67}
+
+
+def test_a_module_leaving_the_strict_scope_is_a_regression():
+    """The scope is a ratchet: fewer strictly checked modules than the baseline is reported."""
+    first = qr.finalize(_report_with(**{"types.strict_modules": 57, "types.strict_percent": 14.0}), [])
+    second = qr.finalize(_report_with(**{"types.strict_modules": 56, "types.strict_percent": 13.8}), [first])
+
+    assert second["regressions"] == ["types.strict_modules", "types.strict_percent"]
+    assert second["baselines"] == {"types.strict_modules": 57, "types.strict_percent": 14.0}
+
+
+def test_broad_excepts_counts_handlers_that_swallow_everything(tmp_path):
+    """A handler that raises again, or names what it expects, is not counted."""
+    package = tmp_path / "src" / "janus"
+    package.mkdir(parents=True)
+    (package / "a.py").write_text(
+        "def f():\n"
+        "    try:\n        pass\n    except Exception:\n        return 1\n"  # counted
+        "    try:\n        pass\n    except:\n        pass\n"  # counted
+        "    try:\n        pass\n    except (ValueError, Exception) as e:\n        print(e)\n"  # counted
+        "    try:\n        pass\n    except Exception:\n        cleanup()\n        raise\n"
+        "    try:\n        pass\n    except (KeyError, ValueError):\n        pass\n",
+        encoding="utf-8",
+    )
+
+    assert qr.broad_excepts(tmp_path) == 3
+
+
+def test_more_broad_excepts_than_the_baseline_is_a_regression():
+    """The count may only fall."""
+    first = qr.finalize(_report_with(**{"complexity.broad_excepts": 180}), [])
+    second = qr.finalize(_report_with(**{"complexity.broad_excepts": 181}), [first])
+
+    assert second["regressions"] == ["complexity.broad_excepts"]
+    assert second["baselines"] == {"complexity.broad_excepts": 180}

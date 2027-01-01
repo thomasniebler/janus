@@ -259,7 +259,7 @@ def report(model: Model, results: list[Result], skipped: list[str], max_tokens: 
         "schema": "janus.evals/1",
         "model": model.label,
         "utility_model": model.utility_name,
-        "tool_selection_mode": os.environ.get("JANUS_TOOL_SELECTION_MODE") or "selector",
+        "tool_selection_mode": os.environ.get("JANUS_TOOL_SELECTION_MODE") or "on_demand",
         "scenarios": len(results),
         "passed": passed,
         "pass_rate": round(passed / len(results), 3) if results else None,

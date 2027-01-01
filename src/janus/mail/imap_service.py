@@ -10,8 +10,10 @@ from email import utils as email_utils
 from typing import TYPE_CHECKING, Any
 
 from imapclient import IMAPClient
+from sqlalchemy import select
 
 from janus import database, event_logger, models, security, status_service
+from janus.mail.incoming_mail import KEPT_HEADERS, IncomingMail, MailAttachment
 from janus.services import mailbox_oauth_service
 from janus.time_utils import format_imap_date
 
@@ -30,23 +32,30 @@ _DEFAULT_INITIAL_LOOKBACK_DAYS = 30
 INITIAL_LOOKBACK_DAYS = _DEFAULT_INITIAL_LOOKBACK_DAYS
 
 
+def _header(message: email.message.Message, name: str) -> str:
+    """A header as text; a missing one is empty."""
+    value = message.get(name)
+    return str(value).strip() if value is not None else ""
+
+
+def _arrival_order(mail: IncomingMail) -> tuple[datetime, int]:
+    """Sort key: when the mail arrived, then its UID."""
+    return (mail.received_at or datetime.min.replace(tzinfo=UTC), mail.uid or 0)
+
+
 def initial_history_limit(db: "Session | None" = None) -> int:
     """Returns the configured cap for a mailbox's first catch-up (``Settings.initial_sync_email_limit``).
 
     If *db* is provided, the existing session is used and not closed.
     If *db* is None a short-lived session is created and closed here.
     """
-    own_session = db is None
-    if own_session:
-        db = database.SessionLocal()
+    session = db if db is not None else database.SessionLocal()
     try:
-        settings = db.query(models.Settings).first()
-        if settings and settings.initial_sync_email_limit > 0:
-            return settings.initial_sync_email_limit
-        return _DEFAULT_INITIAL_HISTORY_LIMIT
+        limit = session.execute(select(models.Settings.initial_sync_email_limit).limit(1)).scalar_one_or_none()
+        return limit if limit is not None and limit > 0 else _DEFAULT_INITIAL_HISTORY_LIMIT
     finally:
-        if own_session:
-            db.close()
+        if db is None:
+            session.close()
 
 
 class IMAPMonitor:
@@ -61,8 +70,14 @@ class IMAPMonitor:
                 deactivated or deleted). A monitor without one runs until its thread dies.
         """
         self.account = account
-        self.client = None
+        self.client: IMAPClient | None = None
         self._stop = stop_event or threading.Event()
+
+    def _server(self) -> IMAPClient:
+        """The open connection; using the mailbox before :meth:`connect` is a programming error."""
+        if self.client is None:
+            raise RuntimeError(f"The IMAP monitor of {self.account.email} is not connected.")
+        return self.client
 
     @property
     def stopped(self) -> bool:
@@ -73,16 +88,16 @@ class IMAPMonitor:
         """Waits ``seconds`` unless asked to stop first; returns whether it was asked to stop."""
         return self._stop.wait(seconds)
 
-    def _idle_wait(self, seconds: float) -> list:
+    def _idle_wait(self, seconds: float) -> list[Any]:
         """Waits up to ``seconds`` inside IDLE for server responses, in one-second steps so a stop lands fast."""
         deadline = time.monotonic() + seconds
         while not self.stopped:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return []
-            responses = self.client.idle_check(timeout=min(1.0, remaining))
+            responses = self._server().idle_check(timeout=min(1.0, remaining))
             if responses:
-                return responses
+                return list(responses)
         return []
 
     def _fetch_in_batches(self, message_ids: list[Any], parts: list[bytes]) -> list[tuple[Any, dict[bytes, Any]]]:
@@ -90,7 +105,7 @@ class IMAPMonitor:
         results: list[tuple[Any, dict[bytes, Any]]] = []
         for start in range(0, len(message_ids), _FETCH_BATCH_SIZE):
             batch = message_ids[start : start + _FETCH_BATCH_SIZE]
-            fetched = self.client.fetch(batch, parts)
+            fetched = self._server().fetch(batch, parts)
             results.extend(fetched.items())
         return results
 
@@ -98,7 +113,7 @@ class IMAPMonitor:
         """Returns the configured cap for the first mailbox catch-up."""
         return initial_history_limit(db)
 
-    def connect(self):
+    def connect(self) -> None:
         """Connects to the IMAP server, logs in, and checks UIDVALIDITY."""
         try:
             self.client = IMAPClient(self.account.imap_server, port=self.account.imap_port, ssl=True)
@@ -112,7 +127,7 @@ class IMAPMonitor:
 
     def _check_uid_validity(self) -> None:
         """Checks UIDVALIDITY; clears cached emails and resets last_uid if it changed."""
-        status = self.client.folder_status("INBOX", ["UIDVALIDITY"])
+        status = self._server().folder_status("INBOX", ["UIDVALIDITY"])
         server_uid_validity = status[b"UIDVALIDITY"]
 
         db = database.SessionLocal()
@@ -146,6 +161,11 @@ class IMAPMonitor:
         finally:
             db.close()
 
+    def _advance_past(self, mails: list[IncomingMail]) -> None:
+        """Remembers the last of ``mails`` (oldest first) as processed."""
+        if mails and mails[-1].uid is not None:
+            self.update_last_uid(mails[-1].uid)
+
     def update_last_uid(self, uid: int) -> None:
         """Persists the highest processed UID for this account."""
         db = database.SessionLocal()
@@ -158,7 +178,7 @@ class IMAPMonitor:
         finally:
             db.close()
 
-    def logout(self):
+    def logout(self) -> None:
         """Logs out from the IMAP server."""
         if self.client:
             try:
@@ -170,7 +190,7 @@ class IMAPMonitor:
                 )
             self.client = None
 
-    def mark_as_read(self, uid: Any):
+    def mark_as_read(self, uid: Any) -> None:
         """Marks a message as read on the server.
 
         Args:
@@ -179,7 +199,7 @@ class IMAPMonitor:
         if not self.client:
             self.connect()
         try:
-            self.client.add_flags(uid, [b"\\Seen"])
+            self._server().add_flags(uid, [b"\\Seen"])
             event_logger.log(
                 models.EventType.INFO, "IMAPMonitor", f"Marked email {uid} as read on {self.account.email}"
             )
@@ -218,26 +238,26 @@ class IMAPMonitor:
                 if part.get_content_disposition() == "attachment":
                     continue
                 payload = part.get_payload(decode=True)
-                if payload:
+                if isinstance(payload, bytes) and payload:
                     decoded = self._decode_payload(payload, part.get_content_charset()).strip()
                     if decoded:
                         text_parts.append(decoded)
         else:
             payload = message.get_payload(decode=True)
-            if payload:
+            if isinstance(payload, bytes) and payload:
                 decoded = self._decode_payload(payload, message.get_content_charset()).strip()
                 if decoded:
                     text_parts.append(decoded)
 
         return "\n\n".join(text_parts).strip()
 
-    def _extract_attachments(self, message: email.message.Message) -> list[dict]:
-        """Returns the message's attachment parts as ``{filename, mime_type, data}`` (JAN-242).
+    def _extract_attachments(self, message: email.message.Message) -> list[MailAttachment]:
+        """Returns the message's attachment parts (JAN-242).
 
         The processor stages them as knowledge sources once the email row exists;
         which of them are parsed (documents up to 10 MB) is decided there.
         """
-        attachments: list[dict] = []
+        attachments: list[MailAttachment] = []
         if not message.is_multipart():
             return attachments
         for part in message.walk():
@@ -247,9 +267,9 @@ class IMAPMonitor:
             if part.get_content_disposition() != "attachment" and not filename:
                 continue
             payload = part.get_payload(decode=True)
-            if payload is None:
+            if not isinstance(payload, bytes):
                 continue
-            attachments.append({"filename": filename, "mime_type": part.get_content_type(), "data": payload})
+            attachments.append(MailAttachment(filename=filename, mime_type=part.get_content_type(), data=payload))
         return attachments
 
     def _extract_snippet(self, message: email.message.Message, limit: int = 100) -> str:
@@ -317,7 +337,30 @@ class IMAPMonitor:
         )
         return datetime.now(UTC)
 
-    def fetch_since_uid(self, last_uid: int = 0) -> list[dict]:
+    def _incoming(self, uid: int, data: dict[bytes, Any]) -> IncomingMail | None:
+        """The fetched message as an :class:`IncomingMail`; ``None`` when the server sent no message text."""
+        raw = data.get(b"BODY[]")
+        if not raw:
+            return None
+        message = email.message_from_bytes(raw)
+        sender_name, sender_address = email_utils.parseaddr(_header(message, "From"))
+        recipients = email_utils.getaddresses([_header(message, "To"), _header(message, "Cc")])
+        message_id = _header(message, "Message-ID")
+        return IncomingMail(
+            account_id=self.account.id,
+            uid=uid,
+            message_id=message_id or None,
+            sender=sender_address,
+            sender_name=sender_name,
+            recipients=tuple(address for _, address in recipients if address),
+            subject=_header(message, "Subject"),
+            body=self._extract_body(message),
+            received_at=self._resolve_received_at(message, internal_date=data.get(b"INTERNALDATE"), uid=uid),
+            headers={name: _header(message, name) for name in KEPT_HEADERS if message.get(name) is not None},
+            attachments=tuple(self._extract_attachments(message)),
+        )
+
+    def fetch_since_uid(self, last_uid: int = 0) -> list[IncomingMail]:
         """Fetches all emails with UID greater than last_uid.
 
         On the very first sync (last_uid == 0) only emails received within the
@@ -330,119 +373,76 @@ class IMAPMonitor:
                 date-bounded initial sync.
 
         Returns:
-            List[dict]: Email data dicts, ordered oldest first.
+            The fetched mails, oldest first.
         """
         if not self.client:
             self.connect()
 
         effective_last_uid = self.account.last_uid or last_uid
         if effective_last_uid > 0:
-            search_criteria: list = ["UID", f"{effective_last_uid + 1}:*"]
+            search_criteria: list[str] = ["UID", f"{effective_last_uid + 1}:*"]
         else:
             # Initial sync: only look back the configured default window so we
             # never pull years of history.
             cutoff = datetime.now(UTC) - timedelta(days=_DEFAULT_INITIAL_LOOKBACK_DAYS)
             search_criteria = ["SINCE", format_imap_date(cutoff)]
-        uids = self.client.search(search_criteria)
+        uids = self._server().search(search_criteria)
         if not uids:
             return []
         if effective_last_uid <= 0:
             # Secondary safety net: cap to the most recent N messages.
             uids = uids[-self._get_initial_history_limit() :]
 
-        results = []
+        results: list[IncomingMail] = []
         for uid, data in self._fetch_in_batches(uids, [b"BODY.PEEK[]", b"INTERNALDATE"]):
             if uid <= effective_last_uid:
                 continue  # Server may return the boundary UID; skip it
-            email_body = data.get(b"BODY[]")
-            if not email_body:
-                continue
-            internal_date = data.get(b"INTERNALDATE")
-            message = email.message_from_bytes(email_body)
+            mail = self._incoming(uid, data)
+            if mail is not None:
+                results.append(mail)
 
-            sender_name, sender_email = email_utils.parseaddr(message.get("From", ""))
-            subject = message.get("Subject")
-            message_id = message.get("Message-ID")
-
-            body = self._extract_body(message)
-            results.append(
-                {
-                    "uid": uid,
-                    "message_id": message_id,
-                    "sender": sender_email,
-                    "subject": subject,
-                    "snippet": body[:100].strip(),
-                    "body": body,
-                    "received_at": self._resolve_received_at(message, internal_date=internal_date, uid=uid),
-                    "account_id": self.account.id,
-                    "attachments": self._extract_attachments(message),
-                }
-            )
-
-        results.sort(key=lambda e: (e["received_at"], e["uid"]))
+        results.sort(key=_arrival_order)
         return results
 
-    def fetch_latest_emails(self, limit: int = 10) -> list[dict]:
+    def fetch_latest_emails(self, limit: int = 10) -> list[IncomingMail]:
         """Fetches the latest emails from the server, regardless of seen status.
 
         Args:
             limit (int): The number of emails to fetch.
 
         Returns:
-            List[dict]: A list of dictionary representations of the latest emails.
+            The latest mails, newest first.
         """
         if not self.client:
             self.connect()
 
         # Get all message IDs and take the last 'limit' ones
-        messages = self.client.search(["ALL"])
+        messages = self._server().search(["ALL"])
         if not messages:
             return []
 
         # messages are usually in ascending order of arrival, so we take the last ones
         latest_ids = messages[-limit:]
 
-        results = []
+        results: list[IncomingMail] = []
         # Use BODY.PEEK[] to avoid marking as seen
         for msgid, data in self._fetch_in_batches(latest_ids, [b"BODY.PEEK[]", b"INTERNALDATE"]):
-            email_body = data.get(b"BODY[]")
-            if not email_body:
-                continue
-            internal_date = data.get(b"INTERNALDATE")
-            message = email.message_from_bytes(email_body)
+            mail = self._incoming(msgid, data)
+            if mail is not None:
+                results.append(mail)
 
-            sender_name, sender_email = email_utils.parseaddr(message.get("From"))
-            subject = message.get("Subject")
-            message_id = message.get("Message-ID")
-
-            body = self._extract_body(message)
-
-            results.append(
-                {
-                    "uid": msgid,
-                    "message_id": message_id,
-                    "sender": sender_email,
-                    "subject": subject,
-                    "snippet": body[:100].strip(),
-                    "body": body,
-                    "received_at": self._resolve_received_at(message, internal_date=internal_date, uid=msgid),
-                    "account_id": self.account.id,
-                    "attachments": self._extract_attachments(message),
-                }
-            )
-
-        results.sort(key=lambda e: (e["received_at"], e["uid"]), reverse=True)
+        results.sort(key=_arrival_order, reverse=True)
         return results
 
     def _write_heartbeat(self, status: models.MonitorStatus, error: str | None = None) -> None:
         """Persists monitor liveness and status to the database."""
         write_heartbeat(self.account, status, error)
 
-    def idle_loop(self, callback: Callable[[dict, Any], None]):
+    def idle_loop(self, callback: Callable[[IncomingMail, Any], None]) -> None:
         """Monitors for new emails using IDLE if supported.
 
         Args:
-            callback (Callable[[dict, Any], None]): A function to call with new email data and monitor instance.
+            callback: Called with each new mail and this monitor.
         """
         self.connect()
         event_logger.log(models.EventType.INFO, "IMAPMonitor", f"Starting IDLE loop for {self.account.email}")
@@ -453,9 +453,9 @@ class IMAPMonitor:
 
         while not self.stopped:
             try:
-                self.client.idle()
+                self._server().idle()
                 responses = self._idle_wait(_heartbeat_interval)
-                self.client.idle_done()
+                self._server().idle_done()
                 if self.stopped:
                     break
 
@@ -472,10 +472,9 @@ class IMAPMonitor:
                         {"action": "fetching_emails"},
                     )
                     new_emails = self.fetch_since_uid(self.account.last_uid or 0)
-                    for email_data in new_emails:
-                        callback(email_data, self)
-                    if new_emails:
-                        self.update_last_uid(new_emails[-1]["uid"])
+                    for mail in new_emails:
+                        callback(mail, self)
+                    self._advance_past(new_emails)
 
             except Exception as e:
                 error_msg = str(e)
@@ -489,10 +488,9 @@ class IMAPMonitor:
                     self.connect()
                     # Catch up on any emails that arrived during the outage
                     missed = self.fetch_since_uid(self.account.last_uid or 0)
-                    for email_data in missed:
-                        callback(email_data, self)
-                    if missed:
-                        self.update_last_uid(missed[-1]["uid"])
+                    for mail in missed:
+                        callback(mail, self)
+                    self._advance_past(missed)
                     self._write_heartbeat(models.MonitorStatus.RUNNING)
                     _last_heartbeat = time.monotonic()
                 except Exception:
@@ -532,7 +530,7 @@ def write_heartbeat(
                     service_id="mail-sync",
                     service_name="Mail Sync",
                     component_id=f"mail-account-{row.id}",
-                    component_name=row.name or row.email,
+                    component_name=row.name or row.email or "",
                     previous_status=previous_status,
                     new_status=next_status,
                     message=row.last_error or f"The {source} heartbeat is healthy.",
@@ -546,7 +544,7 @@ def write_heartbeat(
 def log_in(client: IMAPClient, account: models.EmailAccount) -> None:
     """Logs in with the account's password, or XOAUTH2 with a fresh token for a connected Google/Microsoft one."""
     if account.auth_type in (None, "password"):
-        client.login(account.username, security.security_service.decrypt(account.password))
+        client.login(account.username, security.security_service.decrypt(account.password or ""))
     else:
         client.oauth2_login(account.username, mailbox_oauth_service.imap_access_token(account))
 

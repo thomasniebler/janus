@@ -59,7 +59,7 @@ cd frontend && npm run dev  # frontend dev server on :5173
 
 Pull requests open as drafts, which run only the cheap CI checks. The test suites run once a pull request is ready for review. See [CLAUDE.md](CLAUDE.md) for the full contributor workflow.
 
-A SwiftUI iOS client prototype lives in [`ios/`](ios/).
+A SwiftUI iOS client prototype lives in [`ios/`](ios/). It is frozen: on a phone, install the web app to the Home Screen.
 
 ## Acknowledgements
 

@@ -7,7 +7,6 @@ import {
   type PageActions,
   type UIActionOutcome,
 } from '../contexts/uiActions';
-import { LEGACY_TOOL_MARKER_PREFIXES } from '../lib/toolCallEvents';
 import {
   createIntrospectionSession,
   parseIntrospectionRequest,
@@ -45,8 +44,7 @@ const NO_RUNTIME: UIActionOutcome = { ok: false, error: 'this view cannot perfor
  * `UIActionProvider` and answered on `socket` with
  * `{"type":"ui_action_result","action_id","ok","error"}`; a `__UI_INTROSPECT__`
  * frame (JAN-285) is answered from the page with
- * `{"type":"ui_introspection_result","request_id","ok","result","error"}`; the
- * deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers are dropped. Returns
+ * `{"type":"ui_introspection_result","request_id","ok","result","error"}`. Returns
  * whether the frame was one of these. The callback is stable for the socket's lifetime.
  */
 export const useChatSideFrames = (): ((message: string, socket: WebSocket) => boolean) => {
@@ -59,7 +57,6 @@ export const useChatSideFrames = (): ((message: string, socket: WebSocket) => bo
   const introspectionRef = useRef<IntrospectionSession | null>(null);
 
   return useCallback((message: string, socket: WebSocket) => {
-    if (LEGACY_TOOL_MARKER_PREFIXES.some((prefix) => message.startsWith(prefix))) return true;
     if (message.startsWith(UI_INTROSPECTION_PREFIX)) {
       const request = parseIntrospectionRequest(message.slice(UI_INTROSPECTION_PREFIX.length));
       if (!request || socket.readyState !== WebSocket.OPEN) return true;

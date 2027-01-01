@@ -10,8 +10,9 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy import inspect as sa_inspect
 
-from janus import config, graph_mail_service, models, security
-from janus.imap_service import IMAPMonitor
+from janus import config, models, security
+from janus.mail import graph_mail_service
+from janus.mail.imap_service import IMAPMonitor
 from janus.services import google_client, oauth_connection_service
 from janus.workers import email as email_worker
 

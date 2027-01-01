@@ -24,9 +24,10 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from janus import event_logger, llm_service, models, notifications, prompt_injection, trigger_contexts
+from janus import event_logger, models, notifications, prompt_injection, trigger_contexts
 from janus import trigger_definition_service as definitions
 from janus.builtin_trigger_types import BuiltinTrigger, PreparedRun
+from janus.services import mail_prompt
 from janus.trigger_events import TriggerEvent
 from janus.vacation_triggers import BUILTIN_VACATION_DIGEST, BUILTIN_VACATION_WATCH, VACATION_BUILTINS
 
@@ -144,9 +145,9 @@ def _prepare_digest(db: Session, user: models.User, _definition: models.TriggerD
         return PreparedRun(skip_output="No new digest emails since the last digest.", state=state)
 
     payloads, topic_ids = _build_digest_generation_payloads(db, filtered, user=user)
-    threads = llm_service._build_digest_topic_threads_text(payloads)  # noqa: SLF001 - shared prompt helper
+    threads = mail_prompt.digest_topic_threads_text(payloads)
     rendered = "\n\n".join(
-        llm_service.format_email_content(
+        mail_prompt.format_email_content(
             index,
             payload.get("sender"),
             payload.get("subject"),
@@ -159,7 +160,7 @@ def _prepare_digest(db: Session, user: models.User, _definition: models.TriggerD
         part
         for part in (
             trigger_contexts.pending_suggestions(db, user.id) or "",
-            llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING,
+            mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING,
             prompt_injection.prepared_context_block("topic thread summary", threads) if threads else "",
             f"--- Digest emails ({len(filtered)}, email ids: {', '.join(str(email.id) for email in filtered)}) ---",
             rendered,

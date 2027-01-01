@@ -23,7 +23,7 @@ from janus.services.ui_introspection import UI_INTROSPECTION_PREFIX
 OUTLINE = {
     "route": "/settings?tab=tools",
     "title": "Janus",
-    "viewport": {"width": 1280, "height": 800, "color_scheme": "dark", "ui_shell": "v1"},
+    "viewport": {"width": 1280, "height": 800, "color_scheme": "dark", "ui_shell": "v4"},
     "nodes": [
         {"ref": "e1", "role": "main", "depth": 0},
         {"ref": "e2", "role": "button", "name": "Save", "disabled": True, "depth": 1},

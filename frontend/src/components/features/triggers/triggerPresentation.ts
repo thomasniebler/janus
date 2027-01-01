@@ -18,8 +18,7 @@ import type { RuntimeTrigger, RuntimeTriggerKind, RuntimeTriggerStatus } from '.
 /**
  * Shared vocabulary for every trigger widget style.
  *
- * The three app shells (UIv1 glass, UIv2 phosphor terminal, UIv3 rusty console)
- * re-skin the same markup through the `uiv2:`/`uiv3:` Tailwind variants, so each
+ * The app shells re-skin the same markup through Tailwind variants such as `uiv2:`, so each
  * status and kind carries its palette here once instead of being forked per shell.
  */
 
@@ -52,28 +51,25 @@ export const STATUS_PRESENTATION: Record<RuntimeTriggerStatus, StatusPresentatio
   queued: {
     label: 'Queued',
     icon: CircleDashed,
-    // UIv3's palette is almost entirely rust, so "waiting" is carried by a muted
-    // tone rather than another shade of red that would read as a failure.
-    textClass: 'text-amber-600 dark:text-amber-300 uiv2:text-[#d9c25a] uiv3:text-v3-text-muted',
+    textClass: 'text-amber-600 dark:text-amber-300 uiv2:text-[#d9c25a]',
     badgeClass:
-      'border-amber-300 bg-amber-100 text-amber-700 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300 uiv2:rounded-none uiv2:border-[#5c5120] uiv2:bg-[#2a2510] uiv2:text-[#d9c25a] uiv3:rounded-none uiv3:border-v3-border-bright uiv3:bg-v3-surface-muted uiv3:text-v3-text-muted',
-    accentClass: 'bg-amber-400 uiv2:bg-[#d9c25a] uiv3:bg-v3-border-bright',
-    washClass: 'uiv2:bg-[#d9c25a]/[0.04] uiv3:bg-v3-surface-muted/40',
+      'border-amber-300 bg-amber-100 text-amber-700 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300 uiv2:rounded-none uiv2:border-[#5c5120] uiv2:bg-[#2a2510] uiv2:text-[#d9c25a]',
+    accentClass: 'bg-amber-400 uiv2:bg-[#d9c25a]',
+    washClass: 'uiv2:bg-[#d9c25a]/[0.04]',
     inFlight: false,
     isFailure: false,
   },
   running: {
     label: 'Running',
     icon: Loader2,
-    // Ember (not rust red) in UIv3, so "in flight" is never confused with "failed".
     // Explicit blues rather than `text-primary`/`bg-primary`: UIv2 rewrites those
     // two utilities globally to its lime accent, which would collide with
     // "completed" and make a running trigger look finished.
-    textClass: 'text-blue-600 dark:text-blue-300 uiv2:text-v2-cyan uiv3:text-v3-ember',
+    textClass: 'text-blue-600 dark:text-blue-300 uiv2:text-v2-cyan',
     badgeClass:
-      'border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300 uiv2:rounded-none uiv2:border-v2-cyan/40 uiv2:bg-v2-cyan/10 uiv2:text-v2-cyan uiv3:rounded-none uiv3:border-v3-ember/60 uiv3:bg-v3-ember/10 uiv3:text-v3-ember',
-    accentClass: 'bg-blue-500 uiv2:bg-v2-cyan uiv3:bg-v3-ember',
-    washClass: 'uiv2:bg-v2-cyan/[0.05] uiv3:bg-v3-ember/[0.05]',
+      'border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300 uiv2:rounded-none uiv2:border-v2-cyan/40 uiv2:bg-v2-cyan/10 uiv2:text-v2-cyan',
+    accentClass: 'bg-blue-500 uiv2:bg-v2-cyan',
+    washClass: 'uiv2:bg-v2-cyan/[0.05]',
     inFlight: true,
     isFailure: false,
   },
@@ -82,44 +78,44 @@ export const STATUS_PRESENTATION: Record<RuntimeTriggerStatus, StatusPresentatio
     icon: Hourglass,
     // Parked until the tasks it delegated finish (JAN-207): paused, not failed and
     // not spinning, so a violet tone distinct from queued amber and running blue.
-    textClass: 'text-violet-600 dark:text-violet-300 uiv2:text-[#b48ead] uiv3:text-[#c9a46a]',
+    textClass: 'text-violet-600 dark:text-violet-300 uiv2:text-[#b48ead]',
     badgeClass:
-      'border-violet-300 bg-violet-100 text-violet-700 dark:border-violet-800 dark:bg-violet-900/30 dark:text-violet-300 uiv2:rounded-none uiv2:border-[#5a4157] uiv2:bg-[#241a23] uiv2:text-[#b48ead] uiv3:rounded-none uiv3:border-[#5c4a2c] uiv3:bg-[#1f1a10] uiv3:text-[#c9a46a]',
-    accentClass: 'bg-violet-500 uiv2:bg-[#b48ead] uiv3:bg-[#c9a46a]',
-    washClass: 'uiv2:bg-[#b48ead]/[0.04] uiv3:bg-[#c9a46a]/[0.04]',
+      'border-violet-300 bg-violet-100 text-violet-700 dark:border-violet-800 dark:bg-violet-900/30 dark:text-violet-300 uiv2:rounded-none uiv2:border-[#5a4157] uiv2:bg-[#241a23] uiv2:text-[#b48ead]',
+    accentClass: 'bg-violet-500 uiv2:bg-[#b48ead]',
+    washClass: 'uiv2:bg-[#b48ead]/[0.04]',
     inFlight: false,
     isFailure: false,
   },
   completed: {
     label: 'Completed',
     icon: CheckCircle2,
-    textClass: 'text-green-600 dark:text-green-400 uiv2:text-v2-accent uiv3:text-[#9bbf6a]',
+    textClass: 'text-green-600 dark:text-green-400 uiv2:text-v2-accent',
     badgeClass:
-      'border-green-300 bg-green-100 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300 uiv2:rounded-none uiv2:border-v2-accent/40 uiv2:bg-v2-accent-soft uiv2:text-v2-accent uiv3:rounded-none uiv3:border-[#4d5c33] uiv3:bg-[#1b2113] uiv3:text-[#9bbf6a]',
-    accentClass: 'bg-green-500 uiv2:bg-v2-accent uiv3:bg-[#9bbf6a]',
-    washClass: 'uiv2:bg-v2-accent-soft/50 uiv3:bg-[#9bbf6a]/[0.04]',
+      'border-green-300 bg-green-100 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300 uiv2:rounded-none uiv2:border-v2-accent/40 uiv2:bg-v2-accent-soft uiv2:text-v2-accent',
+    accentClass: 'bg-green-500 uiv2:bg-v2-accent',
+    washClass: 'uiv2:bg-v2-accent-soft/50',
     inFlight: false,
     isFailure: false,
   },
   failed: {
     label: 'Failed',
     icon: XCircle,
-    textClass: 'text-red-600 dark:text-red-400 uiv2:text-[#ff6b5e] uiv3:text-v3-accent-bright',
+    textClass: 'text-red-600 dark:text-red-400 uiv2:text-[#ff6b5e]',
     badgeClass:
-      'border-red-300 bg-red-100 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300 uiv2:rounded-none uiv2:border-[#5c211d] uiv2:bg-[#2a0f0d] uiv2:text-[#ff6b5e] uiv3:rounded-none uiv3:border-v3-accent uiv3:bg-v3-accent-soft uiv3:text-v3-accent-bright',
-    accentClass: 'bg-red-500 uiv2:bg-[#ff6b5e] uiv3:bg-v3-accent',
-    washClass: 'bg-red-500/[0.03] uiv2:bg-[#ff6b5e]/[0.05] uiv3:bg-v3-accent-soft',
+      'border-red-300 bg-red-100 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300 uiv2:rounded-none uiv2:border-[#5c211d] uiv2:bg-[#2a0f0d] uiv2:text-[#ff6b5e]',
+    accentClass: 'bg-red-500 uiv2:bg-[#ff6b5e]',
+    washClass: 'bg-red-500/[0.03] uiv2:bg-[#ff6b5e]/[0.05]',
     inFlight: false,
     isFailure: true,
   },
   exhausted: {
     label: 'Exhausted',
     icon: AlertOctagon,
-    textClass: 'text-red-700 dark:text-red-300 uiv2:text-[#ff8a7d] uiv3:text-v3-accent',
+    textClass: 'text-red-700 dark:text-red-300 uiv2:text-[#ff8a7d]',
     badgeClass:
-      'border-red-400 bg-red-200 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200 uiv2:rounded-none uiv2:border-[#7a2a24] uiv2:bg-[#3a1512] uiv2:text-[#ff8a7d] uiv3:rounded-none uiv3:border-v3-accent-dim uiv3:bg-[#2a0f08] uiv3:text-v3-accent',
-    accentClass: 'bg-red-700 uiv2:bg-[#ff8a7d] uiv3:bg-v3-accent-dim',
-    washClass: 'bg-red-500/[0.05] uiv2:bg-[#ff8a7d]/[0.06] uiv3:bg-v3-accent-soft',
+      'border-red-400 bg-red-200 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200 uiv2:rounded-none uiv2:border-[#7a2a24] uiv2:bg-[#3a1512] uiv2:text-[#ff8a7d]',
+    accentClass: 'bg-red-700 uiv2:bg-[#ff8a7d]',
+    washClass: 'bg-red-500/[0.05] uiv2:bg-[#ff8a7d]/[0.06]',
     inFlight: false,
     isFailure: true,
   },
@@ -127,11 +123,11 @@ export const STATUS_PRESENTATION: Record<RuntimeTriggerStatus, StatusPresentatio
     label: 'Cancelled',
     icon: Ban,
     // A deliberate, user-initiated stop -- neutral, not a failure tone.
-    textClass: 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted',
+    textClass: 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted',
     badgeClass:
-      'border-gray-300 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-300 uiv2:rounded-none uiv2:border-v2-text-muted/30 uiv2:bg-v2-surface-muted uiv2:text-v2-text-muted uiv3:rounded-none uiv3:border-v3-border-bright uiv3:bg-v3-surface-muted uiv3:text-v3-text-muted',
-    accentClass: 'bg-gray-400 uiv2:bg-v2-text-muted uiv3:bg-v3-text-muted',
-    washClass: 'uiv2:bg-v2-text-muted/[0.04] uiv3:bg-v3-surface-muted/40',
+      'border-gray-300 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-300 uiv2:rounded-none uiv2:border-v2-text-muted/30 uiv2:bg-v2-surface-muted uiv2:text-v2-text-muted',
+    accentClass: 'bg-gray-400 uiv2:bg-v2-text-muted',
+    washClass: 'uiv2:bg-v2-text-muted/[0.04]',
     inFlight: false,
     isFailure: false,
   },

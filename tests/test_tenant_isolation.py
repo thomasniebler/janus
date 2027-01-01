@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 
 from janus import config, models, security, time_utils, tool_policy
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import mailbox_service
 
 # ---------------------------------------------------------------------------
@@ -798,16 +799,18 @@ def recording_llm(monkeypatch):
     return _RecordingLLM
 
 
-def _incoming(account: models.EmailAccount, subject: str) -> dict:
-    return {
-        "message_id": f"<incoming-{subject.replace(' ', '-')}-{account.id}@test>",
-        "account_id": account.id,
-        "uid": 1,
-        "subject": subject,
-        "sender": _SHARED_SENDER,
-        "snippet": f"{subject} snippet",
-        "received_at": time_utils.utcnow(),
-    }
+def _incoming(account: models.EmailAccount, subject: str) -> IncomingMail:
+    return IncomingMail.from_mapping(
+        {
+            "message_id": f"<incoming-{subject.replace(' ', '-')}-{account.id}@test>",
+            "account_id": account.id,
+            "uid": 1,
+            "subject": subject,
+            "sender": _SHARED_SENDER,
+            "snippet": f"{subject} snippet",
+            "received_at": time_utils.utcnow(),
+        }
+    )
 
 
 def _add_priority_rule(db, user_id: int | None, priority: models.Priority, *, order: int) -> models.Rule:
@@ -819,7 +822,7 @@ def _add_priority_rule(db, user_id: int | None, priority: models.Priority, *, or
 
 def test_a_rule_never_classifies_bs_incoming_mail(db, recording_llm):
     """A's earlier-ordered SPAM rule never files B's mail; B's own rule decides it (JAN-295)."""
-    from janus import processor
+    from janus.mail import processor
 
     alice, bob = _make_user(db, "alice"), _make_user(db, "bob")
     account_a, account_b = _add_email_account(db, alice), _add_email_account(db, bob)
@@ -835,7 +838,7 @@ def test_a_rule_never_classifies_bs_incoming_mail(db, recording_llm):
 
 def test_a_rule_alone_never_matches_bs_mail(db):
     """Without a rule of B's own no rule matches B's mail (JAN-295); mail without an owner matches none."""
-    from janus import processor
+    from janus.mail import processor
     from janus.services.email_service import EmailService
 
     alice, bob = _make_user(db, "alice"), _make_user(db, "bob")
@@ -888,7 +891,7 @@ def _seed_two_reminder_owners(db):
 
 def test_bs_email_extraction_context_never_contains_a_reminders_or_planner_events(db, recording_llm):
     """Processing B's mail feeds only B's reminders and planner outlook to every extractor (JAN-296)."""
-    from janus import processor
+    from janus.mail import processor
 
     _, bob, _, account_b = _seed_two_reminder_owners(db)
     _add_priority_rule(db, bob.id, models.Priority.IMPORTANT, order=0)

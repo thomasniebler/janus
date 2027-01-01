@@ -5,7 +5,7 @@ import { BlockFrame } from './BlockFrame';
 
 const STYLE_CLASSES: Record<UIBlockAction['style'], string> = {
   primary:
-    'border-primary bg-primary text-white hover:opacity-90 uiv2:border-v2-accent uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:border-v3-accent uiv3:bg-v3-accent',
+    'border-primary bg-primary text-white hover:opacity-90 uiv2:border-v2-accent uiv2:bg-v2-accent uiv2:text-v2-bg',
   secondary:
     'border-gray-300 bg-white text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700',
   danger: 'border-red-400 bg-white text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-gray-800 dark:text-red-300',

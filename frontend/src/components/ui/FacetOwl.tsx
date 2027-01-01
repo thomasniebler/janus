@@ -3,7 +3,7 @@ import React from 'react';
 import type { OwlMood } from './Owl';
 
 /** The shells whose mark is the faceted owl; UIv4 has its own character (`Owl`). */
-export type FacetShell = 'v1' | 'v2' | 'v3' | 'v5';
+export type FacetShell = 'v2' | 'v5';
 
 interface Palette {
   leftBrow: string;
@@ -21,19 +21,11 @@ interface Palette {
   font: string;
 }
 
-/** The colours of `public/assets/janus-v1.svg` to `janus-v3.svg`, plus what the eyes need. */
+/** The colours of the owls under `public/assets/`, plus what the eyes need. */
 const PALETTES: Record<FacetShell, Palette> = {
-  v1: {
-    leftBrow: '#dbe9ff', rightBrow: '#4d93ff', face: '#0b1e4a', wing: '#1f55b8', body: '#123577', edge: 'none',
-    ring: '#8ec1ff', countEye: '#ffc65c', countText: '#0b1e4a', beak: '#ffb347', beakShade: '#ec8a1c', font: 'Inter, system-ui, sans-serif',
-  },
   v2: {
     leftBrow: '#dde8e2', rightBrow: '#c6f24a', face: '#04070a', wing: '#1a2a18', body: '#101b1f', edge: '#c6f24a',
     ring: '#c6f24a', countEye: '#3ee0d4', countText: '#04070a', beak: '#c6f24a', beakShade: '#8fb42c', font: 'ui-monospace, monospace',
-  },
-  v3: {
-    leftBrow: '#e6d7ce', rightBrow: '#c1451f', face: '#0d0605', wing: '#5a2618', body: '#3a1810', edge: '#8c3a24',
-    ring: '#e35c33', countEye: '#d9873f', countText: '#1a0b07', beak: '#c1451f', beakShade: '#e35c33', font: 'ui-monospace, monospace',
   },
   v5: {
     leftBrow: '#d7e2dc', rightBrow: '#4ade80', face: '#0d1210', wing: '#1b2621', body: '#131a17', edge: 'none',
@@ -45,7 +37,6 @@ const LEFT = 82;
 const RIGHT = 158;
 const EYE_Y = 82;
 const EYE_R = 31;
-const RIVETS = [[40, 20], [200, 20], [50, 104], [190, 104], [30, 140], [210, 140]];
 
 const onClock = (degrees: number, radius: number) => {
   const angle = (degrees * Math.PI) / 180;
@@ -153,35 +144,31 @@ interface FacetOwlProps {
   className?: string;
 }
 
-/** The owl of UIv1 to UIv3: their faceted mark, looking over an edge, with the moods and eyes of the UIv4 owl. */
+/** The owl of UIv2 and UIv5: their faceted mark, looking over an edge, with the moods and eyes of the UIv4 owl. */
 export const FacetOwl: React.FC<FacetOwlProps> = ({ shell, mood, time = new Date(), count = 0, label, className }) => {
   const colours = PALETTES[shell];
-  const isRound = shell === 'v1';
-  // UIv1's facets are rounded with a stroke in their own colour.
-  const rounded = (colour: string, width: number) => (isRound ? { stroke: colour, strokeWidth: width } : {});
   return (
     <svg
       viewBox="0 0 240 150"
       className={className}
-      strokeLinejoin={isRound ? 'round' : 'miter'}
+      strokeLinejoin="miter"
       data-owl-mood={mood}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
-      <g fill={colours.body} stroke={isRound ? colours.body : colours.edge} strokeWidth={isRound ? 6 : 1.5}>
+      <g fill={colours.body} stroke={colours.edge} strokeWidth={1.5}>
         <path d="M32 74 18 150H120V96Z" />
         <path d="M208 74 222 150H120V96Z" />
       </g>
-      <g fill={colours.wing} {...rounded(colours.wing, 6)}>
+      <g fill={colours.wing}>
         <path data-owl-wing="" d="M34 88 24 150H58Z" />
         <path d="M206 88 216 150H182Z" />
       </g>
-      <path d="M36 60 82 40 120 62 158 40 204 60 196 112 146 128 120 146 94 128 44 112Z" fill={colours.face} {...rounded(colours.face, 8)} />
-      <path d="M22 6 114 52V78L96 58 60 44 40 62Z" fill={colours.leftBrow} {...rounded(colours.leftBrow, 5)} />
-      <path d="M218 6 126 52V78L144 58 180 44 200 62Z" fill={colours.rightBrow} {...rounded(colours.rightBrow, 5)} />
+      <path d="M36 60 82 40 120 62 158 40 204 60 196 112 146 128 120 146 94 128 44 112Z" fill={colours.face} />
+      <path d="M22 6 114 52V78L96 58 60 44 40 62Z" fill={colours.leftBrow} />
+      <path d="M218 6 126 52V78L144 58 180 44 200 62Z" fill={colours.rightBrow} />
       <Eyes mood={mood} time={time} count={count} colours={colours} />
       <path data-owl-beak="" d="M120 92 133 108 120 138 107 108Z" fill={colours.beak} />
       <path d="M120 92 133 108 120 138Z" fill={colours.beakShade} />
-      {shell === 'v3' && RIVETS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={3} fill={colours.face} stroke={colours.countEye} strokeWidth={1} />)}
     </svg>
   );
 };

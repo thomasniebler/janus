@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
 import bootstrapSource from '../public/ui-shell-bootstrap.js?raw';
 import {
+  DEFAULT_UI_VERSION,
   LIGHT_UI_VERSIONS,
   UI_VERSIONS,
   UI_VERSION_HTML_CLASSES,
@@ -36,13 +37,13 @@ const appliedShell = (): UIVersion => {
     const name = UI_VERSION_HTML_CLASSES[version];
     return name !== null && classes.contains(name);
   });
-  return match ?? 'v1';
+  return match ?? DEFAULT_UI_VERSION;
 };
 
 describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () => {
   beforeEach(() => {
     document.documentElement.className = '';
-    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v1.svg" />';
+    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v4.svg" />';
   });
 
   const favicon = () => document.head.querySelector('link[rel~="icon"]')?.getAttribute('href');
@@ -78,34 +79,34 @@ describe('UI shell bootstrap (index.html → public/ui-shell-bootstrap.js)', () 
   });
 
   it('follows a ?ui= override with the favicon', () => {
-    runBootstrap({ search: '?ui=v3', cached: 'v2' });
-    expect(favicon()).toBe(UI_VERSION_ICONS.v3);
+    runBootstrap({ search: '?ui=v5', cached: 'v2' });
+    expect(favicon()).toBe(UI_VERSION_ICONS.v5);
   });
 
   it('lets ?ui= win over the cache and ignores unknown values', () => {
-    runBootstrap({ search: '?ui=v2', cached: 'v3' });
+    runBootstrap({ search: '?ui=v2', cached: 'v5' });
     expect(appliedShell()).toBe('v2');
 
     document.documentElement.className = '';
-    runBootstrap({ search: '?ui=v9', cached: 'v3' });
-    expect(appliedShell()).toBe('v3');
+    runBootstrap({ search: '?ui=v9', cached: 'v5' });
+    expect(appliedShell()).toBe('v5');
   });
 
-  it('falls back to the classic shell for an unknown cached value', () => {
-    document.documentElement.classList.add('ui-v3');
+  it('falls back to the default shell for an unknown cached value', () => {
+    document.documentElement.classList.add('ui-v5');
     runBootstrap({ cached: 'not-a-shell' });
-    expect(appliedShell()).toBe('v1');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(appliedShell()).toBe('v4');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('keeps the ?ui= escape hatch working when storage is blocked', () => {
-    runBootstrap({ search: '?ui=v3', storageBlocked: true });
-    expect(appliedShell()).toBe('v3');
+    runBootstrap({ search: '?ui=v5', storageBlocked: true });
+    expect(appliedShell()).toBe('v5');
 
     document.documentElement.className = 'ui-v2';
     runBootstrap({ storageBlocked: true });
-    expect(appliedShell()).toBe('v1');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(appliedShell()).toBe('v4');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('knows exactly the shells uiVersion.ts declares', () => {

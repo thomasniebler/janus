@@ -49,9 +49,7 @@ test('chat replies keep inspectable tool calls, live and after a reload', async 
       ws.send('__TOOL_SELECTION__:' + JSON.stringify({ task_id: 't', step_id: 's', tools: [], denied: [] }));
       ws.send('__START__');
       ws.send('__TOOL_EVENT__:' + JSON.stringify({ ...searchCall, phase: 'start', result_preview: null, duration_ms: null }));
-      ws.send('__TOOL_CALL__:search_emails');
       ws.send('__TOOL_EVENT__:' + JSON.stringify(finishedSearch));
-      ws.send('__TOOL_RESULT__:search_emails');
       ws.send('__TOOL_EVENT__:' + JSON.stringify(blockedCall));
       ws.send(REPLY);
       ws.send('__END__');

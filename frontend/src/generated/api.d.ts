@@ -143,7 +143,7 @@ export interface paths {
         head?: never;
         /**
          * Update Ui Preference
-         * @description Switches the current user's app shell between the classic UI (v1), UIv2 and UIv3.
+         * @description Switches the current user's app shell to another look.
          */
         patch: operations["update_ui_preference_api_auth_me_ui_preference_patch"];
         trace?: never;
@@ -12957,7 +12957,7 @@ export interface components {
              * Ui Version
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
+            ui_version: "v2" | "v4" | "v5";
         };
         /**
          * User
@@ -12982,10 +12982,10 @@ export interface components {
             google_linked: boolean;
             /**
              * Ui Version
-             * @default v1
+             * @default v4
              * @enum {string}
              */
-            ui_version: "v1" | "v2" | "v3" | "v4" | "v5";
+            ui_version: "v2" | "v4" | "v5";
         };
         /**
          * UserCreate

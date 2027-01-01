@@ -12,8 +12,8 @@ import { conversationTitle } from './conversationTitle';
 
 /** Lines shown above the transcript before "earlier ones" is pressed. */
 const SHOWN_ABOVE = 5;
-const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted';
-const ACCENT = 'text-primary dark:text-blue-300 uiv2:text-v2-accent uiv3:text-v3-ember uiv4:text-v4-ink';
+const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted';
+const ACCENT = 'text-primary dark:text-blue-300 uiv2:text-v2-accent uiv4:text-v4-ink';
 
 const shortDate = (value: string | null | undefined) =>
   formatServerDate(value, { day: 'numeric', month: 'short' }) ?? '';

@@ -146,3 +146,31 @@ def test_ensure_runtime_initialized_configures_trigger_handler_when_enabled(monk
     startup.ensure_runtime_initialized()
 
     assert startup._runtime_trigger_handler_factory is not None
+
+
+def test_the_app_starts_and_stops_its_runtime_through_one_lifespan(monkeypatch):
+    """Startup and shutdown hang on the app's lifespan; the deprecated event hooks are gone."""
+    import warnings
+
+    from fastapi.testclient import TestClient
+
+    from janus import app_factory
+
+    calls: list[str] = []
+
+    async def start() -> None:
+        calls.append("start")
+
+    async def stop() -> None:
+        calls.append("stop")
+
+    monkeypatch.setattr(app_factory, "initialize_first_run_setup", start)
+    monkeypatch.setattr(app_factory, "shutdown_runtime_workers", stop)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        api = app_factory.create_fastapi_app()
+    assert not api.router.on_startup and not api.router.on_shutdown
+
+    with TestClient(api):
+        assert calls == ["start"]
+    assert calls == ["start", "stop"]

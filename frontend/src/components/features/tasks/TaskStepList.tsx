@@ -6,12 +6,12 @@ import type { RuntimeStepTrace, RuntimeTaskStep } from '../../../lib/runtimeTask
 const STEP_ICONS: Record<string, { icon: LucideIcon; className: string; label: string }> = {
   pending: { icon: CircleDashed, className: 'text-gray-400', label: 'Pending' },
   running: { icon: Loader2, className: 'animate-spin text-primary', label: 'Running' },
-  completed: { icon: CheckCircle2, className: 'text-green-500 uiv3:text-v3-text', label: 'Completed' },
+  completed: { icon: CheckCircle2, className: 'text-green-500', label: 'Completed' },
   failed: { icon: XCircle, className: 'text-red-500', label: 'Failed' },
 };
 
 const chipClassName =
-  'rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] dark:border-gray-700 dark:bg-gray-900/50 uiv2:rounded-none uiv3:rounded-none';
+  'rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] dark:border-gray-700 dark:bg-gray-900/50 uiv2:rounded-none';
 
 const ToolChips: React.FC<{ label: string; tools: string[] }> = ({ label, tools }) => (
   <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -57,7 +57,7 @@ const TaskStepItem: React.FC<{ step: RuntimeTaskStep; index: number }> = ({ step
   const presentation = STEP_ICONS[step.status] ?? STEP_ICONS.pending;
   const Icon = presentation.icon;
   return (
-    <li className="rounded-xl border border-gray-200 p-3 dark:border-gray-700 uiv2:rounded-none uiv3:rounded-none" data-testid="task-step" data-step-status={step.status}>
+    <li className="rounded-xl border border-gray-200 p-3 dark:border-gray-700 uiv2:rounded-none" data-testid="task-step" data-step-status={step.status}>
       <div className="flex items-start gap-2">
         <Icon size={16} className={`mt-0.5 shrink-0 ${presentation.className}`} aria-label={presentation.label} />
         <div className="min-w-0 flex-1 space-y-2">

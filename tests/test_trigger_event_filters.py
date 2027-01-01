@@ -5,9 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from janus import builtin_triggers, config, models, processor, trigger_approval
+from janus import builtin_triggers, config, models, trigger_approval
 from janus import trigger_definition_service as definitions
 from janus import trigger_proposal_service as proposals
+from janus.mail import processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.trigger_event_filters import (
     EventFilterError,
     matches,
@@ -217,16 +219,18 @@ def mail_owner(db, monkeypatch):
 
 
 def _mail(account, sender):
-    return {
-        "message_id": f"<{sender}>",
-        "account_id": account.id,
-        "uid": zlib.crc32(sender.encode()),
-        "subject": "Hello",
-        "sender": sender,
-        "snippet": "Hi",
-        "body": "Hi",
-        "received_at": NOW,
-    }
+    return IncomingMail.from_mapping(
+        {
+            "message_id": f"<{sender}>",
+            "account_id": account.id,
+            "uid": zlib.crc32(sender.encode()),
+            "subject": "Hello",
+            "sender": sender,
+            "snippet": "Hi",
+            "body": "Hi",
+            "received_at": NOW,
+        }
+    )
 
 
 def test_mail_no_mail_trigger_accepts_is_classified_synchronously(db, mail_owner):
@@ -300,9 +304,9 @@ def test_mail_turned_away_after_the_pre_check_is_classified_not_stranded(db, mai
     )()
     original = proc._mail_event_owner  # noqa: SLF001
 
-    def race(email_data, rule_priority):
-        owner = original(email_data, rule_priority)  # the pre-check still sees a free slot ...
-        if email_data["sender"] == "second@example.com":
+    def race(mail, rule_priority):
+        owner = original(mail, rule_priority)  # the pre-check still sees a free slot ...
+        if mail.sender == "second@example.com":
             definitions.emit_event(db, user.id, "mail.received", "<concurrent>", {"from": "x"})  # ... another takes it
         return owner
 

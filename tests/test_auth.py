@@ -438,14 +438,14 @@ def _ui_preference_client(client, db):
     return client
 
 
-def test_ui_preference_defaults_to_v1(client, db):
-    """New accounts start on the classic UI shell."""
+def test_ui_preference_defaults_to_the_owl(client, db):
+    """New accounts start on the Owl look."""
     auth_client = _ui_preference_client(client, db)
 
     response = auth_client.get("/api/auth/me")
 
     assert response.status_code == 200
-    assert response.json()["ui_version"] == "v1"
+    assert response.json()["ui_version"] == "v4"
 
 
 def test_ui_preference_round_trips_and_persists(client, db):
@@ -462,7 +462,7 @@ def test_ui_preference_round_trips_and_persists(client, db):
     assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == "v2"
 
 
-@pytest.mark.parametrize("shell", ["v3", "v4", "v5"])
+@pytest.mark.parametrize("shell", ["v4", "v5"])
 def test_ui_preference_round_trips_every_newer_shell(client, db, shell):
     """The shells added after UIv2 round-trip through the API and the database like UIv2 does."""
     auth_client = _ui_preference_client(client, db)
@@ -477,16 +477,16 @@ def test_ui_preference_round_trips_every_newer_shell(client, db, shell):
     assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == shell
 
 
-def test_ui_preference_can_switch_back_to_v1(client, db):
-    """Users can always return to the classic UI shell."""
+def test_ui_preference_can_switch_back_to_the_default(client, db):
+    """Users can always return to the default look."""
     auth_client = _ui_preference_client(client, db)
 
-    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v3"}).status_code == 200
-    back_response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v1"})
+    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v5"}).status_code == 200
+    back_response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v4"})
 
     assert back_response.status_code == 200
-    assert back_response.json()["ui_version"] == "v1"
-    assert auth_client.get("/api/auth/me").json()["ui_version"] == "v1"
+    assert back_response.json()["ui_version"] == "v4"
+    assert auth_client.get("/api/auth/me").json()["ui_version"] == "v4"
 
 
 def test_ui_preference_rejects_unknown_values(client, db):
@@ -496,7 +496,7 @@ def test_ui_preference_rejects_unknown_values(client, db):
     response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v9"})
 
     assert response.status_code == 422
-    assert auth_client.get("/api/auth/me").json()["ui_version"] == "v1"
+    assert auth_client.get("/api/auth/me").json()["ui_version"] == "v4"
 
 
 def test_ui_preference_requires_authentication(client, db):
@@ -534,3 +534,11 @@ def test_revoked_session_prune_releases_the_sqlite_write_lock(tmp_path, monkeypa
         request_db.close()
         other_db.close()
         engine.dispose()
+
+
+@pytest.mark.parametrize("look", ["v1", "v3"])
+def test_a_removed_look_is_refused(client, db, look):
+    """Classic and Rusty Console are gone: the API takes neither."""
+    auth_client = _ui_preference_client(client, db)
+
+    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": look}).status_code == 422

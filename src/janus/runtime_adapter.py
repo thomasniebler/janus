@@ -51,6 +51,7 @@ from janus.tool_policy import UNATTENDED_TASK_MODES, locked_reason
 from janus.tool_registry import (
     ToolBuildContext,
     ToolRegistry,
+    ToolRegistryEntry,
     ToolSelection,
     ToolSelectionDenial,
     ToolSelectionRequest,
@@ -366,12 +367,12 @@ class RuntimeAdapter:
         awaiting_confirmation: list[str] = []
         confirmation_denials: list[ToolSelectionDenial] = []
 
-        def needs_confirmation(entry) -> bool:
+        def needs_confirmation(entry: ToolRegistryEntry) -> bool:
             if blocked_tool_ids is not None:
                 return entry.id in blocked_tool_ids
             return entry.confirmation in _CONFIRMATION_GATED_LEVELS
 
-        def asks_first(entry) -> bool:
+        def asks_first(entry: ToolRegistryEntry) -> bool:
             return needs_confirmation(entry) and entry.id not in confirmed_tool_ids
 
         for entry in raw_selection.entries:
@@ -428,19 +429,19 @@ class RuntimeAdapter:
             entries_by_id = {entry.id: entry for entry in self.registry.entries()}
             offered = {tool.name for tool in tools}
             for denial in (*raw_selection.denials, *confirmation_denials):
-                entry = entries_by_id.get(denial.tool_id)
-                if entry is None or denial.reason not in STUBBED_DENIAL_REASONS:
+                denied = entries_by_id.get(denial.tool_id)
+                if denied is None or denial.reason not in STUBBED_DENIAL_REASONS:
                     continue
                 try:
-                    denied_tools = list(entry.builder(build_context))
+                    denied_tools = list(denied.builder(build_context))
                 except Exception:  # noqa: BLE001 - an unbuildable toolbox simply gets no stub
                     continue
                 for tool in denied_tools:
                     if tool.name in offered:
                         continue
                     offered.add(tool.name)
-                    tool_ids_by_name[tool.name] = entry.id
-                    tools.append(refusal_stub(tool, entry.id, denial.reason, call_log, self.user.id, entry.docs_ref))
+                    tool_ids_by_name[tool.name] = denied.id
+                    tools.append(refusal_stub(tool, denied.id, denial.reason, call_log, self.user.id, denied.docs_ref))
 
         final_selection = ToolSelection(
             entries=tuple(confirmed_entries),

@@ -37,7 +37,7 @@ def ingestible_mail():
     until ``set_email_priority`` runs; ingesting it earlier could send mail
     that ends up SPAM or IGNORE to a cloud embedding provider.
     """
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON  # processor imports this module
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON  # processor imports this module
 
     email = models.EmailRecord
     return and_(

@@ -168,7 +168,7 @@ class WatchBatch:
 
 def watch_batch(db: Session, user_id: int, period: models.VacationPeriod, now: datetime) -> WatchBatch:
     """Return the unjudged entries, oldest first. Mail still being classified, and what follows it, waits."""
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON
 
     vips = vacation_service.vip_tokens(db, user_id)
     entries: list[Entry] = []

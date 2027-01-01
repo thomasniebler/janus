@@ -10,7 +10,7 @@ import { summarizeTurn, TurnTimelineDockContext } from './turnTimelineDock';
 
 const POPOVER_CLASS = [
   'absolute right-0 top-full z-30 mt-1 max-h-[min(24rem,60dvh)] w-full max-w-md space-y-3 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 text-left text-xs text-gray-600 shadow-2xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300',
-  'uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-bg uiv4:rounded-[22px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink',
+  'uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv4:rounded-[22px] uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink',
 ].join(' ');
 
 const DeniedTools: React.FC<{ denied: ToolSelectionEvent['denied'] }> = ({ denied }) =>

@@ -330,7 +330,7 @@ export const userSchema = z.looseObject({
   last_login: z.string().nullable().optional(),
   google_linked: z.boolean(),
   // A shell this build does not know (a newer backend) falls back to the default shell
-  // instead of failing sign-in; `App.tsx` treats a missing value as 'v1'.
+  // instead of failing sign-in; `App.tsx` treats a missing value as the default.
   ui_version: z.enum(UI_VERSIONS).optional().catch(undefined),
 });
 

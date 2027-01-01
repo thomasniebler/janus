@@ -5,8 +5,8 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 | Area | Files |
 | --- | --- |
 | Shell registry | `appShells.ts`, `useAppShell.ts`: lazy shell loader for `App.tsx`; ids in `../contexts/uiVersion.ts` |
-| `layout/` | UIv1 classic shell, `layout/CompactNav.tsx` (narrow row of UIv1 to UIv3), `layout/PhoneChatFrame.tsx` + `layout/PhoneMenu.tsx` (full-screen chat on a phone), `layout/OwlBand.tsx` (the owl in UIv1 to UIv3: band, or in the header on a phone), plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
-| `layout-v2/`, `layout-v3/` | UIv2 terminal and UIv3 rusty-console shells; UIv2 page sidebars: `layout-v2/ShellRail.tsx`, `layout-v2/shellRailsContext.ts` |
+| `layout/` | parts the shells share: `layout/CompactNav.tsx` (narrow row of UIv2), `layout/PhoneChatFrame.tsx` + `layout/PhoneMenu.tsx` (full-screen chat on a phone), `layout/OwlBand.tsx` (the owl in UIv2: band, or in the header on a phone), plus nav shared by every shell (`layout/useNavItems.ts`, PageSectionNav, NavBadge) |
+| `layout-v2/` | UIv2 terminal shell; its page sidebars: `layout-v2/ShellRail.tsx`, `layout-v2/shellRailsContext.ts` |
 | `layout-v4/` | UIv4 owl shell (light): `LayoutV4.tsx` (chat panel, talk bar), `AppNavV4.tsx` |
 | `layout-v5/` | UIv5 plain shell (dark, minimal): `LayoutV5.tsx` (left navigation, owl top bar, chat column) |
 | `features/now/` | The owl's home page (`../pages/NowPage.tsx`): the first open question, day ahead, important mail, mood in `useOwlStatus.ts` |
@@ -26,6 +26,6 @@ React components; each one's stories, tests and `*Fixtures.ts` sit next to it. B
 - Counts in the navigation: `layout/useNavItems.ts`, `features/suggestionCounts.ts`
 - Chat session and socket: `../contexts/ChatSessionContext.tsx` (turn state `useTurnState.ts`, queue `useOutbox.ts`, message being written `useDraft.ts` + `useDraftAttachments.ts`, leaving and rejoining a chat `useQueueHandover.ts` + `useResume.ts`); where a chat opens: `../contexts/chatNavigation.ts`, `../hooks/useThreadPane.ts`; frame parsing in `../lib/`
 - Voice: `../lib/speech/` (engines: browser, server), `features/SpeechConfig.tsx`, `../hooks/useSpeech.ts`, `../hooks/useTalkMode.ts`, `../hooks/useDictation.ts`
-- Brand mark (owl) on login, setup and the classic header: `ui/JanusMark.tsx`
+- Brand mark (owl) on login and setup: `ui/JanusMark.tsx`
 - Explanations behind a question mark: `ui/HelpTip.tsx`, or `help` on `ui/Input.tsx`
 - Confirm prompts: `ui/ConfirmDialog.tsx` via `../hooks/useConfirmDialog.tsx`

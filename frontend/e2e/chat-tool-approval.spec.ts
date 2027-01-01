@@ -100,7 +100,7 @@ test('denying on the /chat page in another shell blocks the call', async ({ page
   const answers: Array<Record<string, unknown>> = [];
   await routeChat(page, answers);
 
-  await page.goto('/chat?ui=v3');
+  await page.goto('/chat?ui=v5');
   const chatPage = page.getByTestId('chat-page');
   const input = chatPage.getByPlaceholder(PLACEHOLDER);
   await input.fill('Mail my boss the status');

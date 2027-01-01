@@ -9,7 +9,7 @@ import { Card } from '../../ui/Card';
 import { ChatMessageRow } from '../ChatMessageRow';
 import { byMonth, layoutTimeline, ticks, type Bar, type TopicFilter } from './timelineLayout';
 
-const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted';
+const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted';
 const RULE = 'border-gray-500/25';
 const BAR: Record<TimelineTopic['state'], string> = {
   open: 'bg-amber-400',

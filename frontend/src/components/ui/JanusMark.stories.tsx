@@ -19,13 +19,11 @@ export const Labelled: Story = {
   args: { label: 'Janus' },
 };
 
-/** One owl per shell: Classic, Terminal, Rusty Console and Owl. */
+/** One owl per shell: Terminal, Owl and Plain. */
 export const Shells: Story = {
   render: (args) => (
     <div className="flex items-end gap-4">
-      <JanusMark {...args} version="v1" />
       <JanusMark {...args} version="v2" />
-      <JanusMark {...args} version="v3" />
       <JanusMark {...args} version="v4" />
     </div>
   ),

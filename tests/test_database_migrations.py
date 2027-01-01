@@ -3532,6 +3532,52 @@ def test_cached_input_tokens_are_added_to_usage_days_and_removed(tmp_path):
         engine.dispose()
 
 
+def test_users_of_the_removed_rusty_console_look_move_to_the_owl(tmp_path):
+    """A stored `v3` would no longer pass the API's schema, so the upgrade moves it; other choices stay."""
+    database_url = f"sqlite:///{tmp_path / 'looks.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        with engine.begin() as connection:
+            for name, look in (("ann", "v3"), ("bob", "v2"), ("cy", "v1")):
+                connection.execute(
+                    text("INSERT INTO users (username, is_admin, ui_version) VALUES (:name, 0, :look)"),
+                    {"name": name, "look": look},
+                )
+        command.upgrade(alembic_config, "d7a1c5e9b3f6")
+        with engine.connect() as connection:
+            looks = dict(connection.execute(text("SELECT username, ui_version FROM users")).all())
+        assert looks == {"ann": "v4", "bob": "v2", "cy": "v1"}
+    finally:
+        engine.dispose()
+
+
+def test_users_of_the_removed_classic_look_move_to_the_owl_and_new_users_start_there(tmp_path):
+    """A stored `v1` would no longer pass the API's schema; the column default follows the new default look."""
+    database_url = f"sqlite:///{tmp_path / 'classic.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "d7a1c5e9b3f6")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 0)"))
+            connection.execute(text("INSERT INTO users (username, is_admin, ui_version) VALUES ('bob', 0, 'v5')"))
+        command.upgrade(alembic_config, "e9c3a7d1f5b8")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('cy', 0)"))
+            looks = dict(connection.execute(text("SELECT username, ui_version FROM users")).all())
+        assert looks == {"ann": "v4", "bob": "v5", "cy": "v4"}
+        command.downgrade(alembic_config, "d7a1c5e9b3f6")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('di', 0)"))
+            assert connection.execute(text("SELECT ui_version FROM users WHERE username = 'di'")).scalar_one() == "v1"
+    finally:
+        engine.dispose()
+
+
 def test_run_transcripts_table_is_added_and_removed(tmp_path):
     """Transcripts come with the upgrade and go with the downgrade; the model and the migration agree."""
     database_url = f"sqlite:///{tmp_path / 'run-transcripts.db'}"
@@ -3539,12 +3585,12 @@ def test_run_transcripts_table_is_added_and_removed(tmp_path):
     alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     try:
-        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        command.upgrade(alembic_config, "e9c3a7d1f5b8")
         assert not inspect(engine).has_table("run_transcript_entries")
         command.upgrade(alembic_config, "f4b8d2a6c1e7")
         columns = {column["name"] for column in inspect(engine).get_columns("run_transcript_entries")}
         assert columns == set(models.RunTranscriptEntry.__table__.columns.keys())
-        command.downgrade(alembic_config, "c5e9a3b7d1f4")
+        command.downgrade(alembic_config, "e9c3a7d1f5b8")
         assert not inspect(engine).has_table("run_transcript_entries")
     finally:
         engine.dispose()

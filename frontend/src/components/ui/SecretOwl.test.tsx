@@ -114,7 +114,7 @@ describe('SecretOwl', () => {
   it('finds the beak of the faceted owl too', () => {
     render(
       <SecretOwl mood="awake" className="w-32">
-        {(mood) => <FacetOwl shell="v1" mood={mood} label="owl" />}
+        {(mood) => <FacetOwl shell="v5" mood={mood} label="owl" />}
       </SecretOwl>
     );
     tap(5);

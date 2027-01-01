@@ -5,6 +5,7 @@ This is the model new work should target.
 """
 
 import enum
+from datetime import datetime
 
 from sqlalchemy import (
     JSON,
@@ -18,7 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from janus import database
 from janus.time_utils import utcnow
@@ -199,12 +200,14 @@ class ToolPolicy(database.Base):
     __tablename__ = "tool_policies"
     __table_args__ = (UniqueConstraint("user_id", "tool_id", name="uq_tool_policies_user_tool"),)
 
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    tool_id = Column(String, nullable=False)
-    unattended_allowed = Column(Boolean, nullable=True)
-    chat_mode = Column(String, nullable=True)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tool_id: Mapped[str] = mapped_column(String, nullable=False)
+    unattended_allowed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    chat_mode: Mapped[str | None] = mapped_column(String, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
 class ToolCategoryPolicy(database.Base):
@@ -220,13 +223,15 @@ class ToolCategoryPolicy(database.Base):
         UniqueConstraint("user_id", "category", "scope", name="uq_tool_category_policies_user_category_scope"),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    category = Column(String, nullable=False)
-    scope = Column(String, nullable=False)
-    unattended_allowed = Column(Boolean, nullable=True)
-    chat_mode = Column(String, nullable=True)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String, nullable=False)
+    scope: Mapped[str] = mapped_column(String, nullable=False)
+    unattended_allowed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    chat_mode: Mapped[str | None] = mapped_column(String, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
 class ToolPolicyMode(database.Base):

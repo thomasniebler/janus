@@ -127,7 +127,7 @@ test.describe('Automations page (JAN-204)', () => {
     page.route(/\/api\/runtime\/tasks\/(triggers|delegations)\/e2e-[^/]+\/transcript$/, (route) => json(route, { entries: [] }))
   );
 
-  for (const ui of ['v1', 'v2', 'v3', 'v4', 'v5'] as const) {
+  for (const ui of ['v2', 'v4', 'v5'] as const) {
     test(`is reachable from the primary navigation in the ${ui} shell`, async ({ page }) => {
       await page.goto(`/?ui=${ui}`);
       await page.getByRole('link', { name: 'Automations' }).first().click();
@@ -138,7 +138,7 @@ test.describe('Automations page (JAN-204)', () => {
       await expect(page).toHaveURL(/\/automations\?tab=runs/);
       await expect(page.getByRole('heading', { name: 'Runs and background steps' })).toBeVisible();
       await expect(page.getByText('Select a run to see its steps and what it used.')).toBeVisible();
-      if (ui !== 'v1') await expect(page.locator('html')).toHaveClass(new RegExp(`ui-${ui}`));
+      await expect(page.locator('html')).toHaveClass(new RegExp(`ui-${ui}`));
     });
   }
 

@@ -9,8 +9,9 @@ import pytest
 from typer.testing import CliRunner
 
 from janus import cli, database, models, security, time_utils
-from janus.imap_service import IMAPMonitor
-from janus.processor import EmailProcessor
+from janus.mail.imap_service import IMAPMonitor
+from janus.mail.incoming_mail import IncomingMail, MailAttachment
+from janus.mail.processor import EmailProcessor
 from janus.services import embedding_service, knowledge_chunking, knowledge_index, knowledge_parsing
 from janus.services import knowledge_sources as ks
 
@@ -588,7 +589,7 @@ def test_imap_extracts_attachments():
     message.add_attachment(b"col1,col2\n1,2\n", maintype="text", subtype="csv", filename="data.csv")
     service = IMAPMonitor.__new__(IMAPMonitor)
     attachments = service._extract_attachments(message)
-    assert attachments == [{"filename": "data.csv", "mime_type": "text/csv", "data": b"col1,col2\n1,2\n"}]
+    assert attachments == [MailAttachment(filename="data.csv", mime_type="text/csv", data=b"col1,col2\n1,2\n")]
 
 
 def test_processor_stages_attachments_but_not_for_spam(db):
@@ -597,7 +598,13 @@ def test_processor_stages_attachments_but_not_for_spam(db):
     email = _email(db, user)
     spam = _email(db, user, subject="Spam", priority=models.Priority.SPAM)
     processor = EmailProcessor(db)
-    data = {"attachments": [{"filename": "notes.txt", "mime_type": "text/plain", "data": b"hello"}]}
+    data = IncomingMail(
+        account_id=0,
+        sender="",
+        subject="",
+        body="",
+        attachments=(MailAttachment(filename="notes.txt", mime_type="text/plain", data=b"hello"),),
+    )
     processor._stage_attachments(email, data, user.id)
     processor._stage_attachments(spam, data, user.id)
     (source,) = _sources(db, SourceType.EMAIL_ATTACHMENT)
@@ -606,7 +613,7 @@ def test_processor_stages_attachments_but_not_for_spam(db):
 
 def test_provisional_mail_waits_for_its_classification(db):
     """Mail awaiting its mail.received run, and its attachments, are ingested only once classified (not SPAM)."""
-    from janus.processor import PENDING_TRIGGER_PROCESSING_REASON
+    from janus.mail.processor import PENDING_TRIGGER_PROCESSING_REASON
 
     user = _user(db)
     waiting = _email(db, user, subject="Pending")
@@ -614,7 +621,13 @@ def test_provisional_mail_waits_for_its_classification(db):
     spam_later = _email(db, user, subject="Later spam")
     spam_later.reasoning = PENDING_TRIGGER_PROCESSING_REASON
     db.commit()
-    data = {"attachments": [{"filename": "notes.txt", "mime_type": "text/plain", "data": b"hello"}]}
+    data = IncomingMail(
+        account_id=0,
+        sender="",
+        subject="",
+        body="",
+        attachments=(MailAttachment(filename="notes.txt", mime_type="text/plain", data=b"hello"),),
+    )
     EmailProcessor(db)._stage_attachments(waiting, data, user.id)
     EmailProcessor(db)._stage_attachments(spam_later, data, user.id)
 

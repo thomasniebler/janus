@@ -1,4 +1,4 @@
-// Renders the default shell's owl (public/assets/janus-v1.svg) into the PNG the desktop tray
+// Renders the default shell's owl (public/assets/janus-v4.svg) into the PNG the desktop tray
 // shows (src/janus/desktop/janus-tray.png). pystray needs a raster image and Pillow cannot
 // read SVG, so the PNG is committed; rerun this after changing the owl:
 //   npm run render:tray-icon
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = resolve(here, '../public/assets/janus-v1.svg');
+const source = resolve(here, '../public/assets/janus-v4.svg');
 const target = resolve(here, '../../src/janus/desktop/janus-tray.png');
 const SIZE = 128;
 

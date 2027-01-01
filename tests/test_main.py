@@ -22,6 +22,7 @@ from typer.testing import CliRunner
 
 import janus
 from janus import database, models, runtime
+from janus.mail.incoming_mail import IncomingMail
 from janus.security import security_service
 
 
@@ -226,12 +227,12 @@ def test_create_tray_icon_uses_pystray_in_graphical_sessions(monkeypatch):
     icon.run.assert_called_once()
 
 
-def test_tray_icon_is_the_classic_owl_from_the_frontend():
+def test_tray_icon_is_the_default_owl_from_the_frontend():
     """The tray shows the default shell's owl; a stale PNG (owl changed, not re-rendered) fails here."""
     pil_image = pytest.importorskip("PIL.Image", reason="needs the optional 'desktop' extra")
     from janus.desktop.tray import TRAY_ICON_PATH
 
-    svg = (Path(__file__).resolve().parents[1] / "frontend/public/assets/janus-v1.svg").read_text()
+    svg = (Path(__file__).resolve().parents[1] / "frontend/public/assets/janus-v4.svg").read_text()
     palette = {tuple(int(hex_[i : i + 2], 16) for i in (0, 2, 4)) for hex_ in re.findall(r'="#([0-9a-f]{6})"', svg)}
 
     with pil_image.open(TRAY_ICON_PATH) as image:
@@ -613,9 +614,10 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
     db.add(account)
     db.commit()
     db.refresh(account)
+    account_id = account.id
 
     existing = models.EmailRecord(
-        account_id=account.id,
+        account_id=account_id,
         message_id="<already-notified@example.com>",
         subject="Already notified",
         sender="important@example.com",
@@ -632,6 +634,7 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
     monkeypatch.setattr(main, "database", MagicMock(SessionLocal=testing_session_local))
 
     email_data = {
+        "account_id": account_id,
         "uid": 999,
         "message_id": "<already-notified@example.com>",
         "sender": "important@example.com",
@@ -639,7 +642,7 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
         "snippet": "already done",
         "received_at": datetime(2026, 4, 20, 10, 0, tzinfo=UTC),
     }
-    main.email_callback(email_data)
+    main.email_callback(IncomingMail.from_mapping(email_data))
     notify_mock.assert_not_called()
 
 

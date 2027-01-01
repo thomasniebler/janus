@@ -35,7 +35,7 @@ export const SuggestionRow: React.FC<SuggestionRowProps> = ({ suggestion, onAnsw
     <div
       role="group"
       aria-label={`Suggestion: ${title}`}
-      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-primary/10 px-3 py-2.5 uiv2:rounded-none uiv3:rounded-none uiv4:bg-v4-yellow/30"
+      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-primary/10 px-3 py-2.5 uiv2:rounded-none uiv4:bg-v4-yellow/30"
     >
       <div className="min-w-[11rem] flex-1">
         <p className="break-words text-[15px] font-semibold">{headline}</p>

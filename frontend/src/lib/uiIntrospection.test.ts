@@ -217,7 +217,7 @@ describe('fitSnapshot', () => {
         scroll_y: 0,
         device_pixel_ratio: 1,
         color_scheme: 'light',
-        ui_shell: 'v1',
+        ui_shell: 'v4',
       },
       nodes: Array.from({ length: 50 }, (_, index) => ({ ref: `e${index + 1}`, role: 'text', depth: 0, text: 'y'.repeat(50) })),
       omitted_nodes: 2,

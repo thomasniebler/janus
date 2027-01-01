@@ -2,7 +2,9 @@
 
 import asyncio
 import os
+from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 
 import markdown
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -157,10 +159,21 @@ def serve_spa(request: Request, fallback: str):
     return HTMLResponse("Janus Backend is running. Frontend not found. Run 'npm run build' in the frontend directory.")
 
 
+@asynccontextmanager
+async def _lifespan(_api: FastAPI) -> AsyncIterator[None]:
+    """Start the runtime with the app and stop its workers with it."""
+    await initialize_first_run_setup()
+    try:
+        yield
+    finally:
+        await shutdown_runtime_workers()
+
+
 def create_fastapi_app() -> FastAPI:
     """Create and configure the Janus FastAPI dashboard app."""
     api = FastAPI(
         title="Janus Dashboard",
+        lifespan=_lifespan,
         docs_url="/apidocs" if settings.public_api_docs_enabled else None,
         redoc_url="/apiredoc" if settings.public_api_docs_enabled else None,
         openapi_url="/openapi.json" if settings.public_api_docs_enabled else None,
@@ -238,9 +251,6 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(webhooks.router, dependencies=csrf_dependencies)
     api.include_router(docs.router, dependencies=csrf_dependencies)
     api.include_router(status_api.router, dependencies=csrf_dependencies)
-
-    api.on_event("startup")(initialize_first_run_setup)
-    api.on_event("shutdown")(shutdown_runtime_workers)
 
     if os.path.exists(frontend_dir):
         api.mount("/assets", StaticFiles(directory=os.path.join(frontend_dir, "assets")), name="assets")

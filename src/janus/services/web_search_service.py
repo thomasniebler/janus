@@ -15,7 +15,7 @@ Only the model-written search query is sent to the backend -- never the
 conversation, mail content, or any other Janus context. Results are public-web
 content and therefore untrusted: :func:`format_web_search_results` wraps every
 result in escaped ``<web_search_result>`` tags with an explicit warning, the
-same treatment ``llm_service.format_email_content`` gives email bodies.
+same treatment ``mail_prompt.format_email_content`` gives email bodies.
 """
 
 from __future__ import annotations
