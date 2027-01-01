@@ -44,11 +44,12 @@ from janus.cli import (
     rule_app,
     user_app,
 )
-from janus.config import _SETTINGS_TEMPLATE, _normalize_allowed_origin, get_config_file_path, settings
+from janus.config import _normalize_allowed_origin, get_config_file_path, settings
 from janus.desktop.tray import create_tray_icon
 from janus.processor import validate_regex
 from janus.services.dashboard_service import DashboardService
 from janus.services.topic_service import TopicService
+from janus.settings_template import SETTINGS_TEMPLATE as _SETTINGS_TEMPLATE
 from janus.startup import ensure_runtime_initialized
 from janus.websocket.briefing import ws_briefing
 from janus.websocket.chat import _build_janus_system_prompt, ws_chat
