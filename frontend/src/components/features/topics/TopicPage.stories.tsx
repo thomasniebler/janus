@@ -4,7 +4,7 @@ import { fn } from 'storybook/test';
 
 import { withQueryData } from '../../../test/storybookQueryClient';
 import { TopicPage } from './TopicPage';
-import { aiContents, aiGroup, emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
+import { aiContents, aiGroup, emptyContents, homeOverview, kitchenContents, kitchenTopic } from './topicFixtures';
 import { topicContentsQueryKey } from './topicLinks';
 
 const seeded = (contents: typeof kitchenContents) => withQueryData((client) => client.setQueryData(topicContentsQueryKey(kitchenTopic.id), contents));
@@ -12,7 +12,7 @@ const seeded = (contents: typeof kitchenContents) => withQueryData((client) => c
 const meta = {
   title: 'Features/Topics/TopicPage',
   component: TopicPage,
-  args: { topic: kitchenTopic, onLeave: fn(), onUpdate: fn(), onDelete: fn() },
+  args: { topic: kitchenTopic, overview: homeOverview, onOpenTopic: fn(), onOpenEntry: fn(), onOpenPage: fn(), onLeave: fn(), onUpdate: fn(), onDelete: fn() },
   decorators: [(Story) => <MemoryRouter>{Story()}</MemoryRouter>],
 } satisfies Meta<typeof TopicPage>;
 

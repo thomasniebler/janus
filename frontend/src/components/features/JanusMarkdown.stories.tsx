@@ -26,7 +26,7 @@ export const Plain: Story = {
   args: { children: '## Today\n\n- Two meetings, nothing overdue.\n- See the [release notes](https://example.com/notes).' },
 };
 
-/** `[[Page Title]]` and `[[Page Title|label]]` become links to the Wiki tab (JAN-331). */
+/** `[[Page Title]]` and `[[Page Title|label]]` become links to the topics page (JAN-331). */
 export const WikiLinks: Story = {
   args: {
     children: 'The [[Acme renewal]] is due on 1 November; [[Dana Whitfield|Dana]] owns the draft.',
@@ -35,7 +35,7 @@ export const WikiLinks: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('link', { name: 'Dana' })).toHaveAttribute(
       'href',
-      '/memory?tab=wiki&wiki=Dana%20Whitfield',
+      '/memory?tab=topics&wiki=Dana%20Whitfield',
     );
   },
 };

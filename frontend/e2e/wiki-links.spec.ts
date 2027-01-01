@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { api, resumeStubbedChat } from './helpers';
 
 // JAN-331: Janus writes Obsidian-style `[[Page Title]]` cross-references in wiki pages and chat replies.
-// They render as links to /memory?tab=wiki&wiki=<title>, which opens the page with that title. Pages are
+// They render as links to /memory?tab=topics&wiki=<title>, which opens the page with that title. Pages are
 // created through the API (synthesis needs a model); the chat reply is replayed over page.routeWebSocket
 // because the e2e account has no LLM provider.
 
@@ -36,21 +36,21 @@ test.describe('Wiki links', () => {
       `This page points at [[${target}|the target page]] and at [[E2E Missing ${stamp}]].`,
     );
 
-    await page.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(source)}`);
+    await page.goto(`/memory?tab=topics&wiki=${encodeURIComponent(source)}`);
     const wikiPage = page.getByLabel('Wiki page');
-    await expect(wikiPage.getByRole('heading', { name: source })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: source })).toBeVisible();
 
     await wikiPage.getByRole('link', { name: 'the target page' }).click();
-    await expect(page).toHaveURL(new RegExp(`tab=wiki&wiki=${encodeURIComponent(target)}$`));
-    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: target })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`tab=topics&wiki=${encodeURIComponent(target)}$`));
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: target })).toBeVisible();
     await expect(page.getByLabel('Wiki page').getByText('The target page body.')).toBeVisible();
 
     // Back to the source, then a link to a page that does not exist yet.
     await page.goBack();
-    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: source })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: source })).toBeVisible();
     await page.getByLabel('Wiki page').getByRole('link', { name: `E2E Missing ${stamp}` }).click();
-    await expect(page.getByText(`No wiki page called “E2E Missing ${stamp}” yet.`)).toBeVisible();
-    await expect(page.getByLabel('Search pages')).toHaveValue(`E2E Missing ${stamp}`);
+    await expect(page.getByText(`There is no page called “E2E Missing ${stamp}” yet.`)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Search topics and knowledge' })).toHaveValue(`E2E Missing ${stamp}`);
   });
 
   test('a [[link]] in a chat reply opens the wiki page', async ({ page }) => {
@@ -75,10 +75,10 @@ test.describe('Wiki links', () => {
     await input.press('Enter');
 
     const link = sidebar.getByRole('link', { name: target });
-    await expect(link).toHaveAttribute('href', `/memory?tab=wiki&wiki=${encodeURIComponent(target)}`);
+    await expect(link).toHaveAttribute('href', `/memory?tab=topics&wiki=${encodeURIComponent(target)}`);
     await link.click();
-    await expect(page).toHaveURL(/\/memory\?tab=wiki&wiki=/);
-    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: target })).toBeVisible();
+    await expect(page).toHaveURL(/\/memory\?tab=topics&wiki=/);
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: target })).toBeVisible();
     await expect(page.getByLabel('Wiki page').getByText('Opened from chat.')).toBeVisible();
     // The in-app navigation kept the chat (no full page reload).
     await expect(sidebar.getByText('Where is that in the wiki?')).toBeVisible();

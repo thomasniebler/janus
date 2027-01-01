@@ -63,7 +63,7 @@ describe('WaitingPage', () => {
     const calm = screen.getByRole('region', { name: 'When you have a moment' });
     expect(within(calm).getAllByRole('heading', { level: 3 })).toHaveLength(7);
     expect(screen.getByText('4 possible duplicates, 1 wiki change. Not counted above.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Look at 1 wiki change', hidden: true })).toHaveAttribute('href', '/memory?tab=wiki');
+    expect(screen.getByRole('link', { name: 'Look at 1 wiki change', hidden: true })).toHaveAttribute('href', '/memory?tab=topics');
   });
 
   it.each([

@@ -320,18 +320,24 @@ def forget_chunks(db: Session, chunk_ids: Iterable[int]) -> None:
 
 
 def _prune_entities(db: Session, entity_ids: set[int]) -> None:
-    """Deletes the given entities that have no mentions and take part in no relation."""
+    """Deletes the given entities that have no mentions, take part in no relation and were not kept by the user."""
     mention, relation = models.KnowledgeMention, models.KnowledgeRelation
     for entity_id in entity_ids:
         referenced = db.scalar(select(mention.id).where(mention.entity_id == entity_id).limit(1)) or db.scalar(
             select(relation.id).where(or_(relation.subject_id == entity_id, relation.object_id == entity_id)).limit(1)
         )
-        if not referenced:
-            _delete_entity(db, entity_id)
+        if not referenced and not _is_kept(db, entity_id):
+            delete_entity(db, entity_id)
     db.flush()
 
 
-def _delete_entity(db: Session, entity_id: int) -> None:
+def _is_kept(db: Session, entity_id: int) -> bool:
+    return bool(db.scalar(select(models.KnowledgeEntity.kept).where(models.KnowledgeEntity.id == entity_id)))
+
+
+def delete_entity(db: Session, entity_id: int) -> None:
+    """Deletes an entity with its topic links, embedding and merge suggestions. Does not commit."""
+    db.execute(delete(models.TopicKnowledge).where(models.TopicKnowledge.entity_id == entity_id))
     embedding = models.KnowledgeEmbedding
     db.execute(delete(embedding).where(embedding.owner_type == "entity", embedding.owner_id == entity_id))
     suggestion = models.KnowledgeMergeSuggestion
@@ -360,6 +366,17 @@ def reject_suggestion(db: Session, user_id: int, suggestion_id: int) -> None:
     suggestion = _pending_suggestion(db, user_id, suggestion_id)
     suggestion.status, suggestion.resolved_at = SuggestionStatus.REJECTED.value, utcnow()
     db.commit()
+
+
+def _move_topic_links(db: Session, duplicate_id: int, survivor_id: int) -> None:
+    """Hands the duplicate's topics to the survivor; a topic linked to both keeps one link."""
+    link = models.TopicKnowledge
+    linked = set(db.scalars(select(link.topic_id).where(link.entity_id == survivor_id)))
+    for row in db.scalars(select(link).where(link.entity_id == duplicate_id)).all():
+        if row.topic_id in linked:
+            db.delete(row)
+        else:
+            row.entity_id = survivor_id
 
 
 def accept_suggestion(db: Session, user_id: int, suggestion_id: int) -> models.KnowledgeEntity:
@@ -393,8 +410,12 @@ def accept_suggestion(db: Session, user_id: int, suggestion_id: int) -> models.K
     names = [value for value in (duplicate.name, *(duplicate.aliases or [])) if normalize_name(value) not in known]
     survivor.aliases = [*(survivor.aliases or []), *dict.fromkeys(names)]
     survivor.description = survivor.description or duplicate.description
+    survivor.kept = bool(survivor.kept or duplicate.kept)
+    survivor.group_id = survivor.group_id or duplicate.group_id
+    survivor.put_away = bool(survivor.put_away and duplicate.put_away)
+    _move_topic_links(db, duplicate.id, survivor.id)
     db.flush()
-    _delete_entity(db, duplicate.id)
+    delete_entity(db, duplicate.id)
     db.commit()
     db.refresh(survivor)
     return survivor

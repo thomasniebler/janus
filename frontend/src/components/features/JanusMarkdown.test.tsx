@@ -24,7 +24,7 @@ describe('JanusMarkdown', () => {
     expect(screen.getByRole('link', { name: 'docs' })).toHaveAttribute('href', 'https://example.com/docs');
     expect(screen.getByText('[[code]]').tagName).toBe('CODE');
     await userEvent.click(screen.getByRole('link', { name: 'Other Page' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/memory?tab=wiki&wiki=Other%20Page');
+    expect(screen.getByTestId('where')).toHaveTextContent('/memory?tab=topics&wiki=Other%20Page');
   });
 
   it('renders a hostile label as text, never as markup', () => {
@@ -38,14 +38,14 @@ describe('JanusMarkdown', () => {
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveTextContent('<img src=x onerror=alert(1)> **b** https://evil.example &lt;');
-    expect(links[0]).toHaveAttribute('href', '/memory?tab=wiki&wiki=Page');
+    expect(links[0]).toHaveAttribute('href', '/memory?tab=topics&wiki=Page');
   });
 
   it('falls back to a plain anchor outside a router', () => {
     render(<JanusMarkdown>{'[[Other Page]]'}</JanusMarkdown>);
     expect(screen.getByRole('link', { name: 'Other Page' })).toHaveAttribute(
       'href',
-      '/memory?tab=wiki&wiki=Other%20Page',
+      '/memory?tab=topics&wiki=Other%20Page',
     );
   });
 });

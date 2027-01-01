@@ -235,7 +235,7 @@ def test_deleting_an_entity_deletes_its_vector(db, world):
         )
     )
     db.commit()
-    knowledge_graph._delete_entity(db, northwind.id)
+    knowledge_graph.delete_entity(db, northwind.id)
     db.commit()
     assert db.query(models.KnowledgeEmbedding).count() == 0
 

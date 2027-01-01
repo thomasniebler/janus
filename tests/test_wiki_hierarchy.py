@@ -148,7 +148,7 @@ def test_deleting_a_parent_lifts_its_children_a_level(db):
     top, middle, leaf = (_page(db, user, title) for title in ("Top", "Middle", "Leaf"))
     middle.parent_id, leaf.parent_id = top.id, middle.id
     db.flush()
-    wiki_service._delete_page(db, middle)
+    wiki_service.delete_page(db, middle)
     db.flush()
     db.refresh(leaf)
     assert leaf.parent_id == top.id

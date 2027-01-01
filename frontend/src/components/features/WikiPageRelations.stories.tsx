@@ -1,54 +1,52 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent, within } from 'storybook/test';
-import { wikiApi } from '../../api';
-import { withApiOverride, withQueryData } from '../../test/storybookQueryClient';
+import type { WikiPageDetail } from '../../types';
 import { WikiBreadcrumb, WikiPageRelations } from './WikiPageRelations';
-import { treeDetail, treePages } from './wikiTreeFixtures';
+
+const page: WikiPageDetail = {
+  id: 2,
+  slug: 'eto-api',
+  title: 'ETO API',
+  subject_type: 'topic',
+  subject_id: 2,
+  parent_id: 1,
+  user_edited: false,
+  synthesized_at: null,
+  updated_at: '2026-09-29T06:00:00Z',
+  pending_proposals: 0,
+  body: 'The API.',
+  citations: [],
+  proposals: [],
+  revisions: [],
+  ancestors: [{ id: 1, slug: 'eto-explorer', title: 'ETO Explorer', subject_type: 'topic' }],
+  children: [{ id: 3, slug: 'eto-api-auth', title: 'ETO API auth', subject_type: 'topic' }],
+  backlinks: [{ id: 4, slug: 'eto-ui', title: 'ETO UI', subject_type: 'topic' }],
+};
 
 const meta = {
   title: 'Features/WikiPageRelations',
   component: WikiPageRelations,
-  args: { page: treeDetail, onOpenPage: fn() },
-  decorators: [withQueryData((client) => client.setQueryData(['wiki-pages', ''], treePages))],
+  args: { page, onOpenPage: fn() },
 } satisfies Meta<typeof WikiPageRelations>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Filed under a group page, with subpages and a backlink; the page's own subtree is not offered as parent. */
+/** Subpages, and the pages that link here. */
 export const InTree: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const select = canvas.getByRole('combobox', { name: 'Filed under' });
-    await expect(select).toHaveValue('1');
-    await expect(within(select).queryByRole('option', { name: 'ETO API auth' })).toBeNull();
     await userEvent.click(within(canvas.getByRole('list', { name: 'Linked from' })).getByRole('button', { name: 'ETO UI' }));
     await expect(args.onOpenPage).toHaveBeenCalledWith(4);
   },
 };
 
-/** A top-level page with no subpages and no backlinks: only the placement control. */
-export const TopLevel: Story = {
-  args: { page: { ...treeDetail, parent_id: null, ancestors: [], children: [], backlinks: [] } },
+/** A topic's page shows its subtopics itself. */
+export const WithoutSubpages: Story = {
+  args: { withSubpages: false },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('combobox', { name: 'Filed under' })).toHaveValue('');
-    await expect(canvas.queryByRole('list', { name: 'Subpages' })).toBeNull();
-  },
-};
-
-/** A refused move (a cycle the list could not know about) shows the reason. */
-export const MoveRefused: Story = {
-  decorators: [
-    withApiOverride(wikiApi, 'movePage', () =>
-      Promise.reject(Object.assign(new Error('422'), { isAxiosError: true, response: { data: { detail: 'A page or topic cannot be moved under itself or one of its subpages' } } })),
-    ),
-  ],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Filed under' }), '5');
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('cannot be moved under itself');
+    await expect(within(canvasElement).queryByRole('list', { name: 'Subpages' })).toBeNull();
   },
 };
 

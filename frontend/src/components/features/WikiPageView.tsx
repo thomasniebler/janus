@@ -225,15 +225,15 @@ const HistoryList: React.FC<HistoryProps> = ({ revisions, restoring, onRestore }
   </div>
 );
 
-type HeaderProps = { page: WikiPageDetail; editing: boolean; onEdit: () => void; onToggleHistory: () => void };
+type HeaderProps = { page: WikiPageDetail; kind?: string; embedded?: boolean; editing: boolean; onEdit: () => void; onToggleHistory: () => void };
 
 /** Title, badges, and the Edit / History buttons (hidden while editing). */
-const PageHeader: React.FC<HeaderProps> = ({ page, editing, onEdit, onToggleHistory }) => (
+const PageHeader: React.FC<HeaderProps> = ({ page, kind, embedded, editing, onEdit, onToggleHistory }) => (
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
     <div className="space-y-1">
-      <h3 className="text-xl font-bold">{page.title}</h3>
+      {!embedded && <h2 className="break-words text-2xl font-bold">{page.title}</h2>}
       <div className="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400">
-        <Badge variant="gray">{page.subject_type === 'topic' ? 'Topic' : 'Entity'}</Badge>
+        {kind && <Badge variant="gray">{kind}</Badge>}
         {page.user_edited && <Badge variant="warning">Edited by you</Badge>}
         {page.synthesized_at && <span>Written by Janus {formatDate(page.synthesized_at)}</span>}
       </div>
@@ -256,15 +256,44 @@ const PageHeader: React.FC<HeaderProps> = ({ page, editing, onEdit, onToggleHist
   </div>
 );
 
+const PublishedText: React.FC<{ page: WikiPageDetail; onCite: (n: number) => void }> = ({ page, onCite }) =>
+  page.body ? (
+    <>
+      <PageText body={page.body} citations={page.citations} onCite={onCite} />
+      <Sources citations={page.citations} />
+    </>
+  ) : (
+    <p className="text-sm text-gray-500 dark:text-gray-400">No text yet. Janus writes one once it has sources and writing texts is turned on.</p>
+  );
+
+const PageFrame: React.FC<{ embedded?: boolean; children: React.ReactNode }> = ({ embedded, children }) =>
+  embedded ? (
+    <section className="space-y-4" aria-label="Wiki page">
+      {children}
+    </section>
+  ) : (
+    <Card className="p-4 md:p-6 space-y-4" aria-label="Wiki page">
+      {children}
+    </Card>
+  );
+
+type WikiPageViewProps = {
+  pageId: number;
+  onOpenPage?: (pageId: number) => void;
+  /** What the page is about, such as "Concept". */
+  kind?: string;
+  /** Inside a topic's page, which has the title and the card already. */
+  embedded?: boolean;
+  /** Shown between the title and the text. */
+  children?: React.ReactNode;
+};
+
 /**
- * One wiki page (JAN-244): breadcrumb, text with sources, editing, proposals to review, its place in the tree
+ * One wiki page (JAN-244): text with sources, editing, proposals to review, the pages around it
  * (parent, subpages, backlinks), and history. The Sources tab
  * (JAN-334) resolves each `[n]` to its raw passage or memory fact; clicking a marker in the text opens it there.
  */
-export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: number) => void }> = ({
-  pageId,
-  onOpenPage,
-}) => {
+export const WikiPageView: React.FC<WikiPageViewProps> = ({ pageId, onOpenPage, kind, embedded, children }) => {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -308,15 +337,18 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
   const showSources = tab.id === 'sources' && draft === null;
 
   return (
-    <Card className="p-4 md:p-6 space-y-4" aria-label="Wiki page">
-      <WikiBreadcrumb page={page} onOpenPage={onOpenPage} />
+    <PageFrame embedded={embedded}>
+      {!embedded && <WikiBreadcrumb page={page} onOpenPage={onOpenPage} />}
       <PageHeader
         page={page}
+        kind={kind}
+        embedded={embedded}
         editing={draft !== null}
         onEdit={() => setDraft(page.body)}
         onToggleHistory={() => setShowHistory((value) => !value)}
       />
 
+      {children}
       {draft === null && (
         <WikiPageTabs pageId={page.id} current={tab.id} onChange={(id) => setTab({ id, focus: null })} />
       )}
@@ -339,26 +371,23 @@ export const WikiPageView: React.FC<{ pageId: number; onOpenPage?: (pageId: numb
           ))}
           {draft !== null ? (
             <EditForm pageId={page.id} draft={draft} onDraft={setDraft} save={save} />
-          ) : page.body ? (
-            <>
-              <PageText body={page.body} citations={page.citations} onCite={(n) => setTab({ id: 'sources', focus: n })} />
-              <Sources citations={page.citations} />
-            </>
           ) : (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Not written yet. Wiki synthesis writes this page on its next run.
-            </p>
+            <PublishedText page={page} onCite={(n) => setTab({ id: 'sources', focus: n })} />
           )}
-          {draft === null && <WikiPageRelations page={page} onOpenPage={onOpenPage} />}
-          {showHistory && draft === null && (
-            <HistoryList
-              revisions={page.revisions}
-              restoring={restore.isPending ? (restore.variables ?? null) : null}
-              onRestore={(id) => restore.mutate(id)}
-            />
+          {draft === null && (
+            <>
+              <WikiPageRelations page={page} withSubpages={!embedded} onOpenPage={onOpenPage} />
+              {showHistory && (
+                <HistoryList
+                  revisions={page.revisions}
+                  restoring={restore.isPending ? (restore.variables ?? null) : null}
+                  onRestore={(id) => restore.mutate(id)}
+                />
+              )}
+            </>
           )}
         </div>
       )}
-    </Card>
+    </PageFrame>
   );
 };
