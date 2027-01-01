@@ -279,6 +279,14 @@ in the call, which you see on the approval card, get the mail. Needs a
 connected mail account. Recipients pass the
 [recipient check](#recipient-check).
 
+`save_email_draft` puts a mail into the **Drafts** folder of the mailbox
+instead of sending it, so you can finish and send it in your own mail program.
+A draft of an answer belongs to the original conversation. It needs the same
+approval as sending. It works for password (IMAP) and Gmail mailboxes; an
+Outlook mailbox cannot take drafts, because Janus has no permission to change
+it (`Mail.ReadWrite`). The Drafts folder is the one the server marks as such,
+or one with a usual name (`Drafts`, `Entwürfe`).
+
 ## Mail processing
 
 `mail.processing` · recommended. Sets an email's priority and records its

@@ -77,7 +77,7 @@ _MAIL_READ_TOOLS = frozenset(
     {"search_emails", "read_mailbox_email", "get_email_detail", "get_email_details_batch", "list_mail_accounts"}
 )
 _MAIL_LABEL_TOOLS = frozenset({"relabel_email", "relabel_emails_batch"})
-_MAIL_SEND_TOOLS = frozenset({"send_email"})
+_MAIL_SEND_TOOLS = frozenset({"send_email", "save_email_draft"})
 _RULE_READ_TOOLS = frozenset({"list_mail_rules"})
 _LOCAL_TASK_READ_TOOLS = frozenset({"list_local_tasks", "get_local_task"})
 
@@ -165,7 +165,7 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="mail.send",
                 display_name="Send mail",
-                description="Send email from one of the user's accounts.",
+                description="Send email from one of the user's accounts, or put a draft into its Drafts folder.",
                 required_capabilities=("mail",),
                 operation="write",
                 risk_level="high",

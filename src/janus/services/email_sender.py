@@ -1,17 +1,19 @@
 """Outgoing mail: which mailbox sends, how it signs in, and how a reply stays in its thread."""
 
+import imaplib
 import re
 import smtplib
 import ssl
 from email.message import EmailMessage
 from email.policy import SMTP
-from email.utils import make_msgid
+from email.utils import formatdate, make_msgid
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from janus import event_logger, models, security
 from janus.connectors.microsoft_graph import GraphError
+from janus.mail import imap_drafts
 from janus.mail import sent as mail_sent
 from janus.services import mailbox_oauth_service, oauth_connection_service
 from janus.services.base import BaseService
@@ -230,25 +232,19 @@ class EmailSender(BaseService):
             .all()
         )
 
-    def send(
+    def _compose(
         self,
         *,
         user_id: int,
         to: list[str],
         subject: str,
         body: str,
-        account_id: int | None = None,
-        cc: list[str] | None = None,
-        bcc: list[str] | None = None,
-        reply_to_email_id: int | None = None,
-    ) -> dict[str, Any]:
-        """Send a plain-text email from one of ``user_id``'s own active accounts.
-
-        The route comes from the account, never from a caller: its own SMTP server for a password
-        mailbox, Gmail's SMTP server for a Google one, Microsoft Graph for an Outlook one.
-        ``reply_to_email_id`` keeps the mail in that message's thread and, without an
-        ``account_id``, sends from the mailbox it arrived on. It never adds a recipient.
-        """
+        account_id: int | None,
+        cc: list[str] | None,
+        bcc: list[str] | None,
+        reply_to_email_id: int | None,
+    ) -> tuple[models.EmailAccount, str, EmailMessage, models.EmailRecord | None]:
+        """The mailbox, its address, the message and the mail it answers, for a mail to send or to keep as a draft."""
         if not to:
             raise ValueError("at least one recipient is required")
         cc, bcc = cc or [], bcc or []
@@ -269,6 +265,74 @@ class EmailSender(BaseService):
         message = self._build_message(
             sender=sender, to=to, cc=cc, bcc=bcc, subject=subject, body=body, in_reply_to=in_reply_to
         )
+        return account, sender, message, original
+
+    def save_draft(
+        self,
+        *,
+        user_id: int,
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None = None,
+        cc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Put a plain-text mail into the Drafts folder of one of ``user_id``'s own mailboxes; nothing is sent.
+
+        The mailbox is chosen as for :meth:`send`. Outlook mailboxes cannot take drafts: Janus may read and send
+        their mail, not change the mailbox.
+        """
+        account, sender, message, _original = self._compose(
+            user_id=user_id, to=to, subject=subject, body=body, account_id=account_id, cc=cc, bcc=None,
+            reply_to_email_id=reply_to_email_id,
+        )  # fmt: skip
+        if account.auth_type == oauth_connection_service.MICROSOFT:
+            raise ValueError(
+                "Janus cannot put drafts into an Outlook mailbox: it has no permission to change that mailbox."
+            )
+        message["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
+        message["Date"] = formatdate(localtime=False)
+        try:
+            folder = imap_drafts.append(account, message.as_bytes())
+        except (imaplib.IMAP4.error, OSError, oauth_connection_service.ConnectionUnusableError) as exc:
+            self._log_send_failure(account, exc, {"action": "save_draft"})
+            raise ValueError(f"The draft could not be saved in {sender}: {exc}") from exc
+        return {
+            "status": "draft_saved",
+            "account_id": account.id,
+            "from": sender,
+            "folder": folder,
+            "to": to,
+            "subject": subject,
+            "in_thread": message["In-Reply-To"] is not None,
+        }
+
+    def send(
+        self,
+        *,
+        user_id: int,
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None = None,
+        cc: list[str] | None = None,
+        bcc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Send a plain-text email from one of ``user_id``'s own active accounts.
+
+        The route comes from the account, never from a caller: its own SMTP server for a password
+        mailbox, Gmail's SMTP server for a Google one, Microsoft Graph for an Outlook one.
+        ``reply_to_email_id`` keeps the mail in that message's thread and, without an
+        ``account_id``, sends from the mailbox it arrived on. It never adds a recipient.
+        """
+        account, sender, message, original = self._compose(
+            user_id=user_id, to=to, subject=subject, body=body, account_id=account_id, cc=cc, bcc=bcc,
+            reply_to_email_id=reply_to_email_id,
+        )  # fmt: skip
+        cc, bcc = cc or [], bcc or []
+        in_reply_to = message["In-Reply-To"]
         try:
             if account.auth_type == oauth_connection_service.MICROSOFT:
                 route = self._send_over_graph(account, message, to=to, cc=cc, bcc=bcc, subject=subject, body=body)
