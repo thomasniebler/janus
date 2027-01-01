@@ -25,7 +25,7 @@ from email.utils import getaddresses
 
 from sqlalchemy.orm import Session
 
-from janus import models
+from janus import database, models
 
 #: Tools that message a person, and the arguments that name the recipients.
 RECIPIENT_ARGUMENTS: dict[str, tuple[str, ...]] = {
@@ -151,10 +151,11 @@ def recipient_checker(
 
     def check(tool_name: str, arguments: Mapping[str, object]) -> list[str]:
         text = trusted_text() if callable(trusted_text) else trusted_text
-        if text not in built:
-            built.clear()
-            built[text] = OutboundTrust.build(db, user, text)
-        return built[text].untrusted_recipients(db, user, tool_name, arguments)
+        with database.exclusive_session(db):  # other tools of the same reply may be running
+            if text not in built:
+                built.clear()
+                built[text] = OutboundTrust.build(db, user, text)
+            return built[text].untrusted_recipients(db, user, tool_name, arguments)
 
     return check
 

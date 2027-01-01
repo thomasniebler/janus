@@ -244,7 +244,7 @@ def crashed_thread(backtrace: str) -> list[str]:
 
 
 def _spare_janus() -> None:
-    """gdb shares Janus's memory limit: bound what it allocates, and let it be the first to be killed."""
+    """Gdb shares Janus's memory limit: bound what it allocates, and let it be the first to be killed."""
     resource.setrlimit(resource.RLIMIT_DATA, (GDB_DATA_LIMIT, GDB_DATA_LIMIT))
     Path("/proc/self/oom_score_adj").write_text("1000")
     os.nice(19)

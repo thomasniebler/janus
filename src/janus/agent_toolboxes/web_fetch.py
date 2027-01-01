@@ -16,13 +16,15 @@ from __future__ import annotations
 
 from langchain_core.tools import BaseTool, tool
 
+from janus import database
+from janus.agent_toolboxes.shared import ToolContext
 from janus.services import web_fetch_service as wf
 from janus.tool_registry import ToolRegistryEntry
 
 WEB_FETCH_TOOL_ID = "web_fetch"
 
 
-def build_web_fetch_tools() -> list[BaseTool]:
+def build_web_fetch_tools(context: ToolContext) -> list[BaseTool]:
     """Build the read-only ``web_fetch`` tool."""
 
     @tool(WEB_FETCH_TOOL_ID)
@@ -41,7 +43,8 @@ def build_web_fetch_tools() -> list[BaseTool]:
         """
         service = wf.WebFetchService()
         try:
-            page = service.fetch(url)
+            with database.released_session(context.db):
+                page = service.fetch(url)
         except wf.WebFetchError as exc:
             return f"Web fetch failed: {exc}"
         finally:
@@ -66,7 +69,7 @@ WEB_FETCH_ENTRY = ToolRegistryEntry(
     risk_level="medium",
     confirmation="required",
     docs_ref="tools.md#web-page-reader",
-    builder=lambda _context: build_web_fetch_tools(),
+    builder=lambda context: build_web_fetch_tools(context.tool_context),
     # Plan-step only, like web_search: never built outside a task identity.
     enabled_when=lambda context: context.task_id is not None,
 )
