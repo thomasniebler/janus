@@ -181,3 +181,11 @@ def test_the_mail_runner_files_bulk_mail_by_signals_and_asks_the_classifier_for_
     assert with_signals["payment-failed"]["by"] == "model"
     assert with_signals["list-mail-that-matters"]["by"] == "model"
     assert mail.score(list(with_signals.values()))["model_calls"] < len(with_signals)
+
+
+def test_an_answer_given_in_a_card_counts_as_told():
+    """``tells`` reads the reply and the shown blocks; ``says`` stays with the reply text."""
+    transcript = checks.Transcript(text="Here it is.", blocks=[{"type": "mail", "subject": "Closed on 12 February"}])
+    assert checks.tells(r"12 February")(transcript) is None
+    assert checks.says(r"12 February")(transcript) == "reply lacks /12 February/"
+    assert checks.tells(r"13")(transcript) == "neither reply nor blocks hold /13/"
