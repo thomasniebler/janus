@@ -89,4 +89,50 @@ test.describe('Owl shell (UIv4)', () => {
     await expect(page).toHaveURL(/\/chat/);
     await expect(page.getByTestId('phone-chat').getByRole('textbox', { name: 'Message' })).toBeInViewport();
   });
+
+  test('five taps on the owl switch its secret mode on and off in every shell', async ({ page }) => {
+    for (const version of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+      await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: version });
+      await page.goto('/day');
+      const owl = page.locator('svg[data-owl-mood]').first();
+      const scene = page.getByTestId('secret-owl');
+      await owl.click({ clickCount: 5 });
+      await expect(scene).toHaveText("HOO HOO I'M AN OWL");
+      await expect(owl).toHaveAttribute('data-owl-mood', 'wild');
+      await owl.click({ clickCount: 5 });
+      await expect(scene).toHaveText('Fine. Back to work.');
+    }
+  });
+
+  test('the secret owl can be heard', async ({ page }) => {
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
+    await page.addInitScript(() => {
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+        document.documentElement.dataset.owlAudio = this.context.state;
+        start.call(this, when);
+      };
+    });
+    await page.goto('/now');
+    await page.locator('svg[data-owl-mood]').first().click({ clickCount: 5 });
+    await expect(page.locator('html')).toHaveAttribute('data-owl-audio', /running|suspended/);
+  });
+
+  test('in its secret mode the owl chases a word of the page', async ({ page }) => {
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
+    await page.clock.install();
+    await page.addInitScript(() => localStorage.setItem('janus.secretOwl', 'on'));
+    await page.goto('/now');
+    await expect(page.getByRole('link', { name: 'All widgets' })).toBeVisible();
+    // Late in every list of chances: a hunt; early in the next one: for a word.
+    await page.evaluate(() => {
+      const chances = [0.9, 0.1, 0];
+      Math.random = () => chances.shift() ?? 0;
+    });
+    await page.clock.fastForward(40_000);
+    const word = await page.getByTestId('secret-owl').locator('[data-prey="word"]').textContent();
+    await expect(page.getByRole('main')).toContainText(word!);
+    await page.clock.fastForward(5500);
+    await expect(page.getByTestId('secret-owl')).toHaveCount(0);
+  });
 });

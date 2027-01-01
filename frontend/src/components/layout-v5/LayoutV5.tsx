@@ -13,6 +13,7 @@ import { isChatRoute, isNavItemActive, useNavItems, type NavItem } from '../layo
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { FacetOwl } from '../ui/FacetOwl';
 import { JanusMark } from '../ui/JanusMark';
+import { SecretOwl } from '../ui/SecretOwl';
 
 interface LayoutV5Props {
   children: React.ReactNode;
@@ -117,7 +118,9 @@ const LayoutV5: React.FC<LayoutV5Props> = ({ children, currentUser }) => {
               <JanusMark size={24} />
             </Link>
             <OwlLine owl={owl} className="min-w-0 flex-1 self-center truncate text-sm lg:text-base" />
-            <FacetOwl shell="v5" mood={owl.mood} time={owl.now} count={owl.count} className="block w-[72px] shrink-0 lg:w-[84px]" />
+            <SecretOwl mood={owl.mood} className="block w-[72px] shrink-0 lg:w-[84px]">
+              {(mood) => <FacetOwl shell="v5" mood={mood} time={owl.now} count={owl.count} className="block w-full" />}
+            </SecretOwl>
             {isDesktop && !onChatPage && (
               <button
                 type="button"
