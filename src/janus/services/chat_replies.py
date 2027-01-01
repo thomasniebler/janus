@@ -41,8 +41,7 @@ class ChatReplies:
             str: Chat text tokens and protocol markers: ``__TOOL_EVENT__:<json>``
                 and private ``__TOOL_HISTORY__:<json>`` (``services/tool_call_events.py``),
                 ``__PLAN_EVENT__:<json>`` for the turn's steps (JAN-316,
-                ``services/plan_step_events.py``), and the deprecated
-                ``__TOOL_CALL__:<tool_name>`` / ``__TOOL_RESULT__:<tool_name>``.
+                ``services/plan_step_events.py``).
         """
         turn = plan_step_events.TurnEventStream()
         try:
@@ -59,14 +58,10 @@ class ChatReplies:
                 replay_tool_calls=bool(tools),
                 step_limit=step_limit,
             ):
-                event_type, tool_name = event.get("event"), event.get("name")
+                event_type = event.get("event")
                 for frame in turn.observe(event):
                     yield frame
-                if event_type == "on_tool_start" and tool_name:
-                    yield f"__TOOL_CALL__:{tool_name}"
-                elif event_type == "on_tool_end" and tool_name:
-                    yield f"__TOOL_RESULT__:{tool_name}"
-                elif event_type == "on_chat_model_stream":
+                if event_type == "on_chat_model_stream":
                     text = plan_step_events.chunk_text(event.get("data", {}).get("chunk"))
                     if text:
                         yield turn.text.text(text)

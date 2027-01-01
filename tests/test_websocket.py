@@ -533,14 +533,13 @@ def test_ws_chat_omits_skills_section_when_no_skills(auth_client, db):
     assert "# Agent Skills" not in captured_prompt, "Skills section must not be present when the library is empty"
 
 
-def test_ws_chat_forwards_tool_tokens_but_persists_only_assistant_text(auth_client, db):
-    """Tool protocol tokens should stream to clients but not be stored in assistant messages."""
+def test_ws_chat_persists_only_assistant_text(auth_client, db):
+    """Tool frames are not reply text: a client that did not ask for them gets none, and none is stored."""
     mock_llm = MagicMock()
     mock_llm.stream_agent_chat = MagicMock(
         return_value=_token_generator(
             "Hello ",
-            "__TOOL_CALL__:search_emails",
-            "__TOOL_RESULT__:search_emails",
+            '__TOOL_EVENT__:{"call_id": "c1", "tool_name": "search_emails", "phase": "start"}',
             "world",
         )
     )
@@ -551,8 +550,7 @@ def test_ws_chat_forwards_tool_tokens_but_persists_only_assistant_text(auth_clie
             messages = _collect_messages(ws)
             ws.close()
 
-    assert "__TOOL_CALL__:search_emails" in messages
-    assert "__TOOL_RESULT__:search_emails" in messages
+    assert not any(message.startswith(("__TOOL_EVENT__", "__TOOL_CALL__")) for message in messages)
 
     conversation_id = int(messages[0].split(":", 1)[1])
     assistant_record = (

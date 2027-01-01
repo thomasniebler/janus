@@ -40,7 +40,6 @@ class Kind(StrEnum):
     STEERED = "steered"
     TOOL_EVENT = "tool_event"
     TOOL_HISTORY = "tool_history"
-    LEGACY_TOOL_MARKER = "legacy_tool_marker"
     PLAN_EVENT = "plan_event"
     TOOL_APPROVAL = "tool_approval"
     UI_ACTION = "ui_action"
@@ -84,15 +83,13 @@ class ChatEvent:
     kind: Kind
     #: The frame without its prefix: reply text, an id, or JSON.
     body: str = ""
-    #: A legacy tool marker's own prefix, kept so the frame goes out as it came.
-    prefix: str = ""
 
     @property
     def frame(self) -> str:
         """The wire form."""
         if self.kind in _WORDS:
             return _WORDS[self.kind]
-        return (self.prefix or _PREFIXES.get(self.kind, "")) + self.body
+        return _PREFIXES.get(self.kind, "") + self.body
 
     @property
     def data(self) -> Any:
@@ -117,9 +114,6 @@ def parse(frame: str) -> ChatEvent:
     for kind, prefix in _PREFIXES.items():
         if frame.startswith(prefix):
             return ChatEvent(kind, frame[len(prefix) :])
-    for prefix in tool_call_events.LEGACY_TOOL_MARKER_PREFIXES:
-        if frame.startswith(prefix):
-            return ChatEvent(Kind.LEGACY_TOOL_MARKER, frame[len(prefix) :], prefix)
     return ChatEvent(Kind.TEXT, frame)
 
 
