@@ -150,7 +150,7 @@ test('Janus goes to the Automations page and shows the failed runs, and navigati
     { tool: 'ui_set_filter', action: 'set_filter', params: { page: 'triggers', key: 'run_status', value: 'failed' } },
   ]);
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = await ask(page, 'go to triggers and show the failed runs');
 
   expect(results.map((result) => result.ok)).toEqual([true, true]);
@@ -160,7 +160,7 @@ test('Janus goes to the Automations page and shows the failed runs, and navigati
   await expect(sidebar.getByRole('button', { name: 'navigate · /automations, done, 25 ms' })).toBeVisible();
 
   await sidebar.getByRole('button', { name: 'Undo navigate · /automations' }).click();
-  await expect(page).toHaveURL(/\/now$/);
+  await expect(page).toHaveURL(/\/day$/);
 });
 
 test('a page action for a route outside the allowlist is rejected and never followed', async ({ page }) => {
@@ -168,13 +168,13 @@ test('a page action for a route outside the allowlist is rejected and never foll
     { tool: 'ui_navigate', action: 'navigate', params: { route: 'https://evil.example.com/' } },
   ]);
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = await ask(page, 'open this link');
 
   expect(results).toEqual([
     { type: 'ui_action_result', action_id: 'action-0', ok: false, error: 'unknown route https://evil.example.com/' },
   ]);
-  await expect(page).toHaveURL(/\/now$/);
+  await expect(page).toHaveURL(/\/day$/);
   await expect(sidebar.getByRole('button', { name: 'navigate · https://evil.example.com/, failed, 25 ms' })).toBeVisible();
 });
 

@@ -62,6 +62,6 @@ def create_tray_icon():
         icon.stop()
         os._exit(0)
 
-    menu = pystray.Menu(pystray.MenuItem("Open Dashboard", on_open_dashboard), pystray.MenuItem("Quit", on_quit))
+    menu = pystray.Menu(pystray.MenuItem("Open Janus", on_open_dashboard), pystray.MenuItem("Quit", on_quit))
     icon = pystray.Icon("Janus", image, "Janus AI Assistant", menu)
     icon.run()

@@ -775,11 +775,11 @@ test.describe('Daily Briefing settings', () => {
 
   const promptOf = (request: StubRequest) => request.messages.map((message) => message.content).join('\n');
 
-  /** Runs the Morning briefing again from the briefing page and returns the prompt it sent. */
+  /** Runs the Morning briefing again from the Day page's card and returns the prompt it sent. */
   const runBriefing = async (page: Page) => {
     const pageLoad = page.waitForEvent('websocket', { predicate: (socket) => socket.url().includes('/ws/briefing') });
-    await page.goto('/briefing');
-    // The page's own load (today's run, or a fresh one) settles before the refresh.
+    await page.goto('/day');
+    // The card's own load (today's run, if any) settles before the refresh.
     const socket = await pageLoad;
     if (!socket.isClosed()) await socket.waitForEvent('close', { timeout: 30_000 });
     const before = stub.requests.length;

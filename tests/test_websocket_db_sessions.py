@@ -144,7 +144,7 @@ def test_briefing_socket_holds_no_connection_while_the_briefing_runs(pooled_clie
     """While ``/ws/briefing`` waits for the run, the socket itself holds no pooled connection."""
     seen: list[int] = []
 
-    def fake_briefing(user_id, refresh, timezone=None):
+    def fake_briefing(user_id, refresh, timezone=None, existing=False):
         seen.append(pooled_engine.pool.checkedout())
         return "Briefing text", True
 

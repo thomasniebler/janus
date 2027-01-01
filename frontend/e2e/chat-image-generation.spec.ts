@@ -59,7 +59,7 @@ test('a generated image renders inline with a download link, live and after a re
     });
   });
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await expect(input).toBeVisible();
@@ -115,7 +115,7 @@ test('a generated image renders inline with a download link, live and after a re
 });
 
 test('the real image endpoint never serves an image the user does not own', async ({ page }) => {
-  await page.goto('/now');
+  await page.goto('/day');
   const response = await page.request.get(`/api/images/${IMAGE_ID}`);
   expect(response.status()).toBe(404);
   expect(response.headers()['content-type']).toContain('application/json');

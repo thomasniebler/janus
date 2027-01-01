@@ -81,7 +81,7 @@ test.describe('Device access', () => {
     expect((await device.get('/api/planner/local/tasks', { headers })).status()).toBe(401);
     await device.dispose();
 
-    await page.goto('/now');
+    await page.goto('/day');
     await expect(page.getByText('Buy milk').first()).toBeVisible();
     await expect(page.getByText('Send the receipts').first()).toBeVisible();
   });

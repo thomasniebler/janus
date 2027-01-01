@@ -25,7 +25,7 @@ const hubHeaders = (secret: string, body: string) => ({
 });
 
 test('create a webhook, deliver signed JSON from outside, and start its trigger', async ({ page }) => {
-  await page.goto('/now');
+  await page.goto('/day');
   await api(page, 'post', '/api/runtime/definitions/', {
     name: 'E2E on webhook',
     objective: 'Summarize the delivery.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { event, task } from '../now/nowFixtures';
+import { event, task } from './dayFixtures';
 import { planDays, splitSuggestions } from './dayPlan';
 import { suggestion } from './dayFixtures';
 

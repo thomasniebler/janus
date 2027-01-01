@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Book, Brain, CalendarDays, History, LayoutDashboard, MessageSquare, Settings, Target, Zap } from 'lucide-react';
+import { Book, Brain, CalendarDays, History, MessageSquare, Settings, Target, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useOpenProposalCount } from '../features/triggers/triggerProposalCount';
 import { useHistoryEnabled } from '../features/history/timelineLayout';
@@ -25,9 +25,8 @@ const HISTORY_PATH = '/history';
 
 const NAV_ITEMS: NavItem[] = [
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
-  { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
-  { name: 'Memory', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },
+  { name: 'Memory', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Automations', shortName: 'Automate', path: '/automations', icon: Zap },
   { name: 'Coaches', shortName: 'Coaches', path: '/coaches', icon: Target },
   { name: 'History', shortName: 'History', path: HISTORY_PATH, icon: History },

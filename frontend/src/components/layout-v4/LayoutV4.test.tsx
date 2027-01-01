@@ -60,12 +60,6 @@ describe('LayoutV4', () => {
     expect(within(screen.getByRole('banner')).getByRole('link', { name: '1 thing needs you' })).toHaveAttribute('href', '/waiting');
   });
 
-  it('leaves the owl to the home page', () => {
-    const { container } = renderLayout('/now');
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
-    expect(container.querySelector('[data-owl-mood]')).toBeNull();
-  });
-
   it('opens the only chat view over a wide page and closes it again', async () => {
     stubMatchMedia(true);
     renderLayout();
@@ -86,18 +80,12 @@ describe('LayoutV4', () => {
     expect(screen.queryByText('Mock briefing chat')).not.toBeInTheDocument();
   });
 
-  it('leads from the home page to the full-screen chat on narrow screens, and leaves other pages free', async () => {
+  it('leaves narrow pages free: the chat is reached through the navigation', () => {
     stubMatchMedia(false);
-    const { unmount } = renderLayout();
+    renderLayout('/day');
     expect(screen.queryByRole('button', { name: 'Talk to Janus' })).not.toBeInTheDocument();
-    unmount();
-
-    renderLayout('/now');
-    await userEvent.setup().click(talk());
-    // On /chat the page itself is the chat: no panel over it and nothing to open one.
-    expect(screen.queryByText('Mock briefing chat')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Talk to Janus' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute('href', '/chat');
+    expect(screen.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('offers no second chat on /chat', () => {

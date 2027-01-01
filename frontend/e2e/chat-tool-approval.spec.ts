@@ -76,7 +76,7 @@ test('approving the card runs that one call and collapses it into a chip', async
   const answers: Array<Record<string, unknown>> = [];
   await routeChat(page, answers);
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await input.fill('Mail my boss the status');
@@ -124,7 +124,7 @@ test('Always allow approves the call and answers "always" for it (JAN-359)', asy
   const answers: Array<Record<string, unknown>> = [];
   await routeChat(page, answers);
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await input.fill('Mail my boss the status');

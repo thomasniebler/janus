@@ -70,16 +70,16 @@ test.describe('Buttons under a question', () => {
     await expect(question(page, BILL[0]).getByRole('button')).toHaveCount(0);
   });
 
-  test('the owl’s home page can skip what Janus wrote, also on a phone', async ({ page }) => {
+  test('the owl’s line leads to the question, which can be skipped there, also on a phone', async ({ page }) => {
     await seed(page, [PARCEL]);
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/now');
+    await page.goto('/day');
 
-    const next = page.getByRole('region', { name: 'Next question' });
-    await expect(next.getByText(PARCEL[0])).toBeVisible();
-    await next.getByRole('button', { name: 'Skip' }).click();
-    await expect(next.getByRole('heading')).toHaveText('Nothing needs you.');
+    await page.getByRole('banner').getByRole('link', { name: '1 thing needs you' }).click();
+    await expect(page).toHaveURL(/\/waiting$/);
+    await page.getByRole('listitem', { name: PARCEL[0] }).getByRole('button', { name: 'Skip' }).click();
+    await expect(page.getByText(/^Nothing needs you\./)).toBeVisible();
   });
 });
 

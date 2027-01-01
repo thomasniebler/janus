@@ -230,13 +230,10 @@ most five such chats a day. Unread ones are also listed in the
 ## The briefing
 
 The morning briefing is the built-in **Morning briefing** automation, which runs
-daily at 06:30. You read it in two places:
-
-- the **Briefing** widget on the Dashboard;
-- the **Morning Briefing** page (`/briefing`).
-
-Both show today's finished run. If none exists yet, opening the page runs the
-automation once. The refresh button (**Refresh briefing**) runs it again now.
+daily at 06:30. You read it in the **Briefing** card at the top of the
+[Day page](planner.md). The card shows today's finished run and folds a long
+one until you press **Show all**. If none exists yet, **Write it now** runs the
+automation; the refresh button (**Refresh briefing**) runs it again.
 
 Edit the briefing's objective, tools, and schedule on the **Automations** page.
 **Automations → Daily briefing** adds extra instructions and an optional email
@@ -559,18 +556,11 @@ at the screen edges.
 
 Below 1280 px these lists appear inside the page, as in the other shells.
 
-### The Owl's Now page
+### The owl
 
-In the Owl shell the page beside Chat is **Now** (`/now`; the other shells have
-the Dashboard there). The owl's left eye is a clock, its
-right eye counts what waits for you, and the page asks about one thing at a
-time, beginning with what is listed at the top of [Waiting for you](#waiting-for-you), with the
-same buttons.
-
-**Later** shows the next question and keeps this one for afterwards. **Then 2
-more** opens the whole list. Below or
-beside the question you see the day ahead and important mail. **All widgets**
-opens the widget dashboard, which every shell also has at `/dashboard`.
+In every look an owl sits at the top of the page, next to a line that says what
+waits for you. The line opens [Waiting for you](#waiting-for-you). In the Owl
+look its left eye is a clock and its right eye counts what waits.
 
 The owl changes with the situation: alert when it needs your approval, thinking
 while Janus replies, ruffled on a day with six or more booked hours, asleep in

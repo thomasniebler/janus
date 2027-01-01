@@ -5,7 +5,7 @@ import { FakeWebSocket, withFakeWebSocket } from '../../test/storybookQueryClien
 import { BriefingWidget } from './BriefingWidget';
 
 /** Emits a scripted sequence of WebSocket events onto the widget's fake socket after mount. */
-const Scripted: React.FC<{ variant?: 'compact' | 'full'; events: string[] }> = ({ variant, events }) => {
+const Scripted: React.FC<{ events: string[] }> = ({ events }) => {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const socket = FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
@@ -13,7 +13,7 @@ const Scripted: React.FC<{ variant?: 'compact' | 'full'; events: string[] }> = (
     }, 10);
     return () => window.clearTimeout(timer);
   }, [events]);
-  return <BriefingWidget variant={variant} />;
+  return <BriefingWidget />;
 };
 
 const briefingMarkdown =
@@ -51,8 +51,14 @@ export const ConnectionError: Story = {
   render: () => <Scripted events={['__ERROR__:Ollama connection refused while drafting the briefing.']} />,
 };
 
-export const FullVariant: Story = {
-  render: () => <Scripted variant="full" events={['__START__', briefingMarkdown, '__END__']} />,
+/** No run yet today: the card offers to write the briefing instead of starting a run by itself. */
+export const NoneYetToday: Story = {
+  render: () => <Scripted events={['__START__', '', '__END__']} />,
+};
+
+/** A long briefing is folded until "Show all". */
+export const Long: Story = {
+  render: () => <Scripted events={['__START__', `${briefingMarkdown}\n\n`.repeat(6), '__END__']} />,
 };
 
 /** Janus cross-references wiki pages with `[[Page Title]]`; they render as links to the Wiki tab (JAN-331). */

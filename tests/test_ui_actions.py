@@ -50,7 +50,7 @@ def _user(db, name: str = "ui-user") -> models.User:
         ("/", "/"),
         ("/emails", "/emails"),
         ("/emails/", "/emails"),
-        ("/dashboard", "/dashboard"),
+        ("/day", "/day"),
         ("/memory?tab=topics", "/memory?tab=topics"),
         ("/automations?tab=runs", "/automations?tab=runs"),
         ("/memory", "/memory"),
@@ -79,6 +79,10 @@ def test_navigate_accepts_known_routes(route, normalized):
         # The web app redirects these saved links; Janus is only offered the Automations page.
         "/settings?tab=runtime",
         "/settings?tab=briefing",
+        # The earlier start pages redirect to Day in the web app; Janus is only offered Day.
+        "/now",
+        "/dashboard",
+        "/briefing",
         "/memory?tab=topics#frag",
         "javascript:alert(1)",
         "emails",
@@ -147,7 +151,7 @@ def test_item_actions_need_an_id_from_the_snapshot():
 
 def test_scroll_and_prefill_accept_only_registered_ids_and_fields():
     """Sections and forms are allowlisted; form fields are known names with short text values."""
-    assert validate_action("scroll_to", None, {"section": "schedule"}).params == {"section": "schedule"}
+    assert validate_action("scroll_to", None, {"section": "briefing"}).params == {"section": "briefing"}
     with pytest.raises(UIActionError):
         validate_action("scroll_to", None, {"section": "#app > div"})
     filled = validate_action("prefill_form", None, {"form_id": "topic.create", "fields": {"title": "Garden"}})
@@ -229,7 +233,7 @@ def test_broker_prefers_the_start_with_equal_arguments():
 def test_broker_timeout_unavailable_and_disconnect_never_succeed(monkeypatch):
     """No answer, no capable client, or a closed socket all answer a non-ok outcome."""
     monkeypatch.setattr(ui_actions, "START_WAIT_SECONDS", 0.05)
-    validated = validate_action("scroll_to", None, {"section": "tasks"})
+    validated = validate_action("scroll_to", None, {"section": "briefing"})
 
     async def scenario():
         async def send(frame: str) -> None:
@@ -263,11 +267,13 @@ def test_perform_from_a_worker_thread_waits_for_the_loop():
             sent.append(frame)
 
         broker = UIActionBroker(send, timeout_seconds=2)
-        broker.note_started("call-t", "ui_scroll_to", {"section": "tasks"})
-        validated = validate_action("scroll_to", None, {"section": "tasks"})
+        broker.note_started("call-t", "ui_scroll_to", {"section": "briefing"})
+        validated = validate_action("scroll_to", None, {"section": "briefing"})
         result: dict[str, UIActionOutcome] = {}
         worker = threading.Thread(
-            target=lambda: result.setdefault("outcome", broker.perform("ui_scroll_to", validated, {"section": "tasks"}))
+            target=lambda: result.setdefault(
+                "outcome", broker.perform("ui_scroll_to", validated, {"section": "briefing"})
+            )
         )
         worker.start()
         while not sent:

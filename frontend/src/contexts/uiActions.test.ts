@@ -93,8 +93,11 @@ describe('normalizeRoute', () => {
   it('accepts only the app routes and their tabs', () => {
     expect(normalizeRoute('/')).toBe('/');
     expect(normalizeRoute('/emails/')).toBe('/emails');
-    // The widget dashboard's own path: in UIv4 `/` is the owl's home page.
-    expect(normalizeRoute('/dashboard')).toBe('/dashboard');
+    expect(normalizeRoute('/day')).toBe('/day');
+    // The earlier start pages are no targets any more.
+    expect(normalizeRoute('/dashboard')).toBeNull();
+    expect(normalizeRoute('/now')).toBeNull();
+    expect(normalizeRoute('/briefing')).toBeNull();
     expect(normalizeRoute('/automations?tab=runs')).toBe('/automations?tab=runs');
     expect(normalizeRoute('/memory?tab=topics')).toBe('/memory?tab=topics');
     // Admin-only tab: allowed here, Settings.tsx still redirects non-admins.

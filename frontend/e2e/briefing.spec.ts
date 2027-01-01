@@ -11,7 +11,7 @@ const waitForClose = async (socket: WebSocket) => {
   if (!socket.isClosed()) await socket.waitForEvent('close', { timeout: 30_000 });
 };
 
-test.describe('Morning Briefing page', () => {
+test.describe('Briefing card on the Day page', () => {
   // Briefing runs are the user's own: as a throwaway user each test starts with no run today,
   // whatever other specs ran on the shared e2e admin (JAN-336).
   test.use({ asThrowawayUser: true });
@@ -22,20 +22,21 @@ test.describe('Morning Briefing page', () => {
   // run the socket starts fails (Ollama unreachable) -- the app's real "LLM not reachable" error
   // path (the run's error mapped by `user_facing_llm_error` in src/janus/llm_service.py), not a
   // harness artifact.
-  test('renders the briefing page and surfaces the LLM provider error', async ({ page }) => {
+  test('starts no run when the page opens, and surfaces the LLM provider error when asked to write', async ({ page }) => {
     const pageLoadSocket = waitForBriefingSocket(page);
-    await page.goto('/briefing');
+    await page.goto('/day');
 
-    await expect(page.getByRole('heading', { name: 'Morning Briefing' })).toBeVisible();
-    await expect(page.getByText('Janus Analysis')).toBeVisible();
+    const card = page.getByRole('region', { name: 'Briefing' });
+    // Opening the page only asks for today's run (`existing=1`): nothing ran, so nothing is written.
+    const loadSocket = await pageLoadSocket;
+    expect(new URL(loadSocket.url()).searchParams.get('existing')).toBe('1');
+    await waitForClose(loadSocket);
+    await expect(card.getByText('No briefing yet today.')).toBeVisible();
+    await expect(page.getByText(/janus cannot reach/i)).toHaveCount(0);
 
-    // Opening the page shows today's briefing when one already ran (another spec may have run
-    // it with a scripted model), so refresh once the page's own load is done: that always runs
-    // the trigger again. The real (unreachable) LLM provider connection attempt can take a few
-    // seconds to time out, so this needs more than Playwright's default 5s assertion timeout.
-    await waitForClose(await pageLoadSocket);
-    const refreshButton = page.getByRole('button', { name: 'Refresh briefing' });
-    await refreshButton.click();
+    // Writing it runs the trigger. The real (unreachable) LLM provider connection attempt can take
+    // a few seconds to time out, so this needs more than Playwright's default 5s assertion timeout.
+    await card.getByRole('button', { name: 'Write it now' }).click();
 
     const errorMessage = page.getByText(/janus cannot reach the configured llm provider/i);
     await expect(errorMessage).toBeVisible({ timeout: 15_000 });
@@ -78,11 +79,14 @@ test.describe('Morning Briefing page', () => {
       });
 
       const pageLoadSocket = waitForBriefingSocket(page);
-      await page.goto('/briefing');
-      // The page's own load settles first (it shows today's briefing or runs one).
+      await page.goto('/day');
+      // The page's own load settles first; it starts no run.
       await waitForClose(await pageLoadSocket);
       const refreshButton = page.getByRole('button', { name: 'Refresh briefing' });
       await expect(refreshButton).toBeEnabled();
+      expect(stub.requests.filter(isBriefingRequest)).toHaveLength(0);
+      await page.getByRole('button', { name: 'Write it now' }).click();
+      await expect(page.getByText('An earlier briefing.')).toBeVisible({ timeout: 15_000 });
 
       const gate = deferred();
       stub.reply((request) =>

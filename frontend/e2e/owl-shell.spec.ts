@@ -25,40 +25,38 @@ test.describe('Owl shell (UIv4)', () => {
   // The shell, the planner and the suggestions are the user's own.
   test.use({ asThrowawayUser: true });
 
-  test('the home page asks one question at a time and acts on the answer', async ({ page }) => {
+  test('Day is the page beside Chat: the owl says what waits, and the earlier start pages lead there', async ({ page }) => {
     const me = (await (await api(page, 'get', '/api/auth/me')).json()) as { username: string };
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await runBackendPython(SEED, [], { as: me.username });
-    await page.goto('/now');
 
-    const question = page.getByRole('region', { name: 'Next question' });
-    await expect(page.getByRole('img', { name: 'Janus the owl: 2 things need you' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Your day ahead' })).toContainText('E2E overdue task');
-
-    // Later moves the first question behind the other one.
-    const first = await question.getByRole('heading').textContent();
-    await question.getByRole('button', { name: 'Later' }).click();
-    await expect(question.getByRole('heading')).not.toHaveText(first!);
-    if ((await question.getByRole('heading').textContent())?.includes('parents evening')) {
-      await question.getByRole('button', { name: 'Later' }).click();
+    for (const earlier of ['/now', '/dashboard', '/briefing']) {
+      await page.goto(earlier);
+      await expect(page).toHaveURL(/\/day$/);
     }
+    await expect(page.getByRole('heading', { name: 'Day', level: 1 })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: /Dashboard|Now/ })).toHaveCount(0);
 
-    await expect(question.getByRole('heading')).toHaveText('Add “E2E sign the contract” to your tasks?');
-    await question.getByRole('button', { name: 'Yes, add it' }).click();
-    await expect(question.getByRole('heading')).toHaveText('Put “E2E parents evening” in your calendar?');
-    await question.getByRole('button', { name: 'No', exact: true }).click();
-    await expect(question.getByRole('heading')).toHaveText('Nothing needs you.');
+    // The owl's line counts what waits and opens the list.
+    await expect(page.getByRole('banner').getByRole('link', { name: '2 things need you' })).toHaveAttribute('href', '/waiting');
 
-    // The approved task is in the planner, and the widget dashboard is still there.
-    await page.getByRole('link', { name: 'All widgets' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-    await expect(page.getByTestId('dashboard-widget-tasks').getByText('E2E sign the contract')).toBeVisible();
+    // Opening the page starts no briefing run: the card offers to write one.
+    const briefing = page.getByRole('region', { name: 'Briefing' });
+    await expect(briefing.getByText('No briefing yet today.')).toBeVisible();
+    await expect(briefing.getByRole('button', { name: 'Write it now' })).toBeVisible();
+
+    // The suggestions are answered on the page, and the accepted task joins the plan.
+    const suggestions = page.getByRole('region', { name: 'Suggestions' });
+    await expect(suggestions).toContainText('E2E sign the contract');
+    await expect(page.getByRole('main')).toContainText('E2E overdue task');
   });
 
   test('on a phone, every page is reachable and none scrolls sideways', async ({ page }) => {
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/now');
+    await page.goto('/day');
     const nav = page.getByRole('navigation', { name: 'Primary' });
     const expectFits = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -82,10 +80,11 @@ test.describe('Owl shell (UIv4)', () => {
       await expectFits();
     }
 
-    // No chat beside or below the other pages; the owl's talk bar opens the full-screen one.
+    // No chat beside or below the other pages, and no bar for one: Chat in the navigation is the full-screen chat.
     await expect(page.getByRole('complementary', { name: 'Chat with Janus' })).toHaveCount(0);
-    await page.goto('/now');
-    await page.getByRole('button', { name: 'Talk to Janus' }).click();
+    await page.goto('/day');
+    await expect(page.getByRole('button', { name: 'Talk to Janus' })).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Chat' }).click();
     await expect(page).toHaveURL(/\/chat/);
     await expect(page.getByTestId('phone-chat').getByRole('textbox', { name: 'Message' })).toBeInViewport();
   });
@@ -127,7 +126,7 @@ test.describe('Owl shell (UIv4)', () => {
         start.call(this, when);
       };
     });
-    await page.goto('/now');
+    await page.goto('/day');
     await page.locator('svg[data-owl-mood]').first().click({ clickCount: 5 });
     await expect(page.locator('html')).toHaveAttribute('data-owl-audio', /running|suspended/);
   });
@@ -136,8 +135,8 @@ test.describe('Owl shell (UIv4)', () => {
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.clock.install();
     await page.addInitScript(() => localStorage.setItem('janus.secretOwl', 'on'));
-    await page.goto('/now');
-    await expect(page.getByRole('link', { name: 'All widgets' })).toBeVisible();
+    await page.goto('/day');
+    await expect(page.getByRole('heading', { name: 'Day', level: 1 })).toBeVisible();
     // Late in every list of chances: a hunt; early in the next one: for a word.
     await page.evaluate(() => {
       const chances = [0.9, 0.1, 0];

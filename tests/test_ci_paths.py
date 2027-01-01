@@ -38,7 +38,7 @@ SG, DA, OA = ci_paths.SEMGREP, ci_paths.DEPENDENCY_AUDIT, ci_paths.OPENAPI
         ),
         pytest.param(["src/janus/services/email_service.py"], {B, E, SG, OA}, id="backend-only"),
         pytest.param(["tests/test_auth.py"], {B}, id="backend-tests-only"),
-        pytest.param(["frontend/src/pages/Dashboard.tsx"], {F, E, SG}, id="frontend-only"),
+        pytest.param(["frontend/src/pages/DayPage.tsx"], {F, E, SG}, id="frontend-only"),
         pytest.param(["frontend/e2e/chat.spec.ts"], {E}, id="e2e-specs"),
         pytest.param(["frontend/vite.config.ts"], {F, E}, id="frontend-tooling"),
         pytest.param(["src/janus/models/email.py"], {B, E, SG, M, OA}, id="model"),

@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createPageContextStore, PageContextStoreContext, type PageContextStore } from '../contexts/pageContext';
 import { pageItem } from '../lib/pageContext';
-import type { CalendarEvent, DashboardWidgetKey, DashboardWidgetPreference, Email, WhatsAppMessage } from '../types';
-import { calendarEventItemId, emailPageItem, useDashboardPageContext } from './pageContextSections';
+import type { CalendarEvent, Email } from '../types';
+import { calendarEventItemId, emailPageItem, useDayPageContext } from './pageContextSections';
 import { usePageContext, usePageContextSection } from './usePageContext';
 
 const withStore = (store: PageContextStore, route: string, children: React.ReactNode) => (
@@ -93,54 +93,24 @@ describe('page snapshots carry labels, not content', () => {
     expect(emailPageItem(email)).toEqual({ type: 'email', id: 3, label: 'Invoice — from billing@example.com' });
   });
 
-  it('lists only expanded dashboard widgets and never WhatsApp message text', () => {
-    const store = createPageContextStore();
-    const preferences = new Map<DashboardWidgetKey, DashboardWidgetPreference>([
-      ['tasks', { widget_key: 'tasks', is_visible: true, is_collapsed: true } as DashboardWidgetPreference],
-    ]);
-    const message = { id: 9, sender_display_name: 'Ana', body: 'SECRET TEXT', snippet: 'SECRET TEXT' } as WhatsAppMessage;
-    const own = { ...message, id: 10, direction: 'outgoing' } as WhatsAppMessage;
-    const Dashboard = () => {
-      useDashboardPageContext([{ key: 'whatsapp_messages' }, { key: 'tasks' }], preferences, {
-        importantEmailsQuery: {},
-        topicsQuery: {},
-        whatsappMessagesQuery: { data: [message, own] },
-        scheduleQuery: {},
-        tasksQuery: { data: [{ id: 1, title: 'Hidden task' } as never] },
-      });
-      return null;
-    };
-    render(withStore(store, '/now', <Dashboard />));
-
-    const snapshot = store.current('/now', '');
-    expect(snapshot.filters).toEqual({ widgets: 'whatsapp_messages, tasks', collapsed: 'tasks' });
-    expect(snapshot.visible_items).toEqual([
-      { type: 'whatsapp_message', id: 9, label: 'WhatsApp message from Ana' },
-      { type: 'whatsapp_message', id: 10, label: 'WhatsApp message from the user' },
-    ]);
-    expect(JSON.stringify(snapshot)).not.toContain('SECRET');
-  });
-
-  it('qualifies calendar event ids by source so planner and imported events never collide', () => {
+  it('lists the Day page by titles and qualifies calendar event ids by source', () => {
     const store = createPageContextStore();
     const events = [
       { id: 5, source: 'planner', title: 'Standup', start_time: '2026-10-05T09:00:00Z' },
       { id: 5, source: 'google', title: 'Dentist', start_time: '2026-10-05T11:00:00Z' },
     ] as CalendarEvent[];
-    const Dashboard = () => {
-      useDashboardPageContext([{ key: 'schedule' }], new Map(), {
-        importantEmailsQuery: {},
-        topicsQuery: {},
-        whatsappMessagesQuery: {},
-        scheduleQuery: { data: events },
-        tasksQuery: {},
-      });
+    const mail = { id: 3, subject: 'Invoice', sender: 'billing@example.com', snippet: 'SECRET TEXT' } as Email;
+    const Day = () => {
+      useDayPageContext(events, [{ id: 1, title: 'Slides' } as never], [mail]);
       return null;
     };
-    render(withStore(store, '/now', <Dashboard />));
+    render(withStore(store, '/day', <Day />));
 
-    const ids = store.current('/now', '').visible_items?.map((item) => item.id);
-    expect(ids).toEqual(['planner-5', 'google-5']);
-    expect(events.map(calendarEventItemId)).toEqual(ids);
+    const snapshot = store.current('/day', '');
+    const ids = snapshot.visible_items?.map((item) => item.id);
+    // Planner-owned and imported events allocate ids independently.
+    expect(ids).toEqual(['planner-5', 'google-5', 1, 3]);
+    expect(events.map(calendarEventItemId)).toEqual(['planner-5', 'google-5']);
+    expect(JSON.stringify(snapshot)).not.toContain('SECRET');
   });
 });

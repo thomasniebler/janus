@@ -287,6 +287,23 @@ def test_ws_briefing_runs_again_when_only_an_older_briefing_exists(auth_client, 
     assert fake_run.calls == [definition_id]
 
 
+def test_ws_briefing_existing_never_starts_a_run(auth_client, db, monkeypatch):
+    """``?existing=1`` (the Day page) sends today's briefing, or nothing: opening a page starts no model run."""
+    definition_id = _briefing_definition_id(db)
+    now = datetime.now(UTC).replace(tzinfo=None)
+    _seed_completed_briefing_run(db, definition_id, "Older briefing", now - timedelta(days=2))
+    fake_run = FakeInlineRun(output="Should not run")
+    monkeypatch.setattr("janus.websocket.briefing.run_definition_inline", fake_run)
+
+    with auth_client.websocket_connect("/ws/briefing?existing=1") as ws:
+        assert _collect_messages(ws) == ["__START__", "", "__END__"]
+
+    _seed_completed_briefing_run(db, definition_id, "Today's briefing", now)
+    with auth_client.websocket_connect("/ws/briefing?existing=1") as ws:
+        assert _collect_messages(ws) == ["__START__", "Today's briefing", "__END__"]
+    assert fake_run.calls == []
+
+
 def test_ws_briefing_refresh_forces_a_new_run(auth_client, db, monkeypatch):
     """``?refresh=1`` runs the briefing trigger even when today's briefing exists."""
     definition_id = _briefing_definition_id(db)

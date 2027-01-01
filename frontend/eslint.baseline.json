@@ -77,11 +77,6 @@
     "max-lines-per-function": 318,
     "complexity": 16
   },
-  "src/pages/Dashboard.tsx": {
-    "complexity": 48,
-    "max-lines": 876,
-    "max-lines-per-function": 671
-  },
   "src/pages/ErrorsPage.tsx": {
     "max-lines-per-function": 166
   },

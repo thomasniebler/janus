@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BookOpen, Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings } from 'lucide-react';
+import { BookOpen, Brain, CalendarDays, ListChecks, MessageSquare, Settings } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { withOwlShell } from '../../test/storybookOwlShell';
@@ -11,7 +11,6 @@ const meta = {
   args: {
     items: [
       { name: 'Chat', path: '/chat', icon: MessageSquare, badge: 1, badgeLabel: '1 new message from Janus' },
-      { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
       { name: 'Memory', path: '/memory', icon: Brain },
       { name: 'Automations', path: '/automations', icon: ListChecks, badge: 2, badgeLabel: '2 suggested automations awaiting review' },
       { name: 'Day', path: '/day', icon: CalendarDays },

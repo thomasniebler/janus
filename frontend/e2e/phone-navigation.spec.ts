@@ -21,7 +21,7 @@ test.describe('Phone navigation', () => {
       await expect(menu.getByTestId('nav-badge')).toHaveText('3');
       await menu.tap();
       const nav = page.getByRole('navigation', { name: 'Primary' });
-      await expect(nav.getByRole('link')).toHaveCount(8);
+      await expect(nav.getByRole('link')).toHaveCount(7);
       await expect(nav.getByRole('link', { name: 'Day' })).toContainText('2');
       await expect(nav.getByRole('button', { name: 'Logout' })).toBeInViewport({ ratio: 1 });
       await nav.getByRole('link', { name: 'Day' }).tap();
@@ -36,9 +36,9 @@ test.describe('Phone navigation', () => {
     test(`shell ${shell} shows every page at once`, async ({ page }) => {
       // The optional history page is on: the longest row there is.
       await page.route('**/api/history/settings', (route) => route.fulfill({ json: { enabled: true } }));
-      await page.goto(`/now?ui=${shell}`);
+      await page.goto(`/day?ui=${shell}`);
       const nav = page.getByRole('navigation', { name: 'Primary (compact)' });
-      await expect(nav.getByRole('link')).toHaveCount(9);
+      await expect(nav.getByRole('link')).toHaveCount(8);
       const names = await nav.locator('a > span[aria-hidden]').evaluateAll((spans) =>
         spans.map((span) => span.getBoundingClientRect()).map(({ left, right }) => ({ left, right }))
       );
@@ -53,9 +53,9 @@ test.describe('Phone navigation', () => {
     });
   }
 
-  test('the owl home page leads to the full-screen chat', async ({ page }) => {
-    await page.goto('/now?ui=v4');
-    await page.getByRole('button', { name: 'Talk to Janus' }).tap();
+  test('the owl shell leads to the full-screen chat from its navigation', async ({ page }) => {
+    await page.goto('/day?ui=v4');
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Chat' }).tap();
     await expect(page).toHaveURL(/\/chat/);
     await expect(page.getByTestId('phone-chat')).toBeVisible();
   });

@@ -29,15 +29,15 @@ test.describe('Chat session', () => {
 
   test('keeps one socket and the draft while moving between the sidebar and /chat', async ({ page }) => {
     const chatSockets = trackChatSockets(page);
-    await page.goto('/now');
+    await page.goto('/day');
 
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     const sidebarInput = sidebar.getByPlaceholder(PLACEHOLDER);
     await expect(sidebarInput).toBeVisible();
     await sidebarInput.fill('Draft that must survive navigation');
 
-    await page.getByRole('link', { name: 'Day' }).click();
-    await expect(page).toHaveURL(/\/day$/);
+    await page.getByRole('link', { name: 'Memory' }).click();
+    await expect(page).toHaveURL(/\/memory$/);
     await expect(sidebarInput).toHaveValue('Draft that must survive navigation');
 
     await page.getByRole('link', { name: 'Chat', exact: true }).click();
@@ -48,7 +48,7 @@ test.describe('Chat session', () => {
     await expect(page.getByPlaceholder(PLACEHOLDER)).toHaveCount(1);
     await expect(page.getByPlaceholder(PLACEHOLDER)).toHaveValue('Draft that must survive navigation');
 
-    await page.getByRole('link', { name: 'Dashboard' }).click();
+    await page.getByRole('link', { name: 'Day', exact: true }).click();
     await expect(sidebarInput).toHaveValue('Draft that must survive navigation');
 
     expect(chatSockets).toHaveLength(1);
@@ -67,7 +67,7 @@ test.describe('Chat session', () => {
     await expect(activeOnPage).toHaveCount(1);
     await expect(activeOnPage).toHaveText(title);
 
-    await page.getByRole('link', { name: 'Dashboard' }).click();
+    await page.getByRole('link', { name: 'Day', exact: true }).click();
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     await expect(sidebar.getByRole('heading', { name: title })).toBeVisible();
 
@@ -125,10 +125,10 @@ const replies =
   (request: StubRequest): StubReply =>
     isBriefingRequest(request) ? { chunks: [BRIEFING_TEXT] } : chat(request);
 
-/** Opens the dashboard in the chosen shell and waits until its chat can send. */
+/** Opens the Day page in the chosen shell and waits until its chat can send. */
 const openChat = async (page: Page, shell: UIVersion) => {
   await openNewChat(page);
-  await page.goto('/now');
+  await page.goto('/day');
   const html = page.locator('html');
   for (const [version, className] of Object.entries(UI_VERSION_HTML_CLASSES)) {
     if (!className) continue;
