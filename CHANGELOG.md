@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.44.0](https://github.com/thomasniebler/janus/compare/v1.43.1...v1.44.0) (2027-01-01)
+
+
+### Features
+
+* **push:** notify about replies, questions, tasks and mail, with reminders and quiet hours ([#264](https://github.com/thomasniebler/janus/issues/264)) ([efbc9f4](https://github.com/thomasniebler/janus/commit/efbc9f45a2b73c9eab0c396352d794a6a69ecd5e))
+
 ## [1.43.1](https://github.com/thomasniebler/janus/compare/v1.43.0...v1.43.1) (2027-01-01)
 
 
