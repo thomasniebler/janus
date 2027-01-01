@@ -2,6 +2,8 @@ import { parseServerDate } from '../../lib/serverTime';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Ban, CheckCircle2, Clock, GitBranch, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { taskDetailPath } from '../../lib/runtimeTasks';
 import { Badge } from '../ui/Badge';
 import { delegatedTasksApi } from '../../lib/delegatedTasks';
 import type { DelegatedTask, DelegatedTaskPage, DelegatedTaskStatus } from '../../lib/delegatedTasks';
@@ -92,6 +94,11 @@ const DelegatedTaskItem: React.FC<{ task: DelegatedTask }> = ({ task }) => {
         <p className="whitespace-pre-wrap break-words rounded-md bg-red-50 px-2 py-1.5 text-red-700 dark:bg-red-900/20 dark:text-red-300">
           {task.error}
         </p>
+      )}
+      {task.status !== 'queued' && task.status !== 'cancelled' && (
+        <Link to={taskDetailPath({ kind: 'delegated', ref_id: task.delegation_id })} className="font-medium text-primary hover:underline">
+          {task.status === 'running' ? 'Read along' : 'Open the run'}
+        </Link>
       )}
     </li>
   );

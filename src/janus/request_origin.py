@@ -399,3 +399,8 @@ def public_base_url(request: Request, settings: Settings | None = None) -> str:
     if configured and configured != _DEFAULT_BASE_URL:
         return str(URL(configured).replace(path="", query="", fragment="")).rstrip("/")
     return str(request.base_url).rstrip("/")
+
+
+def polar_callback_url(request: Request) -> str:
+    """The redirect URL to register with the Polar client."""
+    return f"{public_base_url(request)}/api/polar/callback"

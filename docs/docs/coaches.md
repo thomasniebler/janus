@@ -43,6 +43,25 @@ A coach without fixed days asks only when the days left in the week are just eno
 
 **Report today** lets you report without being asked. An answer can be corrected until the week is closed.
 
+## With a Polar watch
+
+A coach that counts minutes or kilometres can read your Polar watch. It then fills in the amount itself, also into your sheet and also when you skip the question, and in the evening only asks how it felt.
+
+1. An operator sets up Polar once, see [Integrations](integrations.md#polar). Without that, nothing about watches is shown.
+2. Press **Connect Polar** on the coach's card, or under **Settings and limits**, and allow the access at Polar.
+3. After a run, sync the watch with Polar Flow. The coach has it within about ten minutes; **Read again** or **Read now** fetches it at once.
+
+Polar only gives out runs uploaded after you connected.
+
+- **What counts** is running and trail running until you press **Change sports**. Several units on one day are added up.
+- **Wrong run** takes out what the watch recorded that day, for good, and the coach asks as usual.
+- **You have the last word.** A day you reported yourself is not overwritten.
+- **Nothing recorded?** The coach asks as it does without a watch.
+- **Sleep.** With at least four recorded nights in a week, their average replaces the question about sleep: *good* from a sleep score of 70, *so-so* from 50, otherwise *bad*. Stress is still asked.
+- **Pulse** is shown with each run and with your sleep. It changes nothing in the verdict.
+
+Janus keeps the duration, distance, start and average pulse of each unit and the length, score and average pulse of each night, for 60 days. In chat, Janus sees the minutes of a day as if you had reported them, but not your pulse, sleep, distances or times. **Disconnect** ends the access at Polar and deletes all of it; the amounts already filled in stay.
+
 ## The verdict on a week
 
 | Light | When | Next week |

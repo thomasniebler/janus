@@ -73,6 +73,10 @@ export const E2E_BACKEND_ENV: Record<string, string> = {
   JANUS_GOOGLE_CLIENT_ID: E2E_GOOGLE_CLIENT_ID,
   JANUS_GOOGLE_CLIENT_SECRET: E2E_GOOGLE_CLIENT_SECRET,
   JANUS_GOOGLE_API_BASE_URL: `${E2E_FAKE_UPSTREAM_URL}/google`,
+  // A Polar client, so that coaches offer a watch; its API is the same fake (coaches-polar.spec.ts).
+  JANUS_POLAR_CLIENT_ID: 'e2e-polar-client',
+  JANUS_POLAR_CLIENT_SECRET: 'e2e-polar-secret',
+  JANUS_POLAR_API_BASE_URL: `${E2E_FAKE_UPSTREAM_URL}/polar`,
   // The Telegram Bot API goes to the same fixed-port fake (JAN-405, telegram.spec.ts).
   JANUS_TELEGRAM_API_BASE_URL: `${E2E_FAKE_UPSTREAM_URL}/telegram`,
   OAUTHLIB_INSECURE_TRANSPORT: '1',

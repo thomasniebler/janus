@@ -146,7 +146,7 @@ Everything written after the snapshot is lost.
 
 ## What Janus deletes by itself
 
-The event log keeps 90 days, and a finished automation run keeps its row and step details for 180 days. Your chats, memory, mail and tasks are never deleted by age. Change the limits with `retention_event_log_days` and `retention_run_days` ([Configuration](configuration.md)); `0` keeps everything.
+The event log keeps 90 days, and a finished automation run keeps its row, step details and transcript for 180 days. Your chats, memory, mail and tasks are never deleted by age. Change the limits with `retention_event_log_days` and `retention_run_days` ([Configuration](configuration.md)); `0` keeps everything.
 
 ## Monitoring
 

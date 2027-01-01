@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { guitarCoach, runningCoach, shortenedCoach } from '../../../test/coachFixtures';
+import { guitarCoach, offeredCoach, runningCoach, shortenedCoach, watchCoach } from '../../../test/coachFixtures';
 import { withQueryData } from '../../../test/storybookQueryClient';
 import { CoachCard } from './CoachCard';
 
@@ -14,6 +14,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Asking: Story = { args: { coach: runningCoach } };
+
+/** A server with Polar asks once whether there is a watch. */
+export const OfferingAWatch: Story = { args: { coach: offeredCoach } };
+
+/** The watch brought today's run; only the feeling is asked. */
+export const AfterARun: Story = { args: { coach: watchCoach } };
 
 export const AfterAYellowWeek: Story = { args: { coach: shortenedCoach } };
 

@@ -35,7 +35,7 @@ def build_coach_tools(context: ToolContext) -> list[BaseTool]:
         or undoes a change on the Coaches page (/coaches).
         """
         overview = coach_status.get_overview(context.db, context.user.id)
-        return {"coaches": [coach.model_dump(mode="json", exclude_none=True) for coach in overview.coaches]}
+        return {"coaches": [coach_status.for_model(coach) for coach in overview.coaches]}
 
     return [list_coaches]
 
@@ -89,7 +89,7 @@ def build_coach_start_tools(context: ToolContext) -> list[BaseTool]:
                 ask_at=ask_at,
                 may_shorten=may_shorten,
             )
-            return coach_status.get_info(db, coach).model_dump(mode="json", exclude_none=True)
+            return coach_status.for_model(coach_status.get_info(db, coach))
 
         try:
             return {"started": run_isolated_tool_mutation(context, lambda db: db, _start), "page": "/coaches"}

@@ -413,6 +413,13 @@ rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04
+line = "@router.get(\"/callback\")"
+path = "src/janus/api/polar.py"
+reason = "Polar OAuth callback, which an installed phone app may open without a session; bound to its user by the single-use OAuth state, and a signed-in browser must be that user."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
 line = "@router.get(\"/health\")"
 path = "src/janus/api/status.py"
 reason = "Uptime probe used by the nightly health check; returns only a healthy/unhealthy status."

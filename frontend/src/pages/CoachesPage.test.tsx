@@ -8,18 +8,18 @@ import { connectionsApi } from '../connectionsApi';
 import { ChatSessionContext } from '../contexts/chatSession';
 import { coachesApi, type Coach } from '../lib/coachesApi';
 import { chatSession } from '../test/chatFixtures';
-import { coachOverview, emptyPreview, guitarCoach, runningCoach, sheetFiles, shortenedCoach, sheetPreview } from '../test/coachFixtures';
+import { coachOverview, emptyPreview, guitarCoach, measuredSleep, offeredCoach, runningCoach, sheetFiles, shortenedCoach, sheetPreview, watchCoach } from '../test/coachFixtures';
 import CoachesPage from './CoachesPage';
 
 const response = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
 
 const sendText = vi.fn<(text: string) => boolean>();
 
-const renderPage = () =>
+const renderPage = (path = '/coaches') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ChatSessionContext.Provider value={chatSession({ sendText })}>
-        <MemoryRouter initialEntries={['/coaches']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/coaches" element={<CoachesPage />} />
             <Route path="/chat" element={<p>The chat</p>} />
@@ -81,7 +81,7 @@ describe('CoachesPage', () => {
 
   it('asks only about sleep and stress when nothing was planned on the last day', async () => {
     const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(response(runningCoach));
-    const user = show([{ ...runningCoach, question: { id: 1, day: '2027-03-07', kind: 'week', planned: null } }]);
+    const user = show([{ ...runningCoach, question: { id: 1, day: '2027-03-07', kind: 'week', planned: null, watch: null, sleep: null } }]);
 
     await user.click(within(await screen.findByRole('group', { name: 'Sleep this week' })).getByRole('radio', { name: 'Bad' }));
     expect(screen.queryByRole('group', { name: 'New complaints?' })).not.toBeInTheDocument();
@@ -136,6 +136,86 @@ describe('CoachesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Report today' })).toBeInTheDocument());
     expect(report).toHaveBeenCalledWith(2, '2027-03-04', expect.objectContaining({ result: 'as_planned' }));
+  });
+
+  it('asks only how a recorded run felt', async () => {
+    const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(response({ ...watchCoach, question: null }));
+    const user = show([watchCoach]);
+    const question = await screen.findByRole('region', { name: 'Question' });
+    expect(within(question).getByRole('heading', { name: 'How did it feel?' })).toBeInTheDocument();
+    expect(question).toHaveTextContent('47 min, 6.8 km, pulse 148Planned: 45 min · from Polar, 18:12');
+    expect(within(question).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(within(question).getByRole('radio', { name: 'Medium' }));
+    await user.click(within(question).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(report).toHaveBeenCalledWith(1, '2027-03-04', { effort: 'medium', complaints: false, sleep: undefined, stress: undefined }));
+    // The week shows where the numbers come from, and today can still get its feeling.
+    expect(screen.getByText('42 min done, 6.1 km, pulse 144, medium · Polar')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Say how it felt' }));
+    expect(screen.getByRole('button', { name: 'Wrong run' })).toBeInTheDocument();
+  });
+
+  it('takes a wrong run back', async () => {
+    const refuse = vi.spyOn(coachesApi, 'refuseRun').mockResolvedValue(response(runningCoach));
+    const user = show([watchCoach]);
+    await user.click(await screen.findByRole('button', { name: 'Wrong run' }));
+    await waitFor(() => expect(refuse).toHaveBeenCalledWith(1, '2027-03-04'));
+    expect(await screen.findByRole('heading', { name: 'How did it go today?' })).toBeInTheDocument();
+  });
+
+  it('asks for stress but not for sleep when the nights are known', async () => {
+    const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(response(watchCoach));
+    const user = show([{ ...watchCoach, question: { id: 1, day: '2027-03-07', kind: 'week', planned: null, watch: null, sleep: measuredSleep } }]);
+    expect(await screen.findByText('Sleep this week: good')).toBeInTheDocument();
+    expect(screen.getByText('7 h 5 min a night, score 78, pulse 52 · from Polar')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Sleep this week' })).not.toBeInTheDocument();
+    await user.click(within(screen.getByRole('group', { name: 'Stress this week' })).getByRole('radio', { name: 'Low' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(report.mock.calls[0][2]).toMatchObject({ sleep: undefined, stress: 'low' }));
+  });
+
+  it('remembers a No to the watch and still offers it in the settings', async () => {
+    const off = { ...offeredCoach, watch: { ...offeredCoach.watch, state: 'off' } } as Coach;
+    const choose = vi.spyOn(coachesApi, 'chooseWatch').mockResolvedValue(response(off));
+    const connect = vi.spyOn(coachesApi, 'polarAuthUrl').mockRejectedValue(new Error('offline'));
+    const user = show([offeredCoach]);
+    expect(await screen.findByRole('heading', { name: 'Do you run with a Polar watch?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No' }));
+    await waitFor(() => expect(choose).toHaveBeenCalledWith(1, []));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Do you run with a Polar watch?' })).not.toBeInTheDocument());
+    await user.click(screen.getByText('Settings and limits'));
+    await user.click(screen.getByRole('button', { name: 'Connect Polar' }));
+    await waitFor(() => expect(connect).toHaveBeenCalledWith(1));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('uses a watch that another coach has connected without a second sign-in', async () => {
+    const choose = vi.spyOn(coachesApi, 'chooseWatch').mockResolvedValue(response(watchCoach));
+    const user = show([{ ...offeredCoach, watch: { ...offeredCoach.watch, connected: true } } as Coach]);
+    await user.click(await screen.findByRole('button', { name: 'Connect Polar' }));
+    await waitFor(() => expect(choose).toHaveBeenCalledWith(1, ['running', 'trail_running']));
+  });
+
+  it('changes the sports that count, and disconnects', async () => {
+    const choose = vi.spyOn(coachesApi, 'chooseWatch').mockResolvedValue(response(watchCoach));
+    const user = show([watchCoach]);
+    const polar = await screen.findByRole('region', { name: 'Polar' });
+    expect(polar).toHaveTextContent('Connected. Last run: today, 18:12.');
+    await user.click(within(polar).getByRole('button', { name: 'Change sports' }));
+    await user.click(within(polar).getByRole('checkbox', { name: 'Trail running' }));
+    await user.click(within(polar).getByRole('checkbox', { name: 'Cycling' }));
+    await user.click(within(polar).getByRole('button', { name: 'Save sports' }));
+    await waitFor(() => expect(choose).toHaveBeenCalledWith(1, ['running', 'cycling']));
+    await user.click(await within(polar).findByRole('button', { name: 'Disconnect' }));
+    await waitFor(() => expect(choose).toHaveBeenLastCalledWith(1, []));
+  });
+
+  it('offers to connect again when Polar refuses, and says how a sign-in ended', async () => {
+    const refused = { ...watchCoach, watch: { ...watchCoach.watch, last_run_day: null, sync_error: 'Polar no longer lets Janus in.' } } as Coach;
+    vi.spyOn(coachesApi, 'list').mockResolvedValue(response({ coaches: [refused], google_connected: true, drive_allowed: true }));
+    renderPage('/coaches?polar=denied');
+    expect(await screen.findByText('Polar is not connected, because you did not allow it.')).toBeInTheDocument();
+    expect(await screen.findByText(/Polar no longer lets Janus in/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect again' })).toBeInTheDocument();
   });
 
   it('pauses, saves settings and deletes only after a confirmation', async () => {

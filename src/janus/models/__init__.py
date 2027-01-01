@@ -129,6 +129,7 @@ from janus.models.planner import (
 from janus.models.reminders import (
     ReminderMemory,
 )
+from janus.models.run_transcript import RunTranscriptEntry
 from janus.models.settings import (
     Settings,
 )
@@ -159,6 +160,7 @@ from janus.models.users import (
     User,
 )
 from janus.models.vacation import VacationItem, VacationPeriod
+from janus.models.watch import WatchConnection, WatchNight, WatchRun
 from janus.models.webhooks import WebhookEndpoint
 from janus.models.whatsapp import (
     WhatsAppAccount,
@@ -210,6 +212,7 @@ from janus.models_self_evolution import SelfEvolutionAction, SelfEvolutionSettin
 from janus.models_toolsets import RuntimeToolSelection  # noqa: E402  (JAN-300)
 
 __all__ = [
+    "RunTranscriptEntry",
     "Artifact",
     "ArtifactVersion",
     "AgentMemoryCompactionRun",
@@ -365,6 +368,9 @@ __all__ = [
     "utcnow",
     "VacationItem",
     "VacationPeriod",
+    "WatchConnection",
+    "WatchNight",
+    "WatchRun",
     "WebhookEndpoint",
     "LlmUsageDay",
     "SkillSuggestion",

@@ -1,16 +1,27 @@
 import React, { useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { CoachCard } from '../components/features/coaches/CoachCard';
 import { CoachCreateForm } from '../components/features/coaches/CoachCreateForm';
 import { useCoaches } from '../components/features/coaches/coachQuestions';
 import { Button } from '../components/ui/Button';
 import { requestErrorMessage } from '../lib/requestErrors';
 
+/** What the way to Polar's consent screen and back ended with. */
+const POLAR_RESULTS: Record<string, string> = {
+  connected: 'Polar is connected. I take over your runs from now on; earlier ones Polar does not give me.',
+  denied: 'Polar is not connected, because you did not allow it.',
+  expired: 'That took too long. Please press Connect Polar again.',
+  failed: 'Polar did not finish the connection. Please try again.',
+};
+
 /** The coaches: what each one asks, how the week goes, and what it changed. */
 const CoachesPage: React.FC = () => {
   const { data, isLoading, error } = useCoaches();
   const [isCreating, setIsCreating] = useState(false);
   const coaches = data?.coaches ?? [];
+  const [params] = useSearchParams();
+  const polarResult = POLAR_RESULTS[params.get('polar') ?? ''];
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 md:space-y-6">
@@ -22,6 +33,7 @@ const CoachesPage: React.FC = () => {
           </Button>
         )}
       </header>
+      {polarResult && <p role="status">{polarResult}</p>}
       {isLoading && <RefreshCw role="status" aria-label="Loading coaches" className="mx-auto animate-spin" />}
       {error && !data && (
         <p role="alert" className="text-red-600 dark:text-red-400">

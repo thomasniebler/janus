@@ -45,7 +45,12 @@ from janus.delegation_service import (
 from janus.llm_service import ModelChoice
 from janus.plan_graph import Plan, PlanGraphNode, PlanStep, TaskContext
 from janus.plan_state import PlanStateStore
-from janus.unattended_execution import UnattendedTaskExecutor, execute_unattended_step, run_unattended_task
+from janus.unattended_execution import (
+    RUN_NOTES_GUIDANCE,
+    UnattendedTaskExecutor,
+    execute_unattended_step,
+    run_unattended_task,
+)
 
 _DELEGATION_SOURCE = "RuntimeDelegation"
 
@@ -58,7 +63,7 @@ _DELEGATION_GUIDANCE = (
     "objective using only the read-only tools you have been given, then reply with a concise, "
     "self-contained result the delegating task can use directly. If the objective cannot be "
     "completed with the available tools, say exactly what was missing instead of guessing or "
-    "claiming work you did not do."
+    "claiming work you did not do.\n" + RUN_NOTES_GUIDANCE
 )
 
 #: Guidance for a task a paired peer asked over A2A (see ``a2a_peer_service``). The asker is another program, not the

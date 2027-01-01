@@ -191,6 +191,20 @@ chat Janus scheduled a follow-up in, the chat the run opened, or the chat that
 delegated it. A follow-up without such a link was scheduled outside a
 chat, or before Janus recorded it.
 
+### Read along while a run works
+
+Open a running run to follow it live. Its **Transcript** grows as Janus works:
+the short notes it writes between its steps, and each tool call, which opens to
+show its arguments and answer. You do not need to reload the page. A background
+step that a chat started has the link **Read along** in that chat.
+
+The transcript stays after the run, also when the run failed. If Janus tried a
+run again, the earlier attempt is folded above the last one. Credentials in the
+arguments are replaced by `[redacted]`, long texts are shortened, and a run keeps
+at most 300 lines per attempt. Only you can read it, and it leaves with the run's
+details after `retention_run_days` ([Configuration](configuration.md)). Runs from
+before Janus kept transcripts have none.
+
 ### Delete a run that has not started
 
 **Delete** takes a queued run out of the queue at once; it will not run. A run

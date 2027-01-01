@@ -1,11 +1,18 @@
 import { formatServerDate } from '../../../lib/serverTime';
-import type { Coach, CoachReview } from '../../../lib/coachesApi';
+import type { Coach, CoachReview, WatchDay, WatchSleep } from '../../../lib/coachesApi';
 
-export const QUESTION_TITLES: Record<NonNullable<Coach['question']>['kind'], string> = {
+const QUESTION_TITLES: Record<NonNullable<Coach['question']>['kind'], string> = {
   unit: 'How did it go today?',
   hold: 'Are the complaints gone?',
   week: 'How was your week?',
 };
+
+export const EFFORTS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']] as const;
+export const COMPLAINTS = [['no', 'None'], ['yes', 'Yes, new']] as const;
+
+/** The heading of an open question; after a recorded run only the feeling is left to ask. */
+export const questionTitle = (question: Coach['question']): string =>
+  question?.kind === 'unit' && question.watch ? 'How did it feel?' : QUESTION_TITLES[question?.kind ?? 'hold'];
 
 export const LIGHTS: Record<CoachReview['light'], { label: string; dot: string }> = {
   green: { label: 'On track', dot: 'bg-green-500' },
@@ -23,6 +30,18 @@ const REASONS: Record<string, string> = {
 
 /** 45 → "45", 7.5 → "7.5". */
 export const amount = (value: number): string => String(Math.round(value * 10) / 10);
+
+/** "47 min, 6.8 km, pulse 148" */
+export const runText = (run: WatchDay): string =>
+  [`${run.minutes} min`, run.km && `${amount(run.km)} km`, run.pulse && `pulse ${run.pulse}`].filter(Boolean).join(', ');
+
+/** "7 h 5 min a night, score 78, pulse 52" */
+export const sleepText = (sleep: WatchSleep): string =>
+  [
+    `${Math.floor(sleep.minutes / 60)} h ${sleep.minutes % 60} min a night`,
+    sleep.score && `score ${sleep.score}`,
+    sleep.pulse && `pulse ${sleep.pulse}`,
+  ].filter(Boolean).join(', ');
 
 /** "Tue, Mar 2" in the viewer's locale. */
 export const dayLabel = (day: string): string => `${formatServerDate(day, { weekday: 'short', month: 'short', day: 'numeric' })}`;

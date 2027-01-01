@@ -29,10 +29,12 @@ const microsoft: ConnectionStatus = {
   config_keys: ['microsoft_client_id', 'microsoft_tenant_id'],
 };
 
+const polar = { configured: false, redirect_uri: 'http://localhost:8090/api/polar/callback', config_keys: ['polar_client_id', 'polar_client_secret'] };
+
 const seed =
-  (overview: ConnectionsOverview) =>
+  (overview: Omit<ConnectionsOverview, 'polar'>) =>
   (queryClient: QueryClient) => {
-    queryClient.setQueryData(['connections'], overview);
+    queryClient.setQueryData(['connections'], { ...overview, polar });
     queryClient.setQueryData(['me'], { google_linked: true });
     queryClient.setQueryData(['planner-accounts'], []);
     for (const key of ['google-calendars', 'outlook-calendars']) {

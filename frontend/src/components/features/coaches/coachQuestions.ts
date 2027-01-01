@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { coachesApi, type Coach, type CoachOverview, type CoachUpdate, type DayReport } from '../../../lib/coachesApi';
+import { coachesApi, type Coach, type CoachOverview, type CoachUpdate, type DayReport, type Sport } from '../../../lib/coachesApi';
 import { requestErrorMessage } from '../../../lib/requestErrors';
 import { waitingQueryKey } from '../../../lib/waitingApi';
 
@@ -28,7 +28,9 @@ export type CoachAction =
   | { kind: 'undo'; changeId: number }
   | { kind: 'apply'; reviewId: number }
   | { kind: 'update'; values: CoachUpdate }
-  | { kind: 'refresh' };
+  | { kind: 'refresh' }
+  | { kind: 'refuse'; day: string }
+  | { kind: 'watch'; sports: Sport[] };
 
 const send = (id: number, action: CoachAction) => {
   switch (action.kind) {
@@ -46,6 +48,10 @@ const send = (id: number, action: CoachAction) => {
       return coachesApi.update(id, action.values);
     case 'refresh':
       return coachesApi.refresh(id);
+    case 'refuse':
+      return coachesApi.refuseRun(id, action.day);
+    case 'watch':
+      return coachesApi.chooseWatch(id, action.sports);
   }
 };
 

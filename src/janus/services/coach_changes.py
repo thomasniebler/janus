@@ -56,9 +56,6 @@ def write_reports(db: Session, coach: models.Coach, week: PlanWeek, now: datetim
     if coach.source != SHEET or not kinds:
         return True
     rows = [row for row in checkins(db, coach, week.start, week.end).values() if row.actual is not None]
-    if not rows:
-        return True
-    values = _reported(coach, week, sorted(rows, key=lambda row: row.day))
     last = {
         change.kind: change
         for change in db.query(models.CoachChange)
@@ -66,6 +63,10 @@ def write_reports(db: Session, coach: models.Coach, week: PlanWeek, now: datetim
         .filter(models.CoachChange.kind.in_(kinds))
         .order_by(models.CoachChange.id)
     }
+    if not rows and not last:
+        return True
+    # Without any report left (a refused run), the cells the coach filled become empty again.
+    values = _reported(coach, week, sorted(rows, key=lambda row: row.day)) if rows else dict.fromkeys(kinds)
     try:
         fresh = next((entry for entry in coach_sheet.load(db, coach, now) if entry.start == week.start), None)
         if fresh is None:

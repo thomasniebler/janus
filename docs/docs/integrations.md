@@ -17,6 +17,7 @@ Some integrations are **instance-wide**: one credential, set by an admin, that e
 | Web search | Instance-wide, admin | Settings → AI & Models → Search, speech & images |
 | Speech | Instance-wide, admin | Settings → AI & Models → Search, speech & images ([Chat](chat.md#who-listens-and-who-speaks)) |
 | Image generation | Instance-wide, admin | Settings → AI & Models → Search, speech & images |
+| Polar watch | Each user, on a [coach](coaches.md#with-a-polar-watch) | `JANUS_POLAR_CLIENT_ID` and `JANUS_POLAR_CLIENT_SECRET` |
 | Azure resources | Instance-wide, admin | `JANUS_AZURE_ENABLED` |
 | Shell, coding agents | Instance-wide, admin | `JANUS_SHELL_TOOL_ENABLED`, `JANUS_CODING_AGENTS_ENABLED` |
 | Self-evolution loop | Admin | Settings → Tools & Safety |
@@ -33,7 +34,7 @@ flowchart TB
     PEER["Another Janus<br/>that asks"] --> J
     J(("Janus"))
     J --> LIVE["<b>Listens all the time</b><br/>Mailboxes<br/>WhatsApp<br/>Telegram"]
-    J --> SYNC["<b>Syncs regularly</b><br/>Calendars<br/>Google Tasks, To Do<br/>Jira"]
+    J --> SYNC["<b>Syncs regularly</b><br/>Calendars<br/>Google Tasks, To Do<br/>Jira<br/>Polar watch"]
     J --> DEMAND["<b>Asks when needed</b><br/>Google Drive<br/>GitHub, Linear<br/>Web search<br/>MCP, remote agents"]
 ```
 
@@ -189,6 +190,18 @@ janus planner add "Work Jira" jira --api-url https://your-site.atlassian.net
 ```
 
 Janus prompts for the token: either `email:api_token` for Jira Cloud, or a personal access token. See [Planner](planner.md) for how sources sync.
+
+## Polar
+
+A [coach](coaches.md#with-a-polar-watch) can take runs, sleep and pulse from a Polar watch, through Polar's AccessLink service.
+
+An operator sets it up once:
+
+1. Sign in at [admin.polaraccesslink.com](https://admin.polaraccesslink.com) with a Polar Flow account and create a client.
+2. Enter `<base_url>/api/polar/callback` as its redirect URL. `<base_url>` is `JANUS_BASE_URL`; the question mark beside **Accounts** in Settings → Connections → Calendar & tasks shows the full address.
+3. Set `JANUS_POLAR_CLIENT_ID` and `JANUS_POLAR_CLIENT_SECRET` and restart Janus.
+
+Then each user presses **Connect Polar** on a coach. Janus asks Polar for new data itself, so it needs no public address.
 
 ## WhatsApp
 

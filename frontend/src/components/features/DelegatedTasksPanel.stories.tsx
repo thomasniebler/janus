@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Meta, StoryObj } from '@storybook/react';
 import { delegatedTasksApi } from '../../lib/delegatedTasks';
@@ -74,7 +75,7 @@ const meta = {
   title: 'Features/DelegatedTasksPanel',
   component: DelegatedTasksPanel,
   args: { conversationId: CONVERSATION_ID, defaultOpen: true },
-  decorators: [(Story) => <div className="max-w-xl">{Story()}</div>],
+  decorators: [(Story) => <MemoryRouter><div className="max-w-xl">{Story()}</div></MemoryRouter>],
 } satisfies Meta<typeof DelegatedTasksPanel>;
 
 export default meta;

@@ -11,7 +11,15 @@ from sqlalchemy.orm import Session
 from janus import database, models, security
 from janus.connectors.google_drive import SPREADSHEET_MIME, GoogleDriveError
 from janus.schemas import coaches as schemas
-from janus.services import coach_changes, coach_rhythm, coach_service, coach_sheet, coach_status, drive_service
+from janus.services import (
+    coach_changes,
+    coach_rhythm,
+    coach_service,
+    coach_sheet,
+    coach_status,
+    coach_watch,
+    drive_service,
+)
 from janus.services.coach_plan import PlanError
 
 router = APIRouter(prefix="/api/coaches", tags=["coaches"])
@@ -98,6 +106,7 @@ def delete_coach(
 ):
     """Delete a coach and its history; a spreadsheet stays as it is."""
     coach = _owned(db, user, coach_id)
+    coach_watch.use(db, coach, [])
     coach_service.delete(db, coach)
 
 
@@ -107,8 +116,12 @@ def refresh_coach(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``."""
+    """Read the watch and the spreadsheet again, and catch up on what could not be written.
+
+    Failures are in the ``sync_error`` of each.
+    """
     coach = _owned(db, user, coach_id)
+    coach_watch.read(db, coach, coach_service.naive(None), force=True)
     if coach.source == coach_service.SHEET:
         coach_rhythm.catch_up(db, coach, coach_service.naive(None))
     return coach_status.get_info(db, coach)
@@ -125,6 +138,32 @@ def report_day(
     """Store how a day went, asked or not. The last day of a week closes the week."""
     coach = _owned(db, user, coach_id)
     _run(db, lambda: coach_rhythm.answer(db, coach, day, payload.model_dump()))
+    return coach_status.get_info(db, coach)
+
+
+@router.post("/{coach_id}/days/{day}/wrong-run", response_model=schemas.CoachInfo)
+def refuse_run(
+    coach_id: int,
+    day: date,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Say that what the watch recorded on a day does not count; the coach then asks as usual."""
+    coach = _owned(db, user, coach_id)
+    _run(db, lambda: coach_watch.refuse(db, coach, day))
+    return coach_status.get_info(db, coach)
+
+
+@router.put("/{coach_id}/watch", response_model=schemas.CoachInfo)
+def choose_watch(
+    coach_id: int,
+    payload: schemas.WatchChoice,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Choose the sports taken from the watch. None stops using it, and the last coach to stop disconnects it."""
+    coach = _owned(db, user, coach_id)
+    _run(db, lambda: coach_watch.use(db, coach, list(payload.sports)))
     return coach_status.get_info(db, coach)
 
 

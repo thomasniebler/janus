@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, request_origin, security
 from janus.api import auth as auth_api
+from janus.connectors import polar
 from janus.schemas import connections as connection_schemas
 from janus.schemas import email as email_schemas
 from janus.services import connect_providers, google_client, mailbox_oauth_service, oauth_connection_service
@@ -59,7 +60,12 @@ def get_connections(
 ):
     """Returns whether Google and Microsoft are configured and connected for the current user."""
     return connection_schemas.ConnectionsOverview(
-        **{name: _status(db, user, request, provider) for name, provider in connect_providers.PROVIDERS.items()}
+        polar=connection_schemas.PolarSetup(
+            configured=polar.is_configured(),
+            redirect_uri=request_origin.polar_callback_url(request),
+            config_keys=["polar_client_id", "polar_client_secret"],
+        ),
+        **{name: _status(db, user, request, provider) for name, provider in connect_providers.PROVIDERS.items()},
     )
 
 

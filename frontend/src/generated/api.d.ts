@@ -3373,6 +3373,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/tasks/triggers/{trigger_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trigger Transcript
+         * @description Return what a trigger run has said and done so far, also while it runs; another user's run is a 404.
+         */
+        get: operations["get_trigger_transcript_api_runtime_tasks_triggers__trigger_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/tasks/delegations/{delegation_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Delegated Transcript
+         * @description Return what a delegated task has said and done so far, also while it runs; another user's task is a 404.
+         */
+        get: operations["get_delegated_transcript_api_runtime_tasks_delegations__delegation_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/triggers/": {
         parameters: {
             query?: never;
@@ -5452,7 +5492,9 @@ export interface paths {
         put?: never;
         /**
          * Refresh Coach
-         * @description Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``.
+         * @description Read the watch and the spreadsheet again, and catch up on what could not be written.
+         *
+         *     Failures are in the ``sync_error`` of each.
          */
         post: operations["refresh_coach_api_coaches__coach_id__refresh_post"];
         delete?: never;
@@ -5474,6 +5516,46 @@ export interface paths {
          * @description Store how a day went, asked or not. The last day of a week closes the week.
          */
         put: operations["report_day_api_coaches__coach_id__days__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/days/{day}/wrong-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse Run
+         * @description Say that what the watch recorded on a day does not count; the coach then asks as usual.
+         */
+        post: operations["refuse_run_api_coaches__coach_id__days__day__wrong_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaches/{coach_id}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Watch
+         * @description Choose the sports taken from the watch. None stops using it, and the last coach to stop disconnects it.
+         */
+        put: operations["choose_watch_api_coaches__coach_id__watch_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5555,6 +5637,49 @@ export interface paths {
          * @description Put one shortened target back, unless the owner has changed it since.
          */
         post: operations["undo_change_api_coaches__coach_id__changes__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/polar/auth-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Url
+         * @description Start "Connect Polar" for one coach and return Polar's consent screen.
+         */
+        get: operations["auth_url_api_polar_auth_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/polar/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Callback
+         * @description Where Polar returns to; redirects to the Coaches page with ``polar=connected`` or ``polar=<error>``.
+         *
+         *     The single-use state names the owner and the coach. When the browser is signed in, it must be the same owner, so
+         *     that nobody can be led to connect their watch to another account.
+         */
+        get: operations["callback_api_polar_callback_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6976,6 +7101,7 @@ export interface components {
              * @default false
              */
             complaints: boolean;
+            watch?: components["schemas"]["WatchDay"] | null;
         };
         /**
          * CoachInfo
@@ -7044,6 +7170,7 @@ export interface components {
             reviews: components["schemas"]["CoachReviewInfo"][];
             /** Changes */
             changes: components["schemas"]["CoachChangeInfo"][];
+            watch?: components["schemas"]["CoachWatch"] | null;
         };
         /**
          * CoachOverview
@@ -7059,7 +7186,7 @@ export interface components {
         };
         /**
          * CoachQuestion
-         * @description The question a coach waits on.
+         * @description The question a coach waits on. With ``watch`` the amount is known; with ``sleep`` the nights are.
          */
         CoachQuestion: {
             /** Id */
@@ -7076,6 +7203,8 @@ export interface components {
             kind: "unit" | "hold" | "week";
             /** Planned */
             planned?: number | null;
+            watch?: components["schemas"]["WatchDay"] | null;
+            sleep?: components["schemas"]["WatchSleep"] | null;
         };
         /**
          * CoachReviewInfo
@@ -7160,6 +7289,28 @@ export interface components {
             /** May Shorten */
             may_shorten?: boolean | null;
             rules?: components["schemas"]["CoachRules"] | null;
+        };
+        /**
+         * CoachWatch
+         * @description The watch as this coach uses it: ``offer`` (never asked), ``off`` or ``on``.
+         */
+        CoachWatch: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "offer" | "off" | "on";
+            /** Connected */
+            connected: boolean;
+            /** Sports */
+            sports: ("running" | "trail_running" | "walking" | "cycling" | "swimming" | "strength" | "other")[];
+            /** Last Run Day */
+            last_run_day?: string | null;
+            /** Last Run Time */
+            last_run_time?: string | null;
+            /** Sync Error */
+            sync_error?: string | null;
+            sleep?: components["schemas"]["WatchSleep"] | null;
         };
         /**
          * CoachWeek
@@ -7264,9 +7415,10 @@ export interface components {
         };
         /**
          * ConnectionsOverview
-         * @description Both providers' connection state.
+         * @description Both providers' connection state, and whether the operator has set up Polar.
          */
         ConnectionsOverview: {
+            polar: components["schemas"]["PolarSetup"];
             google: components["schemas"]["ConnectionStatus"];
             microsoft: components["schemas"]["ConnectionStatus"];
         };
@@ -7487,7 +7639,9 @@ export interface components {
         };
         /**
          * DayReport
-         * @description How a day went. ``result`` may only be missing when just the weekly questions are answered.
+         * @description How a day went.
+         *
+         *     ``result`` may be missing when the watch filled it in, or when only the weekly questions are answered.
          */
         DayReport: {
             /** Result */
@@ -9863,6 +10017,26 @@ export interface components {
             children?: components["schemas"]["PlannerTaskTreeItem"][];
         };
         /**
+         * PolarSetup
+         * @description Whether a coach can read a Polar watch on this server, and what the operator sets for it.
+         */
+        PolarSetup: {
+            /** Configured */
+            configured: boolean;
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** Config Keys */
+            config_keys: string[];
+        };
+        /**
+         * PolarSignInUrl
+         * @description Polar's consent screen.
+         */
+        PolarSignInUrl: {
+            /** Url */
+            url: string;
+        };
+        /**
          * Priority
          * @description Enumeration for email priorities.
          * @enum {string}
@@ -10271,6 +10445,61 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * RunTranscript
+         * @description Everything kept of a run's work so far; empty for runs from before transcripts were kept.
+         */
+        RunTranscript: {
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["RunTranscriptEntry"][];
+        };
+        /**
+         * RunTranscriptEntry
+         * @description One line of what a run said and did, in the order it happened.
+         */
+        RunTranscriptEntry: {
+            /** Id */
+            id: number;
+            /** Step Id */
+            step_id: string;
+            /** Attempt */
+            attempt: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "tool";
+            /** Text */
+            text?: string | null;
+            /** Tool Name */
+            tool_name?: string | null;
+            /** Phase */
+            phase?: ("start" | "end" | "error" | "blocked") | null;
+            /** Args */
+            args?: unknown;
+            /**
+             * Args Truncated
+             * @default false
+             */
+            args_truncated: boolean;
+            /** Result Preview */
+            result_preview?: string | null;
+            /**
+             * Result Truncated
+             * @default false
+             */
+            result_truncated: boolean;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * RuntimeDelegationStatus
          * @description Persisted lifecycle state for one delegated child task (JAN-200).
          * @enum {string}
@@ -10281,8 +10510,8 @@ export interface components {
          * @description The tool trace recorded for one executed step (decoded from its audit header).
          *
          *     The unattended runtime writes this header into ``PlanStep.result``
-         *     (``unattended_execution.format_step_result``); there is no per-call table
-         *     for unattended runs, so this is everything that is persisted.
+         *     (``unattended_execution.format_step_result``). The calls themselves are in
+         *     the run's transcript (:class:`RunTranscript`).
          */
         RuntimeStepTrace: {
             /** Model */
@@ -13119,6 +13348,44 @@ export interface components {
             items: components["schemas"]["WaitingItem"][];
             /** Tidying */
             tidying: components["schemas"]["TidyingCount"][];
+        };
+        /**
+         * WatchChoice
+         * @description The sports a coach takes from the watch; none at all stops using it.
+         */
+        WatchChoice: {
+            /** Sports */
+            sports: ("running" | "trail_running" | "walking" | "cycling" | "swimming" | "strength" | "other")[];
+        };
+        /**
+         * WatchDay
+         * @description What the watch recorded on one day. ``time`` is the start on the watch's clock.
+         */
+        WatchDay: {
+            /** Minutes */
+            minutes: number;
+            /** Km */
+            km?: number | null;
+            /** Pulse */
+            pulse?: number | null;
+            /** Time */
+            time: string;
+        };
+        /**
+         * WatchSleep
+         * @description A week's average night. ``quality`` is missing with too few nights; then the coach asks.
+         */
+        WatchSleep: {
+            /** Nights */
+            nights: number;
+            /** Minutes */
+            minutes: number;
+            /** Score */
+            score?: number | null;
+            /** Pulse */
+            pulse?: number | null;
+            /** Quality */
+            quality?: ("good" | "medium" | "bad") | null;
         };
         /**
          * WebSearchSettingsResponse
@@ -21131,6 +21398,78 @@ export interface operations {
             };
         };
     };
+    get_trigger_transcript_api_runtime_tasks_triggers__trigger_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunTranscript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_delegated_transcript_api_runtime_tasks_delegations__delegation_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                delegation_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunTranscript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runtime_triggers_api_runtime_triggers__get: {
         parameters: {
             query?: {
@@ -25837,6 +26176,83 @@ export interface operations {
             };
         };
     };
+    refuse_run_api_coaches__coach_id__days__day__wrong_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+                day: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_watch_api_coaches__coach_id__watch_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                coach_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     skip_question_api_coaches__coach_id__skip_post: {
         parameters: {
             query?: never;
@@ -25974,6 +26390,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_url_api_polar_auth_url_get: {
+        parameters: {
+            query: {
+                coach_id: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolarSignInUrl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    callback_api_polar_callback_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

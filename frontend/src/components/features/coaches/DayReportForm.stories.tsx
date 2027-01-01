@@ -8,7 +8,7 @@ const actions: CoachActions = { run: () => {}, running: undefined, done: undefin
 const meta = {
   title: 'Features/Coaches/DayReportForm',
   component: DayReportForm,
-  args: { coach: runningCoach, day: '2027-03-04', planned: 45, isWeek: false, actions, onCancel: () => {}, cancelLabel: 'Skip' },
+  args: { coach: runningCoach, day: '2027-03-04', planned: 45, isWeek: false, sleep: null, actions, onCancel: () => {}, cancelLabel: 'Skip' },
 } satisfies Meta<typeof DayReportForm>;
 
 export default meta;

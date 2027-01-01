@@ -47,6 +47,8 @@ export const DOMAIN_QUERY_KEYS = {
   coaches: [['waiting'], ['coaches']],
   // What Janus made: the cards in the chat, the Artifacts tab and the topic page.
   artifacts: [['artifacts'], ['topic-contents']],
+  // Each line a run writes while it works.
+  run_transcripts: [['run-transcript']],
 } satisfies Record<string, QueryKey[]>;
 
 type DomainName = keyof typeof DOMAIN_QUERY_KEYS;

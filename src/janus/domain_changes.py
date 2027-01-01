@@ -71,6 +71,7 @@ CONVERSATIONS = "conversations"
 VACATION = "vacation"
 COACHES = "coaches"
 ARTIFACTS = "artifacts"
+RUN_TRANSCRIPTS = "run_transcripts"
 
 DOMAINS: tuple[str, ...] = (
     MEMORY,
@@ -91,6 +92,7 @@ DOMAINS: tuple[str, ...] = (
     VACATION,
     COACHES,
     ARTIFACTS,
+    RUN_TRANSCRIPTS,
 )
 
 
@@ -211,6 +213,7 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.DashboardWidgetPreference: _Tracked(DASHBOARD_WIDGETS),
     models.TriggerDefinition: _Tracked(TRIGGER_DEFINITIONS),
     models.RuntimeTrigger: _Tracked(TRIGGER_RUNS),
+    models.RunTranscriptEntry: _Tracked(RUN_TRANSCRIPTS),
     knowledge_models.KnowledgeSource: _Tracked(KNOWLEDGE),
     knowledge_models.KnowledgeEntity: _Tracked(KNOWLEDGE),
     knowledge_models.KnowledgeRelation: _Tracked(KNOWLEDGE),
@@ -244,6 +247,9 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.CoachCheckin: _Tracked(COACHES),
     models.CoachReview: _Tracked(COACHES),
     models.CoachChange: _Tracked(COACHES),
+    models.WatchConnection: _Tracked(COACHES),
+    models.WatchRun: _Tracked(COACHES),
+    models.WatchNight: _Tracked(COACHES),
 }
 
 

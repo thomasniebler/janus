@@ -1,8 +1,12 @@
-import type { Coach, CoachOverview, CoachReview, CoachWeek, SheetFile, SheetPreview } from '../lib/coachesApi';
+import type { CoachActions } from '../components/features/coaches/coachQuestions';
+import type { Coach, CoachOverview, CoachReview, CoachWeek, SheetFile, SheetPreview, WatchSleep } from '../lib/coachesApi';
+
+/** No button pressed yet. */
+export const idleActions: CoachActions = { run: () => {}, running: undefined, done: undefined, error: null };
 
 /** Invented plans for stories and tests; "today" is Thursday, March 4, 2027. */
 const day = (date: string, planned: number | null, more: Partial<CoachWeek['days'][number]> = {}): CoachWeek['days'][number] => ({
-  day: date, planned, planned_before: null, text: null, result: null, actual: null, effort: null, complaints: false, ...more,
+  day: date, planned, planned_before: null, text: null, result: null, actual: null, effort: null, complaints: false, watch: null, ...more,
 });
 
 export const thisWeek: CoachWeek = {
@@ -26,8 +30,8 @@ export const runningCoach: Coach = {
   weekly_units: null, unit_amount: null, sheet_title: 'Running 2027', sheet_tab: 'Year', sheet_url: 'https://docs.google.com/spreadsheets/d/example', writes_reports: true,
   ask_at: '19:30', may_shorten: true, rules: { min_done_percent: 70, max_hard: 2, yellow_cut: 20, red_cut: 50 },
   on_hold_since: null, synced_at: '2027-03-04T18:30:00Z', sync_error: null, today: '2027-03-04',
-  question: { id: 11, day: '2027-03-04', kind: 'unit', planned: 45 }, can_report_today: true,
-  week: thisWeek, next_week: nextWeek, reviews: [review], changes: [],
+  question: { id: 11, day: '2027-03-04', kind: 'unit', planned: 45, watch: null, sleep: null }, can_report_today: true,
+  week: thisWeek, next_week: nextWeek, reviews: [review], changes: [], watch: null,
 };
 
 /** After a yellow week: two days of the next one are shortened. */
@@ -43,6 +47,30 @@ export const shortenedCoach: Coach = {
     { id: 21, week_start: '2027-03-08', day: '2027-03-09', old: 40, new: 30, status: 'applied', can_undo: true },
     { id: 22, week_start: '2027-03-08', day: '2027-03-14', old: 90, new: 70, status: 'applied', can_undo: true },
   ],
+};
+
+export const measuredSleep: WatchSleep = { nights: 5, minutes: 425, score: 78, pulse: 52, quality: 'good' };
+
+/** With a Polar watch: Tuesday's run is in, and today's is waiting for how it felt. */
+export const watchCoach: Coach = {
+  ...runningCoach,
+  question: { id: 13, day: '2027-03-04', kind: 'unit', planned: 45, watch: { minutes: 47, km: 6.8, pulse: 148, time: '18:12' }, sleep: null },
+  week: {
+    ...thisWeek, actual: 89, units_done: 2,
+    days: [
+      day('2027-03-02', 40, { result: 'as_planned', actual: 42, effort: 'medium', watch: { minutes: 42, km: 6.1, pulse: 144, time: '18:05' } }),
+      day('2027-03-04', 45, { result: 'as_planned', actual: 47, watch: { minutes: 47, km: 6.8, pulse: 148, time: '18:12' } }),
+      day('2027-03-07', 80),
+    ],
+  },
+  watch: { state: 'on', connected: true, sports: ['running', 'trail_running'], last_run_day: '2027-03-04', last_run_time: '18:12', sync_error: null, sleep: measuredSleep },
+};
+
+/** Before the owner has said whether they use a watch. */
+export const offeredCoach: Coach = {
+  ...runningCoach,
+  question: null,
+  watch: { state: 'offer', connected: false, sports: [], last_run_day: null, last_run_time: null, sync_error: null, sleep: null },
 };
 
 /** A coach without a sheet: a number of units a week. */
