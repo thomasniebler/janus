@@ -1,6 +1,6 @@
 """Structured, redacted chat tool-call events (JAN-249).
 
-``llm_service.stream_agent_chat`` turns LangChain's ``on_tool_*`` stream events
+``chat_replies.ChatReplies.stream_agent_chat`` turns LangChain's ``on_tool_*`` stream events
 into ``__TOOL_EVENT__:<json>`` frames through :class:`ToolEventTracker`;
 ``websocket/chat.py`` forwards them to clients that asked for them and stores
 the final state of each call through :class:`ToolCallRecorder` as

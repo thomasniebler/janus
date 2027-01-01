@@ -21,7 +21,7 @@ from thread_fixtures import (  # noqa: F401 - fixtures
 )
 
 from janus import config, llm_service, models, prompt_injection, security
-from janus.services import chat_attachments, image_store, llm_messages
+from janus.services import chat_attachments, chat_replies, image_store, llm_messages
 from janus.services.llm_messages import AttachmentBudget, HistoryTurn, MessageAttachment, history_to_messages
 from janus.time_utils import utcnow
 from janus.websocket.chat_frames import RESUME_PREFIX, USER_MESSAGE_PREFIX
@@ -361,7 +361,7 @@ def _reply(monkeypatch, error: Exception, attachments, history=()) -> tuple[list
             yield {"event": "on_chat_model_stream", "data": {"chunk": SimpleNamespace(content="I cannot see it.")}}
 
     monkeypatch.setattr(llm_service.LLMService, "__init__", lambda self: None)
-    monkeypatch.setattr(llm_service, "AgentLoop", Executor)
+    monkeypatch.setattr(chat_replies, "AgentLoop", Executor)
     monkeypatch.setattr(llm_service.event_logger, "log", lambda *_a, **_kw: None)
     service = llm_service.LLMService()
     service.llm = None

@@ -8,6 +8,7 @@ import pytest
 
 from janus import llm_service, models, security
 from janus.agent_tools import build_tool_set
+from janus.services import mail_analysis, mail_prompt
 
 
 @dataclass
@@ -46,7 +47,7 @@ def _service_with_captured_prompt(
         captured["prompt"] = prompt
         return prompt
 
-    monkeypatch.setattr(llm_service.ChatPromptTemplate, "from_template", staticmethod(capture_template))
+    monkeypatch.setattr(mail_analysis.ChatPromptTemplate, "from_template", staticmethod(capture_template))
     service = object.__new__(llm_service.LLMService)
     service.llm = object()
     return service, captured
@@ -56,7 +57,7 @@ def _assert_email_boundary(prompt: _CapturedPrompt, payload: dict[str, object]) 
     """Assert the invariant every email-derived request must retain."""
     request = prompt.chain.payloads[0]
     email_content = str(request.get("email_content") or request.get("email_text"))
-    assert request["untrusted_content_warning"] == llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING
+    assert request["untrusted_content_warning"] == mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING
     assert "{untrusted_content_warning}" in prompt.template
     assert "<email_content " in email_content
     assert "</email_content>" in email_content
@@ -106,7 +107,7 @@ def test_malformed_json_from_email_extraction_fails_closed(monkeypatch, adversar
 
 def test_trigger_email_context_is_delimited_and_escaped(adversarial_email_data):
     """Emails handed to briefing/digest trigger runs are escaped and wrapped as untrusted content."""
-    rendered = llm_service.format_email_content(
+    rendered = mail_prompt.format_email_content(
         1,
         str(adversarial_email_data["sender"]),
         str(adversarial_email_data["subject"]),

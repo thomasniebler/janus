@@ -159,7 +159,7 @@ def build_prompt(chunks: list[models.KnowledgeChunk]) -> str:
     """The extraction prompt for one batch; chunks are numbered from 1.
 
     Chunk text is HTML-escaped, so a literal ``</chunk>`` in a mail or document cannot close the
-    untrusted-data boundary (as ``llm_service.format_email_content`` does for mail).
+    untrusted-data boundary (as ``mail_prompt.format_email_content`` does for mail).
     """
     blocks = "\n\n".join(
         f'<chunk number="{number}">\n{html.escape(chunk.text)}\n</chunk>'

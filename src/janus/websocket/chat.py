@@ -77,6 +77,7 @@ from janus.services import (
     chat_episodes,
     chat_history,
     chat_questions,
+    chat_replies,
     chat_threads,
     image_store,
     live_chats,
@@ -898,7 +899,7 @@ class ChatSession:
         )
         async for token in chat_turn_control.stoppable(reply_stream, self.turn_control):
             await _store_steers(self.db, self.send, self.turn_control, self.conversation_id)
-            if token.lstrip().startswith(llm_service.CHAT_STREAM_ERROR_PREFIX):
+            if token.lstrip().startswith(chat_replies.CHAT_STREAM_ERROR_PREFIX):
                 raise RuntimeError(token)
             if token.startswith(plan_step_events.PLAN_EVENT_PREFIX):
                 # The turn's step timeline (JAN-316): live only, never reply text.

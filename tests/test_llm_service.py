@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from janus import database, llm_service, models, security
+from janus.services import chat_replies, mail_analysis, mail_prompt
 
 
 def _make_test_session():
@@ -309,7 +310,7 @@ def test_llm_service_uses_openrouter_default_base_url_when_setting_is_empty(monk
 
 def test_reminder_failure_log_data_redacts_email_content():
     """Reminder extraction logs should keep identifiers and counts, not raw content."""
-    log_data = llm_service._reminder_failure_log_data(
+    log_data = mail_analysis._reminder_failure_log_data(
         {
             "account_id": 7,
             "message_id": "msg-123",
@@ -332,7 +333,7 @@ def test_reminder_failure_log_data_redacts_email_content():
 
 def test_topic_failure_log_data_redacts_email_content():
     """Topic extraction logs should keep counts and identifiers, not raw mail content."""
-    log_data = llm_service._topic_failure_log_data(
+    log_data = mail_analysis._topic_failure_log_data(
         {
             "account_id": 7,
             "message_id": "msg-456",
@@ -358,7 +359,7 @@ def test_topic_failure_log_data_redacts_email_content():
 
 def test_topic_failure_log_data_handles_null_active_topics():
     """Topic extraction failure logging should tolerate an explicit null active-topics list."""
-    log_data = llm_service._topic_failure_log_data(
+    log_data = mail_analysis._topic_failure_log_data(
         {
             "account_id": 7,
             "message_id": "msg-789",
@@ -386,7 +387,7 @@ def test_serialize_compacted_context_caps_large_prompt_payloads():
         "pending_suggestions": [{"title": f"Suggestion {index}", "reason": "y" * 8_000} for index in range(20)],
     }
 
-    serialized = llm_service._serialize_compacted_context(context, max_chars=4_000)
+    serialized = mail_prompt.serialize_compacted_context(context, max_chars=4_000)
 
     assert len(serialized) <= 4_000
     assert "Context truncated to fit prompt budget" in serialized or "truncated_items" in serialized
@@ -395,7 +396,7 @@ def test_serialize_compacted_context_caps_large_prompt_payloads():
 
 def test_format_email_content_truncates_large_bodies():
     """Single-email prompt content should cap oversized message bodies."""
-    rendered = llm_service.format_email_content(
+    rendered = mail_prompt.format_email_content(
         1,
         "sender@example.com",
         "Long email",
@@ -410,13 +411,13 @@ def test_format_email_content_truncates_large_bodies():
 
 def test_truncate_text_returns_empty_for_non_positive_budgets():
     """Non-positive truncation limits should never leak the full original text."""
-    assert llm_service._truncate_text("abcdef", 0) == ""
-    assert llm_service._truncate_text("abcdef", -5) == ""
+    assert mail_prompt.truncate_text("abcdef", 0) == ""
+    assert mail_prompt.truncate_text("abcdef", -5) == ""
 
 
 def test_truncate_text_falls_back_to_hard_cap_for_tiny_budgets():
     """Tiny budgets should still return a bounded prefix when the suffix cannot fit."""
-    truncated = llm_service._truncate_text("abcdefghij", 5)
+    truncated = mail_prompt.truncate_text("abcdefghij", 5)
 
     assert truncated == "abcde"
     assert len(truncated) == 5
@@ -426,7 +427,7 @@ def test_truncate_text_reports_actual_removed_character_count():
     """The truncation notice should report the number of removed characters accurately."""
     text = "x" * 100
 
-    truncated = llm_service._truncate_text(text, 30)
+    truncated = mail_prompt.truncate_text(text, 30)
 
     match = re.fullmatch(r"(.*)\n\.\.\.\[truncated (\d+) chars\]", truncated, flags=re.DOTALL)
     assert match is not None
@@ -437,7 +438,7 @@ def test_truncate_text_reports_actual_removed_character_count():
 
 def test_serialize_compacted_context_stays_bounded_for_tiny_budgets():
     """Context serialization should stay within even extremely small prompt budgets."""
-    serialized = llm_service._serialize_compacted_context({"body": "x" * 1_000}, max_chars=20)
+    serialized = mail_prompt.serialize_compacted_context({"body": "x" * 1_000}, max_chars=20)
 
     assert len(serialized) <= 20
 
@@ -455,7 +456,7 @@ def test_serialize_compacted_context_stays_bounded_for_tiny_budgets():
 @pytest.mark.parametrize("max_chars", [*range(2, 140), 200, 500, 1_000, 4_000])
 def test_serialize_compacted_context_returns_bounded_json_for_any_budget(context, max_chars):
     """JAN-145: every budget of at least two characters yields parseable JSON within the budget."""
-    serialized = llm_service._serialize_compacted_context(context, max_chars=max_chars)
+    serialized = mail_prompt.serialize_compacted_context(context, max_chars=max_chars)
 
     assert 2 <= len(serialized) <= max_chars
     json.loads(serialized)
@@ -464,36 +465,36 @@ def test_serialize_compacted_context_returns_bounded_json_for_any_budget(context
 @pytest.mark.parametrize("max_chars", [-10, 0, 1])
 def test_serialize_compacted_context_returns_empty_string_when_no_json_fits(max_chars):
     """JAN-145: below two characters not even ``{}`` fits, so the result is an empty string."""
-    assert llm_service._serialize_compacted_context({"body": "x" * 100}, max_chars=max_chars) == ""
+    assert mail_prompt.serialize_compacted_context({"body": "x" * 100}, max_chars=max_chars) == ""
 
 
 def test_serialize_compacted_context_degrades_through_minimal_envelopes():
     """JAN-145: tiny budgets fall back to the documented minimal JSON objects in order."""
     context = {"body": "x" * 1_000}
-    notice_only = json.dumps({"notice": llm_service._CONTEXT_TRUNCATED_NOTICE})
+    notice_only = json.dumps({"notice": mail_prompt.CONTEXT_TRUNCATED_NOTICE})
 
-    assert llm_service._serialize_compacted_context(context, max_chars=2) == "{}"
-    assert llm_service._serialize_compacted_context(context, max_chars=18) == "{}"
-    assert llm_service._serialize_compacted_context(context, max_chars=19) == '{"truncated": true}'
-    assert llm_service._serialize_compacted_context(context, max_chars=len(notice_only) - 1) == '{"truncated": true}'
-    assert llm_service._serialize_compacted_context(context, max_chars=len(notice_only)) == notice_only
+    assert mail_prompt.serialize_compacted_context(context, max_chars=2) == "{}"
+    assert mail_prompt.serialize_compacted_context(context, max_chars=18) == "{}"
+    assert mail_prompt.serialize_compacted_context(context, max_chars=19) == '{"truncated": true}'
+    assert mail_prompt.serialize_compacted_context(context, max_chars=len(notice_only) - 1) == '{"truncated": true}'
+    assert mail_prompt.serialize_compacted_context(context, max_chars=len(notice_only)) == notice_only
 
 
 def test_serialize_compacted_context_preview_survives_json_escaping():
     """JAN-145: escape-heavy previews are shrunk until the escaped envelope fits."""
     context = {"body": '"' * 5_000}
 
-    serialized = llm_service._serialize_compacted_context(context, max_chars=300)
+    serialized = mail_prompt.serialize_compacted_context(context, max_chars=300)
     parsed = json.loads(serialized)
 
     assert len(serialized) <= 300
-    assert parsed["notice"] == llm_service._CONTEXT_TRUNCATED_NOTICE
+    assert parsed["notice"] == mail_prompt.CONTEXT_TRUNCATED_NOTICE
     assert parsed["preview"]
 
 
 def test_build_digest_topic_threads_text_prefers_structured_topics():
     """Digest prompt context should preserve durable topic groupings before ad-hoc buckets."""
-    rendered = llm_service._build_digest_topic_threads_text(
+    rendered = mail_prompt.digest_topic_threads_text(
         [
             {
                 "sender": "manager@example.com",
@@ -577,7 +578,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
             for event in events:
                 yield event
 
-    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
+    monkeypatch.setattr(chat_replies, "AgentLoop", FakeAgentLoop)
 
     async def _collect_tokens():
         tokens = []
@@ -651,7 +652,7 @@ def _stream_text(monkeypatch, events) -> str:
             for event in events:
                 yield event
 
-    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
+    monkeypatch.setattr(chat_replies, "AgentLoop", FakeAgentLoop)
 
     async def _collect():
         return [token async for token in service.stream_agent_chat("Janus", [], [], "Check my mail")]
@@ -714,7 +715,7 @@ def test_stream_agent_chat_yields_error_message_when_agent_construction_fails(mo
     def fake_log(event_type, source, message, details=None):
         log_calls.append((event_type, source, message, details))
 
-    monkeypatch.setattr(llm_service, "AgentLoop", exploding_loop)
+    monkeypatch.setattr(chat_replies, "AgentLoop", exploding_loop)
     monkeypatch.setattr(llm_service.event_logger, "log", fake_log)
 
     async def _collect_tokens():
@@ -755,7 +756,7 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
     def fake_log(event_type, source, message, details=None):
         log_calls.append((event_type, source, message, details))
 
-    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
+    monkeypatch.setattr(chat_replies, "AgentLoop", FakeAgentLoop)
     monkeypatch.setattr(llm_service.event_logger, "log", fake_log)
 
     async def _collect_tokens():

@@ -18,7 +18,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | Mail | `incoming_mail.py` (a fetched mail), `processor.py` (rules, classification), `imap_service.py`, `graph_mail_service.py` (Outlook) |
 | Planner | `planner_service.py`, `reminder_service.py` |
 | WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py`, `whatsapp_names.py` (names of people and groups) |
-| LLM | `llm_service.py`, `llm_usage.py` |
+| LLM | `llm_service.py` (building the model), `llm_usage.py`; its prompts: `services/mail_analysis.py`, `services/chat_replies.py` |
 | Persistence | `database.py`, `models_*.py` (re-exported by `models/`), `schemas/` (Pydantic) |
 | Workers | `workers/`, `worker_manager.py`, `background_tasks.py` |
 | Config/infra | `config.py`, `settings_template.py` (what `janus config init` writes), `security.py` (auth, encryption), `request_origin.py`, `resources.py` (shipped-file paths), `runtime.py` (paths, logging, lock), `status_service.py`, `domain_changes.py` (feeds `/ws/changes`), `notifications.py`, `event_logger.py`, `time_utils.py`, `desktop/` (tray, owl icon `janus-tray.png`) |
