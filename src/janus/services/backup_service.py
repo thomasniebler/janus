@@ -48,6 +48,7 @@ ENCRYPTED_SUFFIX = ".tar.gz.enc"
 INTERVAL = timedelta(hours=24)
 #: Names in the archive for what lives outside the data directory.
 SETTINGS_MEMBER = "_config/settings.toml"
+KEY_MEMBER = "_config/janus_key"
 IMAGES_MEMBER = "_images"
 DATA_MEMBER = "data"
 
@@ -79,7 +80,9 @@ class BackupInfo:
 
 def backup_dir() -> Path:
     """Where backups are written: ``backup_dir``, else ``backups`` in the data directory."""
-    return Path(config.settings.backup_dir).expanduser() if config.settings.backup_dir else data_dir() / "backups"
+    if config.settings.backup_dir:
+        return Path(config.settings.backup_dir).expanduser().resolve()
+    return data_dir() / "backups"
 
 
 def data_dir() -> Path:
@@ -87,7 +90,7 @@ def data_dir() -> Path:
     database_path = runtime.sqlite_database_path(config.settings.database_url)
     if database_path is None:
         raise BackupError("Only a SQLite instance can be backed up here; use pg_dump for PostgreSQL.")
-    return database_path.parent
+    return database_path.parent.resolve()
 
 
 def _is_sqlite(path: Path) -> bool:
@@ -143,6 +146,10 @@ def _write_archive(target: Path) -> None:
         if settings_file.is_file():
             archive.add(settings_file, arcname=SETTINGS_MEMBER)
         images = Path(config.settings.image_storage_dir)
+        key = Path(config.settings.fernet_key_path)
+        if key.is_file() and not key.resolve().is_relative_to(root):
+            archive.add(key, arcname=KEY_MEMBER)
+        images = images.resolve()
         if images.is_dir() and not images.is_relative_to(root):
             _add_tree(archive, images, IMAGES_MEMBER, None, Path(scratch))
 
@@ -294,8 +301,8 @@ def restore(path: Path) -> Path:
     """Put a backup's data directory back; returns where the previous one was moved.
 
     Janus must not be running: the caller holds the instance lock. The data directory that was there is kept
-    beside it, so a restore can be undone by hand. ``settings.toml`` and an image directory outside the data
-    directory are not overwritten; they are left in ``restored-extras`` inside the data directory.
+    beside it, so a restore can be undone by hand. ``settings.toml``, and an encryption key or image directory kept
+    outside the data directory, are not overwritten; they are left in ``restored-extras`` inside the data directory.
     """
     root = data_dir()
     verify(path)
@@ -315,8 +322,9 @@ def restore(path: Path) -> Path:
         os.replace(restored, root)
         # The backups made so far stay with the instance, not with the data that was replaced.
         if backups.is_relative_to(root) and (kept := previous / backups.relative_to(root)).is_dir():
+            backups.parent.mkdir(parents=True, exist_ok=True)
             os.replace(kept, backups)
-    for key in (config.settings.fernet_key_path,):
+    for key in (config.settings.fernet_key_path, root / "restored-extras" / "config" / Path(KEY_MEMBER).name):
         if Path(key).is_file():
             os.chmod(key, 0o600)
     return previous

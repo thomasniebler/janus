@@ -105,7 +105,7 @@ The automatic restart interrupts running chats and automation runs, as any resta
 
 ## Backups
 
-Janus writes a backup every night while it runs. A backup is one file with everything from the data directory: the database, the encryption key (`.janus_key`), the push key, generated images, messaging sessions and the Microsoft token cache, plus your `settings.toml`. Logs and the pre-update snapshot are left out.
+Janus writes a backup every night while it runs. A backup is one file with everything from the data directory: the database, the encryption key (`.janus_key`), the push key, generated images, messaging sessions and the Microsoft token cache, plus your `settings.toml`. An encryption key that `fernet_key_path` keeps outside the data directory is in the backup too. Logs and the pre-update snapshot are left out.
 
 - **Where.** `backups/` inside the data directory (`~/.local/share/janus/backups/`). Set `backup_dir` to another disk or a folder that is synced elsewhere: a backup on the same server does not survive the loss of that server.
 - **How many.** The newest 14 (`backup_keep`).
@@ -127,7 +127,7 @@ janus db verify <file>          # open a backup and check its database
 2. `janus db restore <file>`. It refuses while Janus runs.
 3. Start the release that matches the backup. A newer release migrates the database again.
 
-The data directory that was there is kept beside the restored one as `janus.before-restore-<time>`, and your backups stay in place. `settings.toml` is not overwritten: the copy from the backup is in `restored-extras/` inside the data directory. To open an encrypted backup, `backup_passphrase` must be the one it was written with.
+The data directory that was there is kept beside the restored one as `janus.before-restore-<time>`, and your backups stay in place. `settings.toml` is not overwritten: the copy from the backup is in `restored-extras/` inside the data directory. The same holds for an encryption key kept outside the data directory: it is in `restored-extras/config/janus_key`, and Janus can read your stored passwords only once it is back at `fernet_key_path`. To open an encrypted backup, `backup_passphrase` must be the one it was written with.
 
 A PostgreSQL instance is not backed up by Janus; use `pg_dump`, and copy the key files yourself.
 
