@@ -9,12 +9,20 @@ import { connectionsApi, dashboardApi, plannerApi } from '../api';
 import { suggestion } from '../components/features/day/dayFixtures';
 import { eventCalendars } from '../components/features/planner/eventCalendarFixtures';
 import { EVENT_CALENDARS_KEY } from '../lib/eventCalendars';
+import { vacationApi } from '../lib/vacationApi';
+import { vacationOff } from '../test/vacationFixtures';
 import { chatThread } from '../test/chatFixtures';
 import { email, event, task } from '../components/features/day/dayFixtures';
 import DayPage from './DayPage';
 
 vi.mock('../components/features/day/DayWaiting', () => ({ DayWaiting: () => null }));
 vi.mock('../components/features/BriefingWidget', () => ({ BriefingWidget: () => <section aria-label="Briefing" /> }));
+// The Day page shows the vacation notice: without this, the real module is loaded first and stays bound
+// to the notice for every later test file of the worker.
+vi.mock('../lib/vacationApi', async (importOriginal) => {
+  const { mockApiModule } = await import('../test/apiMock');
+  return mockApiModule(importOriginal);
+});
 vi.mock('../api', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
@@ -43,6 +51,7 @@ const renderPage = (queryClient = new QueryClient({ defaultOptions: { queries: {
 describe('DayPage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.mocked(vacationApi.get).mockResolvedValue(response(vacationOff));
     vi.mocked(plannerApi.getEvents).mockResolvedValue(response([event(1, 'Dentist', at(1, 10), at(1, 11))]));
     vi.mocked(plannerApi.getTasks).mockResolvedValue(
       response([task(3, 'Slides', at(1, 14), { status: 'In Progress' }), task(4, 'Winter tyres', null), task(5, 'Jira bug', at(0, 23), { read_only: true, source_label: 'Jira' })])
