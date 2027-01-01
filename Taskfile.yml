@@ -263,6 +263,11 @@ tasks:
     cmds:
       - scripts/wheel_smoke.sh {{.CLI_ARGS}}
 
+  docker:smoke:
+    desc: Build the container image, start it on a throwaway volume and log in (needs Docker).
+    cmds:
+      - scripts/docker_smoke.sh {{.CLI_ARGS}}
+
   docs:
     desc: Build documentation with Zensical.
     dir: docs

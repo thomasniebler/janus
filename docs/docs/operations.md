@@ -46,7 +46,7 @@ ExecStart=/path/to/janus start --tray
 
 Then run `systemctl --user daemon-reload && systemctl --user restart janus`.
 
-Without systemd, run `janus start` under any process supervisor (supervisord, runit, a container). The hosted reference install runs as a systemd user service on Uberspace.
+Without systemd, run `janus start` under any process supervisor (supervisord, runit), or use the [container setup](docker.md). The hosted reference install runs as a systemd user service on Uberspace.
 
 ## Behind a reverse proxy
 
