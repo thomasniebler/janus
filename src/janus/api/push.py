@@ -1,11 +1,11 @@
-"""Web Push endpoints: the browser's subscription to inbox notifications (web session only)."""
+"""Web Push endpoints: the browser's subscription and what it is notified about (web session only)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from janus import database, models, security
+from janus import builtin_triggers, database, models, security
 from janus.schemas import push as push_schemas
-from janus.services import web_push
+from janus.services import push_preferences, web_push
 from janus.services.push_subscription_service import PushSubscriptionError, PushSubscriptionService
 
 router = APIRouter(prefix="/api/push", tags=["push"])
@@ -70,3 +70,30 @@ def send_test_notification(
     if result.gone:
         service.unsubscribe(user.id, subscription_id)
     return push_schemas.PushTestResult(ok=result.ok, error=result.error)
+
+
+@router.get("/preferences", response_model=push_schemas.PushPreferencesInfo)
+def get_push_preferences(
+    timezone: str | None = Query(default=None, description="The browser's IANA timezone, used for seeding."),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """What the owner's devices are notified about, and their quiet hours."""
+    builtin_triggers.adopt_client_timezone(db, user.id, timezone)
+    info = push_preferences.info(db, user.id)
+    db.commit()
+    return info
+
+
+@router.put("/preferences", response_model=push_schemas.PushPreferencesInfo)
+def update_push_preferences(
+    payload: push_schemas.PushPreferences,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Store the owner's preferences; an occasion that is switched on announces only what comes later."""
+    row = push_preferences.get(db, user.id)
+    for name, value in payload.model_dump().items():
+        setattr(row, name, value)
+    db.commit()
+    return push_preferences.info(db, user.id)

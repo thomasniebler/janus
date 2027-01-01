@@ -3442,3 +3442,34 @@ def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
             assert not inspect(connection).has_table("topic_knowledge")
     finally:
         engine.dispose()
+
+
+def test_push_occasions_migration_keeps_devices_watching_the_inbox_only(tmp_path):
+    """A device from before the upgrade keeps what it knows; the new occasions still need their baseline."""
+    database_url = f"sqlite:///{tmp_path / 'push-occasions.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "a9c4e6b2d8f1")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO push_subscriptions (user_id, name, endpoint, p256dh, auth, seen_keys) "
+                    "VALUES (1, 'iPhone', 'https://web.push.apple.com/a', 'k', 'a', '[\"conversation:1\"]')"
+                )
+            )
+        command.upgrade(alembic_config, "c3e7b1f5a9d2")
+        with engine.connect() as connection:
+            row = connection.execute(
+                text("SELECT seen_keys, watched_occasions, reminders FROM push_subscriptions")
+            ).one()
+        assert row == ('["conversation:1"]', '["inbox"]', "{}")
+        assert "push_preferences" in inspect(engine).get_table_names()
+        command.downgrade(alembic_config, "a9c4e6b2d8f1")
+        columns = {column["name"] for column in inspect(engine).get_columns("push_subscriptions")}
+        assert "seen_keys" in columns and not columns & {"watched_occasions", "reminders"}
+        assert "push_preferences" not in inspect(engine).get_table_names()
+    finally:
+        engine.dispose()

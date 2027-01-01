@@ -43,6 +43,16 @@ const seed =
     queryClient.setQueryData(['push', 'subscriptions'], subscriptions);
     queryClient.setQueryData(['push', 'config'], { public_key: 'BPublicKey' });
     queryClient.setQueryData(['push', 'endpoint'], endpoint);
+    queryClient.setQueryData(['push', 'preferences'], {
+      replies: true,
+      questions: true,
+      tasks: true,
+      mail: false,
+      remind: true,
+      quiet_start_hour: 22,
+      quiet_end_hour: 7,
+      timezone: 'Europe/Berlin',
+    });
   };
 
 const response = <T,>(data: T) => ({

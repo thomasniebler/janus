@@ -34,7 +34,11 @@ self.addEventListener('push', function (event) {
     icon: '/icons/icon-192.png',
     data: { url: safePath(data.url) },
   };
-  if (typeof data.tag === 'string' && data.tag) options.tag = data.tag;
+  if (typeof data.tag === 'string' && data.tag) {
+    options.tag = data.tag;
+    // A reminder replaces the notification with its tag; without this it would do so silently.
+    options.renotify = true;
+  }
 
   var work = [self.registration.showNotification(title, options)];
   if (typeof data.badge === 'number' && self.navigator && self.navigator.setAppBadge) {

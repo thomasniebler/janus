@@ -1656,6 +1656,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Push Preferences
+         * @description What the owner's devices are notified about, and their quiet hours.
+         */
+        get: operations["get_push_preferences_api_push_preferences_get"];
+        /**
+         * Update Push Preferences
+         * @description Store the owner's preferences; an occasion that is switched on announces only what comes later.
+         */
+        put: operations["update_push_preferences_api_push_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/github/settings": {
         parameters: {
             query?: never;
@@ -9980,6 +10004,48 @@ export interface components {
             public_key: string;
         };
         /**
+         * PushPreferences
+         * @description What the user's devices are notified about besides the action inbox, and their quiet hours.
+         */
+        PushPreferences: {
+            /** Replies */
+            replies: boolean;
+            /** Questions */
+            questions: boolean;
+            /** Tasks */
+            tasks: boolean;
+            /** Mail */
+            mail: boolean;
+            /** Remind */
+            remind: boolean;
+            /** Quiet Start Hour */
+            quiet_start_hour: number;
+            /** Quiet End Hour */
+            quiet_end_hour: number;
+        };
+        /**
+         * PushPreferencesInfo
+         * @description The stored preferences with the clock the quiet hours run on.
+         */
+        PushPreferencesInfo: {
+            /** Replies */
+            replies: boolean;
+            /** Questions */
+            questions: boolean;
+            /** Tasks */
+            tasks: boolean;
+            /** Mail */
+            mail: boolean;
+            /** Remind */
+            remind: boolean;
+            /** Quiet Start Hour */
+            quiet_start_hour: number;
+            /** Quiet End Hour */
+            quiet_end_hour: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
          * PushSubscriptionCreate
          * @description A browser's ``PushSubscription.toJSON()`` plus a name for the device.
          */
@@ -17293,6 +17359,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_push_preferences_api_push_preferences_get: {
+        parameters: {
+            query?: {
+                /** @description The browser's IANA timezone, used for seeding. */
+                timezone?: string | null;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreferencesInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_push_preferences_api_push_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreferencesInfo"];
                 };
             };
             /** @description Validation Error */

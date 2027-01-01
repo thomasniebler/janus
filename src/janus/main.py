@@ -48,6 +48,7 @@ from janus.config import _normalize_allowed_origin, get_config_file_path, settin
 from janus.desktop.tray import create_tray_icon
 from janus.processor import validate_regex
 from janus.services.dashboard_service import DashboardService
+from janus.services.mail_alert_filters import parse_filter_values as _parse_notification_filter_values
 from janus.services.topic_service import TopicService
 from janus.settings_template import SETTINGS_TEMPLATE as _SETTINGS_TEMPLATE
 from janus.startup import ensure_runtime_initialized
@@ -59,7 +60,6 @@ from janus.workers.email import (
     _build_digest_generation_payloads,
     _email_matches_notification_filters,
     _get_background_notification_preference,
-    _parse_notification_filter_values,
     _should_notify_important_email,
     email_callback,
     initial_sync_worker,

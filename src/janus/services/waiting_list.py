@@ -94,7 +94,7 @@ def _approvals(db: Session, user_id: int) -> list[WaitingItem]:
     ]
 
 
-def _questions(db: Session, user_id: int) -> list[WaitingItem]:
+def open_questions(db: Session, user_id: int) -> list[WaitingItem]:
     """The open questions under the newest message of the user's open threads; news without answers to pick is none."""
     message, block, chat = models.ConversationMessage, models.ConversationUIBlock, models.Conversation
     newest = db.query(func.max(message.id)).group_by(message.conversation_id)
@@ -244,7 +244,7 @@ def _vacations(db: Session, user_id: int) -> list[WaitingItem]:
 
 def of(db: Session, user: models.User) -> WaitingList:
     """The user's list."""
-    blocking = [*_approvals(db, user.id), *_questions(db, user.id)]
+    blocking = [*_approvals(db, user.id), *open_questions(db, user.id)]
     asked_in = {item.thread.id for item in blocking if item.thread is not None}
     calm = [
         *_mail(db, user.id),
@@ -264,4 +264,4 @@ def of(db: Session, user: models.User) -> WaitingList:
     )
 
 
-__all__ = ["QUESTION_WINDOW", "of"]
+__all__ = ["QUESTION_WINDOW", "of", "open_questions"]

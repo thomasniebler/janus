@@ -2,8 +2,7 @@
 
 Janus runs in the browser of your phone, and you can add it to the Home Screen
 so it opens like an app, full screen and with its own icon. An installed Janus
-can notify you when something new lands in your
-[action inbox](inbox.md#the-action-inbox).
+can notify you when something waits for you, and remind you until it is done.
 
 Notifications need a Janus address that starts with `https://`. An address
 that works only on your home network is fine, as long as the phone can reach
@@ -40,8 +39,8 @@ device. You can have up to ten.
 
 ## What you are notified about
 
-Janus checks your action inbox once a minute and notifies you about items
-that were not there before:
+Janus checks once a minute. New items in your
+[action inbox](inbox.md#the-action-inbox) always arrive:
 
 | Item | Notification title |
 | --- | --- |
@@ -53,13 +52,39 @@ that were not there before:
 | A question from a [coach](coaches.md) | Your coach |
 | A question from a paired peer | Peer question |
 
-The text is the item's title. Tapping a notification opens that item in
-Janus. When more than three items arrive at once, you get one notification
-with the count instead. Items that were already waiting when you turned
-notifications on are not announced.
+The switches below the device list add more. They apply to all your devices and
+are on at first:
 
-During a [vacation](planner.md#vacation-mode) nothing is sent. Items from that
-time are not announced afterwards either; the vacation digest is.
+| Switch | You are notified when |
+| --- | --- |
+| **Answers** | Janus finished an answer while you were not looking at the chat, or could not answer |
+| **Open questions** | a [thread](chat.md) asks you something; if you have seen the question, only after 10 minutes without an answer |
+| **Due tasks** | a task reaches its due time; a task with only a date is announced in the morning |
+| **Important mail** | new mail is rated as important and passes your sender and keyword filters |
+
+Tapping a notification opens the item in Janus. When more than three items
+arrive at once, you get one notification with the count instead. Items that
+were already waiting when you turned notifications or a switch on are not
+announced.
+
+### Reminders
+
+With **Keep reminding me** on, Janus repeats what still waits for you:
+approvals, questions and due tasks. The first reminder comes after one hour,
+the next one three hours later, then one a day for three days. It stops as
+soon as you answer, or finish or move the task. Answers, mail and suggestions
+are announced once.
+
+### Quiet hours
+
+Nothing arrives between **Quiet from** and **Quiet until** (22:00 to 07:00 at
+first). Janus catches up in the first minute afterwards. The line below the two
+fields names the time zone in use. It is the one of your coach or, without a
+coach, of your morning briefing. The same hour in both fields means no quiet
+time.
+
+During a [vacation](planner.md#vacation-mode) nothing is sent either. Items from
+that time are not announced afterwards; the vacation digest is.
 
 ## Add tasks from an iPhone Shortcut
 

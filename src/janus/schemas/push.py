@@ -54,3 +54,25 @@ class PushTestResult(BaseModel):
 
     ok: bool
     error: str | None = None
+
+
+class PushPreferences(BaseModel):
+    """What the user's devices are notified about besides the action inbox, and their quiet hours."""
+
+    replies: bool
+    questions: bool
+    tasks: bool
+    mail: bool
+    #: Remind of what still waits for the user.
+    remind: bool
+    #: Full hours on the user's clock; equal hours mean no quiet time.
+    quiet_start_hour: int = Field(ge=0, le=23)
+    quiet_end_hour: int = Field(ge=0, le=23)
+
+    model_config = {"from_attributes": True}
+
+
+class PushPreferencesInfo(PushPreferences):
+    """The stored preferences with the clock the quiet hours run on."""
+
+    timezone: str
