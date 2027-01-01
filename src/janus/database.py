@@ -2,6 +2,8 @@
 
 import importlib.util
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -9,7 +11,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from alembic import command
 from janus import config, resources, runtime
@@ -133,6 +135,7 @@ def create_app_engine(url: str):
 
 engine = None
 _session_factory = sessionmaker(autocommit=False, autoflush=False)
+_session_locks_guard = threading.Lock()
 _schema_ready_lock = threading.RLock()
 _schema_ready_urls: set[str] = set()
 
@@ -158,6 +161,38 @@ def SessionLocal():
     _ensure_schema_ready(target_url)
     get_engine(target_url)
     return _session_factory()
+
+
+def _session_lock(db: Session) -> threading.RLock:
+    with _session_locks_guard:  # two threads may ask for the lock of a new session at the same time
+        return db.info.setdefault("thread_lock", threading.RLock())
+
+
+@contextmanager
+def exclusive_session(db: Session) -> Iterator[None]:
+    """Keep other threads that also use this block off ``db`` while the block runs.
+
+    A session, and the SQLite connection under it, belongs to one thread at a time. Two threads that read through
+    it at once do not just get wrong rows: SQLAlchemy's C code reads past the end of a row and the whole process
+    dies with SIGSEGV. The tools of one reply share the reply's session and run on several worker threads.
+    """
+    with _session_lock(db):
+        yield
+
+
+@contextmanager
+def released_session(db: Session) -> Iterator[None]:
+    """Let other threads use ``db`` during a long wait inside :func:`exclusive_session`; the block must not use it."""
+    lock = _session_lock(db)
+    try:
+        lock.release()
+    except RuntimeError:  # this thread does not hold it, so there is nothing to give back
+        yield
+        return
+    try:
+        yield
+    finally:
+        lock.acquire()
 
 
 def _persistent_sqlite_database_path(target_url: str) -> Path | None:
