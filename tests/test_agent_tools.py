@@ -581,6 +581,17 @@ def test_mail_tools_search_detail_and_relabel(db, monkeypatch):
     results = tools["search_emails"].invoke({"query": "urgent", "limit": 5, "since_hours": 2})
     assert [row["id"] for row in results["emails"]] == [recent.id]
     body_results = tools["search_emails"].invoke({"query": "runbook", "limit": 5})
+    # Regression (#230): the whole query had to stand in the mail as one piece, so a question in the
+    # user's words found nothing. Now most of its words, in any form, are enough.
+    worded = tools["search_emails"].invoke({"query": "urgent deployments production", "limit": 5})
+    assert [row["id"] for row in worded["emails"]] == [recent.id]
+    assert [row["id"] for row in tools["search_emails"].invoke({"query": "digests", "limit": 5})["emails"]] == [
+        older.id
+    ]
+    assert tools["search_emails"].invoke({"query": "invoice tax refund", "limit": 5})["emails"] == []
+    # The mail with more of the words comes first, whatever its age.
+    ranked = tools["search_emails"].invoke({"query": "weekly digest email", "limit": 5})
+    assert [row["id"] for row in ranked["emails"]][0] == older.id
     assert [row["id"] for row in body_results["emails"]] == [recent.id]
     yesterday_results = tools["search_emails"].invoke({"date_preset": "yesterday", "limit": 5})
     assert [row["id"] for row in yesterday_results["emails"]] == [older.id]

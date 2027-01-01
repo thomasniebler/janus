@@ -249,7 +249,9 @@ the mailboxes Janus can send from (`list_mail_accounts`). Needs a
 connected mail account. Mail text is untrusted content.
 
 `search_emails` looks at the mail Janus stored and asks every switched-on
-mailbox itself, so it also finds mail that was never synced: see
+mailbox itself, so it also finds mail that was never synced. In stored mail a
+word is found in its other forms too ("Rechnung" finds "Rechnungen"), and a
+mail counts when it has most of the words you asked for: see
 [Searching all your mail](inbox.md#searching-all-your-mail). A hit that is not
 stored opens with `read_mailbox_email`, straight from the mailbox. Questions
 from a [peer](integrations.md#letting-another-janus-ask-this-one) without
@@ -525,7 +527,7 @@ automations, such as "check again tomorrow". Bounded by the
 step, at most four per message, with its approach and its
 [steps](chat.md#steps-of-a-thread); `read_thread` reads what was said in one, and `send_to_thread` passes
 on what you just wrote, word for word. `search_history` finds finished work
-by its words, also what has [left the main chat](chat.md#what-janus-remembers-of-the-main-chat),
+by its words in any of their forms, also what has [left the main chat](chat.md#what-janus-remembers-of-the-main-chat),
 and `open_history` reads the original of one. These five work in your main chat only,
 so a thread cannot start threads. In a thread, `update_steps` ticks its steps
 off or rewrites them, and `finish_thread` marks it as done after the reply, once

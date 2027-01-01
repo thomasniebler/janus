@@ -219,6 +219,25 @@ def test_search_ranks_the_line_before_the_original_and_finds_details_the_line_le
     assert chat_episodes.search(db, user.id, "  ") == [] and chat_episodes.search(db, user.id, "100%") == []
 
 
+def test_search_finds_other_forms_of_a_word_in_the_line_and_in_the_original(user, db):
+    """Regression for #230: "Rechnung" did not find "Rechnungen", nor "invoice" the "invoices"."""
+    plural = _thread(db, user, "Rechnungen vom Klempner", [("assistant", "abgelegt")], done_days_ago=3)
+    umlaut = _thread(
+        db, user, "Umzug", [("user", "die beiden Häuser am See"), ("assistant", "notiert")], done_days_ago=2
+    )
+    english = _thread(db, user, "Plumber", [("user", "three invoices are open"), ("assistant", "ok")], done_days_ago=1)
+    chat_episodes.sync_threads(db, user.id)
+
+    def found(query: str) -> list[int]:
+        return [row.conversation_id for row in chat_episodes.search(db, user.id, query)]
+
+    assert found("Rechnung") == [plural.id]
+    assert found("Haus") == [umlaut.id]
+    assert found("invoice") == [english.id]
+    assert found("Klempner Rechnung") == [plural.id]
+    assert found("Steuer") == []
+
+
 def test_lines_belong_to_their_owner(client, user, db):
     """Another user's line is neither listed nor opened."""
     other = models.User(username="other", hashed_password="x")
