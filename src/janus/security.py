@@ -5,6 +5,7 @@ import os
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
 import jwt
@@ -53,7 +54,7 @@ class AuthToken:
 class SecurityService:
     """Service for handling data encryption, password hashing, and JWT tokens."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initializes the SecurityService and loads the encryption key."""
         self._key = self._load_or_create_key()
         self._fernet = Fernet(self._key)
@@ -151,7 +152,7 @@ class SecurityService:
         return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=_BCRYPT_ROUNDS)).decode("utf-8")
 
     # JWT Tokens
-    def create_access_token(self, data: dict, expires_delta: timedelta | None = None) -> str:
+    def create_access_token(self, data: dict[str, Any], expires_delta: timedelta | None = None) -> str:
         """Creates a JWT access token.
 
         Args:
@@ -171,7 +172,7 @@ class SecurityService:
         encoded_jwt = jwt.encode(to_encode, settings.janus_secret_key, algorithm=settings.algorithm)
         return encoded_jwt
 
-    def decode_token(self, token: str) -> dict | None:
+    def decode_token(self, token: str) -> dict[str, Any] | None:
         """Decodes and validates a JWT token.
 
         Args:
@@ -181,7 +182,7 @@ class SecurityService:
             Optional[dict]: The decoded payload, or None if invalid.
         """
         try:
-            payload = jwt.decode(token, settings.janus_secret_key, algorithms=[settings.algorithm])
+            payload: dict[str, Any] = jwt.decode(token, settings.janus_secret_key, algorithms=[settings.algorithm])
             return payload
         except PyJWTError:
             return None
@@ -264,8 +265,8 @@ def get_user_or_none(
     if not payload:
         return None
 
-    username: str = payload.get("sub")
-    if username is None:
+    username = payload.get("sub")
+    if not isinstance(username, str):
         return None
 
     user = db.query(models.User).filter(models.User.username == username).first()
@@ -354,7 +355,7 @@ async def enforce_csrf_for_cookie_auth(
     """Requires a valid CSRF header for mutating requests that use cookie auth."""
     if connection.scope["type"] != "http":
         return
-    if connection.method.upper() in SAFE_HTTP_METHODS:
+    if str(connection.scope["method"]).upper() in SAFE_HTTP_METHODS:
         return
     if connection.url.path in CSRF_EXEMPT_PATHS or connection.url.path.startswith(CSRF_EXEMPT_PREFIXES):
         return
