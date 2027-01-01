@@ -676,3 +676,29 @@ def test_a_module_leaving_the_strict_scope_is_a_regression():
 
     assert second["regressions"] == ["types.strict_modules", "types.strict_percent"]
     assert second["baselines"] == {"types.strict_modules": 57, "types.strict_percent": 14.0}
+
+
+def test_broad_excepts_counts_handlers_that_swallow_everything(tmp_path):
+    """A handler that raises again, or names what it expects, is not counted."""
+    package = tmp_path / "src" / "janus"
+    package.mkdir(parents=True)
+    (package / "a.py").write_text(
+        "def f():\n"
+        "    try:\n        pass\n    except Exception:\n        return 1\n"  # counted
+        "    try:\n        pass\n    except:\n        pass\n"  # counted
+        "    try:\n        pass\n    except (ValueError, Exception) as e:\n        print(e)\n"  # counted
+        "    try:\n        pass\n    except Exception:\n        cleanup()\n        raise\n"
+        "    try:\n        pass\n    except (KeyError, ValueError):\n        pass\n",
+        encoding="utf-8",
+    )
+
+    assert qr.broad_excepts(tmp_path) == 3
+
+
+def test_more_broad_excepts_than_the_baseline_is_a_regression():
+    """The count may only fall."""
+    first = qr.finalize(_report_with(**{"complexity.broad_excepts": 180}), [])
+    second = qr.finalize(_report_with(**{"complexity.broad_excepts": 181}), [first])
+
+    assert second["regressions"] == ["complexity.broad_excepts"]
+    assert second["baselines"] == {"complexity.broad_excepts": 180}

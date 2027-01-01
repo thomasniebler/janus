@@ -68,6 +68,12 @@ def test_process_email_rolls_back_failed_reminder_capture(monkeypatch):
             self.db.flush()
 
     monkeypatch.setattr(reminder_service, "ReminderService", FailingReminderService)
+    logged = []
+    monkeypatch.setattr(
+        processor.event_logger,
+        "log",
+        lambda kind, component, message, details=None, **_: logged.append((component, details)),
+    )
 
     email = processor.EmailProcessor(db).process_email(
         IncomingMail.from_mapping(
@@ -85,6 +91,12 @@ def test_process_email_rolls_back_failed_reminder_capture(monkeypatch):
     assert email.message_id == "msg-1"
     assert db.query(models.EmailRecord).count() == 1
     assert db.query(models.ReminderMemory).count() == 0
+    # The failed step is told apart from the others, and a bug from an outage, by what is recorded.
+    assert ("ReminderService", {"message_id": "msg-1", "account_id": account.id, "step": "reminders"}) in [
+        (component, {key: value for key, value in (details or {}).items() if key != "error_type"})
+        for component, details in logged
+    ]
+    assert [d["error_type"] for c, d in logged if c == "ReminderService"] == ["IntegrityError"]
 
     second_email = models.EmailRecord(
         account_id=account.id,
