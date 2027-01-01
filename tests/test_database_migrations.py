@@ -3442,3 +3442,33 @@ def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
             assert not inspect(connection).has_table("topic_knowledge")
     finally:
         engine.dispose()
+
+
+def test_thread_replies_table_is_added_and_removed(tmp_path):
+    """The table of owed thread replies comes with the upgrade and goes with the downgrade; chats are untouched."""
+    database_url = f"sqlite:///{tmp_path / 'thread-replies.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "a9c4e6b2d8f1")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO conversations (user_id, title, created_at, updated_at) "
+                    "VALUES (1, 'Kept', '2026-12-01', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "b3d7f1a5c9e2")
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO thread_replies (conversation_id, user_id, queued_at) VALUES (1, 1, '2027-01-01')")
+            )
+            assert connection.execute(text("SELECT attempts FROM thread_replies")).scalar_one() == 0
+        command.downgrade(alembic_config, "a9c4e6b2d8f1")
+        assert "thread_replies" not in inspect(engine).get_table_names()
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT title FROM conversations")).scalar_one() == "Kept"
+    finally:
+        engine.dispose()

@@ -76,7 +76,7 @@ class ThreadRunner(Protocol):
         """The user's conversations that were handed over and wait for their answer."""
         ...
 
-    def forget(self, user_id: int, conversation_id: int) -> None:
+    def forget(self, db: Session, user_id: int, conversation_id: int) -> None:
         """Drop a conversation that still waits (it is being deleted)."""
         ...
 

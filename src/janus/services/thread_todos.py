@@ -146,10 +146,10 @@ def answer_close(db: Session, thread: models.Conversation, *, close: bool) -> No
         _close(db, thread, by_janus=False)
         thread.unread = False
     flag_modified(thread, "updated_at")
+    if close and chat_threads.runner is not None:
+        chat_threads.runner.forget(db, thread.user_id, thread.id)
     db.commit()
     if close:
-        if chat_threads.runner is not None:
-            chat_threads.runner.forget(thread.user_id, thread.id)
         live_chats.stop(thread.user_id, thread.id, drop_waiting=True)
 
 

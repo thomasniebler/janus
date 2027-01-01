@@ -157,7 +157,7 @@ def _take_back(db: Session, thread: models.Conversation, row: models.ChatHandove
     before = db.query(message.role).filter(message.conversation_id == thread.id).order_by(message.id.desc()).first()
     still_asked = before.role == models.MessageRole.USER if before is not None else bool(thread.brief)
     if chat_threads.runner is not None and not still_asked:
-        chat_threads.runner.forget(thread.user_id, thread.id)
+        chat_threads.runner.forget(db, thread.user_id, thread.id)
     if row.reopened:
         thread.done_at = utcnow()
         chat_approvals.drop_waiting(db, thread.id)
