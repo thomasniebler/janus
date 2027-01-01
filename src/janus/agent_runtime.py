@@ -208,7 +208,8 @@ MEMORY_GUIDANCE = (
     "look in memory first.\n"
     "- In a chat, write a memory fact only when the user asks you to remember something; the nightly memory review "
     "reads the chats and learns the rest. In a run without the user, write one when something is clearly worth "
-    "remembering. Leave out what you can look up again (today's mail, calendar, tasks).\n"
+    "remembering. Leave out what you can look up again (today's mail, calendar, tasks), and what only "
+    "matters for one piece of work: a job for you, or a wish about one detail of it, is not a fact.\n"
     "- A fact marked unverified or unsupported is a lead, not a settled truth; when it matters, check it or ask."
 )
 
