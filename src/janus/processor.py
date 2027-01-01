@@ -331,9 +331,7 @@ class EmailProcessor:
         A message is the same one only within its account: the same Message-ID in another mailbox is that
         mailbox's own copy. A message without a Message-ID is known by its UID alone, never by the missing id.
         """
-        in_account = self.db.query(models.EmailRecord).filter(
-            models.EmailRecord.account_id == email_data["account_id"]
-        )
+        in_account = self.db.query(models.EmailRecord).filter(models.EmailRecord.account_id == email_data["account_id"])
         if email_data.get("uid") is not None:
             existing = in_account.filter(models.EmailRecord.imap_uid == email_data["uid"]).first()
             if existing is not None:
