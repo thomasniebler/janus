@@ -157,7 +157,7 @@ export interface User {
   is_admin: boolean;
   last_login?: string | null;
   google_linked: boolean;
-  /** Which app shell this account uses. Older backends may omit it; treat that as 'v1'. */
+  /** Which app shell this account uses. Older backends may omit it; treat that as the default. */
   ui_version?: UIVersion;
 }
 

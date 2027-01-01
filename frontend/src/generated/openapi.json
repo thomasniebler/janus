@@ -50603,7 +50603,6 @@
           "ui_version": {
             "type": "string",
             "enum": [
-              "v1",
               "v2",
               "v4",
               "v5"
@@ -50653,13 +50652,12 @@
           "ui_version": {
             "type": "string",
             "enum": [
-              "v1",
               "v2",
               "v4",
               "v5"
             ],
             "title": "Ui Version",
-            "default": "v1"
+            "default": "v4"
           }
         },
         "type": "object",

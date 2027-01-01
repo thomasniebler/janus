@@ -31,9 +31,6 @@ const Probe: React.FC<{ serverUIVersion?: UIVersion }> = ({ serverUIVersion }) =
       <button type="button" onClick={() => setUIVersion('v4')}>
         use v4
       </button>
-      <button type="button" onClick={() => setUIVersion('v1')}>
-        use v1
-      </button>
     </div>
   );
 };
@@ -53,15 +50,16 @@ describe('UIVersionContext', () => {
     setSearch('');
   });
 
-  it('defaults to the classic shell and is dark', () => {
+  it('defaults to the Owl look, which is light', () => {
     render(
       <UIVersionProvider>
         <Probe />
       </UIVersionProvider>
     );
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v1');
-    expect(document.documentElement).toHaveClass('dark');
+    expect(screen.getByTestId('active')).toHaveTextContent('v4');
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(document.documentElement).toHaveClass('ui-v4');
     expect(document.documentElement).not.toHaveClass('ui-v2');
     expect(document.documentElement).not.toHaveClass('ui-v5');
   });
@@ -95,10 +93,10 @@ describe('UIVersionContext', () => {
     expect(readStoredUIVersion()).toBe('v2');
     expect(document.documentElement).toHaveClass('ui-v2');
 
-    await user.click(screen.getByRole('button', { name: 'use v1' }));
+    await user.click(screen.getByRole('button', { name: 'use v4' }));
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v1');
-    expect(readStoredUIVersion()).toBe('v1');
+    expect(screen.getByTestId('active')).toHaveTextContent('v4');
+    expect(readStoredUIVersion()).toBe('v4');
     expect(document.documentElement).not.toHaveClass('ui-v2');
   });
 
@@ -141,7 +139,7 @@ describe('UIVersionContext', () => {
   });
 
   it('swaps the favicon to the active shell’s owl', async () => {
-    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v1.svg" />';
+    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/assets/janus-v4.svg" />';
     const favicon = () => document.head.querySelector('link[rel~="icon"]')?.getAttribute('href');
     const user = userEvent.setup();
     render(
@@ -149,7 +147,7 @@ describe('UIVersionContext', () => {
         <Probe />
       </UIVersionProvider>
     );
-    expect(favicon()).toBe(UI_VERSION_ICONS.v1);
+    expect(favicon()).toBe(UI_VERSION_ICONS.v4);
 
     await user.click(screen.getByRole('button', { name: 'use v2' }));
     expect(favicon()).toBe(UI_VERSION_ICONS.v2);
@@ -173,7 +171,7 @@ describe('UIVersionContext', () => {
   });
 
   it('lets ?ui=v5 override the cached and stored preference', () => {
-    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v1');
+    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v4');
     setSearch('?ui=v5');
 
     render(
@@ -189,7 +187,7 @@ describe('UIVersionContext', () => {
   });
 
   it('lets the backend value win over a stale localStorage cache', () => {
-    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v1');
+    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v4');
 
     render(
       <UIVersionProvider>
@@ -201,9 +199,9 @@ describe('UIVersionContext', () => {
     expect(readStoredUIVersion()).toBe('v2');
   });
 
-  it('lets ?ui=v1 override the cached and stored preference', () => {
+  it('lets ?ui=v4 override the cached and stored preference', () => {
     window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v2');
-    setSearch('?ui=v1');
+    setSearch('?ui=v4');
 
     render(
       <UIVersionProvider>
@@ -211,7 +209,7 @@ describe('UIVersionContext', () => {
       </UIVersionProvider>
     );
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v1');
+    expect(screen.getByTestId('active')).toHaveTextContent('v4');
     expect(screen.getByTestId('preferred')).toHaveTextContent('v2');
     expect(screen.getByTestId('overridden')).toHaveTextContent('true');
     expect(document.documentElement).not.toHaveClass('ui-v2');
@@ -242,7 +240,7 @@ describe('UIVersionContext', () => {
     // This test ensures that when currentUser.ui_version differs from the cached
     // value, the correct shell is rendered in the same render where currentUser
     // first becomes available, not in a subsequent render after an effect.
-    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v1');
+    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v4');
 
     render(
       <UIVersionProvider>

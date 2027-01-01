@@ -1,19 +1,17 @@
 import { createContext, useContext, useEffect } from 'react';
 
 /** Every selectable app shell, in the order they are offered to the user. */
-export const UI_VERSIONS = ['v1', 'v2', 'v4', 'v5'] as const;
+export const UI_VERSIONS = ['v4', 'v2', 'v5'] as const;
 
 export type UIVersion = (typeof UI_VERSIONS)[number];
 
 /** The shell every fallback path lands on. Also what the crash kill switch restores. */
-export const DEFAULT_UI_VERSION: UIVersion = 'v1';
+export const DEFAULT_UI_VERSION: UIVersion = 'v4';
 
 /**
- * `<html>` identity class per shell. UIv1 is the baseline and adds nothing; every
- * other shell adds its identity class.
+ * `<html>` identity class per shell.
  */
 export const UI_VERSION_HTML_CLASSES: Record<UIVersion, string | null> = {
-  v1: null,
   v2: 'ui-v2',
   v4: 'ui-v4',
   v5: 'ui-v5',
@@ -38,7 +36,6 @@ export const applyShellClasses = (version: UIVersion, root: HTMLElement = docume
  * anti-flash bootstrap `public/ui-shell-bootstrap.js`; `index.html` links the default one.
  */
 export const UI_VERSION_ICONS: Record<UIVersion, string> = {
-  v1: '/assets/janus-v1.svg',
   v2: '/assets/janus-v2.svg',
   v4: '/assets/janus-v4.svg',
   v5: '/assets/janus-v5.svg',

@@ -24,9 +24,9 @@ const UIVersionHarness: React.FC<{ initial: UIVersion; forced?: boolean }> = ({ 
 const meta = {
   title: 'Features/AppearanceSettings',
   component: UIVersionHarness,
-  args: { initial: 'v1' },
+  args: { initial: 'v4' },
   argTypes: {
-    initial: { control: 'inline-radio', options: ['v1', 'v2', 'v4', 'v5'] },
+    initial: { control: 'inline-radio', options: ['v4', 'v2', 'v5'] },
   },
   decorators: [
     withQueryData(),
@@ -39,10 +39,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-export const ClassicSelected: Story = {
-  args: { initial: 'v1' },
-};
 
 export const TerminalSelected: Story = {
   args: { initial: 'v2' },
@@ -57,7 +53,7 @@ export const ForcedByQueryParam: Story = {
 };
 
 export const SaveFails: Story = {
-  args: { initial: 'v1' },
+  args: { initial: 'v4' },
   decorators: [
     withApiOverride(authApi, 'updateUIPreference', () => Promise.reject(new Error('network error'))),
   ],

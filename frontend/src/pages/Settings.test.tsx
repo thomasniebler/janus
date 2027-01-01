@@ -55,7 +55,7 @@ const renderPage = (initialEntry = '/settings') => {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <UIVersionProvider initialUIVersion="v1">
+        <UIVersionProvider initialUIVersion="v4">
           <Settings />
         </UIVersionProvider>
       </MemoryRouter>
@@ -151,20 +151,20 @@ describe('Settings', () => {
     expect(screen.getByText('Mock character manager')).toBeInTheDocument();
   });
 
-  it('renders the appearance section with every shell and the classic-UI escape hatch', async () => {
+  it('renders the appearance section with every shell and the escape hatch', async () => {
     renderPage();
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { name: /settings/i });
     await user.click(screen.getByRole('tab', { name: /appearance/i }));
 
-    expect(screen.getByRole('radio', { name: /classic \(uiv1\)/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /owl \(uiv4\)/i })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /terminal \(uiv2\)/i })).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByRole('radio', { name: /plain \(uiv5\)/i })).toHaveAttribute(
       'aria-checked',
       'false'
     );
-    expect(screen.getByText('?ui=v1')).toBeInTheDocument();
+    expect(screen.getByText('?ui=v4')).toBeInTheDocument();
     expect(screen.getByText(/having trouble\?/i)).toBeInTheDocument();
   });
 

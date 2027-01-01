@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { UI_VERSION_HTML_CLASSES, UI_VERSIONS, type UIVersion } from '../src/contexts/uiVersion';
+import { E2E_LOOK } from './env';
 import { expect, test } from './fixtures';
 import { answerConfirm, api, confirmDialog, deferred, openNewChat, trackChatSocketOpen, waitForOpenChatSocket } from './helpers';
 import { isBriefingRequest, LLMStub, type StubReply, type StubRequest } from './llm-stub';
@@ -111,9 +112,9 @@ test.describe('Chat session', () => {
 // (`llm-stub.ts`), so the runtime adapter, the tool selection, the LangChain agent,
 // `llm_service.py`, and `websocket/chat.py` all run for real. The `shell` option
 // picks the user's app shell through the real preference endpoint; it defaults to
-// the classic shell.
+// the suite's look.
 const chatTest = test.extend<{ shell: UIVersion }>({
-  shell: ['v1', { option: true }],
+  shell: [E2E_LOOK, { option: true }],
 });
 
 const BRIEFING_TEXT = 'Stub briefing: nothing urgent today.';
@@ -167,7 +168,7 @@ chatTest.describe('Chat against the real backend (JAN-220)', () => {
     await stub.useAsBackendModel(page);
   });
   chatTest.afterEach(async ({ adminRequest }) => {
-    await api(adminRequest, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v1' });
+    await api(adminRequest, 'patch', '/api/auth/me/ui-preference', { ui_version: E2E_LOOK });
     await LLMStub.resetBackendModel(adminRequest);
   });
 

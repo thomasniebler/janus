@@ -226,12 +226,12 @@ def test_create_tray_icon_uses_pystray_in_graphical_sessions(monkeypatch):
     icon.run.assert_called_once()
 
 
-def test_tray_icon_is_the_classic_owl_from_the_frontend():
+def test_tray_icon_is_the_default_owl_from_the_frontend():
     """The tray shows the default shell's owl; a stale PNG (owl changed, not re-rendered) fails here."""
     pil_image = pytest.importorskip("PIL.Image", reason="needs the optional 'desktop' extra")
     from janus.desktop.tray import TRAY_ICON_PATH
 
-    svg = (Path(__file__).resolve().parents[1] / "frontend/public/assets/janus-v1.svg").read_text()
+    svg = (Path(__file__).resolve().parents[1] / "frontend/public/assets/janus-v4.svg").read_text()
     palette = {tuple(int(hex_[i : i + 2], 16) for i in (0, 2, 4)) for hex_ in re.findall(r'="#([0-9a-f]{6})"', svg)}
 
     with pil_image.open(TRAY_ICON_PATH) as image:

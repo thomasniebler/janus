@@ -83,7 +83,11 @@ test.describe('the history timeline', () => {
     // Switched off again, the page is gone.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/settings?tab=appearance');
+    const saved = page.waitForResponse(
+      (response) => response.url().endsWith('/api/history/settings') && response.request().method() === 'PUT',
+    );
     await page.getByRole('checkbox', { name: /Show the History page/ }).uncheck();
+    expect((await saved).ok()).toBeTruthy();
     await expect(page.getByRole('link', { name: 'History', exact: true })).toHaveCount(0);
     await page.goto('/history');
     await expect(page.getByText('The History page is switched off.')).toBeVisible();

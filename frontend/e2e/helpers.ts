@@ -9,6 +9,8 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 
+import { E2E_LOOK } from './env';
+
 /** Who a backend call is made as: a page (its context's session) or an API request context. */
 export type Session = Page | APIRequestContext;
 
@@ -153,6 +155,7 @@ export const signInAs = async (page: Page, { username, password }: E2EUser) => {
   await page.context().clearCookies();
   const response = await page.request.post('/api/auth/login', { data: { username, password } });
   expect(response.ok(), `sign-in as ${username} -> ${response.status()} ${await response.text()}`).toBeTruthy();
+  await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: E2E_LOOK });
 };
 
 /**

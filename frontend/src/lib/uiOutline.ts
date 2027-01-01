@@ -1,4 +1,4 @@
-import { UI_VERSION_HTML_CLASSES, UI_VERSIONS, type UIVersion } from '../contexts/uiVersion';
+import { DEFAULT_UI_VERSION, UI_VERSION_HTML_CLASSES, UI_VERSIONS, type UIVersion } from '../contexts/uiVersion';
 
 /**
  * The DOM serializer behind `get_ui_snapshot` (JAN-285): a bounded semantic
@@ -356,7 +356,7 @@ const viewportOf = (doc: Document, win: Window): UIViewport => {
     scroll_y: Math.round(win.scrollY),
     device_pixel_ratio: win.devicePixelRatio || 1,
     color_scheme: classes.contains('dark') ? 'dark' : 'light',
-    ui_shell: shell ?? 'v1',
+    ui_shell: shell ?? DEFAULT_UI_VERSION,
   };
 };
 

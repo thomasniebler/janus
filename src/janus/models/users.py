@@ -31,7 +31,7 @@ class User(database.Base):
     last_login = Column(DateTime, nullable=True)
     session_generation = Column(Integer, default=0, server_default="0", nullable=False)
     google_id = Column(String, nullable=True, unique=True, index=True)
-    ui_version = Column(String, default="v1", server_default="v1", nullable=False)
+    ui_version = Column(String, default="v4", server_default="v4", nullable=False)
     #: A ``TaskBackend`` value; ``None`` until the owner chose where their tasks live.
     task_backend = Column(String(16), nullable=True)
     #: In how many different chats a request must recur before Janus suggests a skill for it; 0 is never.

@@ -13,10 +13,10 @@ test.describe('Account and session', () => {
   test('switches the app shell, keeps it across a reload, and switches back', async ({ page }) => {
     const favicon = page.locator('link[rel~="icon"]');
     await page.goto('/settings?tab=appearance');
-    await expect(favicon).toHaveAttribute('href', '/assets/janus-v1.svg');
-    const classic = page.getByRole('radio', { name: /Classic \(UIv1\)/ });
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v5.svg');
+    const plain = page.getByRole('radio', { name: /Plain \(UIv5\)/ });
     const terminal = page.getByRole('radio', { name: /Terminal \(UIv2\)/ });
-    await expect(classic).toHaveAttribute('aria-checked', 'true');
+    await expect(plain).toHaveAttribute('aria-checked', 'true');
 
     const saved = page.waitForResponse(
       (response) => response.url().endsWith('/api/auth/me/ui-preference') && response.request().method() === 'PATCH'
@@ -35,10 +35,10 @@ test.describe('Account and session', () => {
     await expect(page.locator('html')).toHaveClass(/\bui-v2\b/);
     await expect(favicon).toHaveAttribute('href', '/assets/janus-v2.svg');
 
-    await page.getByRole('radio', { name: /Classic \(UIv1\)/ }).click();
-    await expect(page.getByRole('radio', { name: /Classic \(UIv1\)/ })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: /Plain \(UIv5\)/ }).click();
+    await expect(page.getByRole('radio', { name: /Plain \(UIv5\)/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).not.toHaveClass(/\bui-v2\b/);
-    await expect(favicon).toHaveAttribute('href', '/assets/janus-v1.svg');
+    await expect(favicon).toHaveAttribute('href', '/assets/janus-v5.svg');
   });
 
   test('changes the password of a separate account and signs in with the new one', async ({ browser, adminRequest }) => {
