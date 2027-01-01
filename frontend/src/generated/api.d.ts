@@ -1180,6 +1180,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emails/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Waiting Mail
+         * @description Returns the mail that waits for the user's answer and the sent mail nobody answered yet.
+         */
+        get: operations["get_waiting_mail_api_emails_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emails/sent/{sent_id}/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop Waiting For Answer
+         * @description Stops waiting for an answer to one sent mail.
+         */
+        delete: operations["stop_waiting_for_answer_api_emails_sent__sent_id__waiting_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emails/{email_id}/needs-reply": {
         parameters: {
             query?: never;
@@ -7923,6 +7963,8 @@ export interface components {
              * @default false
              */
             needs_reply: boolean;
+            /** Conversation Key */
+            conversation_key?: string | null;
             /** Topics */
             topics?: components["schemas"]["EmailTopicBadge"][];
         };
@@ -10943,6 +10985,27 @@ export interface components {
             production_base_url?: string | null;
         };
         /**
+         * SentMail
+         * @description A mail the user sent that got no answer yet.
+         */
+        SentMail: {
+            /** Id */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /** Recipients */
+            recipients: string;
+            /** Subject */
+            subject: string;
+            /** Snippet */
+            snippet: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+        };
+        /**
          * SessionCsrfToken
          * @description Schema for a CSRF token bound to the current authenticated session.
          */
@@ -13348,6 +13411,16 @@ export interface components {
             items: components["schemas"]["WaitingItem"][];
             /** Tidying */
             tidying: components["schemas"]["TidyingCount"][];
+        };
+        /**
+         * WaitingMail
+         * @description Who waits for whom in the user's mail (``mail/sent.py``, ``services/mail_cards.py``).
+         */
+        WaitingMail: {
+            /** For Me */
+            for_me: components["schemas"]["EmailRecord"][];
+            /** For Them */
+            for_them: components["schemas"]["SentMail"][];
         };
         /**
          * WatchChoice
@@ -16582,6 +16655,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RelevantMail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_waiting_mail_api_emails_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingMail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_waiting_for_answer_api_emails_sent__sent_id__waiting_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                sent_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

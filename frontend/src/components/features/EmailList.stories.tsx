@@ -85,6 +85,16 @@ export const Empty: Story = {
   args: { emails: [] },
 };
 
+export const Conversation: Story = {
+  args: {
+    emails: [
+      { ...emails[0], conversation_key: 'hiring' },
+      emails[1],
+      { ...emails[0], id: 4, subject: 'Hiring update: panel scheduled', received_at: '2026-09-22T08:00:00Z', conversation_key: 'hiring' },
+    ],
+  },
+};
+
 export const SingleEmail: Story = {
   args: { emails: [emails[0]] },
 };

@@ -245,9 +245,28 @@ class MicrosoftGraphClient:
                 "$orderby": f"receivedDateTime {'desc' if newest_first else 'asc'}",
                 "$top": 50,
                 "$select": (
-                    "id,internetMessageId,subject,from,toRecipients,ccRecipients,"
+                    "id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,"
                     "receivedDateTime,hasAttachments,body,bodyPreview"
                 ),
+            },
+            {"Prefer": 'outlook.body-content-type="text"'},
+            max_pages=max_pages,
+        )
+
+    def list_sent_since(self, since: datetime, *, max_pages: int = 4) -> list[dict[str, Any]]:
+        """Lists Sent Items sent at or after ``since``, newest first, with plain-text bodies.
+
+        Returns Graph's own field names (``internetMessageId``, ``conversationId``, ``subject``,
+        ``toRecipients``, ``ccRecipients``, ``sentDateTime``, ``body``), at most ``max_pages`` pages of 50.
+        """
+        stamp = since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return self._paged(
+            "/me/mailFolders/sentitems/messages",
+            {
+                "$filter": f"sentDateTime ge {stamp}",
+                "$orderby": "sentDateTime desc",
+                "$top": 50,
+                "$select": "id,internetMessageId,conversationId,subject,toRecipients,ccRecipients,sentDateTime,body",
             },
             {"Prefer": 'outlook.body-content-type="text"'},
             max_pages=max_pages,

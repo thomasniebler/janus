@@ -7,6 +7,8 @@ Mail ingestion: from a mailbox to a filed mail.
 | What a fetched mail is | `incoming_mail.py` (`IncomingMail`, `MailAttachment`) |
 | Addressed to whom, list or automatic mail, sender history | `signals.py` (`MailSignals`) |
 | What the user's own corrections say about a new mail | `corrections.py` (`Corrections`) |
+| Which conversation a mail belongs to, whether a text asks something | `conversations.py` |
+| Sent mail, what it answers, what the user waits for | `sent.py` (`SentFolderReader`, `waiting_for_them`), `imap_sent.py` |
 | Rules, classification, follow-up steps | `processor.py` (`EmailProcessor`, `validate_regex`) |
 | IMAP mailboxes | `imap_service.py` |
 | Outlook mailboxes (Microsoft Graph) | `graph_mail_service.py` |

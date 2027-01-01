@@ -6,6 +6,7 @@ import { BriefingWidget } from '../components/features/BriefingWidget';
 import { DayAddForm } from '../components/features/day/DayAddForm';
 import { DayGroupCard } from '../components/features/day/DayGroupCard';
 import { DayMailCard } from '../components/features/day/DayMailCard';
+import { DayWaiting } from '../components/features/day/DayWaiting';
 import { DayWhatsAppCard } from '../components/features/day/DayWhatsAppCard';
 import { DaySources } from '../components/features/day/DaySources';
 import { SuggestionTidy } from '../components/features/day/SuggestionTidy';
@@ -166,6 +167,7 @@ const DayPage: React.FC = () => {
             ))}
         </div>
         <div className="min-w-0 space-y-5">
+          <DayWaiting />
           <DayMailCard emails={shownMail} isError={mail.isError} />
           <DayWhatsAppCard messages={whatsapp.data} />
           {plan.undated.length > 0 && (

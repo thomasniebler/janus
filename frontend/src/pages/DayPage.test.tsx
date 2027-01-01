@@ -13,6 +13,7 @@ import { chatThread } from '../test/chatFixtures';
 import { email, event, task } from '../components/features/day/dayFixtures';
 import DayPage from './DayPage';
 
+vi.mock('../components/features/day/DayWaiting', () => ({ DayWaiting: () => null }));
 vi.mock('../components/features/BriefingWidget', () => ({ BriefingWidget: () => <section aria-label="Briefing" /> }));
 vi.mock('../api', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');

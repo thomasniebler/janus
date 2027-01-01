@@ -1,3 +1,4 @@
+import type { SentMail } from '../../../lib/waitingMailApi';
 import type { CalendarEvent, Email, PlannerSuggestion, Task, WhatsAppMessage } from '../../../types';
 
 export const suggestion = (id: number, title: string, extra: Partial<PlannerSuggestion> = {}): PlannerSuggestion => ({
@@ -17,6 +18,10 @@ export const task = (id: number, title: string, dueAt: string | null, extra: Par
 
 export const email = (id: number, sender: string, subject: string): Email => ({
   id, message_id: `m${id}`, sender, subject, snippet: '', priority: 'important', received_at: '2026-12-28T07:00:00Z', account_id: 1, topics: [],
+});
+
+export const sentMail = (id: number, subject: string, extra: Partial<SentMail> = {}): SentMail => ({
+  id, recipients: 'ann@example.org', subject, snippet: '', sent_at: '2026-12-28T08:00:00', ...extra,
 });
 
 export const whatsappMessage = (id: number, snippet: string, extra: Partial<WhatsAppMessage> = {}): WhatsAppMessage => ({

@@ -74,10 +74,36 @@ class EmailRecord(database.Base):
     needs_reply: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     #: When the user last chose the label themselves; such mail teaches the classifier (``mail/corrections.py``).
     corrected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    #: The conversation this mail belongs to (``mail/conversations.py``); mail stored before it was kept has none.
+    conversation_key: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
 
     account: Mapped["EmailAccount | None"] = relationship("EmailAccount", back_populates="emails")
 
     __table_args__ = (UniqueConstraint("account_id", "imap_uid", name="uq_email_account_uid"),)
+
+
+class SentMail(database.Base):
+    """A mail the user sent, read from the mailbox's Sent folder or written by Janus (``mail/sent.py``).
+
+    Only what tells who waits for whom is kept: no body beyond the first characters of the user's own text.
+    """
+
+    __tablename__ = "sent_mails"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    account_id: Mapped[int] = mapped_column(Integer, ForeignKey("email_accounts.id"), nullable=False, index=True)
+    message_id: Mapped[str] = mapped_column(String, nullable=False)
+    conversation_key: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    recipients: Mapped[str] = mapped_column(String, default="", nullable=False)
+    subject: Mapped[str] = mapped_column(String, default="", nullable=False)
+    snippet: Mapped[str] = mapped_column(String, default="", nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    #: The user's own text holds a question, so an answer is expected.
+    asks: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    #: The user no longer waits for an answer to this mail.
+    settled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+
+    __table_args__ = (UniqueConstraint("account_id", "message_id", name="uq_sent_mail_account_message"),)
 
 
 class Rule(database.Base):
