@@ -8,11 +8,13 @@ A toolbox that joins a reply late (``request_tools``) is wrapped by the same obj
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from langchain_core.tools import BaseTool, StructuredTool
+from sqlalchemy.orm import Session
 
-from janus import event_logger, injection_guard, models, outbound_guard
+from janus import database, event_logger, injection_guard, models, outbound_guard
 from janus.agent_toolboxes.shared import TurnToolCall, TurnTrace, is_human_approved_call
 from janus.services.injection_classifier import InjectionClassifier
 from janus.tool_registry import ToolBuildContext, ToolRegistryEntry
@@ -100,8 +102,12 @@ def _traced(
     audit: dict[str, object],
     classifier: InjectionClassifier | None = None,
     recipients: Callable[[str, Mapping[str, object]], list[str]] | None = None,
+    db: Session | None = None,
 ) -> BaseTool:
-    """Record calls, check recipients (``outbound_guard``), scan untrusted output (``injection_guard``), escalate."""
+    """Run calls one at a time on ``db``, record them, check recipients, scan untrusted output and escalate.
+
+    See ``outbound_guard`` for the recipients and ``injection_guard`` for the scan.
+    """
     escalates = injection_guard.escalates_on_injection(entry, tool)
     checks_recipients = recipients is not None and tool.name in outbound_guard.RECIPIENT_TOOL_NAMES
 
@@ -126,7 +132,9 @@ def _traced(
                 )
                 injection_guard.log_refusal(audit, entry.id, tool.name)
                 return injection_guard.refusal_message(tool.name, lowered_priority=lowered and not escalates)
-        result = tool.invoke(kwargs)
+        # The model may call several tools at once, each on its own worker thread, and they share one session.
+        with database.exclusive_session(db) if db is not None else nullcontext():
+            result = tool.invoke(kwargs)
         if not injection_guard.reads_untrusted_content(entry, tool.name):
             trace.record(TurnToolCall(entry.id, tool.name))
             return result
@@ -213,7 +221,8 @@ class ToolWrapper:
         }
 
     def _wrap(self, tool: BaseTool, entry: ToolRegistryEntry, gated: bool) -> BaseTool:
-        built = _traced(tool, entry, self.trace, self.log, self.audit, self.classifier, self.recipients)
+        db = self.build_context.tool_context.db
+        built = _traced(tool, entry, self.trace, self.log, self.audit, self.classifier, self.recipients, db)
         if self.guard_errors:
             built = _guarded(built, entry.id, self.log)
         if self.turn_guard is not None:

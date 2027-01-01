@@ -13,14 +13,20 @@ Checks must be read-only: they may inspect the host but never change it.
 
 import ctypes
 import importlib
+import json
+import os
 import platform
+import re
+import resource
 import shutil
 import sqlite3
 import struct
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 MIN_PYTHON = (3, 12)
@@ -52,6 +58,19 @@ CHROMIUM_LIBRARIES = (
     "libXrandr.so.2",
 )
 CGROUP_ROOT = Path("/sys/fs/cgroup")
+# What in the service's journal tells why the process ended. Only the matched text is printed, never the line:
+# Janus writes to the same journal and the workflow log can be public.
+PROCESS_END = re.compile(
+    r"Main process exited, code=\w+, status=[\w/-]+|Failed with result '[\w-]+'|killed by the OOM killer"
+    r"|Scheduled restart job|Fatal Python error: [A-Z][A-Za-z ]{0,40}|^panic: "
+    r"|\bSIG(?:SEGV|ABRT|BUS|ILL)\b|^MemoryError\b"
+)
+JOURNAL_SINCE = "-36h"
+MAX_JOURNAL_FINDINGS = 40
+# One frame of gdb's backtrace: function and library, without addresses, arguments or paths.
+STACK_FRAME = re.compile(r"^#(\d+)\s+(?:0x[0-9a-f]+ in )?([^\s(]+).*?(?: from (?:\S*/)?([^\s/]+))?$")
+GDB_DATA_LIMIT = 400 * 2**20
+MAX_STACK_FRAMES = 45
 
 
 @dataclass
@@ -176,6 +195,105 @@ def check_memory() -> tuple[bool, str]:
     return True, f"{current / 2**20:.0f} MiB of {limit / 2**20:.0f} MiB in use"
 
 
+def _user_unit_command(*command: str) -> str:
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False, env=env)
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} exited with {result.returncode}")
+    return result.stdout
+
+
+def check_service_process() -> tuple[bool, str]:
+    """Report how often systemd restarted Janus since its last manual start, its start time and memory."""
+    names = "NRestarts,ActiveState,ExecMainStartTimestamp,MemoryCurrent,MemoryPeak,MemorySwapCurrent"
+    output = _user_unit_command("systemctl", "--user", "show", "janus", f"--property={names}")
+    state = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    for name in ("MemoryCurrent", "MemoryPeak", "MemorySwapCurrent"):
+        if state.get(name, "").isdigit():
+            state[name] = f"{int(state[name]) / 2**20:.0f} MiB"
+    return state.get("NRestarts") == "0", ", ".join(f"{name}={value}" for name, value in state.items())
+
+
+def process_ends(journal: str) -> list[str]:
+    """What ``journalctl --output=json`` lines say about the process ending, as ``time text``; nothing else of them."""
+    found = []
+    for line in journal.splitlines():
+        entry = json.loads(line)
+        message = entry.get("MESSAGE")
+        match = PROCESS_END.search(message) if isinstance(message, str) else None  # binary messages are lists
+        if match:
+            moment = datetime.fromtimestamp(int(entry["__REALTIME_TIMESTAMP"]) / 1_000_000).astimezone()
+            found.append(f"{moment:%Y-%m-%d %H:%M:%S %z} {match.group(0).strip()}")
+    return found
+
+
+def check_service_exits() -> tuple[bool, str]:
+    """Report why the Janus process ended lately: exit codes, signals, the out-of-memory killer."""
+    journal = _user_unit_command(
+        "journalctl", "--user", "--unit=janus", f"--since={JOURNAL_SINCE}", "--output=json", "--no-pager", "--quiet"
+    )
+    found = process_ends(journal)
+    return not found, "; ".join(found[-MAX_JOURNAL_FINDINGS:]) or f"no unexpected end since {JOURNAL_SINCE}"
+
+
+def crashed_thread(backtrace: str) -> list[str]:
+    """The frames of gdb's ``bt`` output as ``function (library)``; gdb starts in the thread that crashed."""
+    matches = (STACK_FRAME.match(line) for line in backtrace.splitlines())
+    return [f"{match.group(2)} ({match.group(3) or 'main program'})" for match in matches if match]
+
+
+def _spare_janus() -> None:
+    """Gdb shares Janus's memory limit: bound what it allocates, and let it be the first to be killed."""
+    resource.setrlimit(resource.RLIMIT_DATA, (GDB_DATA_LIMIT, GDB_DATA_LIMIT))
+    Path("/proc/self/oom_score_adj").write_text("1000")
+    os.nice(19)
+
+
+def check_core_dump() -> tuple[bool, str]:
+    """Report the functions in which the newest core dump of this account crashed."""
+    if not shutil.which("coredumpctl") or not shutil.which("gdb"):
+        return True, "coredumpctl or gdb is not installed"
+    env = dict(os.environ, LC_ALL="C")
+    match = f"COREDUMP_UID={os.getuid()}"
+    info = subprocess.run(
+        ["coredumpctl", "info", "--no-pager", "--quiet", "-1", match],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+        env=env,
+    )
+    if info.returncode != 0:
+        return True, f"none readable (coredumpctl exited with {info.returncode})"
+    when = re.search(r"Timestamp: (\w{3} [\d-]+ [\d:]+ \w+)", info.stdout)
+    moment = when.group(1) if when else "unknown time"
+    arguments = f"-nx -batch -ex 'set print frame-arguments none' -ex 'bt {MAX_STACK_FRAMES}'"
+    debugger = subprocess.run(
+        ["coredumpctl", "debug", "--quiet", "-1", "--debugger=gdb", f"--debugger-arguments={arguments}", match],
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+        env=env,
+        preexec_fn=_spare_janus,  # noqa: PLW1509 - this script has no threads
+    )
+    frames = crashed_thread(debugger.stdout)
+    return not frames, f"{moment}: " + (" < ".join(frames) or f"no stack trace (gdb exited with {debugger.returncode})")
+
+
+def check_temporary_directory() -> tuple[bool, str]:
+    """Files in a temporary directory on tmpfs count against the memory limit."""
+    found = ("", "unknown")
+    path = str(Path(tempfile.gettempdir()).resolve())
+    for line in Path("/proc/mounts").read_text().splitlines():
+        _, mount, kind, *_ = line.split()
+        if (path == mount or path.startswith(mount.rstrip("/") + "/")) and len(mount) >= len(found[0]):
+            found = (mount, kind)
+    free = shutil.disk_usage(path).free / 2**20
+    return found[1] != "tmpfs", f"{found[1]}, {free:.0f} MiB free"
+
+
 def check_chromium_libraries() -> tuple[bool, str]:
     """The system has the shared libraries headless Chromium needs."""
     missing = missing_libraries(CHROMIUM_LIBRARIES)
@@ -222,6 +340,10 @@ CHECKS: list[tuple[str, bool, Callable[[], tuple[bool, str]]]] = [
     ("libmagic", True, check_libmagic),
     ("disk-space", False, check_disk_space),
     ("memory", False, check_memory),
+    ("service-process", False, check_service_process),
+    ("service-exits", False, check_service_exits),
+    ("core-dump", False, check_core_dump),
+    ("temporary-directory", False, check_temporary_directory),
     ("chromium-libraries", False, check_chromium_libraries),
     ("user-namespaces", False, check_user_namespaces),
 ]
