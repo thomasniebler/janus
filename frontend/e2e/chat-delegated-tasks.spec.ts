@@ -58,7 +58,7 @@ const chatOneTurn = async (page: Page, onTurn: () => void = () => {}): Promise<L
     });
   });
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await expect(input).toBeVisible();
@@ -238,7 +238,7 @@ test('past the endpoint ceiling the panel says how many it is not showing', asyn
 });
 
 test('the delegations endpoint is owner-scoped, paginated, and empty for a fresh conversation', async ({ page }) => {
-  await page.goto('/now');
+  await page.goto('/day');
   const created = await (await api(page, 'post', '/api/conversations/', { title: 'Delegations e2e' })).json();
 
   const own = await page.request.get(`/api/conversations/${created.id}/delegations`);

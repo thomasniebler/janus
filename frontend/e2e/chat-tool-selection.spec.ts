@@ -19,7 +19,7 @@ const sentByUser = (request: StubRequest, text: string) =>
 
 const openChat = async (page: Page) => {
   await trackChatSocketOpen(page);
-  await page.goto('/now');
+  await page.goto('/day');
   const chat = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = chat.getByPlaceholder(PLACEHOLDER);
   await expect(input).toBeVisible();

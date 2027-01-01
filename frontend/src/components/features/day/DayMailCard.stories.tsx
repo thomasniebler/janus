@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
 
-import { email } from '../now/nowFixtures';
+import { email } from './dayFixtures';
 import { DayMailCard } from './DayMailCard';
 
 const meta = {

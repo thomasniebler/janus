@@ -145,7 +145,7 @@ You can also do it by hand. An entry's page has **Put into a group**, which make
 
 The suggestions come from the automation that [writes the pages](#writing-pages), so they need **Wiki synthesis** switched on. The utility model sees the names, kinds, short descriptions and topics of the entries.
 
-Janus uses active topics to group the digest, in the dashboard's topic widget, and as context in chat.
+Janus uses active topics to group the digest and as context in chat.
 
 ### How topics appear
 
@@ -223,7 +223,7 @@ Topic tracking follows per-user preferences. They have no settings page yet, so 
 | Minimum confidence | medium |
 | Mentions to confirm a candidate | 2 |
 | Most active topics in context | 10 |
-| Link reminders, group the digest, dashboard widget, chat context | on |
+| Link reminders, group the digest, chat context | on |
 
 ## Year in Review
 

@@ -38,7 +38,7 @@ test.describe.serial('AI backend configuration', () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/now');
+    await page.goto('/day');
     if (!initial) initial = await (await page.request.get('/api/planner/settings')).json();
   });
 
@@ -47,7 +47,7 @@ test.describe.serial('AI backend configuration', () => {
     // Leave the shared backend on its default (unreachable) Ollama with no stored keys,
     // as the briefing spec expects.
     const page = await browser.newPage();
-    await page.goto('/now');
+    await page.goto('/day');
     await api(page, 'patch', '/api/planner/settings', {
       llm_provider: initial.llm_provider,
       ollama_model: initial.ollama_model,

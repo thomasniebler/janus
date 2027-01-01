@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderStory } from '../../test/storybookTestUtils';
 import * as stories from './AppTopNav.stories';
 
-const { Default, DashboardActive, ChatDrawerClosed } = composeStories(stories);
+const { Default, DayActive, ChatDrawerClosed } = composeStories(stories);
 
 const primaryNav = () => screen.getByRole('navigation', { name: 'Primary' });
 
@@ -17,7 +17,7 @@ describe('AppTopNav', () => {
     expect(screen.getByText('janus-admin')).toBeInTheDocument();
 
     const nav = within(primaryNav());
-    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/now');
+    expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('href', '/day');
     expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('href', '/memory');
     expect(nav.getByRole('link', { name: /documentation/i })).toHaveAttribute('href', '/docs');
   });
@@ -27,16 +27,16 @@ describe('AppTopNav', () => {
 
     const nav = within(primaryNav());
     // Inactive entries keep their name for assistive tech and the hover tooltip, but not on screen.
-    expect(nav.getByText('Dashboard', { selector: '.sr-only' })).toBeInTheDocument();
+    expect(nav.getByText('Day', { selector: '.sr-only' })).toBeInTheDocument();
     expect(nav.getByRole('link', { name: 'Memory' })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByText('Memory')).not.toHaveClass('sr-only');
   });
 
   it('marks the story-selected route as the current page', () => {
-    renderStory(DashboardActive);
+    renderStory(DayActive);
 
     const nav = within(primaryNav());
-    expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
+    expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('link', { name: /settings/i })).not.toHaveAttribute('aria-current');
   });
 

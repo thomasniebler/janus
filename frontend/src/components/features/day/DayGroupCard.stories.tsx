@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { event, task } from '../now/nowFixtures';
+import { event, task } from './dayFixtures';
 import { DayGroupCard } from './DayGroupCard';
 import { suggestion } from './dayFixtures';
 

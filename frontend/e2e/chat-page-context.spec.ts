@@ -97,18 +97,17 @@ test('the Emails page sends its filter, listed emails, and the open email, never
   expect(new TextEncoder().encode(JSON.stringify(sent[0].page_context)).length).toBeLessThanOrEqual(2048);
 });
 
-test('the Dashboard sends its widgets and their items, and other pages at least their route', async ({ page }) => {
+test('the Day page sends its items, and other pages at least their route', async ({ page }) => {
   await page.route(/\/api\/dashboard\/important-emails/, (route) => route.fulfill({ json: [emails[0]] }));
   const sent = await captureChatFrames(page);
 
-  await page.goto('/now');
+  await page.goto('/day');
   await expect(page.getByText('Invoice overdue').first()).toBeVisible();
   await ask(page, 'what am I looking at?');
 
-  const dashboard = sent[0].page_context as { page: string; route: string; filters: { widgets: string }; visible_items: unknown[] };
-  expect(dashboard.page).toBe('Dashboard');
-  expect(dashboard.route).toBe('/now');
-  expect(dashboard.filters.widgets).toContain('important_emails');
+  const dashboard = sent[0].page_context as { page: string; route: string; visible_items: unknown[] };
+  expect(dashboard.page).toBe('Day');
+  expect(dashboard.route).toBe('/day');
   expect(dashboard.visible_items).toContainEqual({
     type: 'email',
     id: 1,

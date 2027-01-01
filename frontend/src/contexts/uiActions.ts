@@ -59,10 +59,7 @@ const SETTINGS_TABS = [
 /** Navigation targets, mirroring the backend's `ROUTES` (`services/ui_actions.py`): path -> allowed `tab` values. */
 const ROUTE_TABS: Record<string, readonly string[]> = {
   '/': [],
-  '/now': [],
-  '/dashboard': [],
   '/chat': [],
-  '/briefing': [],
   '/emails': [],
   '/day': [],
   '/docs': [],

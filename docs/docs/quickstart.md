@@ -38,7 +38,7 @@ uv sync
 cd frontend && npm install && npm run build && cd ..
 ```
 
-`uv sync` creates `.venv` with the dependencies Janus always needs. The `npm` step builds the web app into `frontend/dist`. Without it the API works but the dashboard does not load. `task run` builds the web app and starts Janus in one step.
+`uv sync` creates `.venv` with the dependencies Janus always needs. The `npm` step builds the web app into `frontend/dist`. Without it the API works but the web app does not load. `task run` builds the web app and starts Janus in one step.
 
 ### With Docker
 
@@ -161,7 +161,7 @@ Janus starts reading a mailbox as soon as you add it: it syncs recent mail and t
 
 ## 7. Look around
 
-- **Dashboard** (`/now`): today's morning briefing. The built-in automations (Morning briefing at 06:30, Afternoon digest at 16:00, Mail processing for every new mail) are on the **Automations** page. See [Automations](runtime-triggers.md).
+- **Day** (`/day`): today's morning briefing, your plan and the mail that matters. The built-in automations (Morning briefing at 06:30, Afternoon digest at 16:00, Mail processing for every new mail) are on the **Automations** page. See [Automations](runtime-triggers.md).
 - **Chat**: talk to Janus on any page. See [Chat](chat.md).
 - **Settings → Tools & Safety**: what Janus may do on its own. See [Tools and permissions](tools.md).
 - **Settings → Character**: how Janus speaks.
@@ -201,7 +201,7 @@ Other optional pieces:
 
 **`janus start` exits with a secret key error.** `secret_key` is still the placeholder. Set it as in step 2 and check with `uv run janus config show`.
 
-**The dashboard shows a blank page from a git checkout.** Build the web app (`cd frontend && npm run build`).
+**The web app shows a blank page from a git checkout.** Build the web app (`cd frontend && npm run build`).
 
 **Chat does not connect.** Open Janus at its `base_url` (default `http://localhost:8080`). Any other address, such as `http://127.0.0.1:8080`, must be listed in `allowed_origins`; see [Configuration](configuration.md#all-settings).
 

@@ -56,7 +56,7 @@ test('chat replies keep inspectable tool calls, live and after a reload', async 
     });
   });
 
-  await page.goto('/now');
+  await page.goto('/day');
   const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
   const input = sidebar.getByPlaceholder(PLACEHOLDER);
   await expect(input).toBeVisible();

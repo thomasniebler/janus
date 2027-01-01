@@ -78,7 +78,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
   });
 
   test('stand in the main chat as messages, also in the sidebar, with a Chat badge', async ({ page }) => {
-    await page.goto('/now');
+    await page.goto('/day');
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     await expect(post(sidebar, FLIGHT)).toContainText(FLIGHT_MESSAGE);
     for (const title of [FLIGHT, INVOICE]) {

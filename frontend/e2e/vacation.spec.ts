@@ -9,13 +9,13 @@ const day = (offset: number) => {
 };
 
 /**
- * Vacation mode (Automations -> Daily briefing, and the Dashboard banner). Each test runs as its own
+ * Vacation mode (Automations -> Daily briefing, and the Day page's notice). Each test runs as its own
  * throwaway user, so nobody else's notifications are paused.
  */
 test.describe('Vacation mode', () => {
   test.use({ asThrowawayUser: true });
 
-  test('starts today, shows on the Dashboard, can be extended, and ends on request', async ({ page }) => {
+  test('starts today, shows on the Day page, can be extended, and ends on request', async ({ page }) => {
     await page.goto('/automations?tab=briefing');
     await expect(page.getByRole('heading', { name: 'Vacation Mode' })).toBeVisible();
     await expect(page.getByText(/Urgent alerts cannot be sent: turn on WhatsApp alerts/)).toBeVisible();
@@ -35,7 +35,7 @@ test.describe('Vacation mode', () => {
     await page.reload();
     await expect(page.getByLabel('Last day away')).toHaveValue(day(5));
 
-    await page.goto('/now');
+    await page.goto('/day');
     const banner = page.getByRole('region', { name: 'Vacation mode' });
     await expect(banner).toContainText('Vacation mode is on until');
     await expect(banner).toContainText('Nothing is held for your digest yet.');
@@ -51,9 +51,9 @@ test.describe('Vacation mode', () => {
     await page.getByRole('button', { name: 'Plan vacation' }).click();
     await expect(page.getByText(/^Planned:/)).toBeVisible();
 
-    // A planned vacation does not interrupt the Dashboard.
-    await page.goto('/now');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // A planned vacation does not interrupt the Day page.
+    await page.goto('/day');
+    await expect(page.getByRole('heading', { name: 'Day', level: 1 })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Vacation mode' })).toHaveCount(0);
 
     await page.goto('/automations?tab=briefing');

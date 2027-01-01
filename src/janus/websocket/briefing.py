@@ -1,9 +1,11 @@
 """Morning briefing WebSocket endpoint.
 
 The briefing is the built-in ``builtin.briefing`` trigger definition (JAN-231):
-opening the dashboard shows the latest successful run from today, and
-``?refresh=1`` (or no run yet today) runs the definition inline through the
-durable trigger path. The objective, tools, and schedule are edited on
+the socket sends the latest successful run from today, and ``?refresh=1``
+(or no run yet today) runs the definition inline through the durable trigger
+path. With ``?existing=1`` a day without a run yields an empty briefing instead
+of a run: the Day page asks this way, so opening it never starts a model run.
+The objective, tools, and schedule are edited on
 the Automations page; the run always speaks as the user's Janus character.
 """
 
@@ -20,7 +22,9 @@ from janus.websocket.closing import send_error_and_close
 logger = logging.getLogger("janus")
 
 
-def _load_or_run_briefing(user_id: int, refresh: bool, timezone: str | None = None) -> tuple[str, bool]:
+def _load_or_run_briefing(
+    user_id: int, refresh: bool, timezone: str | None = None, existing: bool = False
+) -> tuple[str, bool]:
     """Return ``(briefing_text, freshly_generated)`` for one user, in a worker thread."""
     db = database.SessionLocal()
     try:
@@ -33,6 +37,8 @@ def _load_or_run_briefing(user_id: int, refresh: bool, timezone: str | None = No
             cached = builtin_triggers.todays_briefing(db, definition)
             if cached is not None:
                 return cached.output or "", False
+            if existing:
+                return "", False
         definition_id = definition.id
     finally:
         db.close()
@@ -47,9 +53,12 @@ async def ws_briefing(
     websocket: WebSocket,
     refresh: bool = False,
     timezone: str | None = None,
+    existing: bool = False,
     user: models.User | None = Depends(security.get_websocket_user_or_none),
 ):
     """Send today's briefing, generating it through the briefing trigger when needed.
+
+    ``existing`` sends only what today's run already wrote (empty when there is none).
 
     The run opens its own sessions; the socket holds none while it waits (JAN-336).
     """
@@ -60,7 +69,7 @@ async def ws_briefing(
 
     try:
         await websocket.send_text("__START__")
-        text, _fresh = await asyncio.to_thread(_load_or_run_briefing, user.id, refresh, timezone)
+        text, _fresh = await asyncio.to_thread(_load_or_run_briefing, user.id, refresh, timezone, existing)
         await websocket.send_text(text)
         await websocket.send_text("__END__")
     except WebSocketDisconnect:

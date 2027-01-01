@@ -24,7 +24,6 @@ import type {
   ConversationDetail,
   ConversationMessagePage,
   ConversationSummary,
-  DashboardData,
   DashboardWidgetPreference,
   DashboardWidgetPreferenceUpdate,
   DocNavItem,
@@ -139,11 +138,9 @@ export const authApi = {
 };
 
 export const dashboardApi = {
-  getData: () => parseResponse(schemas.dashboardDataSchema)(api.get('/api/dashboard/')) as Promise<{ data: DashboardData }>,
   getImportantEmails: () => parseResponse(schemas.emailListSchema)(api.get('/api/dashboard/important-emails')) as Promise<{ data: Email[] }>,
   getWhatsAppMessages: (): Parsed<WhatsAppMessage[]> =>
     parseResponse(opsSchemas.whatsappMessageListSchema)(api.get('/api/dashboard/whatsapp-messages')),
-  getTopics: () => parseResponse(schemas.topicSummaryListSchema)(api.get('/api/dashboard/topics')) as Promise<{ data: TopicSummary[] }>,
   getSchedule: () =>
     parseResponse(schemas.calendarEventListSchema)(api.get('/api/dashboard/events')) as Promise<{ data: CalendarEvent[] }>,
   getTasks: () => parseResponse(schemas.taskListSchema)(api.get('/api/dashboard/tasks')) as Promise<{ data: Task[] }>,

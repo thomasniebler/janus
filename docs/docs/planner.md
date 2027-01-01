@@ -127,7 +127,7 @@ The **Day** page (`/day`) shows the next two weeks on one page.
   beside it shows [the calendar the event goes into](#where-new-events-go).
 - **Suggestions.** What Janus found in your mail waits under **Shall I add
   this?**. A suggested change of an event is shown under that event. **Skip**
-  dismisses it. To edit a suggestion before you accept it, use the Dashboard.
+  dismisses it. To change a suggestion, accept it and edit the task or event.
 - **Reminders.** What Janus took from [your mail](#preparation-reminders-from-mail)
   to remind you of, with its notes and the mail. Tick a reminder when it is
   settled; **Undo** brings it back. They also stand below the tasks beside the
@@ -148,8 +148,7 @@ sync time and the latest sync error. Unticking a calendar removes its imported
 events.
 
 Every imported event shows the name of its calendar with a dot in the colour it
-has in Google or Outlook, on the Day page, the Dashboard and the owl's home
-page, so you can tell work from family at a glance. Events that exist only in
+has in Google or Outlook, so you can tell work from family at a glance. Events that exist only in
 Janus then say **Janus**. A new name or colour arrives with the next sync. Until
 a calendar's name was read once, its events name the source, such as Google
 Calendar.
@@ -159,8 +158,8 @@ Calendar.
 Once Janus [may change your Google Calendar](integrations.md#calendar-changes),
 the card **New events** in the same place asks where new events go: **Only in
 Janus**, which is the default, or one of the ticked Google calendars you may
-write to. The forms on the Day page and the Dashboard start with your choice, and
-you can pick another calendar for each event.
+write to. The form on the Day page starts with your choice, and you can pick
+another calendar for each event.
 
 In chat, name the calendar if you want a certain one. Otherwise Janus uses your
 choice, or your main Google calendar if you chose none. The approval card says
@@ -168,17 +167,6 @@ which calendar an event goes into or is in.
 
 Outlook calendars are read-only and not offered. An event from a
 [suggestion](#planner-suggestions) you accept stays in Janus.
-
-## Dashboard
-
-Two Dashboard widgets show the planner:
-
-- **Schedule**: today's events, local and imported, one row per event with its
-  calendar.
-- **Tasks**: your tasks as a tree (a parent with open subtasks
-  becomes a group heading), followed by those Janus can only read.
-
-Use **Widget options** on the Dashboard to show or hide any widget.
 
 ## Your tasks
 
@@ -205,9 +193,8 @@ decide. Suggestions come from:
   agent*).
 
 A suggestion is a new task, a new event, or an update to an existing task
-or event. They wait in **Suggestions** on the Dashboard. For each one
-you can edit the title, times, due date, and description, then approve it
-(Janus creates or updates the local item) or dismiss it.
+or event. They wait under **Shall I add this?** on the Day page. You accept one
+(Janus creates or updates the local item) or skip it.
 
 ### Bulk review
 
@@ -301,7 +288,7 @@ Open **Automations → Daily briefing → Vacation Mode**, enter your first and 
 day away, and press **Plan vacation**. A vacation that starts today starts at
 once. Janus also looks for vacations in your calendar (events of at least two
 days called, for example, *Vacation*, *Out of office* or *Urlaub*). It asks
-before it turns vacation mode on: on the Dashboard, in the settings card, and
+before it turns vacation mode on: on the Day page, in the settings card, and
 as a notification.
 
 During the vacation:
@@ -315,7 +302,7 @@ During the vacation:
 - **Still sent:** really urgent things, as a short WhatsApp message to your own
   number.
 
-The Dashboard shows how much is held. Press **End now** there if you are back
+The Day page shows how much is held. Press **End now** there if you are back
 early, or change the last day in the settings.
 
 ### Urgent alerts

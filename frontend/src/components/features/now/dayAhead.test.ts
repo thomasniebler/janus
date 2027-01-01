@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { dayAhead, hasMoreToday, isDayFull } from './dayAhead';
-import { event, NOW, task } from './nowFixtures';
+import { event, NOW, task } from '../day/dayFixtures';
 
 describe('dayAhead', () => {
   it('lists running and later events and due tasks, soonest first', () => {

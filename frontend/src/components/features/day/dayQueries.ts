@@ -36,5 +36,12 @@ export const useDayMail = () =>
     refetchInterval: 30000,
   });
 
+export const useDayWhatsApp = () =>
+  useQuery({
+    queryKey: ['dashboard', 'whatsapp-messages'],
+    queryFn: async () => (await dashboardApi.getWhatsAppMessages()).data,
+    refetchInterval: 30000,
+  });
+
 /** What a change to a task, event or suggestion makes stale. */
 export const PLAN_QUERY_KEYS = [['planner'], ['dashboard', 'schedule'], ['dashboard', 'tasks']] as const;

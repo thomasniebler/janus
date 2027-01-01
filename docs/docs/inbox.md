@@ -130,14 +130,14 @@ by default (see [Tools](tools.md#how-permissions-work)).
 ## The action inbox
 
 The action inbox is one list of what is waiting for you, for a desktop popup or
-a script to show without opening the dashboard.
+a script to show without opening the web app.
 
 | Item | Where it comes from | Action from a device | Where to approve |
 | --- | --- | --- | --- |
 | Tool call waiting for your approval for more than 20 seconds | A chat | none | Open it in Chat |
 | Chat Janus started, unread | An automation run, such as the Secretary | `mark_read` | Open it in Chat |
-| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Suggestions |
-| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Automations → Daily briefing |
+| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Day → Shall I add this? |
+| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Day, or Automations → Daily briefing |
 | Question from a coach | [Coaches](coaches.md) | `dismiss` (skips it) | Coaches page |
 | Automation Janus proposed | `triggers.propose` in chat | none | Automations |
 
@@ -150,7 +150,7 @@ tool, and a token on a laptop should not be able to grant that. Items marked
 
 The web app lists everything under [Waiting for you](chat.md#waiting-for-you).
 The same items also show up where they live: the **New** badge on
-Chat, **Suggestions** on the Dashboard, and the proposal count on
+Chat, **Shall I add this?** on the Day page, and the proposal count on
 **Automations**.
 
 ### Device tokens
