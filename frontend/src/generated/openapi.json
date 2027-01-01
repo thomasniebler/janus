@@ -19219,6 +19219,276 @@
         }
       }
     },
+    "/api/runtime/definitions/usage": {
+      "get": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Get Usage",
+        "description": "Runs, tokens, estimated cost and runs that changed something, per automation, over the last ``days`` days.",
+        "operationId": "get_usage_api_runtime_definitions_usage_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationUsage"
+                  },
+                  "title": "Response Get Usage Api Runtime Definitions Usage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runtime/definitions/budget": {
+      "get": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Get Budget",
+        "description": "The user's daily limits for unattended work, and what it used today.",
+        "operationId": "get_budget_api_runtime_definitions_budget_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationBudgetInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Update Budget",
+        "description": "Set the daily limits; a run that would start over a limit is skipped and the user is told once a day.",
+        "operationId": "update_budget_api_runtime_definitions_budget_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationBudgetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationBudgetInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/definitions/{definition_id}/approve": {
       "post": {
         "tags": [
@@ -34674,6 +34944,108 @@
         "title": "AttachmentResponse",
         "description": "A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``."
       },
+      "AutomationBudgetInfo": {
+        "properties": {
+          "daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Daily Tokens"
+          },
+          "per_automation_daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Per Automation Daily Tokens"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_tokens",
+          "per_automation_daily_tokens",
+          "used_today"
+        ],
+        "title": "AutomationBudgetInfo",
+        "description": "The limits with what unattended work has used today."
+      },
+      "AutomationBudgetUpdate": {
+        "properties": {
+          "daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Daily Tokens"
+          },
+          "per_automation_daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Per Automation Daily Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_tokens",
+          "per_automation_daily_tokens"
+        ],
+        "title": "AutomationBudgetUpdate",
+        "description": "The user's daily limits for unattended work, in tokens per UTC day; ``0`` means no limit."
+      },
+      "AutomationUsage": {
+        "properties": {
+          "definition_id": {
+            "type": "integer",
+            "title": "Definition Id"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "changed_runs": {
+            "type": "integer",
+            "title": "Changed Runs"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition_id",
+          "runs",
+          "llm_calls",
+          "input_tokens",
+          "output_tokens",
+          "changed_runs",
+          "estimated_cost"
+        ],
+        "title": "AutomationUsage",
+        "description": "What one automation's runs used over a range; trials are left out."
+      },
       "BackfillPreview": {
         "properties": {
           "mail_count": {
@@ -34820,6 +35192,36 @@
           "file"
         ],
         "title": "Body_upload_document_api_knowledge_uploads_post"
+      },
+      "BriefingCost": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "average_tokens": {
+            "type": "integer",
+            "title": "Average Tokens"
+          },
+          "average_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "average_tokens"
+        ],
+        "title": "BriefingCost",
+        "description": "What one morning briefing costs on average in the range; runs before per-run accounting are not counted."
       },
       "BriefingEmailWindow": {
         "type": "string",
@@ -40123,6 +40525,17 @@
           "output_tokens": {
             "type": "integer",
             "title": "Output Tokens"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
           }
         },
         "type": "object",
@@ -40166,6 +40579,24 @@
       },
       "LlmUsageStats": {
         "properties": {
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          },
+          "briefing": {
+            "$ref": "#/components/schemas/BriefingCost",
+            "default": {
+              "runs": 0,
+              "average_tokens": 0
+            }
+          },
           "per_day": {
             "items": {
               "$ref": "#/components/schemas/LlmUsageDay"
@@ -45539,6 +45970,37 @@
             "title": "Dry Run",
             "default": false
           },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls",
+            "default": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          },
+          "write_calls": {
+            "type": "integer",
+            "title": "Write Calls",
+            "default": 0
+          },
           "result": {
             "anyOf": [
               {
@@ -45603,6 +46065,19 @@
                 "type": "null"
               }
             ]
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost",
+            "description": "US dollars the run's tokens cost at the configured prices; ``None`` without a price for its model.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -45618,7 +46093,8 @@
           "completed_at",
           "last_error",
           "attempt_count",
-          "next_attempt_at"
+          "next_attempt_at",
+          "estimated_cost"
         ],
         "title": "RuntimeTriggerResponse",
         "description": "Safe user-scoped view of a durable trigger lifecycle record."

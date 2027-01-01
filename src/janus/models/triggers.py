@@ -11,6 +11,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -79,6 +80,13 @@ class RuntimeTrigger(database.Base):
     chain_depth = Column(Integer, nullable=False, default=0, server_default="0")
     #: The chat a follow-up was scheduled in, also by a run that itself came from there; ``NULL`` for any other run.
     conversation_id = Column(Integer, nullable=True, index=True)
+    #: What the run's model calls cost (``llm_usage.usage_run``): calls, tokens, and the model of the last call.
+    llm_calls = Column(Integer, nullable=False, default=0, server_default="0")
+    input_tokens = Column(Integer, nullable=False, default=0, server_default="0")
+    output_tokens = Column(Integer, nullable=False, default=0, server_default="0")
+    llm_model = Column(String(200), nullable=True)
+    #: Calls to tools that change something that ran (not refused, failed, or recorded by a trial).
+    write_calls = Column(Integer, nullable=False, default=0, server_default="0")
     #: A trial: reading tools ran, every other tool only recorded what it was called with. Set when the run is
     #: queued, by Janus's own code, never from a payload.
     dry_run = Column(Boolean, nullable=False, default=False, server_default="0")
@@ -86,6 +94,21 @@ class RuntimeTrigger(database.Base):
     skipped_occurrences = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class AutomationBudget(database.Base):
+    """A user's daily limits for unattended work, in tokens; ``0`` means no limit."""
+
+    __tablename__ = "automation_budgets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    #: All automations of the user together, per UTC day.
+    daily_tokens = Column(Integer, nullable=False, default=0, server_default="0")
+    #: Each automation on its own, per UTC day.
+    per_automation_daily_tokens = Column(Integer, nullable=False, default=0, server_default="0")
+    #: The UTC day the user was last told that a limit was reached.
+    notified_day = Column(Date, nullable=True)
 
 
 class TriggerDefinitionKind(str, enum.Enum):

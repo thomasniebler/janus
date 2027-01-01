@@ -145,6 +145,7 @@ from janus.models.topics import (
     TrackedTopic,
 )
 from janus.models.triggers import (
+    AutomationBudget,
     RuntimeTrigger,
     RuntimeTriggerKind,
     RuntimeTriggerStatus,
@@ -214,6 +215,7 @@ from janus.models_self_evolution import SelfEvolutionAction, SelfEvolutionSettin
 from janus.models_toolsets import RuntimeToolSelection  # noqa: E402  (JAN-300)
 
 __all__ = [
+    "AutomationBudget",
     "RunTranscriptEntry",
     "Artifact",
     "ArtifactVersion",

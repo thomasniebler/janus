@@ -107,7 +107,12 @@ export const makeStatsSample = (days = 30): StatsSummary => {
       const output = totalOf('output_tokens');
       const share = (part: number) => ({ calls: Math.round(calls * part), input_tokens: Math.round(input * part), output_tokens: Math.round(output * part) });
       return {
-        per_day: perDay,
+        estimated_cost: Number(((input * 3 + output * 15) / 1_000_000).toFixed(4)),
+        briefing: { runs: dates.length, average_tokens: 21_400, average_cost: 0.071 },
+        per_day: perDay.map((day) => ({
+          ...day,
+          estimated_cost: Number(((day.input_tokens * 3 + day.output_tokens * 15) / 1_000_000).toFixed(4)),
+        })),
         by_surface: [
           { surface: 'chat', ...share(0.6) },
           { surface: 'delegated', ...share(0.1) },

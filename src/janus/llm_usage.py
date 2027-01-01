@@ -15,6 +15,9 @@ call sites. The callback reads:
   provider read from its prompt cache (``input_token_details.cache_read``) is
   kept as ``cached_input_tokens``, a part of the input tokens.
 
+Inside :func:`usage_run` a call is also added to its run (``runtime_triggers.llm_calls`` and tokens), which is
+what the cost of one run and of one automation is read from.
+
 Recording uses its own short session and never raises: usage accounting must
 never break an LLM call.
 """
@@ -56,6 +59,19 @@ def usage_surface(surface: str) -> Iterator[None]:
         yield
     finally:
         release_surface(token)
+
+
+_CURRENT_RUN: ContextVar[str | None] = ContextVar("llm_usage_run", default=None)
+
+
+@contextmanager
+def usage_run(trigger_id: str | None) -> Iterator[None]:
+    """Also add the LLM calls made inside this block to the run ``trigger_id`` (``runtime_triggers``)."""
+    token = _CURRENT_RUN.set(trigger_id)
+    try:
+        yield
+    finally:
+        _CURRENT_RUN.reset(token)
 
 
 def _tokens(response: Any) -> tuple[int, int] | None:
@@ -114,6 +130,19 @@ def record(user_id: int | None, surface: str, model: str, tokens: tuple[int, int
                         unreported_calls=0 if tokens else 1,
                     )
                 )
+            run = _CURRENT_RUN.get()
+            if run is not None:
+                runs = models.RuntimeTrigger
+                session.execute(
+                    update(runs)
+                    .where(runs.trigger_id == run)
+                    .values(
+                        llm_calls=runs.llm_calls + 1,
+                        input_tokens=runs.input_tokens + input_tokens,
+                        output_tokens=runs.output_tokens + output_tokens,
+                        llm_model=model[:200],
+                    )
+                )
             session.commit()
     except Exception as exc:  # noqa: BLE001 - accounting must never break a model call
         logger.debug("LLM usage not recorded: %s", exc)
@@ -143,4 +172,13 @@ def attach(llm: Any, model: str) -> None:
         logger.debug("LLM usage callback not attached: %s", exc)
 
 
-__all__ = ["SURFACES", "UsageCallback", "attach", "bind_surface", "record", "release_surface", "usage_surface"]
+__all__ = [
+    "SURFACES",
+    "UsageCallback",
+    "attach",
+    "bind_surface",
+    "record",
+    "release_surface",
+    "usage_run",
+    "usage_surface",
+]

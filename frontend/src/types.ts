@@ -534,6 +534,9 @@ export type CharacterProfileUpdate = Omit<
 
 export type RuntimeTriggerKind = ApiSchemas['RuntimeTriggerKind'];
 export type RuntimeTriggerStatus = ApiSchemas['RuntimeTriggerStatus'];
+export type AutomationBudget = ApiSchemas['AutomationBudgetInfo'];
+export type AutomationBudgetInput = ApiSchemas['AutomationBudgetUpdate'];
+export type AutomationUsage = ApiSchemas['AutomationUsage'];
 
 export interface RuntimeTrigger {
   id: number;
@@ -554,6 +557,14 @@ export interface RuntimeTrigger {
   skipped_occurrences?: number;
   /** A trial: reading tools ran, every other tool only recorded what it was called with. */
   dry_run?: boolean;
+  /** The run's model calls and tokens (counted since per-run accounting exists). */
+  llm_calls?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  /** Calls to tools that change something that ran. */
+  write_calls?: number;
+  /** US dollars at the configured prices; null without a price for the run's model. */
+  estimated_cost?: number | null;
   /**
    * What the run actually produced — the automation's summary plus the trace
    * of which tools it invoked — decoded from the trigger's durable plan state.

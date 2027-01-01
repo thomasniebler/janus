@@ -3,8 +3,9 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictInt, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, computed_field, field_validator, model_validator
 
+from janus import llm_costs
 from janus.models import (
     RuntimeTriggerKind,
     RuntimeTriggerStatus,
@@ -109,6 +110,13 @@ class RuntimeTriggerResponse(BaseModel):
     skipped_occurrences: int = 0
     #: A trial: reading tools ran, every other tool only recorded what it was called with.
     dry_run: bool = False
+    #: The run's model calls (counted since per-run accounting exists) and the model of the last one.
+    llm_calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    llm_model: str | None = None
+    #: Calls to tools that change something that ran.
+    write_calls: int = 0
     #: What the run actually produced, decoded from the trigger's persisted
     #: plan state (JAN-192): the automation's summary plus the trace of tools
     #: it invoked. Deliberately not sourced from ``RuntimeTrigger.payload``,
@@ -127,6 +135,41 @@ class RuntimeTriggerResponse(BaseModel):
     #: history view can label and link a run without a second lookup.
     definition_name: str | None = None
     definition_origin: TriggerDefinitionOrigin | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def estimated_cost(self) -> float | None:
+        """US dollars the run's tokens cost at the configured prices; ``None`` without a price for its model."""
+        return llm_costs.estimate(self.llm_model, self.input_tokens, self.output_tokens)
+
+
+class AutomationUsage(BaseModel):
+    """What one automation's runs used over a range; trials are left out."""
+
+    definition_id: int
+    runs: int
+    llm_calls: int
+    input_tokens: int
+    output_tokens: int
+    #: Runs in which at least one tool that changes something ran.
+    changed_runs: int
+    #: ``None`` when a model that was used has no configured price.
+    estimated_cost: float | None
+
+
+class AutomationBudgetUpdate(BaseModel):
+    """The user's daily limits for unattended work, in tokens per UTC day; ``0`` means no limit."""
+
+    #: All automations together.
+    daily_tokens: int = Field(ge=0, le=1_000_000_000)
+    #: Each automation on its own.
+    per_automation_daily_tokens: int = Field(ge=0, le=1_000_000_000)
+
+
+class AutomationBudgetInfo(AutomationBudgetUpdate):
+    """The limits with what unattended work has used today."""
+
+    used_today: int
 
 
 class RuntimeTriggerPage(BaseModel):

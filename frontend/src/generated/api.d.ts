@@ -3559,6 +3559,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/definitions/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description Runs, tokens, estimated cost and runs that changed something, per automation, over the last ``days`` days.
+         */
+        get: operations["get_usage_api_runtime_definitions_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/definitions/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Budget
+         * @description The user's daily limits for unattended work, and what it used today.
+         */
+        get: operations["get_budget_api_runtime_definitions_budget_get"];
+        /**
+         * Update Budget
+         * @description Set the daily limits; a run that would start over a limit is skipped and the user is told once a day.
+         */
+        put: operations["update_budget_api_runtime_definitions_budget_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/definitions/{definition_id}/approve": {
         parameters: {
             query?: never;
@@ -6701,6 +6745,48 @@ export interface components {
             size_bytes: number;
         };
         /**
+         * AutomationBudgetInfo
+         * @description The limits with what unattended work has used today.
+         */
+        AutomationBudgetInfo: {
+            /** Daily Tokens */
+            daily_tokens: number;
+            /** Per Automation Daily Tokens */
+            per_automation_daily_tokens: number;
+            /** Used Today */
+            used_today: number;
+        };
+        /**
+         * AutomationBudgetUpdate
+         * @description The user's daily limits for unattended work, in tokens per UTC day; ``0`` means no limit.
+         */
+        AutomationBudgetUpdate: {
+            /** Daily Tokens */
+            daily_tokens: number;
+            /** Per Automation Daily Tokens */
+            per_automation_daily_tokens: number;
+        };
+        /**
+         * AutomationUsage
+         * @description What one automation's runs used over a range; trials are left out.
+         */
+        AutomationUsage: {
+            /** Definition Id */
+            definition_id: number;
+            /** Runs */
+            runs: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Changed Runs */
+            changed_runs: number;
+            /** Estimated Cost */
+            estimated_cost: number | null;
+        };
+        /**
          * BackfillPreview
          * @description What older mail and which topics would go to a group.
          */
@@ -6768,6 +6854,18 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /**
+         * BriefingCost
+         * @description What one morning briefing costs on average in the range; runs before per-run accounting are not counted.
+         */
+        BriefingCost: {
+            /** Runs */
+            runs: number;
+            /** Average Tokens */
+            average_tokens: number;
+            /** Average Cost */
+            average_cost?: number | null;
         };
         /**
          * BriefingEmailWindow
@@ -8859,6 +8957,8 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Estimated Cost */
+            estimated_cost?: number | null;
         };
         /**
          * LlmUsageModel
@@ -8881,6 +8981,15 @@ export interface components {
          *     ``totals.cached_input_tokens`` is the part of the input the provider read from its prompt cache.
          */
         LlmUsageStats: {
+            /** Estimated Cost */
+            estimated_cost?: number | null;
+            /**
+             * @default {
+             *       "runs": 0,
+             *       "average_tokens": 0
+             *     }
+             */
+            briefing: components["schemas"]["BriefingCost"];
             /** Per Day */
             per_day: components["schemas"]["LlmUsageDay"][];
             /** By Surface */
@@ -10930,6 +11039,28 @@ export interface components {
              * @default false
              */
             dry_run: boolean;
+            /**
+             * Llm Calls
+             * @default 0
+             */
+            llm_calls: number;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /** Llm Model */
+            llm_model?: string | null;
+            /**
+             * Write Calls
+             * @default 0
+             */
+            write_calls: number;
             /** Result */
             result?: string | null;
             /** Step Error */
@@ -10941,6 +11072,11 @@ export interface components {
             /** Definition Name */
             definition_name?: string | null;
             definition_origin?: components["schemas"]["TriggerDefinitionOrigin"] | null;
+            /**
+             * Estimated Cost
+             * @description US dollars the run's tokens cost at the configured prices; ``None`` without a price for its model.
+             */
+            readonly estimated_cost: number | null;
         };
         /**
          * RuntimeTriggerStatus
@@ -21901,6 +22037,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TriggerProposalCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_api_runtime_definitions_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationUsage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_api_runtime_definitions_budget_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationBudgetInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_budget_api_runtime_definitions_budget_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationBudgetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationBudgetInfo"];
                 };
             };
             /** @description Validation Error */

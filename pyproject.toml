@@ -185,6 +185,7 @@ source_modules = [
   "janus.guarded_tools",
   "janus.injection_guard",
   "janus.llm_service",
+  "janus.llm_costs",
   "janus.llm_usage",
   "janus.mail",
   "janus.models",

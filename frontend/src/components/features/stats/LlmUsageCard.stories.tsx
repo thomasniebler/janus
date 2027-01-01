@@ -26,6 +26,19 @@ export const Empty: Story = {
   },
 };
 
+/** A model in use has no configured price: tokens are shown, a cost is not. */
+export const NoPrice: Story = {
+  args: {
+    days: 14,
+    usage: {
+      ...usage,
+      estimated_cost: null,
+      briefing: { runs: 14, average_tokens: 21_400, average_cost: null },
+      per_day: usage.per_day.map((day) => ({ ...day, estimated_cost: null })),
+    },
+  },
+};
+
 /** Streamed chat on a proxy that reports no usage. */
 export const UnreportedCalls: Story = {
   args: { days: 14, usage: { ...usage, totals: { ...usage.totals, unreported_calls: 12 } } },

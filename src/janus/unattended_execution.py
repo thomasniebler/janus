@@ -265,6 +265,8 @@ class UnattendedOutcome:
     result: str
     #: The model's final answer alone, for built-in definitions to deliver.
     output: str
+    #: Calls to tools that can change something and were let through: not refused and not recorded by a trial.
+    write_calls: int = 0
 
 
 def execute_unattended_step(
@@ -502,7 +504,10 @@ def execute_unattended_step_detailed(
         toolset=prepared.toolset,
         max_chars=result_max_chars,
     )
-    return UnattendedOutcome(result=result, output=run.output.strip())
+    writing = {entry.id for entry in registry_entries if entry.operation != "read"}
+    attempted = sum(prepared.tool_ids_by_name.get(call.tool) in writing for call in run.tool_calls)
+    stopped = sum(record.tool_id in writing for record in prepared.call_log.records if record.outcome != "failed")
+    return UnattendedOutcome(result=result, output=run.output.strip(), write_calls=max(attempted - stopped, 0))
 
 
 __all__ = [
