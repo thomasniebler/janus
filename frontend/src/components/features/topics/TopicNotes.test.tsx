@@ -8,11 +8,6 @@ import { topicNotesApi } from '../../../lib/topicNotesApi';
 import { TopicNotes } from './TopicNotes';
 import { tripNotes } from './topicFixtures';
 
-vi.mock('../../../lib/topicNotesApi', async (original) => ({
-  ...(await original<typeof import('../../../lib/topicNotesApi')>()),
-  topicNotesApi: { list: vi.fn(), add: vi.fn(), edit: vi.fn(), delete: vi.fn() },
-}));
-
 const answer = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
 const show = () =>
   render(
@@ -23,13 +18,15 @@ const show = () =>
 
 describe('TopicNotes', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    vi.mocked(topicNotesApi.list).mockResolvedValue(answer(tripNotes));
+    // Spies, not vi.mock: test files share their modules, so a mocked module may already be loaded.
+    vi.restoreAllMocks();
+    vi.spyOn(topicNotesApi, 'list').mockResolvedValue(answer(tripNotes));
+    vi.spyOn(topicNotesApi, 'add').mockResolvedValue(answer(tripNotes[0]));
+    vi.spyOn(topicNotesApi, 'edit').mockResolvedValue(answer(tripNotes[0]));
+    vi.spyOn(topicNotesApi, 'delete').mockResolvedValue(answer(undefined));
   });
 
   it('shows who wrote a note, and adds, changes and deletes one', async () => {
-    vi.mocked(topicNotesApi.add).mockResolvedValue(answer(tripNotes[0]));
-    vi.mocked(topicNotesApi.edit).mockResolvedValue(answer(tripNotes[0]));
     const user = userEvent.setup();
     show();
     expect(await screen.findByText(/^Janus,/)).toBeInTheDocument();
