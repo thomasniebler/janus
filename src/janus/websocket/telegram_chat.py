@@ -14,7 +14,6 @@ See ``docs/docs/tech-spec/background-workers-runtime.md#telegram-chat``.
 from __future__ import annotations
 
 import asyncio
-import html
 import json
 import logging
 import secrets
@@ -27,10 +26,12 @@ from janus import database, models, parked_approvals
 from janus.services import chat_questions, live_chats, telegram_service
 from janus.services.chat_threads import ChatThreadService
 from janus.services.conversation_service import ConversationService
-from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX
+from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE
+from janus.websocket import chat_frames
 from janus.websocket.chat import serve_chat
-from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX, ChatClient, ChatInbox
-from janus.websocket.chat_turn_control import STEER_NEXT, STEERED_PREFIX
+from janus.websocket.chat_frames import Kind
+from janus.websocket.chat_inbox import ChatClient, ChatInbox
+from janus.websocket.chat_turn_control import STEER_NEXT
 
 logger = logging.getLogger("janus")
 
@@ -44,18 +45,6 @@ TYPING_SECONDS = 5.0
 SEND_RETRY_SECONDS = 2.0
 
 _ALLOW, _DENY = "allow:", "deny:"
-_ERROR_PREFIX = "__ERROR__:"
-_CONTROL_PREFIXES = (
-    "__START__",
-    "__CONVERSATION_ID__:",
-    "__STOPPED__",
-    "__TOOL_",
-    "__PLAN_EVENT__:",
-    "__UI_",
-    STEERED_PREFIX,
-    USER_MESSAGE_PREFIX,
-)
-
 _HELP = (
     "Write or send a voice message to chat with Janus.\n\n"
     "/new starts a new thread\n"
@@ -143,27 +132,29 @@ class TelegramClient:
         """Take one frame of the session; never waits for Telegram."""
         if not self.is_open:
             raise WebSocketDisconnect(status.WS_1000_NORMAL_CLOSURE)
-        if frame.startswith(RESUME_PREFIX):
-            state = json.loads(frame[len(RESUME_PREFIX) :])
+        event = chat_frames.parse(frame)
+        kind = event.kind
+        if kind is Kind.RESUME:
+            state = event.data
             self._foreign = bool(state["running"])
             if state["error"]:
                 self.say(f"The last reply in this chat failed: {state['error']}")
-        elif frame.startswith(_ERROR_PREFIX):
+        elif kind is Kind.ERROR:
             lost, self.waiting = self.waiting > 1, 0
-            self.say(f"That did not work: {html.unescape(frame[len(_ERROR_PREFIX) :])}")
+            self.say(f"That did not work: {event.message}")
             if lost:
                 self.say("Please send your later messages again.")
-        elif frame == "__END__":
+        elif kind is Kind.END:
             self._finish_turn()
-        elif frame.startswith(USER_MESSAGE_PREFIX):
+        elif kind is Kind.USER_MESSAGE:
             self._foreign = True
-        elif frame.startswith(STEERED_PREFIX):
-            self._foreign = self._foreign or json.loads(frame[len(STEERED_PREFIX) :])["mode"] == STEER_NEXT
-        elif frame.startswith(TOOL_APPROVAL_PREFIX):
+        elif kind is Kind.STEERED:
+            self._foreign = self._foreign or event.data["mode"] == STEER_NEXT
+        elif kind is Kind.TOOL_APPROVAL:
             if not self._foreign:
                 self._flush_reply()  # what Janus said before it asks
-                self._ask(json.loads(frame[len(TOOL_APPROVAL_PREFIX) :]))
-        elif not frame.startswith(_CONTROL_PREFIXES) and not self._foreign:
+                self._ask(event.data)
+        elif event.is_reply_text and not self._foreign:
             self._reply.append(frame)
 
     def _finish_turn(self) -> None:

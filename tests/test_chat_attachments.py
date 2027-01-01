@@ -24,7 +24,7 @@ from janus import config, llm_service, models, prompt_injection, security
 from janus.services import chat_attachments, image_store, llm_messages
 from janus.services.llm_messages import AttachmentBudget, HistoryTurn, MessageAttachment, history_to_messages
 from janus.time_utils import utcnow
-from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX
+from janus.websocket.chat_frames import RESUME_PREFIX, USER_MESSAGE_PREFIX
 
 #: Threads answer while the test goes on, which the shared in-memory connection cannot take.
 pytestmark = pytest.mark.usefixtures("file_database")
