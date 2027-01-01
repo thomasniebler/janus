@@ -103,9 +103,10 @@ SETTINGS_TEMPLATE = f"""\
 # marked exhausted. This applies only when the worker is enabled.
 # runtime_trigger_max_attempts = 3
 
-# Base delay in seconds for worker retries. Each retry doubles this delay.
-# Keep at 0 for immediate retries.
-# runtime_trigger_retry_backoff_seconds = 0
+# Seconds before a failed run is tried again. Each further failure doubles the
+# wait (at most 15 minutes), and the exact wait varies a little. 0 retries on
+# the next poll.
+# runtime_trigger_retry_backoff_seconds = 30
 
 # Nightly backup of the data directory (database, key files, images). Written to
 # backup_dir, by default "backups" inside the data directory; point it at another

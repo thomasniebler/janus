@@ -13,7 +13,7 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from janus import models
+from janus import models, retry_policy
 from janus.trigger_lease import lease_heartbeat
 
 # Re-exported: callers know these names as part of the trigger service.
@@ -334,9 +334,10 @@ def fail_trigger(
     *,
     retry_after_seconds: float = 0,
     exhausted: bool = False,
+    ended_reason: str | None = None,
     now: datetime | None = None,
 ) -> bool:
-    """Mark an owned trigger failed and eligible for a later retry."""
+    """Mark an owned trigger failed and eligible for a later retry, or exhausted with the reason why not."""
     _require_claim_token(claim_token)
     if not error.strip():
         raise ValueError("trigger failure must not be blank")
@@ -360,6 +361,7 @@ def fail_trigger(
             ),
             claim_token=None,
             last_error=error,
+            ended_reason=ended_reason if exhausted else None,
             next_attempt_at=retry_at,
         )
     )
@@ -491,10 +493,10 @@ class DurableTriggerWorker:
         except Exception as error:
             failure = str(error) or error.__class__.__name__
             attempt_count = record.attempt_count
-            # A terminal failure (policy denial, malformed payload) would fail
-            # identically on every retry, so it exhausts the row immediately
-            # instead of burning the remaining attempt budget (JAN-194).
-            exhausted = isinstance(error, TerminalTriggerError) or attempt_count >= self._max_attempts
+            # A permanent failure (policy denial, malformed payload, rejected credentials) would fail
+            # identically on every retry, so it exhausts the row immediately instead of burning the
+            # remaining attempt budget (JAN-194, ``retry_policy``).
+            exhausted = retry_policy.is_permanent(error) or attempt_count >= self._max_attempts
             db = self._session_factory()
             try:
                 recorded = fail_trigger(
@@ -502,8 +504,11 @@ class DurableTriggerWorker:
                     trigger_id,
                     claim_token,
                     failure,
-                    retry_after_seconds=0 if exhausted else self._retry_backoff_seconds * (2 ** (attempt_count - 1)),
+                    retry_after_seconds=(
+                        0 if exhausted else retry_policy.retry_delay(self._retry_backoff_seconds, attempt_count)
+                    ),
                     exhausted=exhausted,
+                    ended_reason=retry_policy.ended_reason(error, attempt_count) if exhausted else None,
                     now=now,
                 )
             finally:

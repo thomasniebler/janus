@@ -205,7 +205,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS", "runtime_trigger_max_attempts"),
     )
     runtime_trigger_retry_backoff_seconds: float = Field(
-        default=0,
+        default=30,
         ge=0,
         validation_alias=AliasChoices(
             "JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS", "runtime_trigger_retry_backoff_seconds"

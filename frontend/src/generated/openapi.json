@@ -18571,6 +18571,97 @@
         }
       }
     },
+    "/api/runtime/tasks/triggers/{trigger_id}/retry": {
+      "post": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Retry Trigger Task",
+        "description": "Queue a run that was given up on once more, with a fresh attempt budget; any other run is a 409.",
+        "operationId": "retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post",
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trigger Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTriggerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/triggers/": {
       "post": {
         "tags": [
@@ -45969,6 +46060,22 @@
             "type": "boolean",
             "title": "Dry Run",
             "default": false
+          },
+          "ended_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Reason"
+          },
+          "manual_retries": {
+            "type": "integer",
+            "title": "Manual Retries",
+            "default": 0
           },
           "llm_calls": {
             "type": "integer",

@@ -557,6 +557,10 @@ export interface RuntimeTrigger {
   skipped_occurrences?: number;
   /** A trial: reading tools ran, every other tool only recorded what it was called with. */
   dry_run?: boolean;
+  /** Why an exhausted run is not tried again, in words a user can read. */
+  ended_reason?: string | null;
+  /** How often the user queued the run again after it was given up on. */
+  manual_retries?: number;
   /** The run's model calls and tokens (counted since per-run accounting exists). */
   llm_calls?: number;
   input_tokens?: number;

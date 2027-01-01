@@ -65,6 +65,10 @@ class RuntimeTrigger(database.Base):
     claimed_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     last_error = Column(Text, nullable=True)
+    #: Why an ``exhausted`` run is not tried again, in words a user can read (``retry_policy.ended_reason``).
+    ended_reason = Column(String(200), nullable=True)
+    #: How often the user queued this run again after it was given up on.
+    manual_retries = Column(Integer, nullable=False, default=0, server_default="0")
     attempt_count = Column(Integer, nullable=False, default=0, server_default="0")
     next_attempt_at = Column(DateTime, nullable=True, index=True)
     #: The saved definition this run came from (``None`` for ad-hoc runs); ``definition_name`` snapshots its

@@ -362,6 +362,11 @@ export const TriggerWidget: React.FC<TriggerWidgetProps> = ({
           {skipped}
         </p>
       )}
+      {trigger.ended_reason && (
+        <p data-testid="trigger-ended-reason" className={cn('px-3 pb-2 text-xs', MUTED)}>
+          {trigger.ended_reason}
+        </p>
+      )}
       {used && (
         <p data-testid="trigger-usage-note" className={cn('px-3 pb-2 text-xs tabular-nums', MUTED)}>
           {used}
