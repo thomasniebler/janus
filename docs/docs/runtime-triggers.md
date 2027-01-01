@@ -296,6 +296,11 @@ It starts from the beginning, so tools that earlier attempts already ran can
 run again; a mail that was sent before the failure is sent a second time.
 A run whose automation is switched off or deleted cannot be tried again.
 
+If Janus itself stops while a run is in progress, for example on a restart,
+the run is not lost. It shows as running for up to five minutes and is then
+taken up again as a further attempt. The same limit applies: a step that was
+interrupted starts over.
+
 ## Automations Janus proposes
 
 When you describe a recurring job in chat ("remind me every Monday to review
