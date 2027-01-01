@@ -9,6 +9,9 @@ A *group topic* (``TrackedTopic.is_group``) only gathers other topics and
 pages, such as "ETO Explorer" above the pages about its parts. With marker
 keywords it also gathers the mail they match (``topic_markers``).
 
+A topic is also linked to any number of entities (``TopicKnowledge``), and an entity
+to any number of topics: knowledge outlives the topics it came up in.
+
 Backlinks are the pages whose text links here with ``[[Title]]`` or
 ``[[slug]]``. Spec: ``tech-spec/data-model-migrations.md`` (Knowledge and wiki).
 """
@@ -78,6 +81,45 @@ def children(db: Session, page: models.WikiPage) -> list[models.WikiPage]:
     )
 
 
+def gathered(db: Session, page: models.WikiPage) -> list[models.WikiPage]:
+    """What ``page`` can sum up: its subpages, and for a topic also the pages of the knowledge linked to it.
+
+    A linked page above ``page`` is left out, so two pages never feed each other.
+    """
+    found = children(db, page)
+    if page.subject_type != wiki_service.TOPIC or page.subject_id is None:
+        return found
+    wiki, link = models.WikiPage, models.TopicKnowledge
+    above = {*_chain(db, wiki, page.parent_id), *(row.id for row in found), page.id}
+    linked = db.scalars(
+        select(wiki)
+        .join(link, link.entity_id == wiki.subject_id)
+        .where(wiki.user_id == page.user_id, wiki.subject_type == wiki_service.ENTITY, link.topic_id == page.subject_id)
+        .order_by(wiki.title, wiki.id)
+    ).all()
+    return [*found, *(row for row in linked if row.id not in above)]
+
+
+def _link_entity(db: Session, page: models.WikiPage, parent_id: int | None) -> None:
+    """An entity page filed under a topic's page is also linked to that topic."""
+    parent = db.get(models.WikiPage, parent_id) if parent_id is not None else None
+    if page.subject_type != wiki_service.ENTITY or parent is None or parent.subject_type != wiki_service.TOPIC:
+        return
+    entity = db.get(models.KnowledgeEntity, page.subject_id) if page.subject_id is not None else None
+    if entity is None or parent.subject_id is None:
+        return
+    link_entity(db, page.user_id, parent.subject_id, entity)
+
+
+def link_entity(db: Session, user_id: int, topic_id: int, entity: models.KnowledgeEntity) -> None:
+    """Links an entity to a topic, once; the user wants it, so it is kept from now on. Flushes."""
+    link = models.TopicKnowledge
+    if db.scalar(select(link.id).where(link.topic_id == topic_id, link.entity_id == entity.id)) is None:
+        db.add(link(user_id=user_id, topic_id=topic_id, entity_id=entity.id))
+    entity.kept = True
+    db.flush()
+
+
 def _check_parent(db: Session, model: type, user_id: int, item_id: int, parent_id: int | None) -> None:
     if parent_id is None:
         return
@@ -109,6 +151,7 @@ def move_page(db: Session, user_id: int, page_id: int, parent_id: int | None) ->
             topic.parent_id = parent_topic
             topic.user_confirmed = True
     page.parent_id = parent_id
+    _link_entity(db, page, parent_id)
     db.flush()
     return page
 
@@ -255,7 +298,7 @@ def related_titles(db: Session, page: models.WikiPage, text: str) -> list[str]:
         parent = db.get(models.WikiPage, page.parent_id)
         if parent is not None:
             related.append(parent.title)
-    related += [child.title for child in children(db, page)]
+    related += [child.title for child in gathered(db, page)]
     haystack = f" {normalize_name(text)} "
     wiki = models.WikiPage
     for title in db.scalars(

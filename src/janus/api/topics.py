@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
-from janus.services import artifacts, topic_backfill, topic_links
+from janus.services import artifacts, topic_backfill, topic_knowledge, topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -38,6 +38,74 @@ def list_topics(
     return service.list_topics(user.id, query=query, status=_parse_status(status_value), limit=limit)
 
 
+@router.get("/overview", response_model=topic_schemas.TopicsOverview)
+def get_overview(
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Every topic and every knowledge entry, and which belong together."""
+    return topic_knowledge.overview(db, user.id)
+
+
+@router.post("/knowledge", response_model=topic_schemas.KnowledgeRef, status_code=status.HTTP_201_CREATED)
+def create_knowledge(
+    payload: topic_schemas.KnowledgeCreate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Create a concept with its page, linked to a topic if one is given; an existing entry by that name is taken."""
+    try:
+        entity = topic_knowledge.create_concept(db, user.id, payload.name, payload.topic_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+    return {"id": entity.id, "title": entity.name, "type": entity.entity_type}
+
+
+@router.delete("/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_knowledge(
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Delete a knowledge entry that no source mentions, with its page."""
+    try:
+        topic_knowledge.delete_entry(db, user.id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except topic_knowledge.EntryInUseError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.put("/{topic_id}/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def link_knowledge(
+    topic_id: int,
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Link a knowledge entry to a topic; it may be linked to others as well."""
+    try:
+        topic_knowledge.link(db, user.id, topic_id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.delete("/{topic_id}/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unlink_knowledge(
+    topic_id: int,
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Take a knowledge entry out of a topic; both stay."""
+    try:
+        topic_knowledge.unlink(db, user.id, topic_id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
 @router.put("/links", response_model=topic_schemas.TopicRef | None)
 def set_link(
     payload: topic_schemas.TopicLink,
@@ -60,7 +128,11 @@ def get_topic_contents(
     """Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it."""
     try:
         found = topic_links.contents(db, user.id, topic_id)
-        return {**found, "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id)}
+        return {
+            **found,
+            "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id),
+            "suggested_knowledge": topic_knowledge.suggested(db, user.id, topic_id),
+        }
     except topic_links.TopicLinkError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

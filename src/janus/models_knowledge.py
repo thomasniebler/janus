@@ -148,8 +148,23 @@ class KnowledgeEntity(database.Base):
     #: Other names seen for the entity, as written.
     aliases = Column(JSON, nullable=False, default=list)
     description = Column(Text, nullable=True)
+    #: The user created it or linked it to a topic: it stays when no source mentions it any more.
+    kept = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class TopicKnowledge(database.Base):
+    """Links a topic to an entity, many to many; the entity outlives the topic."""
+
+    __tablename__ = "topic_knowledge"
+    __table_args__ = (UniqueConstraint("topic_id", "entity_id", name="uq_topic_knowledge_pair"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    topic_id = Column(Integer, ForeignKey("tracked_topics.id", ondelete="CASCADE"), nullable=False, index=True)
+    entity_id = Column(Integer, ForeignKey("knowledge_entities.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
 
 class KnowledgeMention(database.Base):

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Mail, MessageSquare, Plus, RefreshCw, Tags, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Mail, MessageSquare, Plus, RefreshCw, Zap, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { plannerApi } from '../../../api';
@@ -9,28 +9,27 @@ import { formatServerDate, formatServerDateTime } from '../../../lib/serverTime'
 import { topicLinksApi, type TopicContents } from '../../../lib/topicLinksApi';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { ArtifactRows } from '../artifacts/ArtifactRows';
-import { topicContentsQueryKey, topicPath, useSetTopic } from './topicLinks';
-import { statusBadgeVariant, statusLabels } from './topicWords';
+import { topicContentsQueryKey, useSetTopic } from './topicLinks';
 
 type Thread = TopicContents['threads'][number];
 type Task = TopicContents['tasks'][number];
 type Automation = TopicContents['automations'][number];
 type Mention = TopicContents['mentions'][number];
-type Subtopic = TopicContents['subtopics'][number];
+
+/** Rows shown of each list before "more". */
+const FIRST_ROWS = 4;
 
 const ROW = 'flex items-center gap-3 rounded-2xl border border-gray-100 bg-white/60 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40';
 
-const Section: React.FC<{ title: string; count: number; empty: string; children: React.ReactNode }> = ({ title, count, empty, children }) => (
-  <Card className="space-y-3 p-4 md:p-5">
-    <h3 className="text-base font-bold">
-      {title} <span className="ml-1 text-sm font-medium text-gray-500 dark:text-gray-400">{count}</span>
+const Section: React.FC<{ title: string; count: number; children: React.ReactNode }> = ({ title, count, children }) => (
+  <section aria-label={title} className="space-y-2 pt-3">
+    <h3 className="text-sm font-semibold">
+      {title} <span className="ml-1 font-normal text-gray-500 dark:text-gray-400">{count}</span>
     </h3>
-    {count === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{empty}</p>}
     {children}
-  </Card>
+  </section>
 );
 
 const Row: React.FC<{ icon: LucideIcon; title: string; detail: string; to?: string; badge?: React.ReactNode }> = ({ icon: Icon, title, detail, to, badge }) => {
@@ -120,7 +119,7 @@ const Tasks: React.FC<{ topicId: number; tasks: Task[] }> = ({ topicId, tasks })
     onSettled: refresh,
   });
   return (
-    <Section title="Your tasks" count={tasks.length} empty="No task about this yet.">
+    <Section title="Your tasks" count={tasks.length}>
       {tasks.length > 0 && (
         <ul aria-label="Your tasks" className="space-y-2">
           {tasks.map((task) => (
@@ -151,35 +150,67 @@ const Tasks: React.FC<{ topicId: number; tasks: Task[] }> = ({ topicId, tasks })
   );
 };
 
-const Subtopics: React.FC<{ subtopics: Subtopic[] }> = ({ subtopics }) => (
-  <Section title="Subtopics" count={subtopics.length} empty="No topic is filed under this one yet.">
-    <ul aria-label="Subtopics" className="space-y-2">
-      {subtopics.map((topic) => (
-        <Row
-          key={topic.id}
-          icon={Tags}
-          title={topic.title}
-          detail=""
-          to={topicPath(topic.id)}
-          badge={<Badge variant={statusBadgeVariant(topic.status)}>{statusLabels[topic.status]}</Badge>}
-        />
-      ))}
-    </ul>
-  </Section>
+/** The first rows of a list, and a way to see the rest. */
+const Rows: React.FC<{ label: string; children: React.ReactElement[] }> = ({ label, children }) => {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul aria-label={label} className="space-y-2">
+        {all ? children : children.slice(0, FIRST_ROWS)}
+      </ul>
+      {!all && children.length > FIRST_ROWS && (
+        <button type="button" className="text-sm text-primary hover:underline" onClick={() => setAll(true)}>
+          {children.length - FIRST_ROWS} more
+        </button>
+      )}
+    </>
+  );
+};
+
+const Mentions: React.FC<{ mentions: Mention[]; count: number }> = ({ mentions, count }) =>
+  count === 0 ? null : (
+    <Section title="Mentioned in" count={count}>
+      <Rows label="Mentioned in">
+        {mentions.map((mention) => (
+          <Row key={`${mention.kind}-${mention.id}`} icon={mention.kind === 'email' ? Mail : CalendarDays} title={mention.title} detail={mentionDetail(mention)} />
+        ))}
+      </Rows>
+      {count > mentions.length && <p className="text-xs text-gray-500 dark:text-gray-400">The newest {mentions.length} are shown.</p>}
+    </Section>
+  );
+
+const Work: React.FC<{ contents: TopicContents }> = ({ contents: { threads, automations, artifacts } }) => (
+  <>
+    {threads.length > 0 && (
+      <Section title="Threads" count={threads.length}>
+        <Rows label="Threads">
+          {threads.map((thread) => (
+            <Row key={thread.id} icon={MessageSquare} title={thread.title ?? 'New thread'} detail={threadDetail(thread)} to={taskChatPath(thread.id)} badge={threadBadge(thread.state)} />
+          ))}
+        </Rows>
+      </Section>
+    )}
+    {automations.length > 0 && (
+      <Section title="Automations" count={automations.length}>
+        <Rows label="Automations">
+          {automations.map((automation) => (
+            <Row key={automation.id} icon={Zap} title={automation.name} detail={automationDetail(automation)} to="/automations" />
+          ))}
+        </Rows>
+      </Section>
+    )}
+    {artifacts.length > 0 && (
+      <Section title="Artifacts" count={artifacts.length}>
+        <ArtifactRows artifacts={artifacts} />
+      </Section>
+    )}
+  </>
 );
 
-const Mentions: React.FC<{ mentions: Mention[]; count: number }> = ({ mentions, count }) => (
-  <Section title="Mentioned in" count={count} empty="No mail or event about this yet.">
-    <ul aria-label="Mentioned in" className="space-y-2">
-      {mentions.map((mention) => (
-        <Row key={`${mention.kind}-${mention.id}`} icon={mention.kind === 'email' ? Mail : CalendarDays} title={mention.title} detail={mentionDetail(mention)} />
-      ))}
-    </ul>
-    {count > mentions.length && <p className="text-xs text-gray-500 dark:text-gray-400">The newest {mentions.length} are shown.</p>}
-  </Section>
-);
+const isBare = ({ threads, automations, artifacts, mention_count }: TopicContents) =>
+  threads.length + automations.length + artifacts.length + mention_count === 0;
 
-/** Everything that belongs to a topic: threads, tasks, automations, artifacts, and the mail and events about it. A group holds only topics and mail. */
+/** What happens about a topic: tasks, threads, automations, artifacts, and the mail and events. A group holds only mail. */
 export const TopicContentsView: React.FC<{ topicId: number; isGroup?: boolean }> = ({ topicId, isGroup }) => {
   const { data, isError } = useQuery({
     queryKey: topicContentsQueryKey(topicId),
@@ -193,40 +224,16 @@ export const TopicContentsView: React.FC<{ topicId: number; isGroup?: boolean }>
     );
   }
   if (!data) return <RefreshCw className="animate-spin text-primary" aria-label="Loading what belongs to this topic" />;
-  if (isGroup) {
-    return (
-      <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="topic-contents">
-        <Subtopics subtopics={data.subtopics} />
-        <Mentions mentions={data.mentions} count={data.mention_count} />
-      </div>
-    );
-  }
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="topic-contents">
-      <div className="space-y-4">
-        {data.subtopics.length > 0 && <Subtopics subtopics={data.subtopics} />}
-        <Section title="Threads" count={data.threads.length} empty="No thread about this yet.">
-          <ul aria-label="Threads" className="space-y-2">
-            {data.threads.map((thread) => (
-              <Row key={thread.id} icon={MessageSquare} title={thread.title ?? 'New thread'} detail={threadDetail(thread)} to={taskChatPath(thread.id)} badge={threadBadge(thread.state)} />
-            ))}
-          </ul>
-        </Section>
-        <Tasks topicId={topicId} tasks={data.tasks} />
-      </div>
-      <div className="space-y-4">
-        <Section title="Automations" count={data.automations.length} empty="No automation about this yet.">
-          <ul aria-label="Automations" className="space-y-2">
-            {data.automations.map((automation) => (
-              <Row key={automation.id} icon={Zap} title={automation.name} detail={automationDetail(automation)} to="/automations" />
-            ))}
-          </ul>
-        </Section>
-        <Section title="Artifacts" count={data.artifacts.length} empty="Janus made nothing about this yet.">
-          <ArtifactRows artifacts={data.artifacts} />
-        </Section>
-        <Mentions mentions={data.mentions} count={data.mention_count} />
-      </div>
+    <div className="space-y-3 divide-y divide-gray-200 dark:divide-gray-700" data-testid="topic-contents">
+      {!isGroup && <Tasks topicId={topicId} tasks={data.tasks} />}
+      {!isGroup && <Work contents={data} />}
+      <Mentions mentions={data.mentions} count={data.mention_count} />
+      {isBare(data) && (
+        <p className="pt-3 text-sm text-gray-500 dark:text-gray-400">
+          {isGroup ? 'No mail about this yet.' : 'No thread, automation, artifact or mail about this yet.'}
+        </p>
+      )}
     </div>
   );
 };

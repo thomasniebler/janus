@@ -37,13 +37,14 @@ def build_wiki_tools(context: ToolContext) -> list[BaseTool]:
                 "written": page.body != "",
                 "pending_proposals": pending,
             }
-            for page, pending, _ in rows
+            for page, pending in rows
         ]
 
     @tool("read_wiki")
     def read_wiki(page: str) -> dict[str, Any]:
         """Read one wiki page by id, slug, or title: its text, cited sources, ``parents`` and ``subpages``.
 
+        For a topic, ``subpages`` also lists the knowledge linked to it.
         ``parents`` lists the pages above it, root first; [n] markers refer to the citations.
         """
         found = wiki_service.find_page(db, user_id, page)
@@ -58,7 +59,7 @@ def build_wiki_tools(context: ToolContext) -> list[BaseTool]:
             "citations": list(found.citations or []),
             "user_edited": bool(found.user_edited),
             "parents": [row.title for row in wiki_hierarchy.ancestors(db, found)],
-            "subpages": [row.title for row in wiki_hierarchy.children(db, found)],
+            "subpages": [row.title for row in wiki_hierarchy.gathered(db, found)],
         }
 
     return [list_wiki, read_wiki]

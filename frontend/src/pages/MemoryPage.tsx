@@ -1,10 +1,9 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, Brain, Database, FileText, History, Network, Scale, Shapes, Tags } from 'lucide-react';
+import { Brain, Database, FileText, History, Network, Scale, Shapes, Tags } from 'lucide-react';
 import { PageSectionNav } from '../components/layout/PageSectionNav';
 import { KnowledgeGraphManager } from '../components/features/KnowledgeGraphManager';
 import { KnowledgeSourcesManager } from '../components/features/KnowledgeSourcesManager';
-import { WikiManager } from '../components/features/WikiManager';
 import { ArtifactsTab } from '../components/features/artifacts/ArtifactsTab';
 import { AboutYou } from '../components/features/memory/AboutYou';
 import { MemoryManager } from '../components/features/MemoryManager';
@@ -16,7 +15,7 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { HelpTip } from '../components/ui/HelpTip';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 
-type TabId = 'about' | 'facts' | 'topics' | 'artifacts' | 'documents' | 'knowledge' | 'wiki' | 'review' | 'rules';
+type TabId = 'about' | 'facts' | 'topics' | 'artifacts' | 'documents' | 'knowledge' | 'review' | 'rules';
 
 const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
   about: { tabId: 'memory-tab-about', panelId: 'memory-panel-about' },
@@ -25,7 +24,6 @@ const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
   artifacts: { tabId: 'memory-tab-artifacts', panelId: 'memory-panel-artifacts' },
   documents: { tabId: 'memory-tab-documents', panelId: 'memory-panel-documents' },
   knowledge: { tabId: 'memory-tab-knowledge', panelId: 'memory-panel-knowledge' },
-  wiki: { tabId: 'memory-tab-wiki', panelId: 'memory-panel-wiki' },
   review: { tabId: 'memory-tab-review', panelId: 'memory-panel-review' },
   rules: { tabId: 'memory-tab-rules', panelId: 'memory-panel-rules' },
 };
@@ -35,12 +33,14 @@ const TABS = [
   { id: 'topics' as const, name: 'Topics', icon: Tags, isMain: true, ...MEMORY_SECTION_IDS.topics },
   { id: 'artifacts' as const, name: 'Artifacts', icon: Shapes, isMain: true, ...MEMORY_SECTION_IDS.artifacts },
   { id: 'documents' as const, name: 'Documents', icon: FileText, isMain: true, ...MEMORY_SECTION_IDS.documents },
-  { id: 'wiki' as const, name: 'Wiki', icon: BookOpen, isMain: true, ...MEMORY_SECTION_IDS.wiki },
   { id: 'review' as const, name: 'Year in Review', icon: History, isMain: true, ...MEMORY_SECTION_IDS.review },
   { id: 'facts' as const, name: 'All facts', icon: Database, isMain: false, ...MEMORY_SECTION_IDS.facts },
   { id: 'knowledge' as const, name: 'Search and connections', icon: Network, isMain: false, ...MEMORY_SECTION_IDS.knowledge },
   { id: 'rules' as const, name: 'Mail Prioritization Rules', icon: Scale, isMain: false, ...MEMORY_SECTION_IDS.rules },
 ];
+
+/** The suggestions counted on a tab: proposed page texts are on Topics. */
+const SUGGESTIONS: Partial<Record<TabId, 'wiki' | 'knowledge'>> = { topics: 'wiki', knowledge: 'knowledge' };
 
 const isTabId = (value: string | null): value is TabId => value !== null && Object.hasOwn(MEMORY_SECTION_IDS, value);
 
@@ -62,14 +62,15 @@ const TabPanel: React.FC<{ id: TabId; activeTab: TabId; children: React.ReactNod
 
 const MemoryPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get('tab');
+  // Links to wiki pages from before they moved to the topics still name the tab "wiki".
+  const requestedTab = searchParams.get('tab') === 'wiki' ? 'topics' : searchParams.get('tab');
   const activeTab = isTabId(requestedTab) ? requestedTab : 'about';
 
   const suggestions = useSuggestionCounts();
   // The main tabs always show; the other pages are linked from "About you" and join the row while open
   // or while something on them waits for the user.
   const tabs = TABS.map((tab) =>
-    tab.id === 'wiki' || tab.id === 'knowledge' ? { ...tab, ...badgeOf(suggestionCount(suggestions, tab.id)) } : { ...tab, badge: 0 }
+    SUGGESTIONS[tab.id] ? { ...tab, ...badgeOf(suggestionCount(suggestions, SUGGESTIONS[tab.id]!)) } : { ...tab, badge: 0 }
   ).filter((tab) => tab.isMain || tab.id === activeTab || tab.badge);
 
   // Which tab Janus sees in chat (JAN-250); the tab's list comes from its own section.
@@ -137,12 +138,6 @@ const MemoryPage: React.FC = () => {
           <TabPanel id="knowledge" activeTab={activeTab}>
             <ErrorBoundary title="Knowledge crashed">
               <KnowledgeGraphManager />
-            </ErrorBoundary>
-          </TabPanel>
-
-          <TabPanel id="wiki" activeTab={activeTab}>
-            <ErrorBoundary title="Wiki crashed">
-              <WikiManager />
             </ErrorBoundary>
           </TabPanel>
 

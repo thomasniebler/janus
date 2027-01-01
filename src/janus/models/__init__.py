@@ -196,6 +196,7 @@ from janus.models_knowledge import (  # noqa: E402
     KnowledgeSource,
     KnowledgeSourceStatus,
     KnowledgeSourceType,
+    TopicKnowledge,
     WikiPage,
     WikiPageRevision,
 )
@@ -322,6 +323,7 @@ __all__ = [
     "ToolCategoryPolicy",
     "ToolPolicyMode",
     "TopicEvidence",
+    "TopicKnowledge",
     "TopicEvidenceRole",
     "TopicEvidenceSource",
     "TopicExtractionScope",

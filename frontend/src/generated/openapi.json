@@ -20998,6 +20998,448 @@
         }
       }
     },
+    "/api/topics/overview": {
+      "get": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Get Overview",
+        "description": "Every topic and every knowledge entry, and which belong together.",
+        "operationId": "get_overview_api_topics_overview_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topics/knowledge": {
+      "post": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Create Knowledge",
+        "description": "Create a concept with its page, linked to a topic if one is given; an existing entry by that name is taken.",
+        "operationId": "create_knowledge_api_topics_knowledge_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeRef"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topics/knowledge/{entity_id}": {
+      "delete": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Delete Knowledge",
+        "description": "Delete a knowledge entry that no source mentions, with its page.",
+        "operationId": "delete_knowledge_api_topics_knowledge__entity_id__delete",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topics/{topic_id}/knowledge/{entity_id}": {
+      "put": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Link Knowledge",
+        "description": "Link a knowledge entry to a topic; it may be linked to others as well.",
+        "operationId": "link_knowledge_api_topics__topic_id__knowledge__entity_id__put",
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "topics"
+        ],
+        "summary": "Unlink Knowledge",
+        "description": "Take a knowledge entry out of a topic; both stay.",
+        "operationId": "unlink_knowledge_api_topics__topic_id__knowledge__entity_id__delete",
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Topic Id"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topics/links": {
       "put": {
         "tags": [
@@ -36373,6 +36815,31 @@
         "title": "IssueResponse",
         "description": "Minimal Linear issue response."
       },
+      "KnowledgeCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "KnowledgeCreate",
+        "description": "A concept the user adds by hand."
+      },
       "KnowledgeEntity": {
         "properties": {
           "id": {
@@ -36902,6 +37369,30 @@
         ],
         "title": "KnowledgeMergeSuggestion",
         "description": "A proposed merge of ``duplicate`` into ``entity``."
+      },
+      "KnowledgeRef": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "type"
+        ],
+        "title": "KnowledgeRef",
+        "description": "A concept, a person, a place or another entity, as its chip shows it."
       },
       "KnowledgeRelationRef": {
         "properties": {
@@ -39272,6 +39763,155 @@
         "type": "object",
         "title": "NotificationPreferenceUpdate",
         "description": "Schema for partial updates to notification preferences."
+      },
+      "OverviewKnowledge": {
+        "properties": {
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "written": {
+            "type": "boolean",
+            "title": "Written",
+            "default": false
+          },
+          "pending_proposals": {
+            "type": "integer",
+            "title": "Pending Proposals",
+            "default": 0
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "topic_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Topic Ids"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "type",
+          "topic_ids",
+          "can_delete",
+          "updated_at"
+        ],
+        "title": "OverviewKnowledge",
+        "description": "One knowledge entry in the list, and the topics it belongs to."
+      },
+      "OverviewTopic": {
+        "properties": {
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "written": {
+            "type": "boolean",
+            "title": "Written",
+            "default": false
+          },
+          "pending_proposals": {
+            "type": "integer",
+            "title": "Pending Proposals",
+            "default": 0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicStatus"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "knowledge_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Knowledge Ids"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "pinned",
+          "is_group",
+          "knowledge_ids",
+          "last_seen_at"
+        ],
+        "title": "OverviewTopic",
+        "description": "One topic in the list."
       },
       "PasswordChangeRequest": {
         "properties": {
@@ -46081,6 +46721,13 @@
           "mention_count": {
             "type": "integer",
             "title": "Mention Count"
+          },
+          "suggested_knowledge": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeRef"
+            },
+            "type": "array",
+            "title": "Suggested Knowledge"
           }
         },
         "type": "object",
@@ -46091,7 +46738,8 @@
           "automations",
           "artifacts",
           "mentions",
-          "mention_count"
+          "mention_count",
+          "suggested_knowledge"
         ],
         "title": "TopicContents",
         "description": "Everything that belongs to one topic."
@@ -46835,6 +47483,31 @@
         "type": "object",
         "title": "TopicUpdate",
         "description": "Editable topic fields."
+      },
+      "TopicsOverview": {
+        "properties": {
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "knowledge": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewKnowledge"
+            },
+            "type": "array",
+            "title": "Knowledge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topics",
+          "knowledge"
+        ],
+        "title": "TopicsOverview",
+        "description": "Every topic and every knowledge entry with a page."
       },
       "Transcript": {
         "properties": {
@@ -50226,17 +50899,6 @@
             ],
             "title": "Subject Id"
           },
-          "entity_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
           "parent_id": {
             "anyOf": [
               {
@@ -50485,17 +51147,6 @@
               }
             ],
             "title": "Subject Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
           },
           "parent_id": {
             "anyOf": [

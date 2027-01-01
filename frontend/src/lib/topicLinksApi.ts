@@ -3,6 +3,7 @@ import { z } from 'zod';
 import api from './httpClient';
 import type { components } from '../generated/api';
 import { parseResponse, type Parsed } from './apiValidation';
+import { knowledgeRefSchema, type KnowledgeRef } from './topicsOverview';
 
 type ApiSchemas = components['schemas'];
 
@@ -11,13 +12,15 @@ export type TopicRef = ApiSchemas['TopicRef'];
 export type TopicLink = ApiSchemas['TopicLink'];
 /** Something Janus made that the user keeps, with its newest version. */
 export type ArtifactSummary = Required<ApiSchemas['ArtifactSummary']>;
-export type TopicContents = Omit<Required<ApiSchemas['TopicContents']>, 'subtopics' | 'threads' | 'tasks' | 'automations' | 'artifacts' | 'mentions'> & {
+export type TopicContents = Omit<Required<ApiSchemas['TopicContents']>, 'subtopics' | 'threads' | 'tasks' | 'automations' | 'artifacts' | 'mentions' | 'suggested_knowledge'> & {
   subtopics: Required<ApiSchemas['Subtopic']>[];
   threads: Required<ApiSchemas['TopicThread']>[];
   tasks: Required<ApiSchemas['TopicTask']>[];
   automations: Required<ApiSchemas['TopicAutomation']>[];
   artifacts: ArtifactSummary[];
   mentions: Required<ApiSchemas['TopicMention']>[];
+  /** What its sources mention most and that is not linked yet. */
+  suggested_knowledge: KnowledgeRef[];
 };
 
 /** What older mail and which existing topics would go to a group. */
@@ -82,6 +85,7 @@ export const topicContentsSchema = z.looseObject({
     })
   ),
   mention_count: z.number().int(),
+  suggested_knowledge: z.array(knowledgeRefSchema),
 });
 
 const backfillPreviewSchema = z.looseObject({

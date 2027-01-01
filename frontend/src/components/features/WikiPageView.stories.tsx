@@ -44,7 +44,7 @@ const meta = {
   args: { pageId: 1 },
   decorators: [
     (Story) => (
-      <MemoryRouter initialEntries={['/memory?tab=wiki']}>
+      <MemoryRouter initialEntries={['/memory?tab=topics']}>
         <Story />
       </MemoryRouter>
     ),
@@ -110,7 +110,7 @@ export const WithWikiLinks: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole('link', { name: 'Dana' })).toHaveAttribute(
       'href',
-      '/memory?tab=wiki&wiki=Dana%20Whitfield',
+      '/memory?tab=topics&wiki=Dana%20Whitfield',
     );
     await expect(canvas.getByRole('link', { name: '[2]' })).toHaveAttribute('href', '#wiki-cite-2');
   },

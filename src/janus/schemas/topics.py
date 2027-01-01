@@ -17,6 +17,66 @@ class TopicRef(BaseModel):
     title: str
 
 
+class KnowledgeRef(BaseModel):
+    """A concept, a person, a place or another entity, as its chip shows it."""
+
+    id: int
+    title: str
+    #: ``models.KnowledgeEntityType``.
+    type: str
+
+
+class _PageState(BaseModel):
+    """The wiki page of a topic or an entity, as a list shows it."""
+
+    page_id: int | None = None
+    #: The page has text.
+    written: bool = False
+    pending_proposals: int = 0
+
+
+class OverviewTopic(_PageState):
+    """One topic in the list."""
+
+    id: int
+    title: str
+    status: models.TopicStatus
+    pinned: bool
+    is_group: bool
+    parent_id: int | None = None
+    #: The entries of the overview's ``knowledge`` linked to it.
+    knowledge_ids: list[int]
+    last_seen_at: datetime
+
+
+class OverviewKnowledge(_PageState):
+    """One knowledge entry in the list, and the topics it belongs to."""
+
+    #: Null for a page whose subject is gone and that stayed because the user edited it.
+    id: int | None = None
+    title: str
+    #: ``models.KnowledgeEntityType``, or ``page`` without a subject.
+    type: str
+    topic_ids: list[int]
+    #: No source mentions it, so it stays away once deleted.
+    can_delete: bool
+    updated_at: datetime
+
+
+class TopicsOverview(BaseModel):
+    """Every topic and every knowledge entry with a page."""
+
+    topics: list[OverviewTopic]
+    knowledge: list[OverviewKnowledge]
+
+
+class KnowledgeCreate(BaseModel):
+    """A concept the user adds by hand."""
+
+    name: str
+    topic_id: int | None = None
+
+
 class TopicSummary(BaseModel):
     """Compact tracked-topic payload used in lists and summaries."""
 
@@ -148,6 +208,8 @@ class TopicContents(BaseModel):
     #: The newest mentions; ``mention_count`` counts all of them.
     mentions: list[TopicMention]
     mention_count: int
+    #: Entities its sources mention most, not linked yet.
+    suggested_knowledge: list[KnowledgeRef]
 
 
 class BackfillTopic(BaseModel):

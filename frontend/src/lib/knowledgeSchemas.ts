@@ -302,7 +302,6 @@ export const wikiPageSummarySchema = z.looseObject({
   title: z.string(),
   subject_type: z.enum(['topic', 'entity']),
   subject_id: z.number().int().nullable().optional(),
-  entity_type: z.string().nullable().optional(),
   parent_id: z.number().int().nullable().optional(),
   user_edited: z.boolean(),
   synthesized_at: z.string().nullable().optional(),

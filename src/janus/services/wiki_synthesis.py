@@ -169,15 +169,15 @@ def _subpage_chunk_ids(db: Session, page: models.WikiPage) -> list[int]:
     """
     return [
         citation["chunk_id"]
-        for child in wiki_hierarchy.children(db, page)
+        for child in wiki_hierarchy.gathered(db, page)
         for citation in child.citations or []
         if isinstance(citation, dict) and isinstance(citation.get("chunk_id"), int)
     ]
 
 
 def _subpages_line(db: Session, page: models.WikiPage) -> str:
-    """The titles of the pages filed under ``page``, so a parent page can summarize them (part of the hash)."""
-    titles = [child.title for child in wiki_hierarchy.children(db, page)]
+    """The titles of the pages filed under ``page`` or linked to its topic, for its summary (part of the hash)."""
+    titles = [child.title for child in wiki_hierarchy.gathered(db, page)]
     return f"Subpages: {'; '.join(titles)}" if titles else ""
 
 

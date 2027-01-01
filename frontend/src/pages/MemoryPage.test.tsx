@@ -22,10 +22,6 @@ vi.mock('../components/features/KnowledgeGraphManager', () => ({
   KnowledgeGraphManager: () => <div>Mock knowledge graph</div>,
 }));
 
-vi.mock('../components/features/WikiManager', () => ({
-  WikiManager: () => <div>Mock wiki</div>,
-}));
-
 vi.mock('../components/features/KnowledgeSourcesManager', () => ({
   KnowledgeSourcesManager: () => <div>Mock knowledge sources</div>,
 }));
@@ -55,7 +51,7 @@ describe('MemoryPage', () => {
     renderPage('/memory', { wiki: 1, knowledge: 3 });
 
     const badge = (section: RegExp) => within(screen.getByRole('tab', { name: section })).getByTestId('nav-badge');
-    expect(badge(/wiki/i)).toHaveAccessibleName('1 suggested wiki change');
+    expect(badge(/topics/i)).toHaveAccessibleName('1 suggested wiki change');
     expect(badge(/knowledge/i)).toHaveAccessibleName('3 possible duplicates in Knowledge');
     expect(screen.getAllByTestId('nav-badge')).toHaveLength(2);
   });
@@ -104,9 +100,9 @@ describe('MemoryPage', () => {
     expect(screen.getByText('Mock knowledge graph')).toBeInTheDocument();
   });
 
-  it('restores the wiki section from the query string', () => {
+  it('opens the topics for an old link to the wiki tab', () => {
     renderPage('/memory?tab=wiki');
-    expect(screen.getByText('Mock wiki')).toBeInTheDocument();
+    expect(screen.getByText('Mock topic manager')).toBeInTheDocument();
   });
 
   it('shows the lesser pages in the tab row only while they are open', async () => {

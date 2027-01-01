@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from janus import models
@@ -96,8 +96,8 @@ def list_pages(
     subject_type: str | None = None,
     subject_id: int | None = None,
     query: str | None = None,
-) -> list[tuple[models.WikiPage, int, str | None]]:
-    """The user's pages with their number of pending proposals and entity type, most recently updated first."""
+) -> list[tuple[models.WikiPage, int]]:
+    """The user's pages with their number of pending proposals, most recently updated first."""
     page, revision = models.WikiPage, models.WikiPageRevision
     pending = (
         select(func.count(revision.id))
@@ -105,12 +105,7 @@ def list_pages(
         .correlate(page)
         .scalar_subquery()
     )
-    entity = models.KnowledgeEntity
-    statement = (
-        select(page, pending, entity.entity_type)
-        .outerjoin(entity, and_(page.subject_type == ENTITY, entity.id == page.subject_id, entity.user_id == user_id))
-        .where(page.user_id == user_id)
-    )
+    statement = select(page, pending).where(page.user_id == user_id)
     if subject_type:
         statement = statement.where(page.subject_type == subject_type)
     if subject_id is not None:
@@ -119,7 +114,7 @@ def list_pages(
         like = f"%{query.strip()}%"
         statement = statement.where(or_(page.title.ilike(like), page.slug.ilike(like), page.body.ilike(like)))
     rows = db.execute(statement.order_by(page.updated_at.desc(), page.id.desc())).all()
-    return [(row[0], int(row[1] or 0), row[2]) for row in rows]
+    return [(row[0], int(row[1] or 0)) for row in rows]
 
 
 def _subject_title(db: Session, user_id: int, subject_type: str, subject_id: int) -> str | None:
@@ -190,13 +185,14 @@ def remove_orphans(db: Session, user_id: int) -> int:
         if row.user_edited:
             row.subject_id = None
         else:
-            _delete_page(db, row)
+            delete_page(db, row)
             removed += 1
     db.flush()
     return removed
 
 
-def _delete_page(db: Session, page: models.WikiPage) -> None:
+def delete_page(db: Session, page: models.WikiPage) -> None:
+    """Deletes a page and its revisions; its subpages move up a level. Does not flush."""
     # Subpages move up a level (SQLite does not enforce the ``SET NULL`` foreign key).
     db.execute(update(models.WikiPage).where(models.WikiPage.parent_id == page.id).values(parent_id=page.parent_id))
     db.execute(delete(models.WikiPageRevision).where(models.WikiPageRevision.page_id == page.id))

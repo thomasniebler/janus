@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { linkWikiPages } from '../../lib/wikiLinks';
 
-/** An app path such as `/memory?tab=wiki&wiki=…`; protocol-relative `//host` URLs are external. */
+/** An app path such as `/memory?tab=topics&wiki=…`; protocol-relative `//host` URLs are external. */
 const isAppPath = (href?: string): href is string => !!href && href.startsWith('/') && !/^\/[/\\]/.test(href);
 
 /** App links route through react-router (no full reload); every other link renders as before. */
