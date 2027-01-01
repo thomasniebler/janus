@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from fastapi import WebSocketDisconnect, status
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from janus import database, models
@@ -45,8 +45,11 @@ def _owe(user_id: int, conversation_id: int, again: bool = False) -> None:
     with database.SessionLocal() as db:
         row = db.get(models.ThreadReply, conversation_id)
         if row is None:
-            if db.get(models.Conversation, conversation_id) is None:
-                return  # deleted meanwhile
+            owned = select(models.Conversation.id).where(
+                models.Conversation.id == conversation_id, models.Conversation.user_id == user_id
+            )
+            if db.execute(owned).first() is None:
+                return  # deleted meanwhile, or not this user's
             db.add(models.ThreadReply(conversation_id=conversation_id, user_id=user_id))
         elif again:
             row.attempts = 0
