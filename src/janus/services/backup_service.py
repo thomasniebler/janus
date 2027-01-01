@@ -381,7 +381,8 @@ def run_due(now: datetime | None = None) -> threading.Thread | None:
         except Exception as exc:
             logger.exception("The backup failed")
             first = _last_error is None
-            _last_error = str(exc)[:200] or type(exc).__name__
+            # Only the kind of failure is kept for the status page; the log has the details.
+            _last_error = type(exc).__name__
             if first:
                 _report_failure()
         finally:
