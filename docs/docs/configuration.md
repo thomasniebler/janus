@@ -98,6 +98,10 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `runtime_trigger_worker_enabled` | `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED` | `true` | Runs queued, scheduled and event automations. When off, automations stay queued. See [Automations](runtime-triggers.md). |
 | `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per automation run before it is marked exhausted. |
 | `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `0` | Base retry delay, doubled each retry. `0` retries on the next poll. |
+| `backup_enabled` | `JANUS_BACKUP_ENABLED` | `true` | Writes a nightly backup of the data directory. See [Backups](operations.md#backups). |
+| `backup_dir` | `JANUS_BACKUP_DIR` | `backups` in the data directory | Where backups are written. |
+| `backup_keep` | `JANUS_BACKUP_KEEP` | `14` | How many backups are kept. |
+| `backup_passphrase` | `JANUS_BACKUP_PASSPHRASE` | (none) | Encrypts backups. Without it they are plain files readable by their owner only. |
 | `retention_event_log_days` | `JANUS_RETENTION_EVENT_LOG_DAYS` | `90` | Days the event log keeps a row. `0` keeps it forever. |
 | `retention_run_days` | `JANUS_RETENTION_RUN_DAYS` | `180` | Days a finished automation run keeps its row and step details, at least 30. `0` keeps them forever. Chats, memory and mail never leave. |
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |

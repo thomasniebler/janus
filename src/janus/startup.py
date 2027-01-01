@@ -68,7 +68,7 @@ def _run_trigger_scheduler_tick(now=None) -> None:
     """
     # Imported lazily for the same reason as the handler factory below.
     from janus import builtin_triggers, delegation_runtime, trigger_definition_service
-    from janus.services import janus_notes, retention
+    from janus.services import backup_service, janus_notes, retention
 
     db = database.SessionLocal()
     try:
@@ -92,6 +92,10 @@ def _run_trigger_scheduler_tick(now=None) -> None:
         retention.prune_due(database.SessionLocal)  # by the real clock, whatever `now` a caller passes
     except Exception:  # noqa: BLE001 - retried on the next pass
         logger.exception("Retention pass failed")
+    try:
+        backup_service.run_due()
+    except Exception:  # noqa: BLE001 - retried on the next poll
+        logger.exception("Starting the backup failed")
     _start_coach_checks(now)
     # Answers from remote agents that arrive later (after the other instance's owner approved them). The checks
     # call other hosts, so they run on their own daemon thread: an unreachable peer must not delay triggers.

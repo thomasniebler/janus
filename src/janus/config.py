@@ -211,6 +211,12 @@ class Settings(BaseSettings):
             "JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS", "runtime_trigger_retry_backoff_seconds"
         ),
     )
+    backup_enabled: bool = Field(default=True, validation_alias=AliasChoices("JANUS_BACKUP_ENABLED", "backup_enabled"))
+    backup_dir: Path | None = Field(default=None, validation_alias=AliasChoices("JANUS_BACKUP_DIR", "backup_dir"))
+    backup_keep: int = Field(default=14, ge=1, validation_alias=AliasChoices("JANUS_BACKUP_KEEP", "backup_keep"))
+    backup_passphrase: str | None = Field(
+        default=None, validation_alias=AliasChoices("JANUS_BACKUP_PASSPHRASE", "backup_passphrase")
+    )
     retention_event_log_days: int = Field(
         default=90,
         ge=0,
@@ -513,6 +519,10 @@ class Settings(BaseSettings):
             "runtime_trigger_max_attempts": self.runtime_trigger_max_attempts,
             "knowledge_index_worker_enabled": self.knowledge_index_worker_enabled,
             "runtime_trigger_retry_backoff_seconds": self.runtime_trigger_retry_backoff_seconds,
+            "backup_enabled": self.backup_enabled,
+            "backup_dir": str(self.backup_dir) if self.backup_dir else None,
+            "backup_keep": self.backup_keep,
+            "backup_passphrase": "***" if self.backup_passphrase else None,
             "retention_event_log_days": self.retention_event_log_days,
             "retention_run_days": self.retention_run_days,
             "chat_tool_approval_timeout_seconds": self.chat_tool_approval_timeout_seconds,

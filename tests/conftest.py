@@ -30,6 +30,8 @@ sys.modules.setdefault("Xlib", _xlib_stub)
 
 os.environ["JANUS_SECRET_KEY"] = "test-secret-key-for-testing-only-32ch"
 os.environ["DATABASE_URL"] = "sqlite://"
+# No test gets a backup written behind its back; the backup tests call the service themselves.
+os.environ["JANUS_BACKUP_ENABLED"] = "false"
 _TEST_RUNTIME_DIR_HANDLE = tempfile.TemporaryDirectory(prefix="janus-runtime-tests-")
 _TEST_RUNTIME_DIR = Path(_TEST_RUNTIME_DIR_HANDLE.name)
 os.environ["XDG_DATA_HOME"] = str(_TEST_RUNTIME_DIR / "xdg-data")
