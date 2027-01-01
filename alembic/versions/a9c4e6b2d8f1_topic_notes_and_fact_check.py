@@ -1,7 +1,7 @@
 """Notes on topics, and which memory facts the review has checked for belonging in memory at all.
 
 Revision ID: a9c4e6b2d8f1
-Revises: e8b2d5f7a4c6
+Revises: f5a9c3e7d2b4
 Create Date: 2027-01-01 08:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a9c4e6b2d8f1"
-down_revision: str | Sequence[str] | None = "e8b2d5f7a4c6"
+down_revision: str | Sequence[str] | None = "f5a9c3e7d2b4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

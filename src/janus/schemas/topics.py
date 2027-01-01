@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from janus import models
 
@@ -15,6 +15,125 @@ class TopicRef(BaseModel):
 
     id: int
     title: str
+
+
+class KnowledgeRef(BaseModel):
+    """A concept, a person, a place or another entity, as its chip shows it."""
+
+    id: int
+    title: str
+    #: ``models.KnowledgeEntityType``.
+    type: str
+
+
+class _PageState(BaseModel):
+    """The wiki page of a topic or an entity, as a list shows it."""
+
+    page_id: int | None = None
+    #: The page has text.
+    written: bool = False
+    pending_proposals: int = 0
+
+
+class OverviewTopic(_PageState):
+    """One topic in the list."""
+
+    id: int
+    title: str
+    status: models.TopicStatus
+    pinned: bool
+    is_group: bool
+    parent_id: int | None = None
+    #: The entries of the overview's ``knowledge`` linked to it.
+    knowledge_ids: list[int]
+    last_seen_at: datetime
+
+
+class OverviewKnowledge(_PageState):
+    """One knowledge entry in the list, and the topics it belongs to."""
+
+    #: Null for a page whose subject is gone and that stayed because the user edited it.
+    id: int | None = None
+    title: str
+    #: ``models.KnowledgeEntityType``, or ``page`` without a subject.
+    type: str
+    topic_ids: list[int]
+    #: No source mentions it, so it stays away once deleted.
+    can_delete: bool
+    #: One of the overview's ``groups``.
+    group_id: int | None = None
+    #: Not worth a page: shown apart from the rest.
+    put_away: bool = False
+    updated_at: datetime
+
+
+class KnowledgeGroupRef(BaseModel):
+    """A group of knowledge entries."""
+
+    id: int
+    name: str
+
+
+class GroupSuggestion(BaseModel):
+    """Entries Janus would put into one group, or put away."""
+
+    id: int
+    kind: Literal["group", "put_away"]
+    #: The group's name; null for ``put_away``.
+    name: str | None = None
+    entry_ids: list[int]
+
+
+class TopicsOverview(BaseModel):
+    """Every topic and every knowledge entry with a page, and how the entries are grouped."""
+
+    topics: list[OverviewTopic]
+    knowledge: list[OverviewKnowledge]
+    groups: list[KnowledgeGroupRef]
+    group_suggestions: list[GroupSuggestion]
+
+
+class GroupDecision(BaseModel):
+    """The answer to one suggestion; name and entries as the user left them."""
+
+    id: int
+    accept: bool
+    name: str | None = None
+    entry_ids: list[int] | None = None
+
+
+class GroupDecisions(BaseModel):
+    """Answers to suggestions, applied together."""
+
+    decisions: list[GroupDecision] = Field(min_length=1, max_length=50)
+
+
+class GroupName(BaseModel):
+    """The name of a group."""
+
+    name: str
+
+
+class EntryPlace(BaseModel):
+    """Where an entry stands: in a group (by name, created if new), in none, or put away."""
+
+    group: str | None = None
+    put_away: bool = False
+
+
+class SortingAgain(BaseModel):
+    """Whether Janus will look at the ungrouped entries again."""
+
+    entries: int
+    #: The automation that suggests groups is on.
+    enabled: bool
+
+
+class KnowledgeCreate(BaseModel):
+    """A concept the user adds by hand."""
+
+    name: str
+    topic_id: int | None = None
 
 
 class TopicSummary(BaseModel):
@@ -148,6 +267,8 @@ class TopicContents(BaseModel):
     #: The newest mentions; ``mention_count`` counts all of them.
     mentions: list[TopicMention]
     mention_count: int
+    #: Entities its sources mention most, not linked yet.
+    suggested_knowledge: list[KnowledgeRef]
 
 
 class TopicNoteResponse(BaseModel):

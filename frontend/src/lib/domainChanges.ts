@@ -32,7 +32,7 @@ export const DOMAIN_QUERY_KEYS = {
     ['knowledge-extraction'],
     ['suggestion-counts'],
   ],
-  wiki: [['waiting'], ['wiki-pages'], ['wiki-page'], ['suggestion-counts']],
+  wiki: [['waiting'], ['topics', 'overview'], ['wiki-pages'], ['wiki-page'], ['suggestion-counts']],
   // The adaptive state, its history and Janus's proposals (JAN-301) too.
   character: [['waiting'], ['character-profile'], ['character-state'], ['character-state-history'], ['character-state-proposals'], ['suggestion-counts']],
   // A proposal's blocked tools follow the unattended switch, so a policy change refreshes the review cards.

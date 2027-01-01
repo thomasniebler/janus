@@ -1,6 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { resumeStubbedChat } from './helpers';
+import { api, resumeStubbedChat } from './helpers';
 
 // JAN-251: Janus acts on the page the user sees. The e2e account has no LLM and
 // no mail, so the mail list comes from fixtures (`page.route`) and the chat
@@ -192,12 +192,17 @@ test('Janus prefills the manual topic form on Memory -> Topics but never submits
     },
   ]);
 
+  const finished = await (
+    await api(page, 'post', '/api/topics/', { title: 'Old shed', summary: 'Done.', marker_keywords: ['shed'] })
+  ).json();
+  await api(page, 'patch', `/api/topics/${finished.id}`, { status: 'resolved' });
   await page.goto('/memory?tab=topics');
-  await expect(page.getByRole('heading', { name: 'Your topics' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Finished/ })).toBeVisible();
+  await expect(page.getByText('Old shed')).toHaveCount(0);
   const sidebar = await ask(page, 'draft a topic about the garden');
 
   expect(results.map((result) => result.ok)).toEqual([true, true]);
-  await expect(page.getByRole('combobox').filter({ hasText: 'Active' })).toHaveValue('all');
+  await expect(page.getByRole('list', { name: 'Finished topics' })).toContainText('Old shed');
   await expect(page.getByLabel('Manual topic title')).toHaveValue('Garden');
   await expect(page.getByLabel('Manual topic description')).toHaveValue('Plans for the garden');
   await expect(page.getByLabel('Manual topic marker keywords')).toHaveValue('seeds, soil');
@@ -205,4 +210,5 @@ test('Janus prefills the manual topic form on Memory -> Topics but never submits
 
   await sidebar.getByRole('button', { name: 'Undo prefill_form · topic.create' }).click();
   await expect(page.getByLabel('Manual topic title')).toHaveValue('');
+  await api(page, 'delete', `/api/topics/${finished.id}`);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { answerConfirm, api, confirmDialog, resetUtilityModel, setCloudUtilityModel } from './helpers';
+import { answerConfirm, confirmDialog, resetUtilityModel, setCloudUtilityModel } from './helpers';
 
 const EXTRACTION_WARNING = 'Send ingested text to a cloud model?';
 const SYNTHESIS_WARNING = 'Send passages to a cloud model?';
@@ -33,6 +33,7 @@ test.describe('Memory page', () => {
     await page.goto('/memory?tab=topics');
     await expect(page.getByRole('heading', { name: 'Topics', exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'New', exact: true }).click();
     await page.getByLabel('Manual topic title').fill(title);
     await page.getByLabel('Manual topic description').fill('Created by a Playwright e2e test.');
     await page.getByLabel('Manual topic marker keywords').fill('e2e-test-marker');
@@ -156,39 +157,33 @@ test.describe('Memory page', () => {
     await expect(page.getByText(/1 flagged/)).toBeVisible();
   });
 
-  test('turns wiki synthesis on and off and follows a topic to its wiki page', async ({ page }) => {
-    await page.goto('/memory?tab=wiki');
-    await expect(page.getByRole('heading', { name: 'Wiki', exact: true })).toBeVisible();
-    await expect(page.getByText(/No pages yet/)).toBeVisible();
+  test('turns wiki synthesis on and off and writes the text of a topic', async ({ page }) => {
+    await page.goto('/memory?tab=topics');
+    await expect(page.getByText(/No topic is running/)).toBeVisible();
 
+    await page.getByRole('button', { name: 'Text settings' }).click();
     const toggle = page.getByRole('checkbox', { name: 'Wiki synthesis' });
     await toggle.click();
     await expect(confirmDialog(page, SYNTHESIS_WARNING)).toHaveCount(0);
     await expect(toggle).toBeChecked();
     await page.reload();
-    await expect(page.getByRole('checkbox', { name: 'Wiki synthesis' })).toBeChecked();
-    await page.getByRole('checkbox', { name: 'Wiki synthesis' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Wiki synthesis' })).not.toBeChecked();
+    await page.getByRole('button', { name: 'Text settings' }).click();
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
 
     const title = `E2E Wiki Topic ${Date.now()}`;
-    await page.goto('/memory?tab=topics');
+    await page.getByRole('button', { name: 'New', exact: true }).click();
     await page.getByLabel('Manual topic title').fill(title);
     await page.getByLabel('Manual topic description').fill('Created by the wiki e2e test.');
     await page.getByLabel('Manual topic marker keywords').fill('e2e-wiki-marker');
     await page.getByRole('button', { name: /save topic/i }).click();
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
 
-    await page.getByTestId('topic-page').getByRole('link', { name: 'Wiki page' }).click();
-    await expect(page).toHaveURL(/tab=wiki&topic=\d+/);
-    await expect(page.getByText(/This topic has no wiki page yet/)).toBeVisible();
-
-    // Synthesis needs a model, so create the (empty) page through the API and edit it in the UI.
-    const topicId = Number(new URL(page.url()).searchParams.get('topic'));
-    await api(page, 'post', '/api/wiki/pages', { subject_type: 'topic', subject_id: topicId });
-    await page.reload();
+    // Synthesis needs a model, so the user writes the text.
+    await page.getByRole('button', { name: 'Write it myself' }).click();
     const wikiPage = page.getByLabel('Wiki page');
-    await expect(wikiPage.getByRole('heading', { name: title })).toBeVisible();
-    await expect(wikiPage.getByText(/Not written yet/)).toBeVisible();
+    await expect(wikiPage.getByText(/No text yet/)).toBeVisible();
 
     for (const text of ['First version of my notes.', 'Second version of my notes.']) {
       await wikiPage.getByRole('button', { name: 'Edit' }).click();
@@ -207,7 +202,6 @@ test.describe('Memory page', () => {
     await page.reload();
     await expect(page.getByLabel('Wiki page').getByText('First version of my notes.')).toBeVisible();
 
-    await page.goto('/memory?tab=topics');
     await page.getByRole('button', { name: `Delete topic "${title}"` }).click();
     await answerConfirm(page, 'Delete topic?', 'Delete');
     await expect(page.getByText(title)).toHaveCount(0);
@@ -251,7 +245,9 @@ test.describe('Memory page', () => {
     });
 
     test('asks before wiki synthesis sends passages to the cloud model', async ({ page }) => {
-      await page.goto('/memory?tab=wiki');
+      const openSettings = () => page.getByRole('button', { name: 'Text settings' }).click();
+      await page.goto('/memory?tab=topics');
+      await openSettings();
       const synthesis = page.getByRole('checkbox', { name: 'Wiki synthesis' });
       await expect(page.getByText('openai/gpt-4o-mini is a cloud model', { exact: false })).toBeVisible();
       await expect(synthesis).not.toBeChecked();
@@ -263,12 +259,14 @@ test.describe('Memory page', () => {
       await answerConfirm(page, SYNTHESIS_WARNING, 'Cancel');
       await expect(synthesis).not.toBeChecked();
       await page.reload();
+      await openSettings();
       await expect(page.getByRole('checkbox', { name: 'Wiki synthesis' })).not.toBeChecked();
 
       await page.getByRole('checkbox', { name: 'Wiki synthesis' }).click();
       await answerConfirm(page, SYNTHESIS_WARNING, 'Turn on');
       await expect(page.getByRole('checkbox', { name: 'Wiki synthesis' })).toBeChecked();
       await page.reload();
+      await openSettings();
       await expect(page.getByRole('checkbox', { name: 'Wiki synthesis' })).toBeChecked();
 
       await page.getByRole('checkbox', { name: 'Wiki synthesis' }).click();

@@ -5,10 +5,10 @@ Janus keeps what it learns about you in a few layers. Each layer has a tab or a 
 | Layer | What it holds | Where you manage it |
 |---|---|---|
 | Agent memory | Short facts about you and your work, checked overnight | `/memory` → **About you**, **All facts** |
-| Topics | Ongoing subjects, backed by evidence from mail | `/memory` → **Topics** |
+| Topics | What is going on in your life, backed by evidence from mail | `/memory` → **Topics** |
+| Knowledge entries | What lasts: concepts, people, places and more, each with a page and its topics | `/memory` → **Topics** → **Knowledge** |
 | Documents | Files and mail attachments Janus can search | `/memory` → **Documents** |
 | Knowledge | Searchable passages, plus people, organizations and projects and how they relate | `/memory?tab=knowledge`, linked from **About you** |
-| Wiki | One page per topic or busy entity, with citations | `/memory` → **Wiki** |
 | Year in Review | Your year as a timeline per topic, computed from the layers above | `/memory` → **Year in Review** |
 | Character | Who Janus is and how it talks to you | Settings → **Character** |
 | Skills | Reusable instructions Janus loads when they apply | Memory → **Skills** |
@@ -109,16 +109,50 @@ Without an embedding model, search falls back to keyword matching.
 
 ## Topics
 
-A topic is an ongoing subject, such as a project, a deal or a trip. Janus uses active topics to group the digest, in the dashboard's topic widget, and as context in chat.
+A topic is something going on, such as a project, a deal or a trip, and it ends one day. **Knowledge** is what stays: a concept, a person, a place, an organization. The Topics tab holds both, and the switch at the top of the list changes between them. Every topic and every knowledge entry has one page.
+
+- **Topics** lists the running topics, pinned ones first, then the latest. The arrow next to a topic shows its subtopics and its knowledge. **Watching**, **Snoozed**, **Finished** and **Ignored** are folded away below.
+- **Knowledge** lists the entries under their [groups](#group-knowledge). Without groups it is one list, by date or name and by kind.
+- **The search** covers both lists and the text of the pages.
+- **New versions to check** names the pages for which Janus [proposes a new text](#reading-and-editing).
+
+On a wide screen a page opens beside the list, on a phone in its place.
+
+### Link topics and knowledge
+
+Knowledge can belong to any number of topics. It stays when a topic is finished or deleted.
+
+- **On a topic's page**, **Link something** finds concepts, people, places and other topics by name. When nothing has the name, **New concept** makes an entry. Below, Janus offers what the topic's mail mentions often.
+- **On an entry's page**, **Came up in** names its topics, finished ones too. **Link a topic** adds one.
+- **×** takes something out. Both sides stay.
+- Linking a topic files it under the other one as a **subtopic**. A topic sits under one other topic at most, so it moves there.
+
+What you link or create is kept even when no source mentions it. You can delete an entry as long as no source mentions it; otherwise Janus would find it again.
+
+### Group knowledge
+
+Groups are the headings of the Knowledge list, such as "Travel" or "Home and building". An entry is in one group at most.
+
+Janus suggests groups when at least 10 entries have none. **I can sort this list** appears above the entries; **Look at it** shows every suggested group:
+
+- Change its name, or take entries out with **×**.
+- **Use this group** or **No** answers one, **Use all groups** takes them all with your changes.
+- **Put away** is for entries that only came up in passing, such as the sender of a newsletter. They lose their text and leave the list, and the search still finds them. Janus never suggests this for what you linked, created or edited.
+
+Nothing moves before you answer, and Janus asks about each entry once. **Suggest groups for these**, under **Not in a group yet**, lets it think again.
+
+You can also do it by hand. An entry's page has **Put into a group**, which makes a new group when none has the name, and **Put away** or **Bring back**. Unfold a group to **Rename** or **Dissolve** it; its entries stay. Linking an entry that is put away to a topic brings it back.
+
+The suggestions come from the automation that [writes the pages](#writing-pages), so they need **Wiki synthesis** switched on. The utility model sees the names, kinds, short descriptions and topics of the entries.
+
+Janus uses active topics to group the digest, in the dashboard's topic widget, and as context in chat.
 
 ### How topics appear
 
 - **From mail.** When mail is processed, Janus extracts topics from messages in scope. By default that is IMPORTANT and DIGEST mail; SPAM and IGNORE mail never counts.
-- **Manually.** Create a topic on the Topics tab with a title, a description and **marker keywords**. Mail that contains a marker keyword is attached to the topic.
+- **Manually.** Create a topic with **New** on the Topics tab, with a title, a description and **marker keywords**. Mail that contains a marker keyword is attached to the topic.
 - **In chat.** The `topics` toolbox lets Janus list, search, create and update topics, and put threads, tasks and automations under one.
-- **As a group.** **New group** on the Wiki tab creates a group topic that gathers other topics and pages, such as "ETO Explorer" above its parts, or "AI" above everything about AI. With marker keywords it also [gathers new mail](#how-groups-gather-mail). It stays out of the dashboard's topic widget and the briefing. See [Page tree and links](#page-tree-and-links).
-
-A topic can sit under a more abstract topic. Filing its wiki page under another topic's page makes it a subtopic.
+- **As a group.** **New** → **Group** creates a topic that only gathers others, such as "ETO Explorer" above its parts, or "AI" above everything about AI. Fill it with **Link something** on its page. With marker keywords it also [gathers new mail](#how-groups-gather-mail). It stays out of the dashboard's topic widget and the briefing.
 
 An extracted topic starts as a **candidate**. It becomes **active** once enough distinct emails mention it (two by default).
 
@@ -130,7 +164,7 @@ An extracted topic starts as a **candidate**. It becomes **active** once enough 
 | resolved | Done |
 | ignored | Never updated again |
 
-You can **pin** a topic to keep it visible. A pinned topic also gets a wiki page.
+You can **pin** a topic to keep it visible. A pinned topic also gets a text written by Janus.
 
 ### How groups gather mail
 
@@ -150,11 +184,11 @@ In the digest, a mail that belongs to a group is listed under the group.
 - **Mail** that the rules above would give to this group and that is in no group yet.
 - **Topics** that are filed nowhere yet and whose title contains a keyword, or else more than half of whose mail fits. Untick what should stay where it is.
 
-Then **Add … and file …** adds the mail and makes the ticked topics subtopics. Nothing is deleted, and a topic keeps its status and its mail. You can repeat it at any time; it finds only what is new. To take a topic out again, use **Filed under** on its wiki page.
+Then **Add … and file …** adds the mail and makes the ticked topics subtopics. Nothing is deleted, and a topic keeps its status and its mail. You can repeat it at any time; it finds only what is new. To take a topic out again, use **×** next to it on the group's page.
 
 ### The topic page
 
-**Open** on the Topics tab, and every topic label in the app, lead to the page of a topic. It gathers what belongs to it:
+The list and every topic label in the app lead to the page of a topic. It shows its text, or its description until one is written, what you [linked](#link-topics-and-knowledge), and what happens about it:
 
 - **Threads**, with what Janus is doing in each. **Talk about this** starts a new one; Janus knows what topic it is about.
 - **Your tasks**. Tick them off there, or add one.
@@ -162,9 +196,9 @@ Then **Add … and file …** adds the mail and makes the ticked topics subtopic
 - **Artifacts** Janus made for it, such as a comparison or a letter.
 - **Mentioned in:** the newest mail about the topic, and events made from the topic or from that mail.
 
-Above all that stand its [notes](#notes-on-a-topic). Topics filed under it are listed as **Subtopics**. The page of a group shows only its subtopics and its mail.
+Above all that stand its [notes](#notes-on-a-topic). The page of a group shows only what is linked to it and its mail.
 
-A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic keeps everything that belonged to it, except its notes.
+A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic deletes its text and its notes and keeps everything else that belonged to it.
 
 ### Notes on a topic
 
@@ -199,7 +233,7 @@ The **Year in Review** tab (`/memory?tab=review`) shows a calendar year grouped 
 - **Topics through the year:** one row per topic and one column per month. The number is how much happened; a stronger color means a busier month.
 - **Timeline:** select a topic to read its year month by month. Tasks, events and important mail come first when a month is crowded, and an email thread is listed once.
 
-A subtopic counts toward the topic at the top of its tree, so filing topics under a group on the [Wiki tab](#page-tree-and-links) also tidies the review.
+A subtopic counts toward the topic at the top of its tree, so filing topics [under a group](#link-topics-and-knowledge) also tidies the review.
 
 What a topic's timeline contains:
 
@@ -299,47 +333,39 @@ Janus merges two entities on its own only when their normalized names or aliases
 
 The **Entities** list below can be searched and filtered by type. Select an entity to see its mentions and relations.
 
-## Wiki
+## Page texts
 
-The wiki holds one page per active or pinned topic, and one per entity mentioned in at least five passages. Each page is Markdown written from the passages and memory facts behind its subject. Statements cite their sources with `[n]` markers.
+Janus can write the text of a page: for every active or pinned topic, and for every entity mentioned in at least five passages or linked by you, unless it is [put away](#group-knowledge). These pages are your wiki. Each text is Markdown written from the passages and memory facts behind its subject. Statements cite their sources with `[n]` markers.
 
 ### Writing pages
 
-The **Wiki synthesis** switch on the Wiki tab turns the built-in automation `builtin.wiki` on or off. It is off by default. When on, it runs every 60 minutes:
+The **Wiki synthesis** switch behind the gear on the Topics tab turns the built-in automation `builtin.wiki` on or off. It is off by default. When on, it runs every 60 minutes:
 
 1. It creates missing pages.
 2. It finds pages whose inputs changed.
 3. It rewrites up to five of them with the utility model.
+4. It [suggests groups](#group-knowledge) for entries that have none.
 
 The same cloud-model warning as for entity extraction applies.
 
 ### Reading and editing
 
-Open a page from the list, or search the pages. Each page has two views:
+Each page has two views:
 
 - **Page:** the text. Click a `[n]` marker to jump to its source.
 - **Sources:** every citation with the passage or memory fact it points to, the linked entities and the linked facts. A source deleted since the page was written is marked as unavailable.
 
 You can edit a page yourself. From then on it is marked **Edited by you**, and Janus no longer overwrites it: its rewrites arrive as **proposed revisions** that you accept or dismiss.
 
-**History** lists every published revision. **Restore** brings an earlier one back.
+**Write it myself** starts the text of a topic that has none yet. **History** lists every published revision. **Restore** brings an earlier one back.
 
-### Page tree and links
+### Links between pages
 
-Pages can be nested. The page list on the Wiki tab is a tree: a page with pages under it shows how many it holds, and the arrow next to it opens them. A search shows the matching pages as a flat list.
+Below the text, **Linked from** lists the pages whose text links here, and **Subpages** the pages that were filed under an entry's page.
 
-- **New group** gathers pages under a new parent page. Give the group a title, for example "ETO Explorer", and tick the pages that belong to it. The group is a topic of its own. With **marker keywords** it also [gathers new mail](#how-groups-gather-mail). Janus writes its page as an overview of the pages under it.
-- **Filed under** on a page moves it under any other page, or back to the top level. A page cannot be moved under itself or one of its own subpages.
-- Topics nest the same way. Filing a topic page under another topic page makes it a subtopic of that topic, and a subtopic's page follows its topic.
+Pages link each other with `[[Page Title]]` (or `[[Page Title|label]]`). When Janus writes a page, it is told the titles of its parent, its subpages, the knowledge linked to it and the pages named in its sources, and links those where the text mentions them. A new page shows up as a link the next time Janus rewrites a page anyway.
 
-Above the title, the breadcrumb shows the pages above the open one. Below the text:
-
-- **Subpages** lists the pages filed directly under it.
-- **Linked from** lists the pages whose text links here.
-
-Pages link each other with `[[Page Title]]` (or `[[Page Title|label]]`). When Janus writes a page, it is told the titles of its parent, its subpages and the pages named in its sources, and links those where the text mentions them. A new page shows up as a link the next time Janus rewrites a page anyway.
-
-A page with subpages is written from its own sources plus the passages its subpages cite, so a group page has something to cite even without sources of its own. It is rewritten when its subpages, or the passages they cite, change.
+A topic's text is written from its own sources plus the passages that its subtopics and its linked knowledge cite, so a group has something to cite even without sources of its own. It is rewritten when they, or the passages they cite, change.
 
 ### Proposed edits from chat
 
@@ -347,7 +373,7 @@ With the `wiki.propose` toolbox, Janus can propose a new text for a page from ch
 
 ### Graph view
 
-The **Pages / Graph** switch on the Wiki tab shows how your topics and entities connect:
+**Graph** at the top of the Topics tab shows how your topics and entities connect:
 
 - **topic → entity** edges, weighted by the passages that link them;
 - **entity → entity** edges, labelled with the relation.

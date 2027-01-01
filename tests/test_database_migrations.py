@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +12,7 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from asgi_client import SyncASGIClient
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import MetaData, create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -3337,7 +3338,7 @@ def test_memory_fact_screened_at_migration_leaves_existing_facts_to_be_checked(t
     alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     try:
-        command.upgrade(alembic_config, "e8b2d5f7a4c6")
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
         with engine.begin() as connection:
             connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
             connection.execute(
@@ -3351,9 +3352,93 @@ def test_memory_fact_screened_at_migration_leaves_existing_facts_to_be_checked(t
             row = connection.execute(text("SELECT summary, screened_at FROM agent_memory_facts")).one()
         assert row == ("Wants a topic created", None)
         assert "topic_notes" in inspect(engine).get_table_names()
-        command.downgrade(alembic_config, "e8b2d5f7a4c6")
+        command.downgrade(alembic_config, "f5a9c3e7d2b4")
         columns = {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
         assert "screened_at" not in columns and "summary" in columns
         assert "topic_notes" not in inspect(engine).get_table_names()
+    finally:
+        engine.dispose()
+
+
+def test_knowledge_groups_migration_leaves_entries_ungrouped(tmp_path):
+    """Existing entries keep their data and mentions, stand in no group and are not put away; down and up again."""
+    database_url = f"sqlite:///{tmp_path / 'knowledge-groups.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    state = "SELECT name, kept, group_id, put_away, sorted_at FROM knowledge_entities"
+    try:
+        command.upgrade(alembic_config, "c4e8a2f6b1d9")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO knowledge_entities (id, user_id, entity_type, name, normalized_name, aliases, kept, "
+                    "created_at, updated_at) VALUES (7, 1, 'concept', 'Kanban', 'kanban', '[]', 1, "
+                    "'2026-12-01', '2026-12-01')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO knowledge_mentions (user_id, chunk_id, entity_id, created_at) "
+                    "VALUES (1, 3, 7, '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
+        with engine.connect() as connection:
+            assert tuple(connection.execute(text(state)).one()) == ("Kanban", 1, None, 0, None)
+            assert connection.execute(text("SELECT count(*) FROM knowledge_mentions")).scalar_one() == 1
+        command.downgrade(alembic_config, "c4e8a2f6b1d9")
+        with engine.connect() as connection:
+            assert not inspect(connection).has_table("knowledge_groups")
+            assert connection.execute(text("SELECT name, kept FROM knowledge_entities")).one() == ("Kanban", 1)
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
+    finally:
+        engine.dispose()
+
+
+def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
+    """An entity page under a topic's page becomes a link and is kept; anything else stays as it was."""
+    database_url = f"sqlite:///{tmp_path / 'topic-knowledge.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "e8b2d5f7a4c6")
+        metadata = MetaData()
+        metadata.reflect(engine)
+        now = datetime(2026, 12, 1)
+        stamps = {"created_at": now, "updated_at": now}
+        with engine.begin() as connection:
+            connection.execute(
+                metadata.tables["tracked_topics"].insert(),
+                {"id": 5, "user_id": 1, "slug": "move", "title": "Move", "status": "ACTIVE", "origin": "USER"}
+                | {"first_seen_at": now, "last_seen_at": now, "pinned": False, "user_confirmed": True}
+                | {"is_group": False}
+                | stamps,
+            )
+            for entity_id, name in ((7, "Kanban"), (8, "Mira")):
+                connection.execute(
+                    metadata.tables["knowledge_entities"].insert(),
+                    {"id": entity_id, "user_id": 1, "entity_type": "concept", "name": name}
+                    | {"normalized_name": name.lower(), "aliases": []}
+                    | stamps,
+                )
+            for page_id, kind, subject, parent in ((1, "topic", 5, None), (2, "entity", 7, 1), (3, "entity", 8, None)):
+                connection.execute(
+                    metadata.tables["wiki_pages"].insert(),
+                    {"id": page_id, "user_id": 1, "slug": f"p{page_id}", "title": f"P{page_id}", "subject_type": kind}
+                    | {"subject_id": subject, "parent_id": parent, "body": "", "citations": [], "user_edited": False}
+                    | stamps,
+                )
+        command.upgrade(alembic_config, "c4e8a2f6b1d9")
+        with engine.connect() as connection:
+            links = connection.execute(text("SELECT user_id, topic_id, entity_id FROM topic_knowledge")).all()
+            kept = connection.execute(text("SELECT id, kept FROM knowledge_entities ORDER BY id")).all()
+        assert [tuple(row) for row in links] == [(1, 5, 7)]
+        assert [(row_id, bool(value)) for row_id, value in kept] == [(7, True), (8, False)]
+        command.downgrade(alembic_config, "e8b2d5f7a4c6")
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT count(*) FROM knowledge_entities")).scalar() == 2
+            assert not inspect(connection).has_table("topic_knowledge")
     finally:
         engine.dispose()
