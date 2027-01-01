@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.48.0](https://github.com/thomasniebler/janus/compare/v1.47.0...v1.48.0) (2027-01-01)
+
+
+### Features
+
+* **evals:** a labelled mail set measures how well important mail is surfaced ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* mail and search (roadmap milestone 4) ([#303](https://github.com/thomasniebler/janus/issues/303)) ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **mail:** conversations, the Sent folder and who waits for whom ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **mail:** file clear bulk mail without a model and tell the classifier what is known ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **mail:** learn from the user's own corrections ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **mail:** put a drafted mail into the mailbox's Drafts folder ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **memory:** golden questions for memory retrieval and a better keyword ranking without FTS5 ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **search:** a search field for the whole app with Ctrl/Cmd+K ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **search:** find other forms of a word in history and stored mail ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **search:** one find tool over everything Janus has stored ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+* **ui:** keep only Chat and Day as start pages ([875e0cc](https://github.com/thomasniebler/janus/commit/875e0ccd8bc13d531742d113dda3628dad79386d))
+
 ## [1.47.0](https://github.com/thomasniebler/janus/compare/v1.46.0...v1.47.0) (2027-01-01)
 
 
