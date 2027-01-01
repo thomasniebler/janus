@@ -50,6 +50,9 @@ STEER_FRAME_TYPE = "steer"
 STOPPED_FRAME = "__STOPPED__"
 #: Ends a stopped reply, live and as stored, so a reload and the model both see it.
 STOPPED_NOTE = "\n\n_Stopped._"
+#: The question under a reply that paused at its step limit; its one answer goes on, *Skip* leaves it.
+PAUSED_QUESTION = "Shall I go on?"
+PAUSED_ANSWER = "Continue"
 STEERED_PREFIX = "__STEERED__:"
 STEER_INLINE = "inline"
 STEER_NEXT = "next"
@@ -349,6 +352,8 @@ __all__ = [
     "STEERED_PREFIX",
     "STEER_FRAME_TYPE",
     "STEER_INLINE",
+    "PAUSED_ANSWER",
+    "PAUSED_QUESTION",
     "STEER_NEXT",
     "STOPPED_FRAME",
     "STOPPED_NOTE",

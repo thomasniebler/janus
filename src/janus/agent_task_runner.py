@@ -32,6 +32,8 @@ from langchain_core.language_models import BaseLanguageModel
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import BaseTool
 
+from janus.services.agent_events import EXECUTION_LIMIT_OUTPUT_PREFIX
+
 #: Default bound on tool-calling rounds for one human-absent agent task. A
 #: trigger definition may set its own, or switch it off (``max_tool_calls``).
 AGENT_TASK_MAX_ITERATIONS = 8
@@ -56,7 +58,7 @@ AGENT_TOOL_RESULT_MAX_CHARS = 500
 #: an unattended run that placeholder would be persisted as the automation's
 #: result and rendered to the user as though the work had been done, so it is
 #: detected and converted into a failure instead.
-_EXECUTION_LIMIT_OUTPUT_PREFIX = "Agent stopped due to"
+_EXECUTION_LIMIT_OUTPUT_PREFIX = EXECUTION_LIMIT_OUTPUT_PREFIX
 
 
 class AgentTaskLimitError(RuntimeError):
