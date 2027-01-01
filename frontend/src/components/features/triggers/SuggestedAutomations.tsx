@@ -193,7 +193,7 @@ const ProposalCard: React.FC<ProposalCardProps> = ({ proposal, tools, catalog, b
 
       {proposal.proposal_rationale && (
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Janus says</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{proposal.template ? 'From a template' : 'Janus says'}</span>
           <p data-testid="proposal-rationale" className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-300">
             {proposal.proposal_rationale}
           </p>

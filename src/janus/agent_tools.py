@@ -74,7 +74,14 @@ def _only(tools: Iterable[BaseTool], names: frozenset[str]) -> list[BaseTool]:
 
 
 _MAIL_READ_TOOLS = frozenset(
-    {"search_emails", "read_mailbox_email", "get_email_detail", "get_email_details_batch", "list_mail_accounts"}
+    {
+        "search_emails",
+        "read_mailbox_email",
+        "get_email_detail",
+        "get_email_details_batch",
+        "list_mail_accounts",
+        "list_waiting_mail",
+    }
 )
 _MAIL_LABEL_TOOLS = frozenset({"relabel_email", "relabel_emails_batch"})
 _MAIL_SEND_TOOLS = frozenset({"send_email", "save_email_draft"})

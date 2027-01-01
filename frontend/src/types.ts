@@ -689,6 +689,8 @@ export interface TriggerProposal extends TriggerDefinition {
   untrusted_context: string[];
   /** Something read in the drafting turn looked like a prompt injection (JAN-127); labelled, not blocked. */
   injection_suspected: boolean;
+  /** The ready-made automation the user started this from; absent for Janus's own drafts. */
+  template?: string | null;
   /** When it would first run if approved now (schedules only). */
   next_occurrence: string | null;
   supersedes: TriggerProposalSupersedes | null;

@@ -258,6 +258,11 @@ stored opens with `read_mailbox_email`, straight from the mailbox. Questions
 from a [peer](integrations.md#letting-another-janus-ask-this-one) without
 **Full answers** see only stored mail.
 
+`list_waiting_mail` lists what waits for an answer in both directions: mail
+of the last two weeks that needs your reply, and mail you sent with a question
+that nobody answered for two days or more, as the
+[Day page](inbox.md) shows them.
+
 ## Relabel mail
 
 `mail.label` · recommended. Change a message's label (IMPORTANT, DIGEST,

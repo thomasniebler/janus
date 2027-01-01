@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from thread_fixtures import main_chat
+from thread_fixtures import main_chat, wait_until
 from thread_fixtures import model as model
 from thread_fixtures import user as user
 
@@ -105,8 +105,11 @@ def test_a_long_answer_is_cut_for_the_button():
     assert push_buttons._short("  Yes,\n please  ") == "Yes, please"
 
 
-def test_pressing_an_answer_settles_the_question_without_a_session(client, db, user):
-    """No cookie and no CSRF header: the token alone answers, and only once."""
+def test_pressing_an_answer_settles_the_question_without_a_session(client, db, user, model):
+    """No cookie and no CSRF header: the token alone answers, and only once.
+
+    The answer starts the thread's reply on another thread; the scripted model lets it finish before the checks.
+    """
     phone = Phone(db, user)
     question = _asking_thread(db, user, main_chat(client), ["Yes", "No"])
     token = _question_push(phone)["action_token"]
@@ -116,7 +119,9 @@ def test_pressing_an_answer_settles_the_question_without_a_session(client, db, u
     answer = client.post(URL, json={"token": token, "action": "answer-1"})
 
     assert answer.status_code == 204
-    db.expire_all()
+    thread_id = question.message.conversation_id
+    messages = db.query(models.ConversationMessage).filter_by(conversation_id=thread_id)
+    wait_until(lambda: db.expire_all() or messages.count() >= 3)  # the question, the answer, the thread's reply
     stored = db.get(models.ConversationUIBlock, question.id)
     assert stored.answer == "No" and stored.answered_at is not None
     said = [

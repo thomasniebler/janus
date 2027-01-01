@@ -460,6 +460,7 @@ def review_data(
                 "blocked_tool_ids": [tool_id for tool_id in row.tool_ids or [] if tool_id not in allowed],
                 "untrusted_context": list((row.proposal_source or {}).get("untrusted_context") or []),
                 "injection_suspected": bool((row.proposal_source or {}).get("injection_suspected")),
+                "template": (row.proposal_source or {}).get("template"),
                 "next_occurrence": definitions.compute_next_run(row.kind, row.schedule, row.timezone, moment),
                 "supersedes": (
                     {

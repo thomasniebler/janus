@@ -17,7 +17,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `coaches.py` | `../services/coach_service.py`, `../services/coach_rhythm.py` |
 | `polar.py` | `../services/watch_service.py`, `../services/coach_watch.py` (a coach's Polar watch) |
 | `connections.py` | `../services/connect_providers.py` (OAuth connect) |
-| `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
+| `runtime_triggers.py`, `trigger_definitions.py`, `automation_templates.py` (`../automation_templates.py`) | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
 | `tools.py` | `../services/mcp_service.py`, `../tool_policy.py` |
 | `knowledge.py` | `../services/knowledge_*.py` |
 | `search.py` (the web app's search field) | `../services/find.py` |
