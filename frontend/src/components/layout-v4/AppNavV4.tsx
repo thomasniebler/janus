@@ -3,6 +3,7 @@ import { LogOut, MoreHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { NavBadge } from '../layout/NavBadge';
+import { SearchButton } from '../layout/SearchButton';
 import { isNavItemActive, type NavItem } from '../layout/useNavItems';
 import type { User } from '../../types';
 
@@ -85,6 +86,7 @@ export const AppNavV4: React.FC<AppNavV4Props> = ({ items, pathname, currentUser
               </Link>
             );
           })}
+          <SearchButton size={21} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-v4-sheet hover:bg-v4-plum" />
           <button
             type="button"
             onClick={onLogout}
@@ -121,6 +123,7 @@ export const AppNavV4: React.FC<AppNavV4Props> = ({ items, pathname, currentUser
                   <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
                 </Link>
               ))}
+              <SearchButton withName className="flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[17px] font-medium hover:bg-v4-plum" />
               <button type="button" onClick={onLogout} className="flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[17px] font-medium hover:bg-v4-plum">
                 <LogOut size={20} aria-hidden="true" />
                 Logout

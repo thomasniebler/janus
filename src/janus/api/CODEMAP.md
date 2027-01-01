@@ -20,6 +20,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
 | `tools.py` | `../services/mcp_service.py`, `../tool_policy.py` |
 | `knowledge.py` | `../services/knowledge_*.py` |
+| `search.py` (the web app's search field) | `../services/find.py` |
 | `skills.py`, `skill_suggestions.py` | `../services/skill_*.py` |
 | `llm_models.py`, `images.py` | `../services/llm_model_catalog.py`, `../services/image_store.py` |
 | `vacation.py` | `../services/vacation_status.py`, `../services/vacation_service.py` |

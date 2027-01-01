@@ -97,6 +97,10 @@ The server side is described in [backend API](backend-api.md#web-push).
 
 `App.tsx` nests `QueryClientProvider` → `BrowserRouter` → `UIVersionProvider` → `ErrorBoundary` → routes. For a signed-in user it adds `PageContextProvider` → `UIActionProvider` → `ChatSessionProvider`, which holds `DomainChangeSync` (runs `useDomainChangeSync`), `WhatsNewFlash` (release notes after an update) and the `AppShellHost`.
 
+## Search field
+
+`features/search/SearchPalette.tsx` is mounted once above the shell. Ctrl/Cmd+K toggles it and `openSearch()` (the `SearchButton` of every shell and the phone menu) opens it through a window event, so no shell holds its state. Pages and Settings sections are matched in the browser; stored mail, tasks and topics come from `GET /api/search` (`services/find.py`, the backend of the `find` tool) 200 ms after the typing pauses. A hit leads to the page that shows its source; a source without a page is not listed.
+
 ## Chat session
 
 `ChatSessionProvider` (`src/contexts/ChatSessionContext.tsx`, read with `useChatSession()`) owns the tab's only `/ws/chat` socket and all chat state: active conversation, messages (last 50, more once older ones were loaded), draft (kept in `sessionStorage` per user), turn state, the outbox of queued messages, running tool calls, tool selection, pending approvals, live turn steps, connection error. Switching pages or shells never opens a second socket or loses the transcript. The tab shows one conversation; the others go on working on the server. A thread open beside the main chat has a second provider with `pinnedConversationId`: its own socket, draft and turn state.

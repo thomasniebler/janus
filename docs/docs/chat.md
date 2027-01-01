@@ -30,6 +30,17 @@ this error mean?" work without extra context.
 If the connection drops, a notice with a **Reconnect** button appears above the
 transcript. Janus also reconnects by itself when you return to the tab.
 
+## Search
+
+**Ctrl+K** (on a Mac **Cmd+K**) opens a search field on every page; the
+magnifier in the navigation does the same, on a phone it is the **Search** line
+of the menu. Type two letters or more. Pages and Settings sections are found by
+their name at once; your stored mail, tasks and topics follow when you pause,
+with word forms (a search for "closing" also finds "closed"). The arrow keys
+choose a line and **Enter** opens it: a mail opens on the **Emails** page, a
+task leads to **Day**, a topic to **Memory**. If a source could not be
+searched, the field says so. Chats are not searched here; ask Janus for those.
+
 ## Main chat and threads
 
 Janus has one **main chat**. It is where Janus opens, it never ends, and

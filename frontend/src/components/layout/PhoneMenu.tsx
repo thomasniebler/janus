@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { useLogout } from '../../hooks/useLogout';
 import { NavBadge } from './NavBadge';
+import { SearchButton } from './SearchButton';
 import { isNavItemActive, useNavItems } from './useNavItems';
 
 const ROW =
@@ -74,6 +75,7 @@ export const PhoneMenu: React.FC<PhoneMenuProps> = ({ children }) => {
               <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
             </Link>
           ))}
+          <SearchButton withName className={ROW} />
           {children?.(ROW)}
           <button type="button" onClick={() => void logout()} className={ROW}>
             <LogOut size={20} aria-hidden="true" />
