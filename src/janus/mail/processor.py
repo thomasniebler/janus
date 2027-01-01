@@ -25,6 +25,7 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
+from janus.mail import signals as mail_signals
 from janus.mail.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
 from janus.services.character_state_service import prompt_character
@@ -201,7 +202,14 @@ class EmailProcessor:
         confidence = models.ConfidenceLevel.HIGH
         planner_context = None
 
+        signals = None
         if priority is None:
+            signals = mail_signals.of(self.db, mail, self.db.get(models.EmailAccount, mail.account_id))
+            if signals.bulk:
+                priority, reasoning = models.Priority.DIGEST, mail_signals.BULK_REASON
+                confidence = models.ConfidenceLevel.MEDIUM
+
+        if priority is None and signals is not None:
             event_logger.log(
                 models.EventType.INFO,
                 "EmailProcessor",
@@ -229,7 +237,7 @@ class EmailProcessor:
                         },
                     )
                 priority, reasoning, confidence = self._get_llm().classify_email(
-                    mail.summary(),
+                    {**mail.summary(), "signals": signals.lines()},
                     planner_context,
                     system_prompt=self._get_mail_ingestion_guidance(user_id),
                 )

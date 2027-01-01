@@ -5,6 +5,7 @@ Mail ingestion: from a mailbox to a filed mail.
 | Need | Start here |
 | --- | --- |
 | What a fetched mail is | `incoming_mail.py` (`IncomingMail`, `MailAttachment`) |
+| Addressed to whom, list or automatic mail, sender history | `signals.py` (`MailSignals`) |
 | Rules, classification, follow-up steps | `processor.py` (`EmailProcessor`, `validate_regex`) |
 | IMAP mailboxes | `imap_service.py` |
 | Outlook mailboxes (Microsoft Graph) | `graph_mail_service.py` |

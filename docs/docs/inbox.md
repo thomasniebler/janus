@@ -78,9 +78,13 @@ Sorting happens in this order:
    decides, the mail shows as Digest with the note "Waiting for Janus mail
    processing".
 3. **Direct classification.** Otherwise (the automation is off, or its filter or
-   rate limit turned the mail away), Janus classifies the mail itself with the
-   LLM and records reminders, topics, and planner suggestions from it. If that
-   fails too, the mail falls back to Digest.
+   rate limit turned the mail away), Janus sorts the mail itself. Clear bulk
+   mail (a mailing list or an automatic sender writing to many, not a reply)
+   is filed as Digest without asking the LLM; its note says so. All other mail
+   goes to the LLM together with what Janus knows without reading it: whether
+   it is addressed to you, whether it is a reply, and how much earlier mail
+   from that sender was important. Janus then records reminders, topics, and
+   planner suggestions. If the LLM fails, the mail falls back to Digest.
 
 The **Mail processing** run sets the priority with its reasoning, notes whether
 the mail waits for your answer (see [Tasks and mail beside the
