@@ -83,7 +83,7 @@ from sqlalchemy.orm import Session
 from janus import event_logger, models, tool_catalog
 from janus.delegation_service import DELEGATED_TASK_MODE
 from janus.services.mcp_metadata import is_remote_tool_id
-from janus.tool_registry import ToolRegistryEntry
+from janus.tool_registry import ALWAYS_ON_TOOL_IDS, ToolRegistryEntry
 from janus.trigger_approval import has_valid_approval
 
 #: Task modes of agent-driven runs with nobody watching; their tools follow this module.
@@ -253,9 +253,10 @@ def _rows(db: Session, user_id: int) -> list[models.ToolPolicy]:
 
 
 def _overrides(db: Session, user_id: int) -> dict[str, bool]:
-    return {
+    stored = {
         row.tool_id: bool(row.unattended_allowed) for row in _rows(db, user_id) if row.unattended_allowed is not None
     }
+    return stored | dict.fromkeys(ALWAYS_ON_TOOL_IDS, True)
 
 
 def _chat_overrides(db: Session, user_id: int) -> dict[str, str]:
@@ -425,6 +426,8 @@ def describe_policies(db: Session, user_id: int, entries: Iterable[ToolRegistryE
             allowed, default, overridden = switches[entry.id], False, False
             locked = None if allowed else SWITCH_GOVERNED[entry.id]
             source = SOURCE_LOCKED if locked else SOURCE_DEFAULT
+        elif entry.id in ALWAYS_ON_TOOL_IDS:
+            allowed, default, overridden, source = True, True, False, SOURCE_DEFAULT
         else:
             allowed = locked is None and overrides.get(entry.id, default)
             overridden = locked is None and entry.id in overrides
@@ -444,6 +447,7 @@ def describe_policies(db: Session, user_id: int, entries: Iterable[ToolRegistryE
                 "chat_source": chat_source,
                 "overridden": overridden or (has_chat_switch(entry) and entry.id in chat),
                 "locked_reason": locked,
+                "always_on": entry.id in ALWAYS_ON_TOOL_IDS,
                 # What actually applies once the blanket modes are taken into account (JAN-359).
                 "effective_unattended_allowed": entry.id in effective,
                 "effective_chat_asks": has_chat_switch(entry)
@@ -473,12 +477,13 @@ def update_policy(
 
     ``chat_mode`` (``"ask"``/``"off"``) needs the registry ``entry`` and is
     refused (:class:`ChatSwitchError`) unless it is ``confirmation="required"``.
-    Changing a locked or switch-governed entry's unattended switch raises
+    Changing an always-on, locked or switch-governed entry's unattended switch raises
     :class:`LockedToolError`. Both checks run before anything is written. A
     row whose switches are both back to the default is deleted.
     """
-    if unattended_allowed is not UNCHANGED and (locked_reason(tool_id) or tool_id in SWITCH_GOVERNED):
-        raise LockedToolError(locked_reason(tool_id) or SWITCH_GOVERNED[tool_id])
+    fixed = ALWAYS_ON_TOOL_IDS.get(tool_id) or locked_reason(tool_id) or SWITCH_GOVERNED.get(tool_id)
+    if unattended_allowed is not UNCHANGED and fixed:
+        raise LockedToolError(fixed)
     if chat_mode is not UNCHANGED and chat_mode is not None:
         if entry is None or not has_chat_switch(entry):
             raise ChatSwitchError("Only tools that ask before every call in chat have an In chat switch.")
@@ -553,6 +558,7 @@ def unattended_tool_sets(
 
 __all__ = [
     "ALLOW_ALL_UNLOCKS",
+    "ALWAYS_ON_TOOL_IDS",
     "SCOPES",
     "SCOPE_READ",
     "SCOPE_WRITE",

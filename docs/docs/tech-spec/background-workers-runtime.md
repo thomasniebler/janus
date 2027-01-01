@@ -22,7 +22,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 
 - **Memory guidance** says what memory is *for* (a future session relies on it without the user repeating it), asks Janus to look in memory before answering something that depends on the user's preferences, people, projects or decisions, and to write a fact when asked or when something is clearly worth remembering. It sets no fixed rules about what to write.
 - **Memory index** (`services/memory_curation.py`, `index_facts`): at most 15 active facts (`INDEX_MAX_FACTS`) and 2,000 characters (`INDEX_MAX_CHARS`), each line `- [fact <id>] <summary>`. Pinned facts come first, then facts the [Memory review](#memory-review) promoted after confirming them; hidden facts never appear. It is rendered inside an escaped `<memory_index>` data block.
-- **Skill index**: one line per skill (`- **<name>**: <description>`, 300 characters). Janus loads a skill's full text with `read_skill(name)`, a `core` tool and therefore offered on every surface and in every task mode. The mail classifier is one tool-less model call, so `build_janus_mail_ingestion_guidance` still renders the skills' full text.
+- **Skill index**: one line per skill (`- **<name>**: <description>`, 300 characters). Janus loads a skill's full text with `read_skill(name)`, a `core` tool and therefore offered on every surface and in every task mode (`tool_policy.ALWAYS_ON_TOOL_IDS`); the index asks it to look for a fitting skill before it starts a task. The mail classifier is one tool-less model call, so `build_janus_mail_ingestion_guidance` still renders the skills' full text.
 
  Chat adds `CHAT_PROGRESS_UPDATES` (a short plan before the first tool call and one line per round) and `CHAT_ASKING` (act on a yes in the same reply, look for evidence before asking whether something happened, ask with buttons, leave skipped questions alone). Unattended callers append run guidance (nobody is present; report `BLOCKED` and `ERROR` answers plainly). `/ws/chat` renders the prompt per message, so an approved character change applies from the next message.
 
@@ -71,7 +71,7 @@ A chat turn is one plan step (`step_id` `chat-conversation-<id>::message-<n>`). 
 | `ingestion` | audit-only step of the synchronous mail classifier | fixed list |
 | `trigger` | ad-hoc API runs, Janus follow-ups | every entry the tool policy offers |
 | `automation` | definition runs, built-ins included | the definition's `tool_ids` plus `core`, minus locked entries |
-| `delegated` | child tasks | the stored parent grant, read-only entries only |
+| `delegated` | child tasks | the stored parent grant plus `core` (a peer's question: only what the owner picked), read-only entries only |
 
 `runtime_adapter.KNOWN_TASK_MODES` is the union. The unattended modes have no fixed list; `tool_policy.unattended_tool_sets` computes theirs.
 

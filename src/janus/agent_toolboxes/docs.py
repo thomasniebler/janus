@@ -21,7 +21,7 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import docs_service
+from janus.services import docs_service, drive_service
 
 #: Most characters one ``read_doc`` call returns; ``next_offset`` continues from there.
 READ_DOC_MAX_CHARS = 12_000
@@ -120,8 +120,7 @@ def search_docs(query: str, limit: int = SEARCH_MAX_RESULTS) -> dict[str, Any]:
 
 
 def build_docs_tools(context: ToolContext) -> list[BaseTool]:
-    """Build the read-only ``list_docs``, ``read_doc`` and ``search_docs`` tools."""
-    del context  # the docs are the same for every user
+    """Build the read-only documentation tools, plus how to allow Google Drive while that permission is missing."""
 
     @tool("list_docs")
     def list_docs_tool() -> dict[str, Any]:
@@ -146,7 +145,18 @@ def build_docs_tools(context: ToolContext) -> list[BaseTool]:
         """Search Janus's documentation by keywords; returns path, heading, section anchor and a snippet per hit."""
         return search_docs(query, limit)
 
-    return [list_docs_tool, read_doc_tool, search_docs_tool]
+    @tool("google_drive_permission")
+    def google_drive_permission() -> str:
+        """Says what the user must do before Janus can use their Google Drive, Docs and Sheets.
+
+        Use it when the user asks for a file, document or spreadsheet at Google: the permission is still missing.
+        """
+        return drive_service.NOT_ALLOWED
+
+    tools: list[BaseTool] = [list_docs_tool, read_doc_tool, search_docs_tool]
+    if drive_service.needs_permission(context.db, context.user.id):
+        tools.append(google_drive_permission)
+    return tools
 
 
 __all__ = ["READ_DOC_MAX_CHARS", "SEARCH_MAX_RESULTS", "build_docs_tools", "read_doc", "search_docs"]

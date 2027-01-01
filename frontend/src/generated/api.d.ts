@@ -8523,6 +8523,11 @@ export interface components {
             /** Locked Reason */
             locked_reason?: string | null;
             /**
+             * Always On
+             * @default false
+             */
+            always_on: boolean;
+            /**
              * Effective Unattended Allowed
              * @default false
              */
@@ -11437,6 +11442,11 @@ export interface components {
             overridden: boolean;
             /** Locked Reason */
             locked_reason?: string | null;
+            /**
+             * Always On
+             * @default false
+             */
+            always_on: boolean;
             /**
              * Effective Unattended Allowed
              * @default false

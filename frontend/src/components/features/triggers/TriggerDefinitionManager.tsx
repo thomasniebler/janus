@@ -45,7 +45,7 @@ const labelClass = 'text-xs font-bold text-gray-400 dark:text-gray-500 uppercase
 const emptyDraft = (): TriggerDefinitionInput => ({
   name: '',
   objective: '',
-  tool_ids: ['core'],
+  tool_ids: [],
   kind: 'manual',
   schedule: null,
   timezone: browserTimezone(),
@@ -262,7 +262,7 @@ export const DefinitionEditor: React.FC<EditorProps> = ({ initial, builtin, user
         <legend className="flex items-center">
           <span id="trigger-tools-legend" className={labelClass}>Tools this automation may use</span>
           <HelpTip label="Tools this automation may use">
-            Janus gets only these.{' '}
+            Janus gets only these and the core tools (the time, and reading your skills).{' '}
             {userAuthored ? 'Picking one that is off for unattended runs allows it here.' : 'Ones that are off for unattended runs stay refused.'}
           </HelpTip>
         </legend>
@@ -427,7 +427,7 @@ export const TriggerDefinitionManager: React.FC<TriggerDefinitionManagerProps> =
                     </>
                   ) : (
                   <>
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Tools: {definition.tool_ids.join(', ') || 'none'}</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Tools: {[...new Set(['core', ...definition.tool_ids])].join(', ')}</p>
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     Model:{' '}
                     {definition.llm_provider || definition.llm_model
