@@ -331,7 +331,7 @@ An opt-in, admin-only loop (`services/self_evolution_*.py`, `agent_toolboxes/sel
 
 Each mail worker (`workers/email.py`) does a bounded initial sync (default 100 messages per account), then listens with IMAP IDLE and a heartbeat (`imap_service.py`); Outlook mailboxes poll Microsoft Graph (`graph_mail_service.py`). Each new message goes to `EmailProcessor.process_email` (`processor.py`):
 
-1. store the email for its account's owner;
+1. store the email for its account's owner. A message is known within its mailbox only, by its UID or its Message-ID: the same Message-ID in another mailbox is that mailbox's own copy, and a message without a Message-ID is known by its UID (`EmailProcessor._stored`). The `mail.received` event id is the account id and that key;
 2. apply the owner's regex rules (`re2`); a SPAM or IGNORE rule is final;
 3. if the trigger worker is enabled and the owner has an enabled `mail.received` definition whose filter admits this mail, emit `mail.received`: the Mail processing run decides through `mail.processing` (`set_email_priority`, which also sets `emails.needs_reply` and files the mail by topic marker keywords, `create_reminder`, `track_email_topic`, `suggest_planner_item`), which write only Janus-local state;
 4. otherwise run the synchronous path: a constrained JSON classifier guided by the character profile, plus the reminder, topic and planner-suggestion extractors;
