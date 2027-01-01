@@ -36,7 +36,7 @@ def _all_one_offs(prompts):
 
 
 def _run(db, user, ask):
-    return memory_screening.archive_one_offs(db, user.id, lambda _prompt: True, ask)
+    return memory_screening.screen_facts(db, user.id, lambda _prompt: True, ask)
 
 
 def test_the_review_archives_an_old_one_off_and_reads_each_fact_once(db, user, fake_llm):  # noqa: F811
@@ -73,7 +73,7 @@ def test_the_users_own_facts_are_never_offered(db, user):
     _fact(db, user, "C", pin="pinned")
     _fact(db, _user(db, "bob"), "D")
     prompts: list[str] = []
-    assert _run(db, user, _all_one_offs(prompts)) == 0
+    assert _run(db, user, _all_one_offs(prompts)) == (0, 0)
     assert prompts == []
 
 
@@ -87,7 +87,7 @@ def test_a_fact_pinned_during_the_model_call_stays(db, user):
         )
         return {"labels": {str(fact.id): "one-off"}}
 
-    assert _run(db, user, ask) == 0
+    assert _run(db, user, ask) == (0, 0)
     assert fact.status == ACTIVE
 
 
@@ -95,7 +95,7 @@ def test_a_fact_pinned_during_the_model_call_stays(db, user):
 def test_an_unusable_answer_changes_nothing(db, user, answer):
     """The fact waits for the next night."""
     fact = _fact(db, user)
-    assert _run(db, user, lambda _prompt: answer) == 0
+    assert _run(db, user, lambda _prompt: answer) == (0, 0)
     assert (fact.status, fact.screened_at) == (ACTIVE, None)
 
 
@@ -105,9 +105,9 @@ def test_many_facts_are_read_in_bounded_calls(db, user, monkeypatch):
     monkeypatch.setattr(memory_screening, "CALLS_PER_RUN", 2)
     for number in range(5):
         _fact(db, user, f"</fact> job {number}")
-    assert memory_screening.archive_one_offs(db, user.id, lambda _prompt: False, lambda _prompt: None) == 0
+    assert memory_screening.screen_facts(db, user.id, lambda _prompt: False, lambda _prompt: None) == (0, 0)
     prompts: list[str] = []
-    assert _run(db, user, _all_one_offs(prompts)) == 4
+    assert _run(db, user, _all_one_offs(prompts)) == (4, 0)
     assert len(prompts) == 2 and "&lt;/fact&gt; job 0" in prompts[0]
 
 
@@ -121,7 +121,7 @@ def test_what_the_user_asked_janus_to_remember_is_never_offered(db, user, fake_l
         add = next(tool for tool in build_memory_tools(context) if tool.name == "add_memory_fact")
         add.invoke({"summary": f"Wants the button light green ({name})."})
     prompts: list[str] = []
-    assert _run(db, user, _all_one_offs(prompts)) == 1
+    assert _run(db, user, _all_one_offs(prompts)) == (1, 0)
     db.expire_all()
     assert "asked" not in prompts[0]
     kept = db.query(models.AgentMemoryFact).filter_by(status=ACTIVE).one()

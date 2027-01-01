@@ -7,6 +7,7 @@ import html
 from sqlalchemy.orm import object_session
 
 from janus import models, prompt_injection
+from janus.services import topic_notes
 
 _MAIN_CHAT_NOTE = """
 
@@ -65,6 +66,12 @@ get_topic_detail (when offered) shows it; its topic_id is {topic_id}.
 {title}
 </thread_topic>"""
 
+_TOPIC_NOTES = """
+What the user wants or decided about this topic, the newest first; when two disagree, the newer one holds:
+<topic_notes>
+{notes}
+</topic_notes>"""
+
 _THREAD_NOTE = """
 
 # This is a thread
@@ -104,6 +111,11 @@ def system_note(conversation: models.Conversation, *, can_start: bool = True) ->
     if topic is not None and topic.user_id == conversation.user_id:
         title = unsuspected(topic.title) or ""
         note += _TOPIC_NOTE.format(topic_id=topic.id, title=html.escape(title, quote=False))
+        db = object_session(conversation)
+        notes = topic_notes.for_janus(db, conversation.user_id, topic.id) if db is not None else []
+        if notes:
+            lines = "\n".join(f"- ({entry['date']}) {' '.join(entry['text'].split())}" for entry in notes)
+            note += _TOPIC_NOTES.format(notes=html.escape(lines, quote=False))
     return note if can_start or task or topic is not None else ""
 
 

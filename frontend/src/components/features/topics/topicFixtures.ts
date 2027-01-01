@@ -1,5 +1,6 @@
 import type { BackfillPreview, TopicContents } from '../../../lib/topicLinksApi';
 import { floorPlan, quoteComparison } from '../artifacts/artifactFixtures';
+import type { TopicNote } from '../../../lib/topicNotesApi';
 import type { TopicDetail } from '../../../types';
 
 export const kitchenTopic: TopicDetail = {
@@ -30,6 +31,11 @@ export const kitchenTopic: TopicDetail = {
     },
   ],
 };
+
+export const tripNotes: TopicNote[] = [
+  { id: 81, text: 'To Ruhpolding by car, not by bus.', by_user: false, updated_at: '2027-01-01T03:17:00Z' },
+  { id: 82, text: 'Back on Sunday evening at the latest.', by_user: true, updated_at: '2026-12-30T18:00:00Z' },
+];
 
 export const emptyContents: TopicContents = { subtopics: [], threads: [], tasks: [], automations: [], artifacts: [], mentions: [], mention_count: 0 };
 

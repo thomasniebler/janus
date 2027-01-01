@@ -134,6 +134,7 @@ from janus.models.skill_suggestions import SkillSuggestion, SkillSuggestionStatu
 from janus.models.telegram import TelegramBot
 from janus.models.topics import (
     TopicEvidence,
+    TopicNote,
     TopicSuggestion,
     TopicTrackingPreference,
     TrackedTopic,
@@ -325,6 +326,7 @@ __all__ = [
     "TopicEvidenceRole",
     "TopicEvidenceSource",
     "TopicExtractionScope",
+    "TopicNote",
     "TopicOrigin",
     "TopicStatus",
     "TopicSuggestion",

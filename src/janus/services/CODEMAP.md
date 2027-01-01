@@ -26,6 +26,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - What the main chat remembers -> `chat_episodes.py`, `chat_condense.py`, spec `docs/docs/tech-spec/memory.md`
 - Mail filed under topics and groups by marker keywords -> `topic_markers.py`; older mail and existing topics on request -> `topic_backfill.py`
 - What belongs to a topic (subtopics, threads, tasks, automations, artifacts, mentions) -> `topic_links.py`
+- Notes on a topic, from the user, the chat and the memory review -> `topic_notes.py`
 - What Janus made and the user keeps, with versions -> `artifacts.py`
 - What goes with a deleted user -> `user_deletion.py`
 - Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; what the model is told about its place there -> `thread_notes.py`; running them -> `../websocket/thread_runner.py`

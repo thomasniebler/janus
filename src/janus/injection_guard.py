@@ -63,6 +63,8 @@ INJECTION_ESCALATED_TOOL_NAMES: frozenset[str] = UI_ACTION_TOOL_NAMES | frozense
         "finish_thread",
         "link_todo",
         "link_to_topic",
+        "add_topic_note",
+        "delete_topic_note",
         "save_artifact",
         "update_steps",
         "notify_me_on_whatsapp",

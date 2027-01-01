@@ -38,6 +38,10 @@ const VERIFICATION_LABELS: Record<AgentMemoryVerification, { title: string; clas
     title: 'It only mattered for one piece of work; the memory review archived it.',
     className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
   },
+  moved: {
+    title: 'It only matters for one topic; the memory review made it a note there.',
+    className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  },
 };
 
 const PIN_OPTIONS: { value: '' | AgentMemoryPin; label: string }[] = [

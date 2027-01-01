@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { conversationApi, plannerApi, topicApi } from '../../../api';
 import { topicLinksApi } from '../../../lib/topicLinksApi';
+import { topicNotesApi } from '../../../lib/topicNotesApi';
 import { TopicChip } from './TopicChip';
 import { TopicPage } from './TopicPage';
 import { aiContents, aiGroup, emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
@@ -37,6 +38,7 @@ const page = <TopicPage topic={kitchenTopic} onLeave={vi.fn()} onUpdate={vi.fn()
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(topicNotesApi, 'list').mockResolvedValue(answer([]));
   vi.spyOn(topicLinksApi, 'contents').mockResolvedValue(answer(kitchenContents));
   vi.spyOn(topicLinksApi, 'set').mockResolvedValue(answer(null));
 });

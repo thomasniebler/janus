@@ -150,6 +150,24 @@ class TopicContents(BaseModel):
     mention_count: int
 
 
+class TopicNoteResponse(BaseModel):
+    """Something that matters for one topic only."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    text: str
+    #: The user wrote or changed it; else Janus did.
+    by_user: bool
+    updated_at: datetime
+
+
+class TopicNoteText(BaseModel):
+    """What a note should say."""
+
+    text: str
+
+
 class BackfillTopic(BaseModel):
     """An existing topic that fits a group, and how many of its mails do."""
 

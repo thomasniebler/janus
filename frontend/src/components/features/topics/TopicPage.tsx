@@ -13,6 +13,7 @@ import { Input } from '../../ui/Input';
 import { GroupBackfill } from './GroupBackfill';
 import { ParentTopic } from './ParentTopic';
 import { TopicContentsView } from './TopicContentsView';
+import { TopicNotes } from './TopicNotes';
 import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topicWords';
 
 const ManualTopicEditor: React.FC<{
@@ -197,6 +198,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({ topic, isLoading, isError,
               The thread could not be started. Try again.
             </p>
           )}
+          <TopicNotes topicId={topic.id} isGroup={topic.is_group} />
           <TopicContentsView topicId={topic.id} isGroup={topic.is_group} />
           <GroupBackfill topic={topic} />
           <details>

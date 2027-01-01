@@ -13,7 +13,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  */
 export const DOMAIN_QUERY_KEYS = {
   memory: [['memory-facts'], ['memory-compaction-latest'], ['year-review']],
-  topics: [['topics'], ['topic-detail'], ['topic-contents'], ['dashboard', 'topics'], ['year-review']],
+  topics: [['topics'], ['topic-detail'], ['topic-contents'], ['topic-notes'], ['dashboard', 'topics'], ['year-review']],
   rules: [['email-rules']],
   emails: [['waiting'], ['emails-list'], ['relevant-mail'], ['dashboard', 'important-emails'], ['year-review']],
   planner: [['waiting'], ['dashboard', 'tasks'], ['dashboard', 'schedule'], ['planner'], ['planner-accounts'], ['year-review'], ['suggestion-counts'], ['topic-contents']],

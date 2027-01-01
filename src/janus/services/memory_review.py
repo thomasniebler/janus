@@ -446,7 +446,7 @@ def run_review(db: Session, user_id: int, definition: models.TriggerDefinition |
         db, user_id, now, calls.allows, calls.json
     )
     if not calls.budget_reached:
-        summary.one_offs = memory_screening.archive_one_offs(db, user_id, calls.allows, calls.json)
+        summary.one_offs, summary.moved = memory_screening.screen_facts(db, user_id, calls.allows, calls.json)
     if not calls.budget_reached:
         _verify(db, user_id, calls, summary, now)
     if not calls.budget_reached:

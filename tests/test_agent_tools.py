@@ -107,6 +107,8 @@ def test_build_tool_set_gates_on_real_connections(db):
         "get_topic_detail",
         "update_topic_state",
         "link_to_topic",
+        "add_topic_note",
+        "delete_topic_note",
         "save_artifact",
         "list_artifacts",
         "read_artifact",

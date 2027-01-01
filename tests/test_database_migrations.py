@@ -3350,8 +3350,10 @@ def test_memory_fact_screened_at_migration_leaves_existing_facts_to_be_checked(t
         with engine.connect() as connection:
             row = connection.execute(text("SELECT summary, screened_at FROM agent_memory_facts")).one()
         assert row == ("Wants a topic created", None)
+        assert "topic_notes" in inspect(engine).get_table_names()
         command.downgrade(alembic_config, "e8b2d5f7a4c6")
         columns = {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
         assert "screened_at" not in columns and "summary" in columns
+        assert "topic_notes" not in inspect(engine).get_table_names()
     finally:
         engine.dispose()

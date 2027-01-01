@@ -2,12 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
 import { fn } from 'storybook/test';
 
+import { topicNotesQueryKey } from '../../../lib/topicNotesApi';
 import { withQueryData } from '../../../test/storybookQueryClient';
 import { TopicPage } from './TopicPage';
 import { aiContents, aiGroup, emptyContents, kitchenContents, kitchenTopic } from './topicFixtures';
 import { topicContentsQueryKey } from './topicLinks';
 
-const seeded = (contents: typeof kitchenContents) => withQueryData((client) => client.setQueryData(topicContentsQueryKey(kitchenTopic.id), contents));
+const seeded = (contents: typeof kitchenContents) => withQueryData((client) => {
+    client.setQueryData(topicContentsQueryKey(kitchenTopic.id), contents);
+    client.setQueryData(topicNotesQueryKey(kitchenTopic.id), []);
+  });
 
 const meta = {
   title: 'Features/Topics/TopicPage',
