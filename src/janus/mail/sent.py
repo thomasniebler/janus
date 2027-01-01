@@ -45,6 +45,8 @@ class SentItem:
     recipients: tuple[str, ...] = ()
     headers: Mapping[str, str] = field(default_factory=dict)
     provider_conversation: str | None = None
+    #: The conversation when the sender knows it (a reply to a stored mail); else it is read from the headers.
+    conversation: str | None = None
 
 
 def read_since(db: Session, account: models.EmailAccount) -> datetime:
@@ -93,6 +95,31 @@ def _answered(
         mail.needs_reply = False
 
 
+def answered_since(db: Session, mail: models.EmailRecord) -> bool:
+    """Whether a sent mail is stored that answers ``mail``: same conversation, same user, sent after it arrived.
+
+    A reply can be read from the Sent folder before the incoming mail is marked as needing an answer.
+    """
+    if not mail.conversation_key or mail.received_at is None:
+        return False
+    account = db.get(models.EmailAccount, mail.account_id) if mail.account_id is not None else None
+    if account is None:
+        return False
+    received = mail.received_at
+    arrived = received.astimezone(UTC).replace(tzinfo=None) if received.tzinfo else received
+    mailboxes = select(models.EmailAccount.id).where(models.EmailAccount.user_id == account.user_id)
+    found = db.scalar(
+        select(models.SentMail.id)
+        .where(
+            models.SentMail.account_id.in_(mailboxes),
+            models.SentMail.conversation_key == mail.conversation_key,
+            models.SentMail.sent_at >= arrived,
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 def record(db: Session, account: models.EmailAccount, item: SentItem) -> models.SentMail | None:
     """Store one sent mail and settle what it answers; ``None`` when it is known already."""
     known = db.scalar(
@@ -102,7 +129,7 @@ def record(db: Session, account: models.EmailAccount, item: SentItem) -> models.
     )
     if known is not None:
         return None
-    conversation = conversations.key(item.message_id, item.headers, item.provider_conversation)
+    conversation = item.conversation or conversations.key(item.message_id, item.headers, item.provider_conversation)
     # Stored times are UTC without a zone; a zone left on the value would be dropped, not converted.
     sent_at = item.sent_at.astimezone(UTC).replace(tzinfo=None) if item.sent_at.tzinfo else item.sent_at
     row = models.SentMail(

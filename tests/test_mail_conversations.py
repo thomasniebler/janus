@@ -349,3 +349,40 @@ def test_removing_a_mailbox_removes_its_sent_mail(db, user, account, monkeypatch
 
     assert mailbox_service.delete_account_for_user(db, account.id, user.id)
     assert db.query(models.SentMail).count() == 0
+
+
+def test_a_reply_to_a_later_mail_stays_in_the_conversation(db, user, account, monkeypatch):
+    """Answering the second mail of a thread files the reply under the thread's first mail and names it first."""
+    original = _stored(db, account, "<b@x>", conversation_key="a@x")
+    left = []
+    monkeypatch.setattr(
+        EmailSender, "_send_over_smtp", lambda self, account, message, recipients: left.append(message) or {}
+    )
+
+    EmailSender(db).send(
+        user_id=user.id, to=["ann@example.org"], subject="Re: Lunch", body="Tuesday?", reply_to_email_id=original.id
+    )
+
+    assert db.query(models.SentMail).one().conversation_key == "a@x"
+    assert (left[0]["In-Reply-To"], left[0]["References"]) == ("<b@x>", "<a@x> <b@x>")
+
+
+def test_a_mail_answered_before_it_was_filed_needs_no_answer(db, user, account):
+    """The Sent folder can be read before a new mail is marked: the stored answer counts then too."""
+    from janus.agent_toolboxes.mail_processing import build_mail_processing_tools  # noqa: PLC0415
+    from janus.agent_toolboxes.shared import ToolContext  # noqa: PLC0415
+
+    answered = _stored(db, account, "<a@x>", hours_ago=5)
+    open_mail = _stored(db, account, "<c@x>", hours_ago=5)
+    sent.record(db, account, _item("<r@me>", days_ago=0.1, headers={"In-Reply-To": "<a@x>"}))
+    tools = {
+        tool.name: tool
+        for tool in build_mail_processing_tools(ToolContext(db=db, user=user, connected_capabilities=frozenset()))
+    }
+
+    for mail in (answered, open_mail):
+        tools["set_email_priority"].invoke(
+            {"email_id": mail.id, "priority": "important", "reasoning": "Ann asks.", "needs_reply": True}
+        )
+
+    assert (answered.needs_reply, open_mail.needs_reply) == (False, True)

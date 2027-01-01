@@ -114,8 +114,22 @@ class EmailSender(BaseService):
         candidate = (message_id or "").strip()
         return candidate if _MESSAGE_ID.fullmatch(candidate) else None
 
+    @classmethod
+    def _thread_root(cls, original: models.EmailRecord | None, in_reply_to: str | None) -> str | None:
+        """The first mail of the conversation ``original`` belongs to, when that is another mail than itself."""
+        key = (original.conversation_key or "") if original is not None and in_reply_to else ""
+        root = cls._thread_reference(f"<{key}>") if key and not key.startswith("graph:") else None
+        return root if root and root.lower() != (in_reply_to or "").lower() else None
+
     def _remember_sent(
-        self, account: models.EmailAccount, message: EmailMessage, *, to: list[str], subject: str, body: str
+        self,
+        account: models.EmailAccount,
+        message: EmailMessage,
+        *,
+        to: list[str],
+        subject: str,
+        body: str,
+        conversation: str | None = None,
     ) -> None:
         """Keep a mail Janus sent, so its conversation counts as answered and a question in it as waiting."""
         mail_sent.record(
@@ -128,12 +142,21 @@ class EmailSender(BaseService):
                 body=body,
                 recipients=tuple(to),
                 headers={name: str(message[name]) for name in ("In-Reply-To", "References") if message[name]},
+                conversation=conversation,
             ),
         )
 
     @staticmethod
     def _build_message(
-        *, sender: str, to: list[str], cc: list[str], bcc: list[str], subject: str, body: str, in_reply_to: str | None
+        *,
+        sender: str,
+        to: list[str],
+        cc: list[str],
+        bcc: list[str],
+        subject: str,
+        body: str,
+        in_reply_to: str | None,
+        thread_root: str | None = None,
     ) -> EmailMessage:
         """Build the plain-text message; ``Bcc`` is stripped by the server or ``smtplib`` on the way out."""
         message = EmailMessage(policy=_OUTGOING_POLICY)
@@ -146,7 +169,8 @@ class EmailSender(BaseService):
         message["Subject"] = subject
         if in_reply_to:
             message["In-Reply-To"] = in_reply_to
-            message["References"] = in_reply_to
+            # The first mail of the conversation leads, so that every later answer names the same conversation.
+            message["References"] = f"{thread_root} {in_reply_to}" if thread_root else in_reply_to
         message.set_content(body)
         return message
 
@@ -263,7 +287,14 @@ class EmailSender(BaseService):
             raise ValueError("selected email account is missing a sender email address")
 
         message = self._build_message(
-            sender=sender, to=to, cc=cc, bcc=bcc, subject=subject, body=body, in_reply_to=in_reply_to
+            sender=sender,
+            to=to,
+            cc=cc,
+            bcc=bcc,
+            subject=subject,
+            body=body,
+            in_reply_to=in_reply_to,
+            thread_root=self._thread_root(original, in_reply_to),
         )
         return account, sender, message, original
 
@@ -340,7 +371,14 @@ class EmailSender(BaseService):
                 # Named here so the mail is known as sent at once; an Outlook mail is read from Sent Items.
                 message["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
                 route = self._send_over_smtp(account, message, [*to, *cc, *bcc])
-                self._remember_sent(account, message, to=[*to, *cc], subject=subject, body=body)
+                self._remember_sent(
+                    account,
+                    message,
+                    to=[*to, *cc],
+                    subject=subject,
+                    body=body,
+                    conversation=original.conversation_key if original is not None else None,
+                )
         except oauth_connection_service.ConnectionUnusableError as exc:
             self._log_send_failure(account, exc, {})
             raise ValueError(str(exc)) from exc
