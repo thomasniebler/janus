@@ -72,7 +72,8 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
 
         In a chat, use it only when the user asks you to remember something: the nightly memory review
         learns the rest. In a run without the user, use it when something is clearly worth remembering.
-        Not for what you can look up again, and not for tracked topics. Put the user's
+        Not for what you can look up again, not for tracked topics, and not for a request
+        ("the user wants a topic created" is work, not a fact). Put the user's
         exact words for anything precise (names, numbers, terms) in ``detail``. The fact starts
         unverified until the memory review checks it against this conversation. ``category`` is what
         the fact is about: ``people``, ``habits``, ``likes``, ``ongoing`` (a current plan or project)

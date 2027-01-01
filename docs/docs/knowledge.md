@@ -65,7 +65,7 @@ A checked fact shows the **Evidence**: the exact words from the chat that suppor
 
 The **Memory review** built-in automation runs every night (03:17 UTC; change or switch it off on the Automations page). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. What you only asked Janus to do ("create a topic") is a job, not a fact, and is not stored; a standing wish ("always answer in German") is. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab.
 2. **Check.** Up to 8 facts Janus wrote are compared with the chat they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the chat.
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
 4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
