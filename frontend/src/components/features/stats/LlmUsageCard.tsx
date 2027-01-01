@@ -31,7 +31,11 @@ export const LlmUsageCard: React.FC<{ usage: Usage; days: number }> = ({ usage, 
     <CardContent className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Model calls" value={usage.totals.calls} />
-        <StatTile label="Input tokens" value={tokens(usage.totals.input_tokens)} />
+        <StatTile
+          label="Input tokens"
+          value={tokens(usage.totals.input_tokens)}
+          detail={usage.totals.cached_input_tokens > 0 ? `${tokens(usage.totals.cached_input_tokens)} read from the prompt cache.` : undefined}
+        />
         <StatTile label="Output tokens" value={tokens(usage.totals.output_tokens)} />
         <StatTile
           label="Calls without token counts"

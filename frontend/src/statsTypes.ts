@@ -71,6 +71,6 @@ export interface StatsSummary {
     per_day: { date: string; calls: number; input_tokens: number; output_tokens: number }[];
     by_surface: { surface: string; calls: number; input_tokens: number; output_tokens: number }[];
     by_model: { model: string; calls: number; input_tokens: number; output_tokens: number }[];
-    totals: Record<'calls' | 'input_tokens' | 'output_tokens' | 'unreported_calls', number>;
+    totals: Record<'calls' | 'input_tokens' | 'output_tokens' | 'unreported_calls' | 'cached_input_tokens', number>;
   };
 }

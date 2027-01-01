@@ -3472,3 +3472,30 @@ def test_thread_replies_table_is_added_and_removed(tmp_path):
             assert connection.execute(text("SELECT title FROM conversations")).scalar_one() == "Kept"
     finally:
         engine.dispose()
+
+
+def test_cached_input_tokens_are_added_to_usage_days_and_removed(tmp_path):
+    """Days counted before the upgrade keep their numbers and count no cached tokens."""
+    database_url = f"sqlite:///{tmp_path / 'cached-tokens.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "b3d7f1a5c9e2")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO llm_usage_days (user_id, day, surface, model, calls, input_tokens, output_tokens) "
+                    "VALUES (1, '2026-12-31', 'chat', 'openai/gpt', 3, 900, 30)"
+                )
+            )
+        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        with engine.connect() as connection:
+            row = connection.execute(text("SELECT input_tokens, cached_input_tokens FROM llm_usage_days")).one()
+        assert tuple(row) == (900, 0)
+        command.downgrade(alembic_config, "b3d7f1a5c9e2")
+        assert "cached_input_tokens" not in {c["name"] for c in inspect(engine).get_columns("llm_usage_days")}
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT input_tokens FROM llm_usage_days")).scalar_one() == 900
+    finally:
+        engine.dispose()

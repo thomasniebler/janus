@@ -11,7 +11,9 @@ call sites. The callback reads:
 * the **model** label it was attached with (``provider/model``);
 * the **tokens** from the response's ``usage_metadata`` (or ``llm_output``).
   Some streamed responses carry none (OpenAI-compatible endpoints with a custom
-  base URL); such calls are counted in ``unreported_calls`` with 0 tokens.
+  base URL); such calls are counted in ``unreported_calls`` with 0 tokens. What the
+  provider read from its prompt cache (``input_token_details.cache_read``) is
+  kept as ``cached_input_tokens``, a part of the input tokens.
 
 Recording uses its own short session and never raises: usage accounting must
 never break an LLM call.
@@ -69,8 +71,19 @@ def _tokens(response: Any) -> tuple[int, int] | None:
     return None
 
 
-def record(user_id: int | None, surface: str, model: str, tokens: tuple[int, int] | None) -> None:
-    """Add one call to its day row (upsert); swallows every error."""
+def _cached(response: Any) -> int:
+    """The input tokens of an ``LLMResult`` that the provider read from its prompt cache (part of the input)."""
+    for generations in getattr(response, "generations", None) or []:
+        for generation in generations:
+            usage = getattr(getattr(generation, "message", None), "usage_metadata", None) or {}
+            details = usage.get("input_token_details") or {}
+            if details.get("cache_read"):
+                return int(details["cache_read"])
+    return 0
+
+
+def record(user_id: int | None, surface: str, model: str, tokens: tuple[int, int] | None, cached: int = 0) -> None:
+    """Add one call to its day row (upsert); ``cached`` of the input tokens came from the provider's prompt cache."""
     input_tokens, output_tokens = tokens or (0, 0)
     key = {"user_id": user_id, "day": time_utils.utcnow().date(), "surface": surface, "model": model[:200]}
     try:
@@ -86,6 +99,7 @@ def record(user_id: int | None, surface: str, model: str, tokens: tuple[int, int
                     calls=table.calls + 1,
                     input_tokens=table.input_tokens + input_tokens,
                     output_tokens=table.output_tokens + output_tokens,
+                    cached_input_tokens=table.cached_input_tokens + cached,
                     unreported_calls=table.unreported_calls + (0 if tokens else 1),
                 )
             ).rowcount
@@ -96,6 +110,7 @@ def record(user_id: int | None, surface: str, model: str, tokens: tuple[int, int
                         calls=1,
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
+                        cached_input_tokens=cached,
                         unreported_calls=0 if tokens else 1,
                     )
                 )
@@ -115,7 +130,8 @@ class UsageCallback(BaseCallbackHandler):
 
     def on_llm_end(self, response: Any, **kwargs: Any) -> None:
         """Record the call that just ended."""
-        record(event_logger.current_owner(), _CURRENT_SURFACE.get(), self.model, _tokens(response))
+        owner, surface = event_logger.current_owner(), _CURRENT_SURFACE.get()
+        record(owner, surface, self.model, _tokens(response), _cached(response))
 
 
 def attach(llm: Any, model: str) -> None:

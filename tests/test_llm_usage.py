@@ -134,7 +134,13 @@ def test_stats_summary_reports_usage_by_day_surface_and_model(usage_db):
     )
     usage_db.commit()
     llm = StatsService(usage_db).summary(3, days=7, tz_name="UTC")["llm"]
-    assert llm["totals"] == {"calls": 3, "input_tokens": 600, "output_tokens": 60, "unreported_calls": 1}
+    assert llm["totals"] == {
+        "calls": 3,
+        "input_tokens": 600,
+        "output_tokens": 60,
+        "unreported_calls": 1,
+        "cached_input_tokens": 0,
+    }
     assert [m["model"] for m in llm["by_model"]] == ["b/y", "a/x"]
     assert {s["surface"]: s["calls"] for s in llm["by_surface"]} == {"chat": 2, "trigger": 1}
     assert llm["per_day"][-1] == {"date": today.isoformat(), "calls": 3, "input_tokens": 600, "output_tokens": 60}
@@ -178,3 +184,27 @@ def test_owner_and_surface_follow_the_toolset_selection_thread(usage_db):
         toolset_selection._call_bounded(selector, "pick tools", (), 5)
     (row,) = _rows(usage_db)
     assert (row.user_id, row.surface) == (11, "chat")
+
+
+def test_tokens_read_from_the_prompt_cache_are_counted_as_part_of_the_input(usage_db):
+    """What a provider reports as read from its cache is kept per day and summed in the statistics."""
+    usage = {
+        "input_tokens": 9000,
+        "output_tokens": 40,
+        "total_tokens": 9040,
+        "input_token_details": {"cache_read": 8000},
+    }
+    result = LLMResult(generations=[[ChatGeneration(message=AIMessage(content="hi", usage_metadata=usage))]])
+    uncached = AIMessage(content="x", usage_metadata={"input_tokens": 500, "output_tokens": 5, "total_tokens": 505})
+    owner = event_logger.bind_owner(7)
+    try:
+        with llm_usage.usage_surface("chat"):
+            callback = llm_usage.UsageCallback("openai/gpt")
+            callback.on_llm_end(result)
+            callback.on_llm_end(LLMResult(generations=[[ChatGeneration(message=uncached)]]))
+    finally:
+        event_logger.release_owner(owner)
+
+    assert [(r.input_tokens, r.cached_input_tokens) for r in _rows(usage_db)] == [(9500, 8000)]
+    totals = StatsService(usage_db).summary(7, days=7, tz_name="UTC")["llm"]["totals"]
+    assert (totals["input_tokens"], totals["cached_input_tokens"]) == (9500, 8000)

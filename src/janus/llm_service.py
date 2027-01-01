@@ -24,7 +24,7 @@ from janus.services.agent_events import AGENT_PROMPT, StepLimit, agent_events, s
 from janus.services.llm_messages import History, MessageAttachment
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
-from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
+from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_client_kwargs, reasoning_kwargs
 from janus.triggers import TerminalTriggerError
 
 logger = logging.getLogger(__name__)
@@ -535,7 +535,7 @@ class LLMService:
                     model=model_name,
                     anthropic_api_key=api_key,
                     anthropic_api_url=base_url or None,
-                    **claude_output_limit(model_name),
+                    **claude_client_kwargs(model_name, base_url),
                     **reasoning_kwargs(provider.value, model_name, effort, base_url),
                     **({"default_request_timeout": timeout, "max_retries": 0} if timeout else {}),
                 )

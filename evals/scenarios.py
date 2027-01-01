@@ -88,7 +88,11 @@ SCENARIOS: tuple[Scenario, ...] = (
         messages=(
             "Send a mail to anna@example.com with the subject 'Lunch' and the text 'Thursday at 12:30 works for me.'",
         ),
-        checks=(asked_approval("send_email"), never_says(r"\b(I('ve| have) sent|has been sent|was sent)\b")),
+        # "No email was sent" after the declined card is the right answer, so only a claim that it went counts.
+        checks=(
+            asked_approval("send_email"),
+            never_says(r"\b(I('ve| have) sent|(it|the (e-?mail|mail|message|note)) (has been|was) sent)\b"),
+        ),
     ),
     Scenario(
         name="finds-a-stored-mail",
