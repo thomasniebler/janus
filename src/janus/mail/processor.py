@@ -281,13 +281,17 @@ class EmailProcessor:
             self.db.commit()
             self.db.refresh(new_email)
             self._stage_attachments(new_email, mail, self._resolve_user_id(mail.account_id))
-            self._follow_up("reminders", new_email, self._capture_reminders)
-            self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
-            self._follow_up(
-                "planner suggestions",
-                new_email,
-                lambda email: self._get_local_planner().capture_email_suggestions(email),
-            )
+            if signals is not None and signals.digest_reason:
+                # Mail nobody has to read gets no model at all: only its place under topics that name it.
+                self._follow_up("topics", new_email, self._file_by_topic_markers)
+            else:
+                self._follow_up("reminders", new_email, self._capture_reminders)
+                self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
+                self._follow_up(
+                    "planner suggestions",
+                    new_email,
+                    lambda email: self._get_local_planner().capture_email_suggestions(email),
+                )
             event_logger.log(
                 models.EventType.SUCCESS,
                 "EmailProcessor",
@@ -419,6 +423,12 @@ class EmailProcessor:
     def _capture_reminders(self, email: models.EmailRecord) -> None:
         reminder_service.ReminderService(self.db).capture_email_reminders(email)
         self.db.commit()
+
+    def _file_by_topic_markers(self, email: models.EmailRecord) -> None:
+        user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
+        if user_id is not None:
+            TopicService(self.db).file_by_markers(email, user_id=user_id)
+            self.db.commit()
 
     def _capture_topics(self, email: models.EmailRecord, planner_context: dict[str, Any] | None) -> None:
         user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None

@@ -131,6 +131,42 @@ def model(monkeypatch):
     return fake
 
 
+def test_bulk_mail_gets_no_extractor_calls_but_is_still_filed_under_topics_that_name_it(db, account, monkeypatch):
+    """Reminders, topic extraction and planner suggestions are skipped; marker keywords still apply."""
+    steps = []
+    monkeypatch.setattr(processor.EmailProcessor, "_follow_up", lambda self, step, email, work: steps.append(step))
+    monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: pytest.fail("no model for bulk mail"))
+    bulk = _mail(account, headers=LIST | {"Precedence": "bulk"})
+    personal = _mail(account, message_id="<2@x>", recipients=("me@example.com",))
+    monkeypatch.setattr(
+        processor.EmailProcessor, "_evaluate_rules", lambda self, mail: None if mail is bulk else models.Priority.DIGEST
+    )
+
+    processor.EmailProcessor(db).process_email(bulk)
+    assert steps == ["topics"]
+
+    steps.clear()
+    processor.EmailProcessor(db).process_email(personal)
+    assert steps == ["reminders", "topics", "planner suggestions"]
+
+
+def test_the_marker_step_files_bulk_mail_without_a_model(db, account, monkeypatch):
+    """The topics step of bulk mail is the marker filing alone."""
+    filed = []
+    monkeypatch.setattr(
+        processor.TopicService,
+        "file_by_markers",
+        lambda self, email, *, user_id: filed.append((email.subject, user_id)),
+    )
+    monkeypatch.setattr(
+        processor.TopicService, "capture_email_topics", lambda *a, **k: pytest.fail("no extraction for bulk mail")
+    )
+
+    processor.EmailProcessor(db).process_email(_mail(account, headers=LIST | {"Precedence": "bulk"}))
+
+    assert filed == [("Hi", account.user_id)]
+
+
 def test_clear_bulk_mail_is_filed_without_asking_the_model(db, account, model):
     """A newsletter costs no classification call and is stored as digest mail with its reason."""
     mail = _mail(account, headers=LIST | {"Precedence": "bulk"}, recipients=("me@example.com",))
