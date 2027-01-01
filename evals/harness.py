@@ -236,6 +236,7 @@ def run_scenario(instance: Instance, scenario: Scenario) -> Result:
         passed=not failures,
         failures=failures,
         tools=transcript.tools,
+        offered=transcript.offered,
         reply=transcript.text.strip()[:1500],
         tokens=instance.tokens_used() - before,
         seconds=round(time.monotonic() - started, 1),

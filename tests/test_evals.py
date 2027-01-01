@@ -114,8 +114,8 @@ def test_scenarios_are_well_formed_and_name_tools_that_exist():
 def test_the_report_counts_and_the_summary_leaves_replies_out():
     """The JSON report carries the numbers; the Markdown summary names failures but never a reply."""
     results = [
-        checks.Result("a", "first", True, [], ["search_facts"], "a private reply", 1200, 2.0),
-        checks.Result("b", "second", False, ["reply lacks /x|y/"], [], "another private reply", 800, 1.0),
+        checks.Result("a", "first", True, [], ["search_facts"], ["memory"], "a private reply", 1200, 2.0),
+        checks.Result("b", "second", False, ["reply lacks /x|y/"], [], [], "another private reply", 800, 1.0),
     ]
     report = harness.report(harness.Model("anthropic", "some-model", "key"), results, ["c"], 5000)
 
@@ -125,3 +125,20 @@ def test_the_report_counts_and_the_summary_leaves_replies_out():
     text = summary.markdown(json.loads(json.dumps(report)))
     assert "1 of 2 passed" in text and "reply lacks /x\\|y/" in text and "Not run" in text
     assert "private reply" not in text
+
+
+def test_a_pattern_matches_whichever_apostrophe_the_model_writes():
+    """Models write typographic apostrophes; a check written with a plain one still holds."""
+    transcript = checks.Transcript()
+    transcript.text = "I couldn\u2019t find it in your saved facts."
+
+    assert checks.says(r"couldn't find")(transcript) is None
+    assert checks.never_says(r"couldn't")(transcript) is not None
+
+
+def test_the_transcript_keeps_which_tool_groups_were_offered():
+    """A failed tool choice is read against what the turn could have used."""
+    transcript = checks.Transcript()
+    transcript.add(['__TOOL_SELECTION__:{"tools": [{"id": "mail.search"}, {"id": "memory"}]}', "Hello"])
+
+    assert (transcript.offered, transcript.text) == (["mail.search", "memory"], "Hello")
