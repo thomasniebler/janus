@@ -135,6 +135,7 @@ const builtinTool = (
   chat_mode: confirmation === 'required' ? 'ask' : 'allowed',
   default_chat_mode: confirmation === 'required' ? 'ask' : 'allowed',
   locked_reason: null,
+  always_on: id === 'core',
   unattended_source: 'default',
   chat_source: 'default',
   withheld_unattended_tools: id === 'memory' ? ['delete_fact'] : [],
@@ -151,7 +152,7 @@ export const toolRegistrySample: MCPRegistry = {
     { id: 'janus', name: 'Janus itself', description: 'Character, skills, the interface, images and self-evolution', read: {}, write: {} },
   ],
   builtins: [
-    builtinTool('core', 'Core tools', 'Always-available Janus utility tools.', 'never', 'low', 'read'),
+    builtinTool('core', 'Core tools', 'The current time, and reading your skills. Every run has them.', 'never', 'low', 'read'),
     builtinTool('mail', 'Read mail', 'Search and read email in every connected mailbox.', 'never', 'medium', 'read'),
     builtinTool('mail.processing', 'Mail processing', 'Classify an incoming email and record its reminders, tracked topics, and planner suggestions.', 'recommended', 'medium', 'write'),
     builtinTool('mail.send', 'Send mail', "Send email from one of the user's accounts.", 'required', 'high', 'write'),

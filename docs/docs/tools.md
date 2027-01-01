@@ -161,7 +161,8 @@ automation can use them:
 
 ### Tools picked on an automation
 
-A saved automation gets the toolboxes selected on it, plus *Core tools*.
+A saved automation gets the toolboxes selected on it, plus *Core tools*, which
+every run has.
 
 - On an **automation you wrote**, selecting a toolbox allows it for that
   automation even when its Unattended switch is Off.
@@ -217,8 +218,11 @@ Off" means its Unattended switch starts Off.
 ## Core tools
 
 `core` · never. `get_current_datetime`, and `read_skill`, which loads one
-skill's full instructions: the system prompt lists each skill in one line.
-Always available.
+skill's full instructions: the system prompt lists each skill in one line, and
+Janus checks that list before it starts a task. Every chat, automation and
+background step has the core tools. They only read, and they have no switch. Only
+[another Janus](integrations.md) that asks yours gets them just when you pick
+them for it.
 
 ## System introspection tools
 

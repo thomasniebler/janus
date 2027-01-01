@@ -172,20 +172,22 @@ export const toolPolicyModesSchema = z.looseObject({
   chat_mode: policyModeSchema,
 });
 
-export const toolPolicySchema = z.looseObject({
-  tool_id: z.string(),
+/** What a registry row and a policy row both say about a tool's switches. */
+const policyFields = z.object({
   unattended_allowed: z.boolean(),
   default_unattended_allowed: z.boolean(),
   chat_mode: chatModeSchema,
   default_chat_mode: chatModeSchema,
-  overridden: z.boolean(),
   locked_reason: z.string().nullable().optional(),
+  always_on: z.boolean(),
   effective_unattended_allowed: z.boolean(),
   effective_chat_asks: z.boolean(),
   withheld_unattended_tools: z.array(z.string()),
   unattended_source: policySourceSchema,
   chat_source: policySourceSchema,
 });
+
+export const toolPolicySchema = z.looseObject({ tool_id: z.string(), overridden: z.boolean(), ...policyFields.shape });
 
 export const mcpToolSchema = z.looseObject({
   id: z.number().int(),
@@ -250,14 +252,7 @@ export const mcpRegistrySchema = z.looseObject({
       confirmation: z.string(),
       docs_ref: z.string().nullable().optional(),
       source: z.literal('builtin'),
-      unattended_allowed: z.boolean().optional(),
-      default_unattended_allowed: z.boolean().optional(),
-      chat_mode: chatModeSchema.optional(),
-      default_chat_mode: chatModeSchema.optional(),
-      locked_reason: z.string().nullable().optional(),
-      effective_unattended_allowed: z.boolean().optional(),
-      effective_chat_asks: z.boolean().optional(),
-      withheld_unattended_tools: z.array(z.string()).optional(),
+      ...policyFields.partial().shape,
       connected: z.boolean().optional(),
       available: z.boolean().optional(),
       unattended_source: policySourceSchema,

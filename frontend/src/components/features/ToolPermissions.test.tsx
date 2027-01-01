@@ -44,6 +44,13 @@ describe('ToolPermissions', () => {
     expect(screen.getByText(/never get: delete_fact/)).toBeInTheDocument();
   });
 
+  it('shows the core tools as always included, without a switch', () => {
+    renderTable();
+
+    expect(screen.getByLabelText('Always included: Core tools')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Unattended: Core tools')).not.toBeInTheDocument();
+  });
+
   it('groups tools under their category and puts the lines of one service on one card', () => {
     renderTable();
 

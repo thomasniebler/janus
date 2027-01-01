@@ -21,6 +21,11 @@ ToolOperation = Literal["read", "write", "delete", "admin", "mixed"]
 ToolRisk = Literal["low", "medium", "high"]
 
 
+#: Toolboxes every run of the owner gets: no switch, category setting or tool list leaves them out. Keep this to what
+#: every run needs and what only reads; a skill in the prompt's index is useless without ``read_skill``.
+ALWAYS_ON_TOOL_IDS = {"core": "Core tools are always included and cannot be switched off."}
+
+
 @dataclass(frozen=True)
 class ToolSelectionRequest:
     """Task-scoped tool request and the non-model policy inputs."""

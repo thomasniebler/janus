@@ -10,9 +10,9 @@ export const isShown = (tool: { id: string; available?: boolean }, picked: strin
 /** A lock lifted by the owner's "Unattended: Allow everything" mode (image generation, JAN-359) no longer counts. */
 export const isLocked = (tool: PolicyTool) => !!tool.locked_reason && !tool.effective_unattended_allowed;
 
-/** Locked tools are never available to triggers; one already picked stays visible, marked, so it can be unchecked. */
+/** Core tools are in every run, so there is nothing to pick. Locked tools are never available to triggers; one already picked stays visible, marked, so it can be unchecked. */
 export const isOfferedToTriggers = (tool: PolicyTool, picked: string[]) =>
-  picked.includes(tool.id) || (isShown(tool) && !isLocked(tool));
+  !tool.always_on && (picked.includes(tool.id) || (isShown(tool) && !isLocked(tool)));
 
 export const errorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'response' in error) {

@@ -16,7 +16,7 @@ from janus import agent_runtime, llm_service, models, security, tool_policy
 from janus.agent_toolboxes import docs as docs_tools
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_managed_registry
 from janus.runtime_adapter import TASK_MODE_ALLOWED_TOOL_IDS, RuntimeAdapter
-from janus.services import docs_service
+from janus.services import docs_service, drive_service
 from janus.services.character_service import DEFAULT_CHARACTER, constitution_from_payload
 
 
@@ -220,7 +220,7 @@ def test_real_docs_answer_a_how_do_i_question():
 # --- registry wiring, policy, docs_ref ---------------------------------------
 
 
-def test_registry_entry_is_read_only_first_party_and_offered_in_chat():
+def test_registry_entry_is_read_only_first_party_and_offered_in_chat(monkeypatch):
     """``docs`` is a never-confirm read, not untrusted content, and in the chat catalog."""
     entry = next(entry for entry in DEFAULT_TOOL_REGISTRY.entries() if entry.id == "docs")
     assert (entry.operation, entry.confirmation, entry.risk_level) == ("read", "never", "low")
@@ -228,6 +228,7 @@ def test_registry_entry_is_read_only_first_party_and_offered_in_chat():
     assert entry.reads_untrusted_content is False
     assert entry.enabled_when(object()) is True
     assert "docs" in TASK_MODE_ALLOWED_TOOL_IDS["chat"]
+    monkeypatch.setattr(drive_service, "needs_permission", lambda _db, _user_id: False)
     assert [tool.name for tool in entry.builder(MagicMock())] == ["list_docs", "read_doc", "search_docs"]
 
 
