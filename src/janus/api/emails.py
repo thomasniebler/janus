@@ -34,14 +34,14 @@ def _serialize_mail_ingestion_settings(settings: models.Settings) -> email_schem
 
 
 @router.get("/accounts", response_model=list[email_schemas.EmailAccount])
-async def get_accounts(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+def get_accounts(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Returns email accounts owned by the current user."""
     service = email_service.EmailService(db)
     return service.get_accounts(user_id=user.id)
 
 
 @router.post("/accounts", response_model=email_schemas.EmailAccount)
-async def add_account(
+def add_account(
     account_data: email_schemas.EmailAccountCreate,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
@@ -51,7 +51,7 @@ async def add_account(
 
 
 @router.patch("/accounts/{account_id}", response_model=email_schemas.EmailAccount)
-async def update_account(
+def update_account(
     account_id: int,
     account_data: email_schemas.EmailAccountUpdate,
     db: Session = Depends(database.get_db),
@@ -67,7 +67,7 @@ async def update_account(
 
 
 @router.delete("/accounts/{account_id}")
-async def delete_account(
+def delete_account(
     account_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ):
     """Removes an email account owned by the current user."""
@@ -77,12 +77,13 @@ async def delete_account(
 
 
 @router.post("/accounts/{account_id}/test")
-async def test_account_connection(
+# The session is only used inside run_in_threadpool; the handler awaits the transport test.
+async def test_account_connection(  # nosemgrep: janus-async-route-with-session
     account_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ):
     """Tests the connection to an email account's IMAP server."""
     service = email_service.EmailService(db)
-    account = service.get_account_for_user(account_id, user.id)
+    account = await run_in_threadpool(service.get_account_for_user, account_id, user.id)
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
 
@@ -117,14 +118,14 @@ def drop_needs_reply(
 
 
 @router.get("/rules", response_model=list[email_schemas.Rule])
-async def get_rules(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+def get_rules(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Returns prioritization rules owned by the current user."""
     service = email_service.EmailService(db)
     return service.get_rules(user_id=user.id)
 
 
 @router.get("/notifications/preferences", response_model=email_schemas.NotificationPreference)
-async def get_notification_preferences(
+def get_notification_preferences(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
@@ -134,7 +135,7 @@ async def get_notification_preferences(
 
 
 @router.patch("/notifications/preferences", response_model=email_schemas.NotificationPreference)
-async def update_notification_preferences(
+def update_notification_preferences(
     preference_data: email_schemas.NotificationPreferenceUpdate,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
@@ -163,7 +164,7 @@ async def update_notification_preferences(
 
 
 @router.get("/settings", response_model=email_schemas.MailIngestionSettings)
-async def get_mail_ingestion_settings(
+def get_mail_ingestion_settings(
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
@@ -172,7 +173,7 @@ async def get_mail_ingestion_settings(
 
 
 @router.patch("/settings", response_model=email_schemas.MailIngestionSettings)
-async def update_mail_ingestion_settings(
+def update_mail_ingestion_settings(
     settings_data: email_schemas.MailIngestionSettingsUpdate,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.admin_required),
@@ -189,7 +190,7 @@ async def update_mail_ingestion_settings(
 
 
 @router.post("/rules", response_model=email_schemas.Rule)
-async def add_rule(
+def add_rule(
     rule_data: email_schemas.RuleCreate,
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
@@ -203,7 +204,7 @@ async def add_rule(
 
 
 @router.patch("/rules/{rule_id}", response_model=email_schemas.Rule)
-async def update_rule(
+def update_rule(
     rule_id: int,
     rule_data: email_schemas.RuleUpdate,
     db: Session = Depends(database.get_db),
@@ -218,7 +219,7 @@ async def update_rule(
 
 
 @router.delete("/rules/{rule_id}")
-async def delete_rule(
+def delete_rule(
     rule_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
 ):
     """Removes a prioritization rule owned by the current user."""
@@ -229,7 +230,7 @@ async def delete_rule(
 
 
 @router.get("/", response_model=list[email_schemas.EmailRecord])
-async def list_emails(
+def list_emails(
     limit: int = 100,
     priority: models.Priority | None = None,
     db: Session = Depends(database.get_db),

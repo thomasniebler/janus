@@ -58,6 +58,7 @@ uv run alembic revision --autogenerate -m "description"
 
 - Backend imports are package-rooted (`from janus ...`).
 - Routers stay thin; domain logic lives in services. Auth via `Depends(security.get_current_user)` (`get_user_or_none` for optional auth, `get_websocket_user_or_none` for sockets).
+- A route that takes a DB session is a plain `def` (it would block the event loop as `async def`; Semgrep refuses it).
 - DB sessions come from `database.get_db`; background code closes its sessions in `finally`.
 - Background work is thread-based (daemon threads), not async workers.
 - Mail rule regexes are security-sensitive: keep `validate_regex()` and `EmailProcessor._safe_search()` intact and extend `tests/test_redos.py` when rule evaluation changes.

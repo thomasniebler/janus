@@ -146,6 +146,7 @@ User rules are compiled and matched with `re2` (linear time), and patterns are v
 | --- | --- |
 | `janus-route-without-auth-dependency` | an API route with no `get_current_user`/`admin_required` dependency |
 | `janus-websocket-without-auth-dependency` | a WebSocket handler with no auth dependency |
+| `janus-async-route-with-session` | an `async def` route in `api/` that takes a database session (it would block the event loop) |
 | `janus-unscoped-owned-row-lookup` | `db.get(models.X, id)` on an owned model in routers, toolboxes or WebSocket handlers |
 
 The scan first runs `semgrep --test` against `.semgrep/janus.py`. ERROR findings block; WARNING findings are reported. Accepted findings are `[[tool.janus.semgrep.exceptions]]` entries (rule, path, optional line text, reason, `expires`); an expired or unmatched entry fails the scan. The weekly `Semgrep` workflow scans `main`; CI calls it when a PR touches scanned source or the scan config.

@@ -18,7 +18,7 @@ from janus.services.inbox_service import InboxError, InboxService
 router = APIRouter(prefix="/api/inbox", tags=["inbox"])
 
 
-async def get_inbox_user(
+def get_inbox_user(
     request: Request,
     db: Session = Depends(database.get_db),
     token: security.AuthToken | None = Depends(security.get_token),
@@ -29,7 +29,7 @@ async def get_inbox_user(
     A valid web session wins; when it is missing or invalid (an expired cookie, say), a device token in the
     ``Authorization`` header is tried next.
     """
-    user = await security.get_user_or_none(db=db, token=token)
+    user = security.get_user_or_none(db=db, token=token)
     if user is None and authorization and authorization.startswith("Bearer "):
         user = DeviceTokenService(db).authenticate(authorization.removeprefix("Bearer "))
         request.state.is_device = user is not None

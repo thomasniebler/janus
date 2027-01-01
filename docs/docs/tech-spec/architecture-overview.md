@@ -73,6 +73,7 @@ Rule for background code: open a session per unit of work and close it in `final
 - **Thin routers.** Routers hold route declarations, dependency wiring and request/response mapping. Domain behavior lives in services.
 - **Ownership in services.** User-owned rows are read and changed through `*_for_user` methods that filter on the owner in the same query. A foreign id answers exactly like a missing one.
 - **Threads, not async workers.** Background work stays thread-based until an architecture change says otherwise.
+- **Nothing blocks the event loop.** A route that takes a database session is a plain `def`, so FastAPI runs it on its thread pool; so is `security.get_user_or_none`, which every authenticated request passes through. A handler that has to be `async def` (it streams the body or holds a long poll) uses its session only inside `run_in_threadpool`. The Semgrep rule `janus-async-route-with-session` and `tests/test_event_loop_not_blocked.py` keep this true for `api/`; the chat socket is not covered yet.
 - **One place for the tasks.** Every task of the owner is a `planner_tasks` row and lives in the backend the owner chose (Janus, Google Tasks, Microsoft To Do); code changes the row, and `task_sync` keeps the service equal. Imported calendars and Jira issues are read-only context.
 - **Docs are part of the product.** `docs/docs/` is served in the app and read by the agent's `docs` tool.
 - **Import boundaries.** Four import-linter contracts in `pyproject.toml` (`task lint:imports`, checked in CI):

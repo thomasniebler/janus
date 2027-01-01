@@ -65,3 +65,13 @@ def register_example_websockets(api) -> None:
     api.websocket("/ws/open")(ws_open)
     api.websocket("/ws/mine")(ws_mine)
     api.websocket("/ws/short-lived")(ws_short_lived)
+
+
+# ruleid: janus-async-route-with-session
+async def blocking_route(db: Session = Depends(database.get_db), user=Depends(security.get_current_user)):
+    return db.query(models.User).count()
+
+
+# ok: janus-async-route-with-session
+def threaded_route(db: Session = Depends(database.get_db), user=Depends(security.get_current_user)):
+    return db.query(models.User).count()
