@@ -80,7 +80,8 @@ Sorting happens in this order:
 3. **Direct classification.** Otherwise (the automation is off, or its filter or
    rate limit turned the mail away), Janus sorts the mail itself. Clear bulk
    mail (a mailing list or an automatic sender writing to many, not a reply)
-   is filed as Digest without asking the LLM; its note says so. All other mail
+   and automatic replies such as out-of-office notes are filed as Digest
+   without asking the LLM; the note on the mail says so. All other mail
    goes to the LLM together with what Janus knows without reading it: whether
    it is addressed to you, whether it is a reply, and how much earlier mail
    from that sender was important. Janus then records reminders, topics, and

@@ -17,6 +17,7 @@ from janus.mail.incoming_mail import IncomingMail
 
 _BULK_PRECEDENCE = frozenset({"bulk", "junk", "list"})
 BULK_REASON = "Mailing list or automatic bulk mail, filed without a model."
+AUTO_REPLY_REASON = "Automatic reply (out of office or similar), filed without a model."
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +30,8 @@ class MailSignals:
     mailing_list: bool = False
     bulk_precedence: bool = False
     automatic: bool = False
+    #: An automatic answer to a mail, such as an out-of-office note.
+    auto_reply: bool = False
     is_reply: bool = False
     #: Earlier mail of this sender in the user's mailboxes, and how much of it was important.
     sender_seen: int = 0
@@ -40,6 +43,13 @@ class MailSignals:
         if self.is_reply or not (self.mailing_list or self.automatic):
             return False
         return self.bulk_precedence or self.addressed is False
+
+    @property
+    def digest_reason(self) -> str | None:
+        """Why this mail is filed as digest without a model, or ``None`` when a model has to look."""
+        if self.auto_reply:
+            return AUTO_REPLY_REASON
+        return BULK_REASON if self.bulk else None
 
     def lines(self) -> list[str]:
         """The signals as short lines for the classifier's prompt."""
@@ -71,7 +81,8 @@ def of(db: Session, mail: IncomingMail, account: models.EmailAccount | None) -> 
     headers = {name.lower(): value.strip() for name, value in mail.headers.items()}
     own = (account.email or "").strip().lower() if account is not None else ""
     recipients = {address.strip().lower() for address in mail.recipients if address.strip()}
-    automatic = headers.get("auto-submitted", "no").lower() not in {"", "no"}
+    auto_submitted = headers.get("auto-submitted", "no").lower().split(";")[0].strip()
+    automatic = auto_submitted not in {"", "no"}
     seen, important = _sender_history(db, mail, account)
     return MailSignals(
         addressed=(own in recipients) if recipients and own else None,
@@ -79,6 +90,7 @@ def of(db: Session, mail: IncomingMail, account: models.EmailAccount | None) -> 
         mailing_list="list-id" in headers or "list-unsubscribe" in headers,
         bulk_precedence=headers.get("precedence", "").lower() in _BULK_PRECEDENCE,
         automatic=automatic,
+        auto_reply=auto_submitted == "auto-replied",
         is_reply="in-reply-to" in headers or "references" in headers,
         sender_seen=seen,
         sender_important=important,

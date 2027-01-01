@@ -68,6 +68,16 @@ def test_bulk_mail_is_told_from_its_headers(db, account, headers, recipients, bu
     assert signals.of(db, _mail(account, headers=headers, recipients=recipients), account).bulk is bulk
 
 
+def test_an_automatic_reply_is_filed_without_the_model(db, account, model):
+    """An out-of-office note answers a mail of the user, and still needs no one's attention."""
+    mail = _mail(account, headers={"Auto-Submitted": "auto-replied; owner-email=x", "In-Reply-To": "<0@x>"})
+
+    stored = processor.EmailProcessor(db).process_email(mail)
+
+    assert model.asked == []
+    assert (stored.priority, stored.reasoning) == (models.Priority.DIGEST, signals.AUTO_REPLY_REASON)
+
+
 def test_earlier_mail_of_the_sender_is_counted_over_the_users_mailboxes_only(db, account):
     """How often the sender wrote before and how often it mattered; another user's mail is not counted."""
     other_user = models.User(username="other", hashed_password="hash")
