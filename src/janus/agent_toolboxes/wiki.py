@@ -37,7 +37,7 @@ def build_wiki_tools(context: ToolContext) -> list[BaseTool]:
                 "written": page.body != "",
                 "pending_proposals": pending,
             }
-            for page, pending in rows
+            for page, pending, _ in rows
         ]
 
     @tool("read_wiki")

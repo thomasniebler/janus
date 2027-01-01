@@ -50226,6 +50226,17 @@
             ],
             "title": "Subject Id"
           },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -50474,6 +50485,17 @@
               }
             ],
             "title": "Subject Id"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
           },
           "parent_id": {
             "anyOf": [

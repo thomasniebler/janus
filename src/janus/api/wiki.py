@@ -20,7 +20,7 @@ def list_pages(
 ):
     """The caller's pages, most recently updated first, with their pending proposal counts."""
     rows = wiki_service.list_pages(db, user.id, subject_type=subject_type, subject_id=subject_id, query=q)
-    return [wiki_schemas.WikiPageSummary.from_row(page, pending) for page, pending in rows]
+    return [wiki_schemas.WikiPageSummary.from_row(page, pending, entity_type) for page, pending, entity_type in rows]
 
 
 @router.get("/pages/{page_id}", response_model=wiki_schemas.WikiPageDetail)

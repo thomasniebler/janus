@@ -43,6 +43,8 @@ class WikiPageSummary(BaseModel):
     title: str
     subject_type: str
     subject_id: int | None = None
+    #: ``person``, ``organization``, ... for an entity page whose entity still exists.
+    entity_type: str | None = None
     #: The page this one is listed under; ``None`` at the top level.
     parent_id: int | None = None
     user_edited: bool
@@ -53,9 +55,9 @@ class WikiPageSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     @classmethod
-    def from_row(cls, page: object, pending: int = 0) -> "WikiPageSummary":
+    def from_row(cls, page: object, pending: int = 0, entity_type: str | None = None) -> "WikiPageSummary":
         """Builds the list item for one ``models.WikiPage``."""
-        return cls.model_validate(page).model_copy(update={"pending_proposals": pending})
+        return cls.model_validate(page).model_copy(update={"pending_proposals": pending, "entity_type": entity_type})
 
 
 class WikiRevision(BaseModel):

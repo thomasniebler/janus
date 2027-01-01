@@ -1247,6 +1247,7 @@ export interface WikiPageSummary {
   slug: string;
   title: string;
   subject_type: 'topic' | 'entity';
+  entity_type?: string | null;
   subject_id?: number | null;
   parent_id?: number | null;
   user_edited: boolean;

@@ -13037,6 +13037,8 @@ export interface components {
             subject_type: string;
             /** Subject Id */
             subject_id?: number | null;
+            /** Entity Type */
+            entity_type?: string | null;
             /** Parent Id */
             parent_id?: number | null;
             /** User Edited */
@@ -13148,6 +13150,8 @@ export interface components {
             subject_type: string;
             /** Subject Id */
             subject_id?: number | null;
+            /** Entity Type */
+            entity_type?: string | null;
             /** Parent Id */
             parent_id?: number | null;
             /** User Edited */

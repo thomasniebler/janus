@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, FolderPlus, List, Share2 } from 'lucide-react';
+import { BookOpen, List, Settings, Share2 } from 'lucide-react';
 import { wikiApi } from '../../api';
 import type { WikiPageSummary, WikiSynthesisStatus } from '../../types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { Input } from '../ui/Input';
 import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { KnowledgeGraphView } from './KnowledgeGraphView';
-import { WikiGroupForm } from './WikiGroupForm';
-import { WikiPageResults, WikiPageTree } from './WikiPageTree';
-import { WikiPageView } from './WikiPageView';
+import { WikiBrowser } from './WikiBrowser';
 import { useWikiSelection } from './wikiLinkTarget';
 
 const cloudWarning = (model: string) =>
@@ -88,60 +85,6 @@ const SynthesisCard: React.FC = () => {
   );
 };
 
-type PageListProps = {
-  query: string;
-  onQueryChange: (value: string) => void;
-  current: number | null;
-  onPick: (id: number) => void;
-};
-
-/** The page tree on the left of the Wiki tab; a search shows the matching pages as a flat list. */
-const PageList: React.FC<PageListProps> = ({ query, onQueryChange, current, onPick }) => {
-  const [grouping, setGrouping] = useState(false);
-  const { data: pages = [], isLoading, isError } = useQuery<WikiPageSummary[]>({
-    queryKey: ['wiki-pages', query],
-    queryFn: async () => (await wikiApi.listPages({ query })).data,
-  });
-  const searching = query.trim() !== '';
-  return (
-    <Card className="p-4 space-y-3 self-start">
-      <Input label="Search pages" value={query} onChange={(event) => onQueryChange(event.target.value)} />
-      {!grouping && !isLoading && !isError && !searching && (
-        <Button type="button" variant="ghost" icon={<FolderPlus size={16} />} onClick={() => setGrouping(true)}>
-          New group
-        </Button>
-      )}
-      {grouping && (
-        <WikiGroupForm
-          pages={pages}
-          onCancel={() => setGrouping(false)}
-          onCreated={(id) => {
-            setGrouping(false);
-            onPick(id);
-          }}
-        />
-      )}
-      {isLoading ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading pages…</p>
-      ) : isError ? (
-        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-          Could not load the pages.
-        </p>
-      ) : pages.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {searching
-            ? 'No pages match this search.'
-            : 'No pages yet. Turn on wiki synthesis; pages appear for active topics and busy entities.'}
-        </p>
-      ) : searching ? (
-        <WikiPageResults pages={pages} current={current} onPick={onPick} />
-      ) : (
-        <WikiPageTree pages={pages} current={current} onPick={onPick} />
-      )}
-    </Card>
-  );
-};
-
 /** Switches the Wiki tab between the page list and the knowledge graph (JAN-334). */
 const ViewSwitch: React.FC<{ graph: boolean; onChange: (graph: boolean) => void }> = ({ graph, onChange }) => (
   <div className="flex gap-2" role="group" aria-label="Wiki view">
@@ -161,6 +104,7 @@ const ViewSwitch: React.FC<{ graph: boolean; onChange: (graph: boolean) => void 
 export const WikiManager: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [graph, setGraph] = useState(false);
+  const [settings, setSettings] = useState(false);
   const topicParam = searchParams.get('topic');
   const wiki = useWikiSelection();
   const { data: topicPages } = useQuery<WikiPageSummary[]>({
@@ -169,15 +113,15 @@ export const WikiManager: React.FC = () => {
     enabled: topicParam !== null && !Number.isNaN(Number(topicParam)),
   });
   // A wiki link (?wiki=<title>) or topic link (?topic=<id>) opens its page until the user picks another one.
-  const current = wiki.pickedId ?? wiki.linkedPageId ?? topicPages?.[0]?.id ?? null;
+  const current = wiki.closed ? null : wiki.pickedId ?? wiki.linkedPageId ?? topicPages?.[0]?.id ?? null;
   const openPage = (id: number) => {
     wiki.pick(id);
     setGraph(false);
   };
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div>
+    <div className="@container space-y-4">
+      <div className={`flex-wrap items-center justify-between gap-2 ${current !== null && !graph ? 'hidden @3xl:flex' : 'flex'}`}>
         <div className="flex items-center gap-1">
           <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
             <BookOpen className="text-primary" />
@@ -185,9 +129,12 @@ export const WikiManager: React.FC = () => {
           </h2>
           <HelpTip label="Wiki">Pages about your topics and the people, organizations and projects that come up often, with sources.</HelpTip>
         </div>
+        <div className="flex items-center gap-1">
+          <ViewSwitch graph={graph} onChange={setGraph} />
+          <Button type="button" variant="ghost" aria-label="Wiki settings" aria-expanded={settings} icon={<Settings size={16} />} onClick={() => setSettings(!settings)} />
+        </div>
       </div>
-      <SynthesisCard />
-      <ViewSwitch graph={graph} onChange={setGraph} />
+      {settings && <SynthesisCard />}
       {topicParam !== null && topicPages && topicPages.length === 0 && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           This topic has no wiki page yet; it gets one on the next synthesis run while the topic is active or pinned.
@@ -201,14 +148,13 @@ export const WikiManager: React.FC = () => {
       {graph ? (
         <KnowledgeGraphView onOpenPage={openPage} />
       ) : (
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-[18rem_1fr]">
-          <PageList query={wiki.query} onQueryChange={wiki.setQuery} current={current} onPick={wiki.pick} />
-          {current !== null ? (
-            <WikiPageView key={current} pageId={current} onOpenPage={openPage} />
-          ) : (
-            <Card className="p-4 md:p-6 text-sm text-gray-500 dark:text-gray-400">Choose a page.</Card>
-          )}
-        </div>
+        <WikiBrowser
+          query={wiki.query}
+          onQueryChange={wiki.setQuery}
+          current={current}
+          onPick={wiki.pick}
+          onClose={wiki.close}
+        />
       )}
     </div>
   );

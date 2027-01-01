@@ -38,12 +38,15 @@ const useWikiLinkTarget = () => {
  */
 export const useWikiSelection = () => {
   const link = useWikiLinkTarget();
-  const [picked, setPicked] = useState<{ id: number; key: string } | null>(null);
+  const [picked, setPicked] = useState<{ id: number | null; key: string } | null>(null);
   const [typed, setTyped] = useState<{ value: string; key: string } | null>(null);
   return {
     query: typed?.key === link.locationKey ? typed.value : (link.missingName ?? ''),
     setQuery: (value: string) => setTyped({ value, key: link.locationKey }),
     pickedId: picked?.key === link.locationKey ? picked.id : null,
+    /** Back to the overview, also when a link opened the page. */
+    closed: picked?.key === link.locationKey && picked.id === null,
+    close: () => setPicked({ id: null, key: link.locationKey }),
     pick: (id: number) => setPicked({ id, key: link.locationKey }),
     linkedPageId: link.pageId,
     missingName: link.missingName,
