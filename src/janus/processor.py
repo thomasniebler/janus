@@ -167,7 +167,7 @@ class EmailProcessor:
         with event_logger.owned_by(self._resolve_user_id(email_data)):
             return self._process_email(email_data)
 
-    def _process_email(self, email_data: dict) -> models.EmailRecord:  # noqa: C901
+    def _process_email(self, email_data: dict) -> models.EmailRecord:
         """File one message; see :meth:`process_email`."""
         # Check if email already exists
         existing = self._stored(email_data)
