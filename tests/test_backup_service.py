@@ -207,3 +207,44 @@ def test_the_cli_writes_checks_lists_and_restores(instance, tmp_path, monkeypatc
     restored = runner.invoke(db_app, ["restore", str(info.path), "--yes"])
     assert restored.exit_code == 0 and "Restored" in restored.output
     assert (instance / ".janus_key").read_text() == "the-key"
+
+
+def test_a_key_kept_outside_the_data_directory_is_in_the_backup_and_comes_back(instance, tmp_path, monkeypatch):
+    """Without the key a backup cannot read the stored credentials, wherever the key lives."""
+    key = tmp_path / "secrets" / "janus.key"
+    key.parent.mkdir()
+    key.write_text("the-outside-key")
+    (instance / ".janus_key").unlink()
+    monkeypatch.setattr(config.settings, "fernet_key_path", key)
+
+    info = backup_service.create(NOW)
+    backup_service.restore(info.path)
+
+    restored = instance / "restored-extras" / "config" / "janus_key"
+    assert restored.read_text() == "the-outside-key"
+    assert restored.stat().st_mode & 0o077 == 0
+    assert key.read_text() == "the-outside-key"
+
+
+def test_a_relative_backup_directory_inside_the_data_directory_is_left_out(instance, monkeypatch):
+    """Older backups never end up inside a new one, however `backup_dir` is written."""
+    monkeypatch.chdir(instance)
+    monkeypatch.setattr(config.settings, "backup_dir", "snapshots/backups")
+
+    first = backup_service.create(NOW - timedelta(days=1))
+    second = backup_service.create(NOW)
+
+    assert first.path.parent == instance / "snapshots" / "backups"
+    with tarfile.open(second.path) as archive:
+        assert not [name for name in archive.getnames() if "janus-backup-" in name]
+
+
+def test_restore_keeps_the_backups_of_a_nested_backup_directory(instance, monkeypatch):
+    """The backups move back even when their directory's parent is not part of the restored data."""
+    monkeypatch.setattr(config.settings, "backup_dir", str(instance / "snapshots" / "backups"))
+    info = backup_service.create(NOW)
+
+    backup_service.restore(info.path)
+
+    assert _notes(instance / "janus.db") == ["kept"]
+    assert [kept.path for kept in backup_service.list_backups()] == [info.path]
