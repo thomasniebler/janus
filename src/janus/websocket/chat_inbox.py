@@ -38,11 +38,9 @@ from typing import Protocol
 
 from fastapi import WebSocketDisconnect, status
 
-from janus.services import live_chats, page_context, plan_step_events, tool_call_events
-from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX, ToolApprovalBroker
-from janus.services.ui_actions import UI_ACTION_PREFIX
-from janus.services.ui_blocks import UI_BLOCK_PREFIX
-from janus.services.ui_introspection import UI_INTROSPECTION_PREFIX
+from janus.services import live_chats, page_context
+from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, ToolApprovalBroker
+from janus.websocket import chat_frames
 from janus.websocket.chat_transport import ChatTransport
 from janus.websocket.chat_turn_control import STEER_NEXT, TurnControl, steer_marker
 from janus.websocket.closing import send_message_and_close
@@ -54,17 +52,6 @@ MAX_QUEUED_MESSAGES = 8
 
 #: How long a worker thread waits for the event loop to take its message.
 _POST_SECONDS = 10.0
-
-RESUME_PREFIX = "__RESUME__:"
-USER_MESSAGE_PREFIX = "__USER_MESSAGE__:"
-
-_PAGE_REQUEST_PREFIXES = (UI_ACTION_PREFIX, UI_INTROSPECTION_PREFIX)
-#: Frames only a client with tool events understands; blocks also need a web page.
-_TOOL_EVENT_CLIENT_PREFIXES = (
-    tool_call_events.TOOL_EVENT_PREFIX,
-    plan_step_events.PLAN_EVENT_PREFIX,
-    TOOL_APPROVAL_PREFIX,
-)
 
 
 class PageBroker(Protocol):
@@ -100,9 +87,10 @@ class ChatClient:
 
     def takes(self, frame: str) -> bool:
         """Whether the client opted in to ``frame``."""
-        if frame.startswith(UI_BLOCK_PREFIX):
-            return self.has_page
-        return self.tool_events or not frame.startswith(_TOOL_EVENT_CLIENT_PREFIXES)
+        kind = chat_frames.parse(frame).kind
+        if kind is chat_frames.Kind.UI_BLOCK:
+            return self.has_page  # blocks also need a web page
+        return self.tool_events or kind not in chat_frames.TOOL_EVENT_KINDS
 
 
 @dataclass
@@ -161,7 +149,7 @@ class ChatInbox:
         self.last_message_id = last_message_id
         if self.key is None:
             return
-        await self.send(f"__CONVERSATION_ID__:{self.key[1]}")
+        await self.send(chat_frames.conversation(self.key[1]).frame)
         for client in [client for client in self._clients if client.resume]:
             await self._send_to(client, self.resume_frame(live_chats.take_error(*self.key)))
 
@@ -249,7 +237,7 @@ class ChatInbox:
             said: dict[str, object] = {"id": message.message_id, "text": message.text}
             if attachments:
                 said["attachments"] = list(attachments)
-            frame = USER_MESSAGE_PREFIX + json.dumps(said)
+            frame = chat_frames.user_message(said).frame
             listeners = [client for client in self._clients if client.resume and client is not self._speaker]
         for client in listeners:
             await self._send_to(client, frame)
@@ -347,7 +335,7 @@ class ChatInbox:
         """The ``__RESUME__`` frame: where the conversation stands for a client that just came."""
         turn = self._turn
         queued = [page_context.parse_message_frame(raw) for raw, _client in self._queue]
-        return RESUME_PREFIX + json.dumps(
+        return chat_frames.resume(
             {
                 "running": turn is not None,
                 "user_message_id": turn.user_message_id if turn is not None else None,
@@ -360,13 +348,14 @@ class ChatInbox:
                 ],
                 "error": error,
             }
-        )
+        ).frame
 
     def _is_settled_approval(self, frame: str) -> bool:
         """Whether ``frame`` asks for an approval that no longer waits."""
-        if not frame.startswith(TOOL_APPROVAL_PREFIX) or self._broker is None:
+        event = chat_frames.parse(frame)
+        if event.kind is not chat_frames.Kind.TOOL_APPROVAL or self._broker is None:
             return False
-        return json.loads(frame[len(TOOL_APPROVAL_PREFIX) :])["call_id"] not in self._broker.waiting
+        return event.data["call_id"] not in self._broker.waiting
 
     def _detach(self, client: ChatClient) -> None:
         if client in self._clients:
@@ -430,7 +419,7 @@ class ChatInbox:
 
     async def send(self, text: str) -> None:
         """Send a frame to every client and keep it for one that attaches during the turn."""
-        if text.startswith(_PAGE_REQUEST_PREFIXES):
+        if chat_frames.parse(text).kind in chat_frames.PAGE_REQUEST_KINDS:
             await self._send_to_page(text)
             return
         if self._turn is not None:

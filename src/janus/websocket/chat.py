@@ -99,7 +99,7 @@ from janus.services.ui_actions import UIActionBroker
 from janus.services.ui_introspection import UIIntrospectionBroker
 from janus.time_utils import utcnow
 from janus.toolset_selection import ToolsetChoice
-from janus.websocket import chat_turn_control
+from janus.websocket import chat_frames, chat_turn_control
 from janus.websocket.chat_inbox import ChatClient, ChatInbox
 from janus.websocket.chat_transport import WebSocketTransport
 from janus.websocket.chat_turn_control import TurnControl
@@ -184,7 +184,7 @@ async def _join_live_session(client: ChatClient, user_id: int, conversation_id: 
     if not isinstance(session, ChatInbox) or session.ended:
         return False
     with contextlib.suppress(WebSocketDisconnect, RuntimeError):
-        await client.transport.send_text(f"__CONVERSATION_ID__:{conversation_id}")
+        await client.transport.send_text(chat_frames.conversation(conversation_id).frame)
         return await session.attach(client)
     return True
 
@@ -701,7 +701,7 @@ class ChatSession:
             # ("database is locked" on SQLite) -- JAN-189.
             self.db.commit()
             self.inbox.register(self.user.id, self.conversation.id)
-            await self.send(f"__CONVERSATION_ID__:{self.conversation.id}")
+            await self.send(chat_frames.conversation(self.conversation.id).frame)
         else:
             # Deleted while the socket was idle (another tab): end with the notice.
             _require_conversation(self.db, self.conversation_id, self.user.id)
@@ -820,8 +820,7 @@ class ChatSession:
             llm_user_msg = f"{llm_user_msg}\n\n{_TELEGRAM_NOTE}"
 
         await self.send(
-            "__TOOL_SELECTION__:"
-            + json.dumps(
+            chat_frames.tool_selection(
                 {
                     "task_id": prepared.task.task_id,
                     "step_id": prepared.step.step_id,
@@ -833,7 +832,7 @@ class ChatSession:
                     # What the brain selected for this message and why (JAN-300).
                     "toolset": toolset_selection.trace_payload(prepared.toolset),
                 }
-            )
+            ).frame
         )
 
         return ChatTurn(ask, prepared, offered, block_turn, llm_user_msg, outcomes)
@@ -849,7 +848,7 @@ class ChatSession:
         )
         full_response = ""
         step_ends = plan_step_events.StepTextEnds()
-        await self.send("__START__")
+        await self.send(chat_frames.start().frame)
         recorder = tool_call_events.ToolCallRecorder(
             {**prepared.tool_ids_by_name, **prepared.left_out_ids_by_name}, self.broker.decisions
         )
@@ -903,7 +902,7 @@ class ChatSession:
         if self.turn_control.stopped:
             await self.send(chat_turn_control.STOPPED_NOTE)
             full_response += chat_turn_control.STOPPED_NOTE
-            await self.send(chat_turn_control.STOPPED_FRAME)
+            await self.send(chat_frames.stopped().frame)
         for steer in self.turn_control.end_turn():
             # Not reached by this turn: it runs as the next message, announced as such.
             self.carried_over.append(json.dumps({"type": "steer", "id": steer.id, "text": steer.text}))
@@ -941,7 +940,7 @@ class ChatSession:
         # that reloads the conversation right after the turn sees them; the
         # title below is best-effort and commits later.
         _commit_turn(self.db, self.conversation_id, self.user.id)
-        await self.send("__END__")
+        await self.send(chat_frames.end().frame)
         self.inbox.end_turn(assistant_record.id)
 
         if self.is_first_message and not self.conversation.title:

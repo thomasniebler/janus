@@ -28,7 +28,7 @@ from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_PREFIX
 from janus.time_utils import utcnow
 from janus.websocket import thread_runner
-from janus.websocket.chat_inbox import RESUME_PREFIX
+from janus.websocket.chat_frames import RESUME_PREFIX
 
 # The app's threads and the test each need a connection of their own.
 pytestmark = pytest.mark.usefixtures("file_database")

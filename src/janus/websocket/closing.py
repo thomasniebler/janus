@@ -8,12 +8,12 @@ a close message has been sent.')``. These helpers check the socket state first
 and treat a disconnect during the error report as the normal end it is.
 """
 
-import html
 import logging
 
 from fastapi import WebSocket, WebSocketDisconnect
 
 from janus import llm_service
+from janus.websocket import chat_frames
 from janus.websocket.chat_transport import ChatTransport, WebSocketTransport
 
 logger = logging.getLogger("janus")
@@ -30,7 +30,7 @@ async def send_message_and_close(client: ChatTransport, message: str, endpoint: 
         logger.info("WebSocket %s: client left before the error could be sent", endpoint)
         return
     try:
-        await client.send_text(f"__ERROR__:{html.escape(message)}")
+        await client.send_text(chat_frames.error(message).frame)
     except WebSocketDisconnect:
         logger.info("WebSocket %s: client left while the error was being sent", endpoint)
     except Exception as exc:  # the report is best effort; closing below still runs
