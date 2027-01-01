@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.47.0](https://github.com/thomasniebler/janus/compare/v1.46.0...v1.47.0) (2027-01-01)
+
+
+### Features
+
+* **automations:** read along with a run while it works ([#285](https://github.com/thomasniebler/janus/issues/285)) ([8cd5587](https://github.com/thomasniebler/janus/commit/8cd55874b065aa97d2190a0097e90dec924c9cbd))
+* **coach:** take runs, sleep and pulse from a Polar watch ([#286](https://github.com/thomasniebler/janus/issues/286)) ([e9d347c](https://github.com/thomasniebler/janus/commit/e9d347cf5e7aabd62d35b26c8f1e030f801f5b4f))
+
+
+### Bug Fixes
+
+* **backup:** the nightly backup keeps running after the first one ([#305](https://github.com/thomasniebler/janus/issues/305)) ([e3ec71c](https://github.com/thomasniebler/janus/commit/e3ec71ce10539d882af068c34be429d9d0af0f90))
+
 ## [1.46.0](https://github.com/thomasniebler/janus/compare/v1.45.0...v1.46.0) (2027-01-01)
 
 
