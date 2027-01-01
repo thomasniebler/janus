@@ -28,6 +28,11 @@ PAUSED = "paused"
 APPLIED = "applied"
 UNDONE = "undone"
 OVERRULED = "overruled"
+#: States of a day (:class:`janus.models.CoachCheckin`), and the ordinary question.
+OPEN = "open"
+ANSWERED = "answered"
+MEASURED = "measured"
+UNIT = "unit"
 
 _CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
@@ -109,7 +114,7 @@ def update(db: Session, coach: models.Coach, values: dict[str, Any]) -> None:
 def expire_open(db: Session, coach: models.Coach, before: date | None = None) -> None:
     """Close questions nobody answered (all, or those of days before ``before``); no commit."""
     rows = db.query(models.CoachCheckin).filter(
-        models.CoachCheckin.coach_id == coach.id, models.CoachCheckin.status == "open"
+        models.CoachCheckin.coach_id == coach.id, models.CoachCheckin.status == OPEN
     )
     for row in rows.all():
         if before is None or row.day < before:
@@ -151,6 +156,15 @@ def target_changes(db: Session, coach: models.Coach, *, since: date) -> list[mod
         )
         .order_by(models.CoachChange.id.desc())
         .all()
+    )
+
+
+def review_of(db: Session, coach: models.Coach, week_start: date) -> models.CoachReview | None:
+    """The verdict on the week starting on ``week_start``, once there is one."""
+    return (
+        db.query(models.CoachReview)
+        .filter(models.CoachReview.coach_id == coach.id, models.CoachReview.week_start == week_start)
+        .first()
     )
 
 

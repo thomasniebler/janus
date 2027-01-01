@@ -63,6 +63,11 @@ SETTINGS_TEMPLATE = f"""\
 # microsoft_tenant_id = "00000000-0000-0000-0000-000000000000"  # or "common"
 # microsoft_mail_send = false  # also ask for Mail.Send; the registration must have it
 
+# Polar client for coaches that read a Polar watch. Create it at https://admin.polaraccesslink.com with
+# <base_url>/api/polar/callback as its redirect URL.
+# polar_client_id = "00000000-0000-0000-0000-000000000000"
+# polar_client_secret = "..."
+
 # Number of reverse-proxy hops whose forwarded scheme/host headers Janus
 # should trust when reconstructing the external request origin.
 # Set this to 1 for a single TLS-terminating proxy in front of Janus.

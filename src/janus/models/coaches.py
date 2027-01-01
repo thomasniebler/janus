@@ -42,6 +42,9 @@ class Coach(database.Base):
     ask_at = Column(String(5), default="19:30", server_default="19:30", nullable=False)
     #: Whether the coach may shorten the next week on its own.
     may_shorten = Column(Boolean, default=True, server_default="1", nullable=False)
+    #: The sports taken from the owner's watch: never asked (``None``), not wanted (empty), or which ones count
+    #: (``services/watch_service.py``).
+    watch_sports = Column(JSON, nullable=True)
     #: Limits of the traffic light, see ``services/coach_rules.py``.
     rules = Column(JSON, nullable=True)
     #: Set while new complaints hold the plan back.
@@ -54,7 +57,9 @@ class CoachCheckin(database.Base):
     """One day of a coach: the question it asked, and what the owner answered or logged.
 
     ``kind`` is ``unit`` (how did it go), ``hold`` (are the complaints gone) or ``week`` (the unit of the last day
-    plus sleep and stress). ``status`` is ``open``, ``answered``, ``skipped`` or ``expired`` (nobody reacted).
+    plus sleep and stress). ``status`` is ``open``, ``answered``, ``skipped``, ``expired`` (nobody reacted) or
+    ``measured`` (the watch filled in the amount and nothing was asked yet). A skipped or expired day keeps an amount
+    the watch filled in.
     """
 
     __tablename__ = "coach_checkins"
@@ -70,6 +75,8 @@ class CoachCheckin(database.Base):
     #: ``as_planned``, ``shorter`` or ``dropped``.
     result = Column(String(20), nullable=True)
     actual = Column(Float, nullable=True)
+    #: The amount the watch filled in; empty again once the owner reports an amount themselves.
+    watch_amount = Column(Float, nullable=True)
     #: ``easy``, ``medium`` or ``hard``.
     effort = Column(String(20), nullable=True)
     complaints = Column(Boolean, nullable=True)

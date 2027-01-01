@@ -30365,7 +30365,7 @@
           "coaches"
         ],
         "summary": "Refresh Coach",
-        "description": "Read the spreadsheet again and catch up on what could not be written; a failure is in ``sync_error``.",
+        "description": "Read the watch and the spreadsheet again, and catch up on what could not be written.\n\nFailures are in the ``sync_error`` of each.",
         "operationId": "refresh_coach_api_coaches__coach_id__refresh_post",
         "parameters": [
           {
@@ -30533,6 +30533,208 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DayReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaches/{coach_id}/days/{day}/wrong-run": {
+      "post": {
+        "tags": [
+          "coaches"
+        ],
+        "summary": "Refuse Run",
+        "description": "Say that what the watch recorded on a day does not count; the coach then asks as usual.",
+        "operationId": "refuse_run_api_coaches__coach_id__days__day__wrong_run_post",
+        "parameters": [
+          {
+            "name": "coach_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Coach Id"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaches/{coach_id}/watch": {
+      "put": {
+        "tags": [
+          "coaches"
+        ],
+        "summary": "Choose Watch",
+        "description": "Choose the sports taken from the watch. None stops using it, and the last coach to stop disconnects it.",
+        "operationId": "choose_watch_api_coaches__coach_id__watch_put",
+        "parameters": [
+          {
+            "name": "coach_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Coach Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchChoice"
               }
             }
           }
@@ -30937,6 +31139,177 @@
                 "schema": {
                   "$ref": "#/components/schemas/CoachInfo"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/polar/auth-url": {
+      "get": {
+        "tags": [
+          "coaches"
+        ],
+        "summary": "Auth Url",
+        "description": "Start \"Connect Polar\" for one coach and return Polar's consent screen.",
+        "operationId": "auth_url_api_polar_auth_url_get",
+        "parameters": [
+          {
+            "name": "coach_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Coach Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolarSignInUrl"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/polar/callback": {
+      "get": {
+        "tags": [
+          "coaches"
+        ],
+        "summary": "Callback",
+        "description": "Where Polar returns to; redirects to the Coaches page with ``polar=connected`` or ``polar=<error>``.\n\nThe single-use state names the owner and the coach. When the browser is signed in, it must be the same owner, so\nthat nobody can be led to connect their watch to another account.",
+        "operationId": "callback_api_polar_callback_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -35191,6 +35564,16 @@
             "type": "boolean",
             "title": "Complaints",
             "default": false
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -35415,6 +35798,16 @@
             },
             "type": "array",
             "title": "Changes"
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachWatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -35493,6 +35886,26 @@
               }
             ],
             "title": "Planned"
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sleep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchSleep"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -35502,7 +35915,7 @@
           "kind"
         ],
         "title": "CoachQuestion",
-        "description": "The question a coach waits on."
+        "description": "The question a coach waits on. With ``watch`` the amount is known; with ``sleep`` the nights are."
       },
       "CoachReviewInfo": {
         "properties": {
@@ -35733,6 +36146,91 @@
         "title": "CoachUpdate",
         "description": "Changed settings; fields left out stay."
       },
+      "CoachWatch": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "off",
+              "on"
+            ],
+            "title": "State"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "sports": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "running",
+                "trail_running",
+                "walking",
+                "cycling",
+                "swimming",
+                "strength",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Sports"
+          },
+          "last_run_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Day"
+          },
+          "last_run_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Time"
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error"
+          },
+          "sleep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchSleep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "connected",
+          "sports"
+        ],
+        "title": "CoachWatch",
+        "description": "The watch as this coach uses it: ``offer`` (never asked), ``off`` or ``on``."
+      },
       "CoachWeek": {
         "properties": {
           "start": {
@@ -35930,6 +36428,9 @@
       },
       "ConnectionsOverview": {
         "properties": {
+          "polar": {
+            "$ref": "#/components/schemas/PolarSetup"
+          },
           "google": {
             "$ref": "#/components/schemas/ConnectionStatus"
           },
@@ -35939,11 +36440,12 @@
         },
         "type": "object",
         "required": [
+          "polar",
           "google",
           "microsoft"
         ],
         "title": "ConnectionsOverview",
-        "description": "Both providers' connection state."
+        "description": "Both providers' connection state, and whether the operator has set up Polar."
       },
       "ConversationCreate": {
         "properties": {
@@ -36646,7 +37148,7 @@
         },
         "type": "object",
         "title": "DayReport",
-        "description": "How a day went. ``result`` may only be missing when just the weekly questions are answered."
+        "description": "How a day went.\n\n``result`` may be missing when the watch filled it in, or when only the weekly questions are answered."
       },
       "DecisionContext": {
         "properties": {
@@ -42612,6 +43114,47 @@
         ],
         "title": "PlannerTaskTreeItem",
         "description": "A local task with recursively nested local children."
+      },
+      "PolarSetup": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "title": "Redirect Uri"
+          },
+          "config_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Config Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "redirect_uri",
+          "config_keys"
+        ],
+        "title": "PolarSetup",
+        "description": "Whether a coach can read a Polar watch on this server, and what the operator sets for it."
+      },
+      "PolarSignInUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PolarSignInUrl",
+        "description": "Polar's consent screen."
       },
       "Priority": {
         "type": "string",
@@ -51465,6 +52008,131 @@
         ],
         "title": "WaitingList",
         "description": "Everything that waits for the user: what blocks work first, each part newest first."
+      },
+      "WatchChoice": {
+        "properties": {
+          "sports": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "running",
+                "trail_running",
+                "walking",
+                "cycling",
+                "swimming",
+                "strength",
+                "other"
+              ]
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Sports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sports"
+        ],
+        "title": "WatchChoice",
+        "description": "The sports a coach takes from the watch; none at all stops using it."
+      },
+      "WatchDay": {
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "pulse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pulse"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes",
+          "time"
+        ],
+        "title": "WatchDay",
+        "description": "What the watch recorded on one day. ``time`` is the start on the watch's clock."
+      },
+      "WatchSleep": {
+        "properties": {
+          "nights": {
+            "type": "integer",
+            "title": "Nights"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "pulse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pulse"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "medium",
+                  "bad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nights",
+          "minutes"
+        ],
+        "title": "WatchSleep",
+        "description": "A week's average night. ``quality`` is missing with too few nights; then the coach asks."
       },
       "WebSearchSettingsResponse": {
         "properties": {

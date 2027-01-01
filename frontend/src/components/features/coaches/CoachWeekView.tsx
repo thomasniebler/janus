@@ -29,8 +29,13 @@ const UndoButton: React.FC<{ change: CoachChange; what: string; actions: CoachAc
 
 const reported = (day: CoachDay, unit: string): string | null => {
   if (day.result === null || day.actual === null) return null;
-  const parts = [day.result === 'dropped' ? 'not done' : `${amount(day.actual)} ${unit} done`, day.effort, day.complaints ? 'complaints' : null];
-  return parts.filter(Boolean).join(', ');
+  const { watch } = day;
+  const measured = watch && [
+    unit === 'km' ? `${watch.minutes} min` : watch.km && `${amount(watch.km)} km`,
+    watch.pulse && `pulse ${watch.pulse}`,
+  ];
+  const parts = [day.result === 'dropped' ? 'not done' : `${amount(day.actual)} ${unit} done`, ...(measured ?? []), day.effort, day.complaints ? 'complaints' : null];
+  return `${parts.filter(Boolean).join(', ')}${watch ? '\u00a0·\u00a0Polar' : ''}`;
 };
 
 const DayRow: React.FC<{ coach: Coach; day: CoachDay; undo?: CoachChange; actions: CoachActions }> = ({ coach, day, undo, actions }) => {

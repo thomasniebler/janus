@@ -18,6 +18,7 @@ from janus.services import (
     telegram_service,
     topic_notes,
     vacation_service,
+    watch_service,
     webhook_service,
 )
 from janus.services.a2a_service import A2AService
@@ -33,6 +34,7 @@ _OWNING_SERVICES = (
     chat_approvals,
     topic_notes,
     push_preferences,
+    watch_service,
     run_transcript,
 )
 
@@ -43,6 +45,7 @@ def delete_user(db: Session, user: models.User) -> None:
     SQLite enforces no foreign key and may reuse the id, so nothing may pass to a later user (a leftover device token
     would even authenticate): event-log rows become system rows (JAN-272), everything else that is owned goes.
     """
+    watch_service.unregister(db, user.id)  # First: no write lock may wait for Polar.
     db.query(models.Event).filter(models.Event.user_id == user.id).update({models.Event.user_id: None})
     character_state_service.delete_for_user(db, user.id)
     device_access.delete_all(db, user.id)

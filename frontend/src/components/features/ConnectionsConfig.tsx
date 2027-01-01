@@ -11,7 +11,7 @@ import { NewEventsCard } from './planner/NewEventsCard';
 import { ProviderCalendars } from './planner/ProviderCalendars';
 import { TaskHomeCard } from './planner/TaskHomeCard';
 import { AllowDriveButton } from './coaches/AllowDriveButton';
-import type { ConnectionProvider, ConnectionStatus } from '../../types';
+import type { ConnectionProvider, ConnectionsOverview, ConnectionStatus } from '../../types';
 
 /** The backend's `detail` for a failed request, else the request's own error, else `fallback`. */
 const requestErrorMessage = (error: unknown, fallback: string) =>
@@ -214,7 +214,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ status, signInLinked, onFee
 const isOffered = (status: ConnectionStatus) => status.configured || status.connected;
 
 /** For the operator: how a hidden provider is switched on. */
-const MissingProviders: React.FC<{ missing: ConnectionStatus[] }> = ({ missing }) => (
+const MissingProviders: React.FC<{ missing: ConnectionStatus[]; polar: ConnectionsOverview['polar'] }> = ({ missing, polar }) => (
   <>
     {missing.map((status) => (
       <p key={status.provider}>
@@ -222,6 +222,15 @@ const MissingProviders: React.FC<{ missing: ConnectionStatus[] }> = ({ missing }
         and register <code className="break-all">{status.redirect_uris.join(', ')}</code>.
       </p>
     ))}
+    {!polar.configured && (
+      <p>
+        To let a coach read a Polar watch, create a client at{' '}
+        <a href="https://admin.polaraccesslink.com" target="_blank" rel="noreferrer">
+          admin.polaraccesslink.com
+        </a>{' '}
+        with <code className="break-all">{polar.redirect_uri}</code> and set <code>{polar.config_keys.join(', ')}</code>.
+      </p>
+    )}
   </>
 );
 
@@ -263,7 +272,7 @@ export const ConnectionsConfig: React.FC = () => {
               Connections → Mail.
             </p>
           )}
-          <MissingProviders missing={missing} />
+          <MissingProviders missing={missing} polar={overview.polar} />
         </HelpTip>
       </div>
       {offered.length === 0 && (

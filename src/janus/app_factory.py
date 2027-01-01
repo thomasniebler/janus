@@ -51,6 +51,7 @@ from janus.api import (
     planner_sources,
     planner_suggestions,
     planner_tasks,
+    polar,
     push,
     runtime_tasks,
     runtime_triggers,
@@ -246,6 +247,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(suggestions.router, dependencies=csrf_dependencies)
     api.include_router(waiting.router, dependencies=csrf_dependencies)
     api.include_router(coaches.router, dependencies=csrf_dependencies)
+    api.include_router(polar.router, dependencies=csrf_dependencies)
     api.include_router(history.router, dependencies=csrf_dependencies)
     # Its public delivery URL sends no session cookie, so the cookie-only CSRF check never applies to it.
     api.include_router(webhooks.router, dependencies=csrf_dependencies)

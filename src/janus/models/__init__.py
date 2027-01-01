@@ -160,6 +160,7 @@ from janus.models.users import (
     User,
 )
 from janus.models.vacation import VacationItem, VacationPeriod
+from janus.models.watch import WatchConnection, WatchNight, WatchRun
 from janus.models.webhooks import WebhookEndpoint
 from janus.models.whatsapp import (
     WhatsAppAccount,
@@ -367,6 +368,9 @@ __all__ = [
     "utcnow",
     "VacationItem",
     "VacationPeriod",
+    "WatchConnection",
+    "WatchNight",
+    "WatchRun",
     "WebhookEndpoint",
     "LlmUsageDay",
     "SkillSuggestion",

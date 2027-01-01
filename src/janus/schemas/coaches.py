@@ -13,6 +13,8 @@ Effort = Literal["easy", "medium", "hard"]
 Quality = Literal["good", "medium", "bad"]
 Stress = Literal["low", "medium", "high"]
 
+Sport = Literal["running", "trail_running", "walking", "cycling", "swimming", "strength", "other"]
+
 _COLUMN = r"^[A-Z]{1,2}$"
 
 
@@ -109,7 +111,10 @@ class CoachUpdate(BaseModel):
 
 
 class DayReport(BaseModel):
-    """How a day went. ``result`` may only be missing when just the weekly questions are answered."""
+    """How a day went.
+
+    ``result`` may be missing when the watch filled it in, or when only the weekly questions are answered.
+    """
 
     result: Result | None = None
     actual: float | None = Field(default=None, ge=0, le=10000)
@@ -126,13 +131,62 @@ class HoldAnswer(BaseModel):
     full_plan: bool = False
 
 
+class WatchChoice(BaseModel):
+    """The sports a coach takes from the watch; none at all stops using it."""
+
+    sports: list[Sport] = Field(max_length=7)
+
+
+class PolarSignInUrl(BaseModel):
+    """Polar's consent screen."""
+
+    url: str
+
+
+class WatchDay(BaseModel):
+    """What the watch recorded on one day. ``time`` is the start on the watch's clock."""
+
+    minutes: int
+    km: float | None = None
+    pulse: int | None = None
+    time: str
+
+
+class WatchSleep(BaseModel):
+    """A week's average night. ``quality`` is missing with too few nights; then the coach asks."""
+
+    nights: int
+    minutes: int
+    score: int | None = None
+    pulse: int | None = None
+    quality: Quality | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class CoachWatch(BaseModel):
+    """The watch as this coach uses it: ``offer`` (never asked), ``off`` or ``on``."""
+
+    state: Literal["offer", "off", "on"]
+    #: The owner's watch is connected, perhaps for another coach.
+    connected: bool
+    sports: list[Sport]
+    #: Day and start of the last session that counts, on the watch's clock.
+    last_run_day: date | None = None
+    last_run_time: str | None = None
+    sync_error: str | None = None
+    sleep: WatchSleep | None = None
+
+
 class CoachQuestion(BaseModel):
-    """The question a coach waits on."""
+    """The question a coach waits on. With ``watch`` the amount is known; with ``sleep`` the nights are."""
 
     id: int
     day: date
     kind: Literal["unit", "hold", "week"]
     planned: float | None = None
+    watch: WatchDay | None = None
+    sleep: WatchSleep | None = None
 
 
 class CoachDay(BaseModel):
@@ -147,6 +201,8 @@ class CoachDay(BaseModel):
     actual: float | None = None
     effort: Effort | None = None
     complaints: bool = False
+    #: Set when the amount comes from the watch.
+    watch: WatchDay | None = None
 
 
 class CoachWeek(BaseModel):
@@ -224,6 +280,8 @@ class CoachInfo(BaseModel):
     next_week: CoachWeek | None = None
     reviews: list[CoachReviewInfo]
     changes: list[CoachChangeInfo]
+    #: Missing where a watch cannot be used: not set up on this server, or another unit.
+    watch: CoachWatch | None = None
 
     _utc = field_validator("synced_at")(_as_utc)
 

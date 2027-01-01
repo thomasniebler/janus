@@ -38,6 +38,7 @@ const overview = (google: Partial<ConnectionStatus>, microsoft: Partial<Connecti
     config_keys: ['microsoft_client_id', 'microsoft_tenant_id'],
     ...microsoft,
   }),
+  polar: { configured: false, redirect_uri: 'http://janus.test/api/polar/callback', config_keys: ['polar_client_id', 'polar_client_secret'] },
 });
 
 const renderConfig = () =>

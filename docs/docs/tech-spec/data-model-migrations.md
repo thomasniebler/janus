@@ -27,7 +27,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 | Character and skills | `character_profiles`, `character_states`, `character_state_proposals`, `character_state_changes`, `agent_skills`, `skill_suggestions` (the written skill and what became of it) |
 | Runtime | `runtime_triggers`, `trigger_definitions`, `plan_runtime_states`, `runtime_delegations`, `runtime_tool_selections`, `run_transcript_entries` (migration `f4b8d2a6c1e7`) |
 | Vacation mode | `vacation_periods`, `vacation_items` (copies of Teams messages, calendar changes and held alerts, deleted 30 days after the digest) |
-| Coaches | `coaches`, `coach_checkins` (one per coach and day), `coach_reviews` (one per week), `coach_changes` (every value a coach wrote, with the one before); see [Coaches](coaches.md) |
+| Coaches | `coaches`, `coach_checkins` (one per coach and day), `coach_reviews` (one per week), `coach_changes` (every value a coach wrote, with the one before); `watch_connections` (one Polar sign-in per user, encrypted), `watch_runs` and `watch_nights` (what the watch recorded, kept 60 days), migration `d8f2b6c4e1a7`; see [Coaches](coaches.md#watch) |
 | Tool policy and safety | `tool_policies`, `tool_category_policies`, `tool_policy_modes`, `injection_classifier_settings`, `injection_classifications` |
 | Integrations | `mcp_servers`, `mcp_discovered_tools`, `mcp_credentials`, `a2a_agents`, `a2a_pending_answers`, `a2a_peers`, `a2a_peer_tokens`, `a2a_peer_questions`, `a2a_connection_questions`, `webhook_endpoints`, `telegram_bots`, `whatsapp_accounts`, `whatsapp_conversations`, `whatsapp_messages`, `whatsapp_setup_sessions` |
 | Self-evolution | `self_evolution_settings`, `self_evolution_actions` |
@@ -60,7 +60,7 @@ Not ORM tables: the `knowledge_fts_*` FTS5 tables (created and backfilled at sta
 
 - Every user-owned table has a `user_id`, or is owned through a parent (an email through its account, topic evidence through its topic, a reminder through its source email, an imported event or task through its planner account).
 - `rules.user_id`, `email_accounts.user_id` and `planner_accounts.user_id` are `NOT NULL`.
-- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes coaches with their rows, device tokens, webhook endpoints, A2A agents and their pending answers, A2A peers with their tokens, questions and connections, the Telegram bot, collected notes and character state, and turns events into system rows; deleting a definition unlinks its runs.
+- SQLite does not enforce foreign keys here, and it reuses freed ids. Code therefore deletes or unlinks dependent rows explicitly: deleting a user deletes coaches with their rows, the watch and what it recorded, device tokens, webhook endpoints, A2A agents and their pending answers, A2A peers with their tokens, questions and connections, the Telegram bot, collected notes and character state, and turns events into system rows; deleting a definition unlinks its runs.
 - `agent_skills` is the one instance-wide content table; only admins write it.
 
 ## Secrets

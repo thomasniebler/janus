@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -13,19 +14,31 @@ from janus.services import (
     coach_rules,
     coach_service,
     coach_sheet,
+    coach_watch,
     drive_service,
     oauth_connection_service,
+    watch_service,
 )
 from janus.services.coach_changes import checkins
 from janus.services.coach_plan import PlanWeek
 from janus.services.coach_service import SHEET, naive
+from janus.services.coach_watch import DayRun
 
 RECENT_REVIEWS = 8
 RECENT_CHANGES = 20
 
 
-def _day(day: date, planned: float | None, text: str | None, row: models.CoachCheckin | None) -> schemas.CoachDay:
-    answered = row is not None and row.status == coach_rhythm.ANSWERED
+def _watch_day(row: models.CoachCheckin | None, run: DayRun | None) -> schemas.WatchDay | None:
+    """What the watch recorded, unless the owner has said otherwise since."""
+    if row is None or run is None or row.watch_amount is None:
+        return None
+    return schemas.WatchDay(minutes=run.minutes, km=run.km, pulse=run.pulse, time=f"{run.started_at:%H:%M}")
+
+
+def _day(
+    day: date, planned: float | None, text: str | None, row: models.CoachCheckin | None, run: DayRun | None
+) -> schemas.CoachDay:
+    answered = row is not None and (row.status == coach_rhythm.ANSWERED or row.actual is not None)
     return schemas.CoachDay(
         day=day,
         planned=planned,
@@ -34,6 +47,7 @@ def _day(day: date, planned: float | None, text: str | None, row: models.CoachCh
         actual=row.actual if answered else None,
         effort=row.effort if answered else None,
         complaints=bool(answered and row.complaints),
+        watch=_watch_day(row, run),
     )
 
 
@@ -43,6 +57,7 @@ def _week(
     if week is None:
         return None
     rows = checkins(db, coach, week.start, week.end)
+    runs = coach_watch.runs(db, coach, week.start, week.end)
     if coach.source == SHEET:
         units = {unit.day: unit for unit in week.units if unit.target or unit.text}
         reported = {day for day, row in rows.items() if row.actual is not None}
@@ -52,6 +67,7 @@ def _week(
                 units[day].target if day in units else None,
                 units[day].text if day in units else None,
                 rows.get(day),
+                runs.get(day),
             )
             for day in sorted({*units, *reported})
         ]
@@ -59,7 +75,11 @@ def _week(
         for entry in days:
             entry.planned_before = before.get(entry.day)
     else:
-        days = [_day(day, row.planned, None, row) for day, row in sorted(rows.items()) if row.actual is not None]
+        days = [
+            _day(day, row.planned, None, row, runs.get(day))
+            for day, row in sorted(rows.items())
+            if row.actual is not None
+        ]
     return schemas.CoachWeek(
         start=week.start,
         end=week.end,
@@ -86,10 +106,44 @@ def _change(change: models.CoachChange, today: date) -> schemas.CoachChangeInfo:
     )
 
 
-def _question(row: models.CoachCheckin | None) -> schemas.CoachQuestion | None:
+def _question(db: Session, coach: models.Coach, now: datetime | None) -> schemas.CoachQuestion | None:
+    row = coach_rhythm.open_question(db, coach, now) if coach.status == coach_service.ACTIVE else None
     if row is None:
         return None
-    return schemas.CoachQuestion(id=row.id, day=row.day, kind=row.kind, planned=row.planned)
+    week = coach_service.week_of(db, coach, row.day) if row.kind == coach_rhythm.WEEK else None
+    return schemas.CoachQuestion(
+        id=row.id,
+        day=row.day,
+        kind=row.kind,
+        planned=row.planned,
+        watch=_watch_day(row, coach_watch.runs(db, coach, row.day, row.day).get(row.day)),
+        sleep=_sleep(db, coach, week),
+    )
+
+
+def _sleep(db: Session, coach: models.Coach, week: PlanWeek | None) -> schemas.WatchSleep | None:
+    found = coach_watch.sleep(db, coach, week) if week else None
+    return schemas.WatchSleep.model_validate(found) if found else None
+
+
+def _watch(db: Session, coach: models.Coach, today: date) -> schemas.CoachWatch | None:
+    if not coach_watch.can_use(db, coach):
+        return None
+    connection = watch_service.connection_of(db, coach.user_id)
+    if not coach.watch_sports:
+        # Only a training plan is asked at once; any other coach finds the watch in its settings.
+        is_offer = coach.watch_sports is None and coach.source == SHEET
+        return schemas.CoachWatch(state="offer" if is_offer else "off", connected=connection is not None, sports=[])
+    recorded = coach_watch.runs(db, coach, today - timedelta(days=30), today)
+    return schemas.CoachWatch(
+        state="on",
+        connected=connection is not None,
+        sports=coach.watch_sports,
+        last_run_day=max(recorded) if recorded else None,
+        last_run_time=f"{recorded[max(recorded)].started_at:%H:%M}" if recorded else None,
+        sync_error=connection.sync_error if connection else None,
+        sleep=_sleep(db, coach, coach_service.week_of(db, coach, today)),
+    )
 
 
 def get_info(db: Session, coach: models.Coach, now: datetime | None = None) -> schemas.CoachInfo:
@@ -135,13 +189,24 @@ def get_info(db: Session, coach: models.Coach, now: datetime | None = None) -> s
         synced_at=coach.synced_at,
         sync_error=coach.sync_error,
         today=today,
-        question=_question(coach_rhythm.open_question(db, coach, now)) if coach.status == "active" else None,
+        question=_question(db, coach, now),
         can_report_today=not any(review.week_start == start for review in reviews),
         week=_week(db, coach, week, standing),
         next_week=_week(db, coach, coach_service.week_of(db, coach, start + timedelta(days=7)), standing),
         reviews=[schemas.CoachReviewInfo.model_validate(review) for review in reviews],
         changes=[_change(change, today) for change in changes],
+        watch=_watch(db, coach, today),
     )
+
+
+def for_model(info: schemas.CoachInfo) -> dict[str, Any]:
+    """A coach as a model may see it: without pulse, sleep, distance and times from the watch.
+
+    The amounts of the days stay, as they are what the owner would have reported.
+    """
+    days = {"days": {"__all__": {"watch"}}}
+    hidden: dict[str, Any] = {"watch": True, "question": {"watch", "sleep"}, "week": days, "next_week": days}
+    return info.model_dump(mode="json", exclude_none=True, exclude=hidden)
 
 
 def get_overview(db: Session, user_id: int, now: datetime | None = None) -> schemas.CoachOverview:
