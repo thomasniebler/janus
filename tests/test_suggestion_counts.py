@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 
 from janus import models
-from janus.services import skill_proposer, suggestion_counts
+from janus.services import suggestion_counts
+from janus.time_utils import utcnow
 
 NOTHING = {"planner": 0, "skills": 0, "character": 0, "wiki": 0, "knowledge": 0}
 
@@ -71,10 +72,13 @@ def test_only_what_still_waits_for_this_user_is_counted(db):
 
 
 @pytest.mark.parametrize(("is_admin", "expected"), [(True, 2), (False, 0)])
-def test_suggested_skills_count_only_for_who_may_change_skills(db, monkeypatch, is_admin, expected):
+def test_suggested_skills_count_only_for_who_may_change_skills(db, is_admin, expected):
     """The skills page shows its suggestions to admins only, so a badge for others would lead nowhere."""
-    monkeypatch.setattr(skill_proposer, "suggestions", lambda _db, _user_id: [object(), object()])
-    assert suggestion_counts.counts(db, _user(db, "u", is_admin=is_admin))["skills"] == expected
+    user = _user(db, "u", is_admin=is_admin)
+    for _ in range(2):
+        db.add(models.SkillSuggestion(user_id=user.id, goal="g", message_ids=[], chats=5, last_asked_at=utcnow()))
+    db.commit()
+    assert suggestion_counts.counts(db, user)["skills"] == expected
 
 
 def test_the_endpoint_needs_a_login(client):

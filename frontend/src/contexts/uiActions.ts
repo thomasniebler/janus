@@ -47,9 +47,9 @@ export const parseUIAction = (body: string): UIActionRequest | null => {
   }
 };
 
-const MEMORY_TABS = ['about', 'facts', 'topics', 'documents', 'knowledge', 'wiki', 'review', 'rules'];
+const MEMORY_TABS = ['about', 'facts', 'topics', 'documents', 'knowledge', 'wiki', 'review', 'rules', 'skills'];
 const SETTINGS_TABS = [
-  'system', 'connections', 'tools', 'character', 'skills', 'security', 'appearance',
+  'system', 'connections', 'tools', 'character', 'security', 'appearance',
   'status', 'stats', 'events',
   // Admin-only in the UI; Settings.tsx redirects non-admins away from it.
   'errors',

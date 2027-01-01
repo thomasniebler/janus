@@ -5,7 +5,6 @@ export const PAGE_IDS = [
   'connections',
   'tools',
   'character',
-  'skills',
   'security',
   'appearance',
   'status',

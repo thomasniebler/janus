@@ -31,9 +31,9 @@ This page specifies what the model may see and do, and the fences that hold when
 
 | Level | Used for |
 | --- | --- |
-| `low` | mail classification, reminder, topic and planner extraction, the utility model (titles, memory review, toolset selection, injection classifier, knowledge extraction), skill suggestions |
+| `low` | mail classification, reminder, topic and planner extraction, the utility model (titles, memory review, toolset selection, injection classifier, knowledge extraction) |
 | `medium` | chat, triggers, delegated tasks and peer questions, skill drafting, the wrapped year |
-| `high` | the Secretary (`BuiltinTrigger.effort`), wiki synthesis, memory review and compaction |
+| `high` | the Secretary (`BuiltinTrigger.effort`), wiki synthesis, memory review (with skill suggestions) and compaction |
 
 A model that does not know the option rejects the whole request, so a level is only sent where it is known to work:
 
@@ -67,6 +67,7 @@ Outside text reaches the model only inside an escaped, labelled boundary, preced
 | `<untrusted_tool_output tool="threads">` | titles, states, progress and newest replies of the open threads, with every message in the main chat; a suspicious title or reply is withheld |
 | `<untrusted_tool_output tool="finished_work">` | the lines of finished work of the last 30 days, with every message in the main chat; a suspicious line is withheld ([Memory](memory.md#in-the-prompt)) |
 | `<fact>`, `<transcript>` | a memory fact and its source conversation in the memory review prompt |
+| `<requests>`, `<examples>`, `<skill>` | the owner's requests, their handling, and library skills in the skill suggestion prompts |
 | `<untrusted_tool_output>` | output of every `reads_untrusted_content` entry |
 | `<web_search_result>`, `<web_page>`, `<chunk>`, `<shell_output>`, `<coding_agent_output>`, `<remote_agent_output>` | tool-specific inner boundaries |
 

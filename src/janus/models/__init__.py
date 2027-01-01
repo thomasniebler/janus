@@ -130,7 +130,7 @@ from janus.models.reminders import (
 from janus.models.settings import (
     Settings,
 )
-from janus.models.skill_suggestions import SkillSuggestionDismissal, SkillSuggestionIntent
+from janus.models.skill_suggestions import SkillSuggestion, SkillSuggestionStatus
 from janus.models.telegram import TelegramBot
 from janus.models.topics import (
     TopicEvidence,
@@ -355,7 +355,7 @@ __all__ = [
     "VacationPeriod",
     "WebhookEndpoint",
     "LlmUsageDay",
-    "SkillSuggestionDismissal",
-    "SkillSuggestionIntent",
+    "SkillSuggestion",
+    "SkillSuggestionStatus",
     "TelegramBot",
 ]
