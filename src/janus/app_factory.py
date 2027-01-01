@@ -60,6 +60,7 @@ from janus.api import (
     suggestions,
     telegram,
     tools,
+    topic_notes,
     topics,
     trigger_definitions,
     vacation,
@@ -218,6 +219,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(stats.router, dependencies=csrf_dependencies)
     api.include_router(year_review.router, dependencies=csrf_dependencies)
     api.include_router(topics.router, dependencies=csrf_dependencies)
+    api.include_router(topic_notes.router, dependencies=csrf_dependencies)
     api.include_router(artifacts.router, dependencies=csrf_dependencies)
     api.include_router(knowledge.router, dependencies=csrf_dependencies)
     api.include_router(wiki.router, dependencies=csrf_dependencies)
