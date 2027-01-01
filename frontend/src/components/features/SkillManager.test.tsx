@@ -6,19 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { skillApi } from '../../api';
 import { skillSuggestionsApi, type SkillSuggestion } from '../../skillSuggestionsApi';
 import type { SkillSummary } from '../../types';
+import { skillSuggestion } from './skillSuggestionFixtures';
 import { SkillManager } from './SkillManager';
+
+const response = <T,>(data: T): AxiosResponse<T> => ({ data }) as AxiosResponse<T>;
 
 // Spies on the shared objects (not vi.mock): with `isolate: false`, other tests load the real modules.
 beforeEach(() => {
   vi.spyOn(skillApi, 'getSkills');
   vi.spyOn(skillSuggestionsApi, 'list');
-  vi.spyOn(skillApi, 'getSkill');
+  vi.spyOn(skillSuggestionsApi, 'getMinChats').mockResolvedValue(response({ min_chats: 5 }));
   vi.spyOn(skillApi, 'createSkill');
   vi.spyOn(skillApi, 'updateSkill');
 });
 afterEach(() => vi.restoreAllMocks());
-
-const response = <T,>(data: T): AxiosResponse<T> => ({ data }) as AxiosResponse<T>;
 
 const skill: SkillSummary = {
   id: 1,
@@ -29,17 +30,7 @@ const skill: SkillSummary = {
   updated_at: '2026-06-01T00:00:00Z',
 };
 
-const suggestion: SkillSuggestion = {
-  key: 'k1',
-  tools: ['search_mail', 'create_task'],
-  optional: [false, false],
-  turns: 3,
-  examples: [],
-  requests: [],
-  intent: 'Handle incidents from mail',
-  extends: null,
-  brief: 'brief',
-};
+const suggestion = skillSuggestion();
 
 const renderIt = (isAdmin: boolean, suggestions: SkillSuggestion[] = [suggestion]) => {
   vi.mocked(skillApi.getSkills).mockResolvedValue(response([skill]));
@@ -73,35 +64,28 @@ describe('SkillManager', () => {
     expect(screen.queryByTestId('skill-suggestions')).not.toBeInTheDocument();
   });
 
-  it('opens the covered skill with the suggestion as the designer goal when a suggestion extends it', async () => {
-    vi.mocked(skillApi.getSkill).mockResolvedValue(response({ ...skill, content: 'Existing steps' }) as never);
-    renderIt(true, [{ ...suggestion, extends: { id: 1, name: 'incident-response' }, brief: 'Extend it with create_task' }]);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Extend incident-response' }));
-    expect(skillApi.getSkill).toHaveBeenCalledWith(1);
-    expect(await screen.findByDisplayValue('Existing steps')).toBeInTheDocument();
-    expect(screen.getByLabelText('What should this skill do?')).toHaveValue('Extend it with create_task');
-  });
-
-  it('records the routine when an extended skill is saved', async () => {
-    vi.mocked(skillApi.getSkill).mockResolvedValue(response({ ...skill, content: 'Existing steps' }) as never);
-    vi.mocked(skillApi.updateSkill).mockResolvedValue(response({ ...skill, content: 'Existing steps' }) as never);
-    renderIt(true, [{ ...suggestion, extends: { id: 1, name: 'incident-response' } }]);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Extend incident-response' }));
-    await screen.findByDisplayValue('Existing steps');
-    await user.click(screen.getByRole('button', { name: /save|update/i }));
-    expect(skillApi.updateSkill).toHaveBeenCalledWith(1, expect.objectContaining({ source_tools: ['search_mail', 'create_task'] }));
-  });
-
-  it('records the routine when a skill drafted from a suggestion is created', async () => {
+  it('opens a suggested skill in the editor, and saving it there takes the suggestion over', async () => {
     vi.mocked(skillApi.createSkill).mockResolvedValue(response({ ...skill, id: 2, content: 'c' }) as never);
     renderIt(true);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Draft skill' }));
-    await user.type(screen.getByLabelText('Name'), 'mail-tasks');
-    await user.type(screen.getByPlaceholderText('# Skill instructions'), 'Steps');
-    await user.click(screen.getByRole('button', { name: /create|save/i }));
-    expect(skillApi.createSkill).toHaveBeenCalledWith(expect.objectContaining({ name: 'mail-tasks', source_tools: ['search_mail', 'create_task'] }));
+    await user.click(await screen.findByRole('button', { name: 'Change it' }));
+    const name = screen.getByLabelText('Name');
+    expect(name).toHaveValue('invoices-to-tasks');
+    await user.clear(name);
+    await user.type(name, 'file-invoices');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(skillApi.createSkill).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'file-invoices', content: suggestion.content, suggestion_id: suggestion.id })
+    );
+  });
+
+  it('edits the skill a suggestion extends, and keeps its license', async () => {
+    vi.mocked(skillApi.updateSkill).mockResolvedValue(response({ ...skill, content: 'c' }) as never);
+    renderIt(true, [skillSuggestion({ extends_skill_id: 1, name: 'incident-response' })]);
+    await screen.findByText('incident-response');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Change it' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(skillApi.updateSkill).toHaveBeenCalledWith(1, expect.objectContaining({ license: 'MIT', suggestion_id: suggestion.id }));
   });
 });

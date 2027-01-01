@@ -11,6 +11,7 @@ model (or the definition's model) within the monthly token budget shared with kn
 3. **Merge** overlapping facts when some changed in the last day (``memory_curation.apply_compactions``).
 4. **Promote** the confirmed facts every session should know (``memory_curation.index_facts``); pins win.
 5. **Sort** new facts into the groups of the Memory page (``memory_sorting``).
+6. **Suggest skills** for what the user keeps asking for (``skill_proposer``).
 
 Facts the user wrote or edited are never checked or merged. Spec: ``tech-spec/background-workers-runtime.md``.
 """
@@ -19,7 +20,6 @@ from __future__ import annotations
 
 import html
 import re
-from dataclasses import dataclass
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from janus import llm_service, models
 from janus.services import knowledge_extraction as budget
-from janus.services import knowledge_index, llm_messages, memory_learning, memory_sorting
+from janus.services import knowledge_index, llm_messages, memory_learning, memory_sorting, skill_proposer
 from janus.services.memory_curation import (
     INDEX_MAX_FACTS,
     PROMOTABLE,
@@ -38,6 +38,7 @@ from janus.services.memory_curation import (
     apply_compactions,
     verbatim_quote,
 )
+from janus.services.memory_review_summary import ReviewSummary
 from janus.services.memory_service import MemoryService
 from janus.time_utils import utcnow
 
@@ -111,58 +112,6 @@ Return JSON with this exact shape: {{"fact_ids": [1, 2]}}
 """
 
 _WORD = re.compile(r"\w{4,}", re.UNICODE)
-
-
-@dataclass
-class ReviewSummary:
-    """What one memory review did."""
-
-    chats_read: int = 0
-    learned: int = 0
-    chats_left: int = 0
-    checked: int = 0
-    confirmed: int = 0
-    corrected: int = 0
-    contradicted: int = 0
-    unsupported: int = 0
-    unusable: int = 0
-    merged: int = 0
-    archived_by_merge: int = 0
-    promoted: int = 0
-    promotion_ran: bool = False
-    sorted: int = 0
-    due_left: int = 0
-    budget_reached: bool = False
-
-    @property
-    def changed(self) -> bool:
-        """Whether the review changed what a fact says or whether it can be promoted."""
-        return any((self.learned, self.confirmed, self.corrected, self.contradicted, self.unsupported, self.merged))
-
-    def text(self) -> str:
-        """One line for the trigger run's output."""
-        if not any((self.chats_read, self.checked, self.merged, self.promotion_ran, self.sorted, self.budget_reached)):
-            return "Memory is up to date: no facts were due for review."
-        line = (
-            f"Memory review: checked {self.checked} facts against their conversations ({self.confirmed} confirmed, "
-            f"{self.corrected} corrected, {self.contradicted} contradicted and archived, {self.unsupported} "
-            "not supported)."
-        )
-        if self.chats_read:
-            line += f" Read {self.chats_read} chats and learned {self.learned} facts."
-        line += f" {self.unusable} answers were unusable and will be retried." if self.unusable else ""
-        if self.merged:
-            line += f" Merged {self.archived_by_merge} overlapping facts into {self.merged}."
-        if self.promotion_ran:
-            line += f" The memory index now holds {self.promoted} facts chosen by the review."
-        line += f" Sorted {self.sorted} facts by what they are about." if self.sorted else ""
-        if self.budget_reached:
-            line += f" Stopped: {budget.BUDGET_REACHED}."
-        elif self.chats_left:
-            line += f" {self.chats_left} more chats wait for the next run."
-        elif self.due_left:
-            line += f" {self.due_left} more facts wait for the next run."
-        return line
 
 
 class _Calls:
@@ -481,7 +430,7 @@ def _promote(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary) -
 
 
 def run_review(db: Session, user_id: int, definition: models.TriggerDefinition | None) -> ReviewSummary:
-    """Learn from new chats, verify due facts, merge overlaps, refresh the memory index, sort new facts. Commits."""
+    """Run every step above in order, as far as the budget allows. Commits."""
     summary = ReviewSummary()
     calls = _Calls(db, user_id, definition)
     now = utcnow().replace(tzinfo=None)
@@ -495,6 +444,7 @@ def run_review(db: Session, user_id: int, definition: models.TriggerDefinition |
     if not calls.budget_reached:
         _promote(db, user_id, calls, summary)
     summary.sorted = 0 if calls.budget_reached else memory_sorting.sort_facts(db, user_id, calls.allows, calls.json)
+    summary.skills = 0 if calls.budget_reached else skill_proposer.propose(db, user_id, now, calls.allows, calls.json)
     summary.budget_reached = calls.budget_reached
     db.commit()
     return summary

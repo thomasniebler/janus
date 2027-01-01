@@ -3295,6 +3295,42 @@ def test_whatsapp_own_sender_migration_clears_the_chat_partners_id(tmp_path):
         engine.dispose()
 
 
+def test_written_skill_suggestions_migration_keeps_skills_and_gives_users_the_default(tmp_path):
+    """An existing library and its users survive; the pattern tables go, and come back empty on downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'skill-suggestions.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    patterns = {"skill_suggestion_dismissals", "skill_suggestion_intents"}
+    try:
+        command.upgrade(alembic_config, "d3f7a1c9e5b2")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO agent_skills (name, description, content, source_routines, created_at, updated_at) "
+                    "VALUES ('triage', 'd', 'c', '[[\"a\", \"b\"]]', '2026-12-01', '2026-12-01')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO skill_suggestion_dismissals (user_id, pattern_key, dismissed_at) "
+                    "VALUES (1, 'k', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "e8b2d5f7a4c6")
+        tables = set(inspect(engine).get_table_names())
+        assert "skill_suggestions" in tables and not patterns & tables
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT skill_suggestion_min_chats FROM users")).scalar_one() == 5
+            assert connection.execute(text("SELECT name, content FROM agent_skills")).one() == ("triage", "c")
+        command.downgrade(alembic_config, "d3f7a1c9e5b2")
+        tables = set(inspect(engine).get_table_names())
+        assert patterns <= tables and "skill_suggestions" not in tables
+    finally:
+        engine.dispose()
+
+
 def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
     """An entity page under a topic's page becomes a link and is kept; anything else stays as it was."""
     database_url = f"sqlite:///{tmp_path / 'topic-knowledge.db'}"
@@ -3302,7 +3338,7 @@ def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
     alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     try:
-        command.upgrade(alembic_config, "d3f7a1c9e5b2")
+        command.upgrade(alembic_config, "e8b2d5f7a4c6")
         metadata = MetaData()
         metadata.reflect(engine)
         now = datetime(2026, 12, 1)
@@ -3335,7 +3371,7 @@ def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
             kept = connection.execute(text("SELECT id, kept FROM knowledge_entities ORDER BY id")).all()
         assert [tuple(row) for row in links] == [(1, 5, 7)]
         assert [(row_id, bool(value)) for row_id, value in kept] == [(7, True), (8, False)]
-        command.downgrade(alembic_config, "d3f7a1c9e5b2")
+        command.downgrade(alembic_config, "e8b2d5f7a4c6")
         with engine.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM knowledge_entities")).scalar() == 2
             assert not inspect(connection).has_table("topic_knowledge")

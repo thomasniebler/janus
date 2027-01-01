@@ -1,7 +1,7 @@
 """Topic knowledge: links between topics and entities, and entities the user keeps.
 
 Revision ID: c4e8a2f6b1d9
-Revises: d3f7a1c9e5b2
+Revises: e8b2d5f7a4c6
 Create Date: 2027-01-01 07:45:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4e8a2f6b1d9"
-down_revision: str | Sequence[str] | None = "d3f7a1c9e5b2"
+down_revision: str | Sequence[str] | None = "e8b2d5f7a4c6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -34,9 +34,14 @@ vi.mock('../components/features/RuleManager', () => ({
   RuleManager: () => <div>Mock rule manager</div>,
 }));
 
-const renderPage = (initialEntry: string = '/memory', waiting: { wiki?: number; knowledge?: number } = {}) => {
+vi.mock('../components/features/SkillManager', () => ({
+  SkillManager: ({ isAdmin }: { isAdmin: boolean }) => <div>Mock skills, {isAdmin ? 'admin' : 'member'}</div>,
+}));
+
+const renderPage = (initialEntry: string = '/memory', waiting: { wiki?: number; knowledge?: number; skills?: number } = {}) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   queryClient.setQueryData(suggestionCountsQueryKey, { planner: 0, skills: 0, character: 0, wiki: 0, knowledge: 0, ...waiting });
+  queryClient.setQueryData(['me'], { is_admin: true });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -48,12 +53,13 @@ const renderPage = (initialEntry: string = '/memory', waiting: { wiki?: number; 
 
 describe('MemoryPage', () => {
   it('numbers the sections with suggestions and shows Knowledge while something waits there', () => {
-    renderPage('/memory', { wiki: 1, knowledge: 3 });
+    renderPage('/memory', { wiki: 1, knowledge: 3, skills: 2 });
 
     const badge = (section: RegExp) => within(screen.getByRole('tab', { name: section })).getByTestId('nav-badge');
     expect(badge(/topics/i)).toHaveAccessibleName('1 suggested wiki change');
+    expect(badge(/skills/i)).toHaveAccessibleName('2 suggested skills');
     expect(badge(/knowledge/i)).toHaveAccessibleName('3 possible duplicates in Knowledge');
-    expect(screen.getAllByTestId('nav-badge')).toHaveLength(2);
+    expect(screen.getAllByTestId('nav-badge')).toHaveLength(3);
   });
 
   it('renders the topics section when selected from the section nav', async () => {
@@ -98,6 +104,11 @@ describe('MemoryPage', () => {
   it('opens and restores the knowledge section', async () => {
     renderPage('/memory?tab=knowledge');
     expect(screen.getByText('Mock knowledge graph')).toBeInTheDocument();
+  });
+
+  it('opens the skills with the rights of the user', () => {
+    renderPage('/memory?tab=skills');
+    expect(screen.getByText('Mock skills, admin')).toBeInTheDocument();
   });
 
   it('opens the topics for an old link to the wiki tab', () => {

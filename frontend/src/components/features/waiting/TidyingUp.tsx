@@ -7,7 +7,7 @@ import type { TidyingCount } from '../../../lib/waitingApi';
 const KINDS: Record<TidyingCount['kind'], { one: string; many: string; to: string }> = {
   knowledge: { one: 'possible duplicate', many: 'possible duplicates', to: '/memory?tab=knowledge' },
   wiki: { one: 'wiki change', many: 'wiki changes', to: '/memory?tab=topics' },
-  skills: { one: 'suggested skill', many: 'suggested skills', to: '/settings?tab=skills' },
+  skills: { one: 'suggested skill', many: 'suggested skills', to: '/memory?tab=skills' },
   character: { one: 'change to my character', many: 'changes to my character', to: '/settings?tab=character' },
 };
 

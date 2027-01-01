@@ -12,6 +12,13 @@ import { ReminderList } from './ReminderList';
 import { TaskHomeCard } from './TaskHomeCard';
 import { reminder, taskBackends } from './taskBackendFixtures';
 
+// The shared API mock, like every other file that renders TaskSyncStatus: with `isolate: false`, DayPage.test may
+// load that component first, and it then keeps the mocked `plannerApi` while a spy here would sit on the real one.
+vi.mock('../../../api', async (importOriginal) => {
+  const { mockApiModule } = await import('../../../test/apiMock');
+  return mockApiModule(importOriginal);
+});
+
 const show = (children: React.ReactNode) =>
   render(
     <MemoryRouter>

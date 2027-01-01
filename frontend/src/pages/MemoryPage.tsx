@@ -1,6 +1,8 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Brain, Database, FileText, History, Network, Scale, Shapes, Tags } from 'lucide-react';
+import { Brain, Database, FileText, History, Network, Scale, Shapes, Sparkles, Tags } from 'lucide-react';
+import { authApi } from '../api';
 import { PageSectionNav } from '../components/layout/PageSectionNav';
 import { KnowledgeGraphManager } from '../components/features/KnowledgeGraphManager';
 import { KnowledgeSourcesManager } from '../components/features/KnowledgeSourcesManager';
@@ -8,6 +10,7 @@ import { ArtifactsTab } from '../components/features/artifacts/ArtifactsTab';
 import { AboutYou } from '../components/features/memory/AboutYou';
 import { MemoryManager } from '../components/features/MemoryManager';
 import { TopicManager } from '../components/features/TopicManager';
+import { SkillManager } from '../components/features/SkillManager';
 import { YearInReview } from '../components/features/YearInReview';
 import { RuleManager } from '../components/features/RuleManager';
 import { badgeOf, suggestionCount, useSuggestionCounts } from '../components/features/suggestionCounts';
@@ -15,12 +18,13 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { HelpTip } from '../components/ui/HelpTip';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 
-type TabId = 'about' | 'facts' | 'topics' | 'artifacts' | 'documents' | 'knowledge' | 'review' | 'rules';
+type TabId = 'about' | 'facts' | 'topics' | 'artifacts' | 'documents' | 'knowledge' | 'review' | 'rules' | 'skills';
 
 const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
   about: { tabId: 'memory-tab-about', panelId: 'memory-panel-about' },
   facts: { tabId: 'memory-tab-facts', panelId: 'memory-panel-facts' },
   topics: { tabId: 'memory-tab-topics', panelId: 'memory-panel-topics' },
+  skills: { tabId: 'memory-tab-skills', panelId: 'memory-panel-skills' },
   artifacts: { tabId: 'memory-tab-artifacts', panelId: 'memory-panel-artifacts' },
   documents: { tabId: 'memory-tab-documents', panelId: 'memory-panel-documents' },
   knowledge: { tabId: 'memory-tab-knowledge', panelId: 'memory-panel-knowledge' },
@@ -31,6 +35,7 @@ const MEMORY_SECTION_IDS: Record<TabId, { tabId: string; panelId: string }> = {
 const TABS = [
   { id: 'about' as const, name: 'About you', icon: Brain, isMain: true, ...MEMORY_SECTION_IDS.about },
   { id: 'topics' as const, name: 'Topics', icon: Tags, isMain: true, ...MEMORY_SECTION_IDS.topics },
+  { id: 'skills' as const, name: 'Skills', icon: Sparkles, isMain: true, ...MEMORY_SECTION_IDS.skills },
   { id: 'artifacts' as const, name: 'Artifacts', icon: Shapes, isMain: true, ...MEMORY_SECTION_IDS.artifacts },
   { id: 'documents' as const, name: 'Documents', icon: FileText, isMain: true, ...MEMORY_SECTION_IDS.documents },
   { id: 'review' as const, name: 'Year in Review', icon: History, isMain: true, ...MEMORY_SECTION_IDS.review },
@@ -40,9 +45,17 @@ const TABS = [
 ];
 
 /** The suggestions counted on a tab: proposed page texts are on Topics. */
-const SUGGESTIONS: Partial<Record<TabId, 'wiki' | 'knowledge'>> = { topics: 'wiki', knowledge: 'knowledge' };
+const SUGGESTIONS: Partial<Record<TabId, 'wiki' | 'knowledge' | 'skills'>> = {
+  topics: 'wiki', knowledge: 'knowledge', skills: 'skills',
+};
 
 const isTabId = (value: string | null): value is TabId => value !== null && Object.hasOwn(MEMORY_SECTION_IDS, value);
+
+/** The skill library, with its controls for who may change it. */
+const SkillsTab: React.FC = () => {
+  const { data: currentUser } = useQuery({ queryKey: ['me'], queryFn: async () => (await authApi.getMe()).data });
+  return <SkillManager isAdmin={currentUser?.is_admin ?? false} />;
+};
 
 /** One tab's panel; its content is mounted only while the tab is active. */
 const TabPanel: React.FC<{ id: TabId; activeTab: TabId; children: React.ReactNode }> = ({ id, activeTab, children }) => {
@@ -120,6 +133,12 @@ const MemoryPage: React.FC = () => {
           <TabPanel id="topics" activeTab={activeTab}>
             <ErrorBoundary title="Topic manager crashed">
               <TopicManager />
+            </ErrorBoundary>
+          </TabPanel>
+
+          <TabPanel id="skills" activeTab={activeTab}>
+            <ErrorBoundary title="Skills crashed">
+              <SkillsTab />
             </ErrorBoundary>
           </TabPanel>
 

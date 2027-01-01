@@ -573,10 +573,10 @@ A number on a navigation entry says how much waits for you there:
 | Entry | Counts |
 | --- | --- |
 | **Chat** | threads with something new from Janus |
-| **Memory** | suggested wiki changes, possible duplicates in Knowledge |
+| **Memory** | suggested skills (for admins), suggested wiki changes, possible duplicates in Knowledge |
 | **Day** | suggested tasks and events |
 | **Coaches** | open questions of your coaches |
-| **Settings** | suggested automations, skills (for admins) and character changes, questions of other agents |
+| **Settings** | suggested automations and character changes, questions of other agents |
 
 On Memory and Settings, the same number stands on the section it belongs to.
 
