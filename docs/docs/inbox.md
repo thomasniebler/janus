@@ -84,8 +84,10 @@ Sorting happens in this order:
    without asking the LLM; the note on the mail says so. All other mail
    goes to the LLM together with what Janus knows without reading it: whether
    it is addressed to you, whether it is a reply, and how much earlier mail
-   from that sender was important. Janus then records reminders, topics, and
-   planner suggestions. If the LLM fails, the mail falls back to Digest.
+   from that sender was important. For that mail Janus then records
+   reminders, topics, and planner suggestions; mail filed without the LLM only
+   lands under the topics whose marker keywords it contains. If the LLM fails,
+   the mail falls back to Digest.
 
 The **Mail processing** run sets the priority with its reasoning, notes whether
 the mail waits for your answer (see [Tasks and mail beside the
