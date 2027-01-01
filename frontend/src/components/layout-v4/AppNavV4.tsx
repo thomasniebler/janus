@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Clock, LogOut, MoreHorizontal } from 'lucide-react';
+import { LogOut, MoreHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { NavBadge } from '../layout/NavBadge';
+import { SearchButton } from '../layout/SearchButton';
 import { isNavItemActive, type NavItem } from '../layout/useNavItems';
 import type { User } from '../../types';
 
 /** The short word under a main entry's icon; the other entries follow as icons, or under "More". */
 const MAIN_LABELS: Record<string, string> = {
   '/chat': 'Chat',
-  '/now': 'Now',
+  '/day': 'Day',
   '/memory': 'Nest',
 };
 const MAIN_ORDER = Object.keys(MAIN_LABELS);
@@ -30,7 +31,7 @@ const slotClass = (isActive: boolean) =>
 
 const MainLink: React.FC<{ item: NavItem; isActive: boolean }> = ({ item, isActive }) => (
   <Link to={item.path} aria-current={isActive ? 'page' : undefined} title={item.name} className={slotClass(isActive)}>
-    {item.path === '/now' ? <Clock size={22} aria-hidden="true" /> : <item.icon size={22} aria-hidden="true" />}
+    <item.icon size={22} aria-hidden="true" />
     {MAIN_LABELS[item.path]}
     {(item.badge ?? 0) > 0 && (
       <span className="absolute right-1 top-0.5">
@@ -85,6 +86,7 @@ export const AppNavV4: React.FC<AppNavV4Props> = ({ items, pathname, currentUser
               </Link>
             );
           })}
+          <SearchButton size={21} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-v4-sheet hover:bg-v4-plum" />
           <button
             type="button"
             onClick={onLogout}
@@ -121,6 +123,7 @@ export const AppNavV4: React.FC<AppNavV4Props> = ({ items, pathname, currentUser
                   <NavBadge count={item.badge} label={item.badgeLabel ?? ''} />
                 </Link>
               ))}
+              <SearchButton withName className="flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[17px] font-medium hover:bg-v4-plum" />
               <button type="button" onClick={onLogout} className="flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[17px] font-medium hover:bg-v4-plum">
                 <LogOut size={20} aria-hidden="true" />
                 Logout

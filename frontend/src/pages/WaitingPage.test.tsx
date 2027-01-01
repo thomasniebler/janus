@@ -22,7 +22,7 @@ vi.mock('../api', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
-// Under `isolate: false` the real client would stay bound in other test files (see NowPage.test.tsx).
+// Under `isolate: false` the real client would stay bound in other test files.
 vi.mock('../lib/vacationApi', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);

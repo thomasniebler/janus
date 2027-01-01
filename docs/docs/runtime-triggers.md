@@ -121,7 +121,7 @@ whether a schedule or an event starts them. Janus never overwrites your edits.
 
 | Built-in | Key | Runs | Default | What it does |
 | --- | --- | --- | --- | --- |
-| **Morning briefing** | `builtin.briefing` | Daily at 06:30 | On | Writes today's briefing from your schedule, tasks, reminders, topics and mail. The dashboard shows it. |
+| **Morning briefing** | `builtin.briefing` | Daily at 06:30 | On | Writes today's briefing from your schedule, tasks, reminders, topics and mail. The Day page shows it. |
 | **Afternoon digest** | `builtin.digest` | Daily at 16:00 | Follows your digest notification settings | Summarizes the `DIGEST` mail since the last digest, grouped by topic. With no new digest mail it finishes without a model call. |
 | **Mail processing** | `builtin.mail` | On `mail.received` | On | Files each new email and records its reminders, topics and planner suggestions. A confirmation (payment received, booking confirmed) closes the reminder and suggestion it settles. |
 | **Secretary** | `builtin.secretary` | Every 60 min, within your waking hours (default 08:00 to 21:00) | On | Looks ahead across calendar, planner, mail, WhatsApp, topics and memory. Does the safe parts itself, checks whether a matter is already settled, and asks what you should decide, with [buttons](chat.md#answer-with-a-button): collected once a day, urgent things at once. It does not bring up again what you skipped. Skips the hour without a model call when nothing changed. |
@@ -134,7 +134,7 @@ whether a schedule or an event starts them. Janus never overwrites your edits.
 Notes:
 
 - The briefing and the Secretary start in UTC. The first time you open the
-  dashboard or the Automations page, they switch once to your browser's timezone,
+  Day page or the Automations page, they switch once to your browser's timezone,
   as long as you have not edited them.
 - During a [vacation](planner.md#vacation-mode) the briefing, the digest and the
   Secretary skip their scheduled runs. **Run now** still works.
@@ -147,7 +147,7 @@ Notes:
   the source chats of the facts it checks to that provider; switch
   it off on this page if you do not want that.
 - `janus brief` and `janus digest` run the briefing and digest right away and
-  print the result. The dashboard's refresh button reruns the briefing.
+  print the result. The refresh button on the Day page's briefing card reruns the briefing.
 
 !!! warning "One run per email"
     With Mail processing enabled, every new email is a full Janus run,

@@ -2,15 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { plannerApi } from '../api';
+import { BriefingWidget } from '../components/features/BriefingWidget';
 import { DayAddForm } from '../components/features/day/DayAddForm';
 import { DayGroupCard } from '../components/features/day/DayGroupCard';
 import { DayMailCard } from '../components/features/day/DayMailCard';
+import { DayWaiting } from '../components/features/day/DayWaiting';
+import { DayWhatsAppCard } from '../components/features/day/DayWhatsAppCard';
 import { DaySources } from '../components/features/day/DaySources';
+import { SuggestionTidy } from '../components/features/day/SuggestionTidy';
 import { SuggestionRow } from '../components/features/day/SuggestionRow';
 import { planDays, splitSuggestions } from '../components/features/day/dayPlan';
 import { ReadOnlyTasksNotice } from '../components/features/planner/ReadOnlyTasksNotice';
 import { ReminderList } from '../components/features/planner/ReminderList';
-import { PLAN_QUERY_KEYS, useDayEvents, useDayMail, useDaySuggestions, useDayTasks } from '../components/features/day/dayQueries';
+import { PLAN_QUERY_KEYS, useDayEvents, useDayMail, useDaySuggestions, useDayTasks, useDayWhatsApp } from '../components/features/day/dayQueries';
+import { VacationBanner } from '../components/features/VacationBanner';
 import { ThreadCloseQuestion } from '../components/features/ThreadCloseQuestion';
 import { conversationsQueryKey, useConversations } from '../components/features/janusConversations';
 import { Card } from '../components/ui/Card';
@@ -49,7 +54,36 @@ const Feedback: React.FC<{ hasFailed: boolean; done: Task | null; onUndo: (task:
   </>
 );
 
-/** The next days on one page: events and tasks by day, what Janus suggests, and the mail that matters. */
+/** Says while the plan loads, and when part of it could not be read. */
+const PlanStatus: React.FC<{ isLoading: boolean; hasFailed: boolean }> = ({ isLoading, hasFailed }) => (
+  <>
+    {isLoading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading your plan…</p>}
+    {hasFailed && <p role="alert" className="text-sm text-red-600 dark:text-red-400">Your plan could not be loaded completely.</p>}
+  </>
+);
+
+interface SuggestionsProps {
+  suggestions: PlannerSuggestion[];
+  /** All that wait, those shown under their event included. */
+  total: number;
+  onAnswer: (suggestion: PlannerSuggestion, accept: boolean) => void;
+  disabled: boolean;
+  onSkipped: () => Promise<unknown>;
+}
+
+/** What Janus offers to add to the plan; absent while nothing is offered. */
+const Suggestions: React.FC<SuggestionsProps> = ({ suggestions, total, onAnswer, disabled, onSkipped }) =>
+  suggestions.length === 0 ? null : (
+    <Card className="px-5 py-4" role="region" aria-label="Suggestions">
+      <h2 className="text-base font-bold">Shall I add this?</h2>
+      {suggestions.map((suggestion) => (
+        <SuggestionRow key={suggestion.id} suggestion={suggestion} onAnswer={onAnswer} disabled={disabled} />
+      ))}
+      <SuggestionTidy count={total} onSkipped={onSkipped} />
+    </Card>
+  );
+
+/** The next days on one page: today's briefing, events and tasks by day, what Janus suggests, and the mail that matters. */
 const DayPage: React.FC = () => {
   const queryClient = useQueryClient();
   const now = useNow();
@@ -57,6 +91,7 @@ const DayPage: React.FC = () => {
   const tasks = useDayTasks();
   const suggestions = useDaySuggestions();
   const mail = useDayMail();
+  const whatsapp = useDayWhatsApp();
   const [done, setDone] = useState<Task | null>(null);
 
   const { data: conversations = [] } = useConversations();
@@ -99,6 +134,7 @@ const DayPage: React.FC = () => {
       <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Day</h1>
       <DayAddForm />
       <ReadOnlyTasksNotice />
+      <VacationBanner />
       {feedback}
       <Feedback
         hasFailed={setStatus.isError || answer.isError}
@@ -111,16 +147,9 @@ const DayPage: React.FC = () => {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          {others.length > 0 && (
-            <Card className="px-5 py-4" role="region" aria-label="Suggestions">
-              <h2 className="text-base font-bold">Shall I add this?</h2>
-              {others.map((suggestion) => (
-                <SuggestionRow key={suggestion.id} suggestion={suggestion} onAnswer={onAnswer} disabled={answer.isPending} />
-              ))}
-            </Card>
-          )}
-          {isLoading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading your plan…</p>}
-          {hasFailed && <p role="alert" className="text-sm text-red-600 dark:text-red-400">Your plan could not be loaded completely.</p>}
+          <BriefingWidget />
+          <Suggestions suggestions={others} total={suggestions.data?.length ?? 0} onAnswer={onAnswer} disabled={answer.isPending} onSkipped={refresh} />
+          <PlanStatus isLoading={isLoading} hasFailed={hasFailed} />
           {!isLoading &&
             plan.groups.map((group) => (
               <DayGroupCard
@@ -138,7 +167,9 @@ const DayPage: React.FC = () => {
             ))}
         </div>
         <div className="min-w-0 space-y-5">
+          <DayWaiting />
           <DayMailCard emails={shownMail} isError={mail.isError} />
+          <DayWhatsAppCard messages={whatsapp.data} />
           {plan.undated.length > 0 && (
             <DayGroupCard
               group={{ key: 'undated', label: 'No date', events: [], tasks: plan.undated }}

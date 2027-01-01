@@ -78,9 +78,16 @@ Sorting happens in this order:
    decides, the mail shows as Digest with the note "Waiting for Janus mail
    processing".
 3. **Direct classification.** Otherwise (the automation is off, or its filter or
-   rate limit turned the mail away), Janus classifies the mail itself with the
-   LLM and records reminders, topics, and planner suggestions from it. If that
-   fails too, the mail falls back to Digest.
+   rate limit turned the mail away), Janus sorts the mail itself. Clear bulk
+   mail (a mailing list or an automatic sender writing to many, not a reply)
+   and automatic replies such as out-of-office notes are filed as Digest
+   without asking the LLM; the note on the mail says so. All other mail
+   goes to the LLM together with what Janus knows without reading it: whether
+   it is addressed to you, whether it is a reply, and how much earlier mail
+   from that sender was important. For that mail Janus then records
+   reminders, topics, and planner suggestions; mail filed without the LLM only
+   lands under the topics whose marker keywords it contains. If the LLM fails,
+   the mail falls back to Digest.
 
 The **Mail processing** run sets the priority with its reasoning, notes whether
 the mail waits for your answer (see [Tasks and mail beside the
@@ -90,6 +97,30 @@ tools, payload filter, and rate limit like any other automation on the **Automat
 
 On the **Emails** page, filter by **all**, **important**, **digest**, or
 **spam**, and open a mail to see why Janus sorted it the way it did.
+
+### Conversations and who waits
+
+Janus keeps the conversation of every new mail. On the **Emails** page a
+conversation stands once, where its newest mail is; **Show N more in this
+conversation** unfolds the earlier ones. Mail that arrived before Janus kept
+conversations stands alone.
+
+Janus also reads the **Sent** folder of each mailbox (every 15 minutes, the last
+30 days the first time). It keeps the recipients, the subject and the first 200
+characters of what you wrote, not the whole mail. With that it knows two things,
+shown on the **Day** page under **Waiting for an answer**:
+
+- **You owe an answer.** Mail Janus found to be waiting for your reply. A line
+  goes away when you answer, from Janus or from any other mail program, or with
+  **Skip**.
+- **No answer yet.** Mail you sent with a question in your own text (the quoted
+  mail does not count) that nobody answered for two days. A line goes away when
+  an answer arrives in that conversation, when you write again, after 30 days,
+  or with **Stop waiting**.
+
+The Sent folder is the one the mail server marks as such; without that mark
+Janus looks for the usual names (`Sent`, `Sent Items`, `Gesendet` and similar).
+A mailbox without such a folder only knows the mail Janus sent itself.
 
 ## Mail prioritization rules
 
@@ -116,6 +147,13 @@ When you change a mail's priority on the **Emails** page (with the
 correction as an active rule for similar mail, or updates the matching rule
 it already has.
 
+Janus also learns from the correction itself. Your newest 20 corrections go to
+the classifier as examples, so a similar mail from another sender is sorted the
+same way without a rule. For the sender of a new mail it also counts how often
+you marked that sender's mail important: a newsletter you keep marking
+important is read by the classifier instead of being filed as bulk mail. A
+correction you ask for in chat counts too; a relabel by an automation does not.
+
 You can also ask Janus in chat to draft or change a rule. Changing rules from an
 automation run needs the `rules.write` toolbox, which is Off for unattended runs
 by default (see [Tools](tools.md#how-permissions-work)).
@@ -123,14 +161,14 @@ by default (see [Tools](tools.md#how-permissions-work)).
 ## The action inbox
 
 The action inbox is one list of what is waiting for you, for a desktop popup or
-a script to show without opening the dashboard.
+a script to show without opening the web app.
 
 | Item | Where it comes from | Action from a device | Where to approve |
 | --- | --- | --- | --- |
 | Tool call waiting for your approval for more than 20 seconds | A chat | none | Open it in Chat |
 | Chat Janus started, unread | An automation run, such as the Secretary | `mark_read` | Open it in Chat |
-| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Dashboard → Suggestions |
-| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Dashboard, or Automations → Daily briefing |
+| Planner suggestion | Mail processing, digest, Secretary | `dismiss` | Day → Shall I add this? |
+| Vacation found in your calendar | [Vacation mode](planner.md#vacation-mode) | `dismiss` | Day, or Automations → Daily briefing |
 | Question from a coach | [Coaches](coaches.md) | `dismiss` (skips it) | Coaches page |
 | Automation Janus proposed | `triggers.propose` in chat | none | Automations |
 
@@ -143,7 +181,7 @@ tool, and a token on a laptop should not be able to grant that. Items marked
 
 The web app lists everything under [Waiting for you](chat.md#waiting-for-you).
 The same items also show up where they live: the **New** badge on
-Chat, **Suggestions** on the Dashboard, and the proposal count on
+Chat, **Shall I add this?** on the Day page, and the proposal count on
 **Automations**.
 
 ### Device tokens

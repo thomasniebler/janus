@@ -11,6 +11,7 @@ import { PHONE_MEDIA_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { PhoneChatFrame } from './components/layout/PhoneChatFrame';
 import { isChatRoute } from './components/layout/useNavItems';
 import { WhatsNewFlash } from './components/features/WhatsNewFlash';
+import { SearchPalette } from './components/features/search/SearchPalette';
 import { UIVersionProvider } from './contexts/UIVersionContext';
 import { useSyncUIVersionFromServer, useUIVersion, type UIVersion } from './contexts/uiVersion';
 import { authApi } from './api';
@@ -23,8 +24,6 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 // not-yet-loaded page keeps the current one on screen until the chunk arrives. A chunk a
 // deploy removed reloads the tab into the new build instead of crashing it.
 const ChatPage = lazy(withStaleChunkReload(() => import('./pages/ChatPage')));
-const Dashboard = lazy(withStaleChunkReload(() => import('./pages/Dashboard')));
-const NowPage = lazy(withStaleChunkReload(() => import('./pages/NowPage')));
 const Login = lazy(withStaleChunkReload(() => import('./pages/Login')));
 const Emails = lazy(withStaleChunkReload(() => import('./pages/Emails')));
 const DayPage = lazy(withStaleChunkReload(() => import('./pages/DayPage')));
@@ -32,7 +31,6 @@ const CoachesPage = lazy(withStaleChunkReload(() => import('./pages/CoachesPage'
 const WaitingPage = lazy(withStaleChunkReload(() => import('./pages/WaitingPage')));
 const HistoryPage = lazy(withStaleChunkReload(() => import('./pages/HistoryPage')));
 const Settings = lazy(withStaleChunkReload(() => import('./pages/Settings')));
-const MorningBriefing = lazy(withStaleChunkReload(() => import('./pages/MorningBriefing')));
 const MemoryPage = lazy(withStaleChunkReload(() => import('./pages/MemoryPage')));
 const AutomationsPage = lazy(withStaleChunkReload(() => import('./pages/AutomationsPage')));
 const Documentation = lazy(withStaleChunkReload(() => import('./pages/Documentation')));
@@ -92,9 +90,6 @@ const SettingsRoute: React.FC = () => {
   const moved = MOVED_SETTINGS_TABS.get(new URLSearchParams(useLocation().search).get('tab') ?? '');
   return moved ? <Navigate to={moved} replace /> : <Settings />;
 };
-
-/** What is on right now (`/now`): the owl shell's own page, or the widget dashboard of the others. */
-const HomePage: React.FC<{ version: UIVersion }> = ({ version }) => (version === 'v4' ? <NowPage /> : <Dashboard />);
 
 /** Janus opens in the main chat; the query (`?ui=`) survives the redirect. */
 const StartRedirect: React.FC = () => <Navigate to={{ pathname: '/chat', search: useLocation().search }} replace />;
@@ -178,19 +173,21 @@ const AppRouter: React.FC = () => {
         <ChatSessionProvider userId={currentUser.id}>
           <DomainChangeSync userId={currentUser.id} />
           <WhatsNewFlash userId={currentUser.id} />
+          <SearchPalette />
           <AppShellHost version={resolvedUIVersion} currentUser={currentUser}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<StartRedirect />} />
-                <Route path="/now" element={<HomePage version={resolvedUIVersion} />} />
-                <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/chat" element={<ChatPage />} />
-                <Route path="/briefing" element={<MorningBriefing />} />
                 <Route path="/memory" element={<MemoryPage />} />
                 <Route path="/automations" element={<AutomationsPage />} />
                 <Route path="/tasks" element={<RunsRedirect />} />
                 <Route path="/day" element={<DayPage />} />
                 <Route path="/planner" element={<Navigate to="/day" replace />} />
+                {/* Earlier start pages: Day shows the plan, the mail that matters and the briefing. */}
+                <Route path="/now" element={<Navigate to="/day" replace />} />
+                <Route path="/dashboard" element={<Navigate to="/day" replace />} />
+                <Route path="/briefing" element={<Navigate to="/day" replace />} />
                 <Route path="/waiting" element={<WaitingPage />} />
                 <Route path="/coaches" element={<CoachesPage />} />
                 <Route path="/history" element={<HistoryPage />} />

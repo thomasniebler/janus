@@ -141,7 +141,7 @@ def test_confirmation_required_tool_is_withheld_until_confirmed(db):
         confirmed_tool_ids=frozenset({"mail.send"}),
     )
     assert [entry.id for entry in confirmed.selection.entries] == ["mail.send"]
-    assert {tool.name for tool in confirmed.tools} == {"send_email"}
+    assert {tool.name for tool in confirmed.tools} == {"send_email", "save_email_draft"}
     assert confirmed.awaiting_confirmation_tool_ids == ()
     assert confirmed.denials == ()
 

@@ -29,7 +29,7 @@ from sqlalchemy import Select, and_, delete, event, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from janus import database, models
-from janus.services import embedding_service, knowledge_sources, vector_index
+from janus.services import embedding_service, knowledge_sources, search_terms, vector_index
 from janus.time_utils import utcnow
 
 logger = logging.getLogger(__name__)
@@ -51,6 +51,19 @@ SWEEP_MAX_BATCHES = 10
 SWEEP_INTERVAL_SECONDS = 60
 #: Reciprocal-rank-fusion constant.
 RRF_K = 60
+#: Substring search: a word shorter than this is skipped, unless the whole query is that short.
+MIN_WORD_CHARS = 3
+_PUNCTUATION = "?!.,;:\"'()[]"
+#: Words of a question that say nothing about what is asked (English and German).
+# fmt: off
+_FILLER_WORDS = frozenset({
+    "the", "and", "for", "from", "with", "what", "when", "where", "who", "whom", "which", "why", "how", "does",
+    "did", "are", "was", "were", "our", "your", "his", "her", "its", "about", "that", "this", "there", "have",
+    "has", "had", "not", "der", "die", "das", "den", "dem", "des", "und", "ein", "eine", "einen", "einem",
+    "einer", "ist", "sind", "war", "wer", "wie", "wann", "warum", "welche", "welcher", "welches", "mit", "von",
+    "für", "bei", "ich", "wir", "mein", "meine", "unser", "unsere",
+})
+# fmt: on
 #: Most matches a query may gain from vector similarity alone (no keyword hit).
 #: Cosine orders candidates but is no relevance test, so an unrelated query
 #: must not pull in every row it happens to be closest to (JAN-245).
@@ -70,15 +83,40 @@ _TEXT_FIELDS = {
 }
 
 
+def _query_words(query: str) -> list[str]:
+    """The words of ``query`` to look for as substrings: no punctuation around them, no short or filler words."""
+    words = [word.strip(_PUNCTUATION) for word in query.split()]
+    kept = [word for word in words if len(word) >= MIN_WORD_CHARS and word.lower() not in _FILLER_WORDS]
+    return list(dict.fromkeys(kept))
+
+
 def substring_filter(owner_type: str, query: str):
-    """``ILIKE`` match of the whole query or any word of 3+ characters, over the owner's text fields.
+    """``LIKE`` match of the whole query or any of its words, in any word form, over the owner's text fields.
 
     The keyword ranking wherever FTS5 is missing: PostgreSQL, and the
     production Python, whose bundled SQLite lacks FTS5.
     """
     owner_model = _OWNER_MODELS[owner_type]
-    terms = {query, *[part for part in query.split() if len(part) >= 3]}
-    return or_(*(getattr(owner_model, name).ilike(f"%{term}%") for term in terms for name in _TEXT_FIELDS[owner_type]))
+    whole = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    patterns = {whole, *(pattern for word in _query_words(query) for pattern in search_terms.like_patterns(word))}
+    return or_(
+        *(
+            getattr(owner_model, name).ilike(pattern, escape="\\")
+            for pattern in sorted(patterns)
+            for name in _TEXT_FIELDS[owner_type]
+        )
+    )
+
+
+def _by_words_matched(owner_type: str, query: str, owners: list[Any]) -> list[int]:
+    """Ids of ``owners`` (newest first), those holding more of the query's words ahead of the rest."""
+    words = _query_words(query)
+
+    def matched(owner: Any) -> int:
+        text_of_owner = owner_text(owner_type, owner)
+        return sum(search_terms.matches(word, text_of_owner) for word in words)
+
+    return [owner.id for owner in sorted(owners, key=matched, reverse=True)]
 
 
 def owner_text(owner_type: str, owner: Any) -> str:
@@ -400,14 +438,14 @@ def search_ids(
     else:
         owner_model = _OWNER_MODELS[owner_type]
         substring = (
-            select(owner_model.id)
+            select(owner_model)
             .where(owner_model.user_id == user_id, substring_filter(owner_type, query))
             .order_by(owner_model.updated_at.desc())
             .limit(vector_index.MAX_CANDIDATES)
         )
         if candidates is not None:
             substring = substring.where(owner_model.id.in_(candidates))
-        keyword_ids = list(db.execute(substring).scalars())
+        keyword_ids = _by_words_matched(owner_type, query, list(db.execute(substring).scalars()))
     rankings = [keyword_ids]
     if vector_ids is not None:
         rankings.insert(0, _cap_vector_only(vector_ids, keyword_ids))

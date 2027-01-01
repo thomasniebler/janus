@@ -3,11 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 
 import type { User } from '../../types';
 import type { NavItem } from '../layout/useNavItems';
-import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, Settings } from 'lucide-react';
+import { Book, Brain, CalendarDays, ListChecks, Settings } from 'lucide-react';
 import { AppTopNav } from './AppTopNav';
 
 const items: NavItem[] = [
-  { name: 'Dashboard', path: '/now', icon: LayoutDashboard },
   { name: 'Memory', path: '/memory', icon: Brain },
   { name: 'Automations', path: '/automations', icon: ListChecks },
   { name: 'Day', path: '/day', icon: CalendarDays },
@@ -49,9 +48,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const DashboardActive: Story = {
+export const DayActive: Story = {
   args: {
-    pathname: '/now',
+    pathname: '/day',
   },
 };
 

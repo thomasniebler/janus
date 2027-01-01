@@ -1,20 +1,14 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import type { PageActions } from '../contexts/uiActions';
-import { pageItem, type PageContextItem } from '../lib/pageContext';
-import { flattenTaskTree } from '../lib/taskTree';
-import { buildTopicDetailPath } from '../lib/topicNavigation';
+import { pageItem } from '../lib/pageContext';
 import type {
   AgentMemoryFact,
   CalendarEvent,
-  DashboardWidgetKey,
-  DashboardWidgetPreference,
   Email,
   Task,
   TopicStatus,
-  TopicSummary,
   TriggerDefinition,
-  WhatsAppMessage,
 } from '../types';
 import { usePageContext, usePageContextSection } from './usePageContext';
 
@@ -52,77 +46,13 @@ export const useTabbedPageContext = (
   usePageContext({ page: `${page} › ${tabName}`, title, filters: { tab: activeTab } }, actions);
 };
 
-interface DashboardQueries {
-  importantEmailsQuery: { data?: Email[] };
-  topicsQuery: { data?: TopicSummary[] };
-  whatsappMessagesQuery: { data?: WhatsAppMessage[] };
-  scheduleQuery: { data?: CalendarEvent[] };
-  tasksQuery: { data?: Task[] };
-}
-
 /** Planner-owned and imported events allocate ids independently, so the source qualifies the id. */
 export const calendarEventItemId = (event: Pick<CalendarEvent, 'source' | 'id'>) => `${event.source}-${event.id}`;
 
 const calendarEventPageItem = (event: CalendarEvent) =>
   pageItem('calendar_event', calendarEventItemId(event), `${event.title} (${event.start_time})`);
 
-const whatsappSender = (message: WhatsAppMessage) =>
-  message.direction === 'outgoing'
-    ? 'the user'
-    : message.sender_display_name || message.sender_identifier || 'unknown sender';
-
-/** Item builders per dashboard widget; WhatsApp names only the sender, never the text. */
-const DASHBOARD_WIDGET_ITEMS: Partial<Record<DashboardWidgetKey, (queries: DashboardQueries) => PageContextItem[]>> = {
-  important_emails: (queries) => (queries.importantEmailsQuery.data ?? []).map(emailPageItem),
-  topic_focus: (queries) => (queries.topicsQuery.data ?? []).map((topic) => pageItem('topic', topic.id, topic.title)),
-  schedule: (queries) =>
-    (queries.scheduleQuery.data ?? []).map(calendarEventPageItem),
-  // The tasks widget is a parent/subtask tree (JAN-317); subtasks stay visible to Janus too.
-  tasks: (queries) => flattenTaskTree(queries.tasksQuery.data ?? []).map((task) => pageItem('task', task.id, task.title)),
-  whatsapp_messages: (queries) =>
-    (queries.whatsappMessagesQuery.data ?? []).map((message) =>
-      pageItem('whatsapp_message', message.id, `WhatsApp message from ${whatsappSender(message)}`)
-    ),
-};
-
-/** The dashboard: which (visible) widgets are shown and collapsed, and the items of the expanded ones. */
-export const useDashboardPageContext = (
-  visibleWidgets: ReadonlyArray<{ key: DashboardWidgetKey }>,
-  preferences: Map<DashboardWidgetKey, DashboardWidgetPreference>,
-  queries: DashboardQueries
-) => {
-  const shown = visibleWidgets.map((widget) => widget.key);
-  const collapsed = shown.filter((key) => preferences.get(key)?.is_collapsed ?? false);
-  const expanded = shown.filter((key) => !collapsed.includes(key));
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  /** Opens a listed item on its own page; undo comes back to the page it was listed on. */
-  const openOn = (path: (id: string | number) => string) => (id: string | number) => {
-    navigate(path(id));
-    return () => navigate(pathname);
-  };
-  usePageContext(
-    {
-      page: 'Dashboard',
-      title: 'Dashboard',
-      filters: { widgets: shown.join(', '), collapsed: collapsed.join(', ') },
-      visible_items: expanded.flatMap((key) => DASHBOARD_WIDGET_ITEMS[key]?.(queries) ?? []),
-    },
-    {
-      page: 'dashboard',
-      path: pathname,
-      sections: shown,
-      items: {
-        email: { open: openOn((id) => `/emails?email=${id}`), highlight: true },
-        topic: { open: openOn((id) => buildTopicDetailPath(Number(id))), highlight: true },
-        // No detail view: opening a calendar event scrolls to and highlights it.
-        calendar_event: { highlight: true },
-      },
-    }
-  );
-};
-
-/** The Day page: its events, tasks and important mails, by title only. */
+/** The Day page: its events, tasks and important mails, by title only; the briefing card can be scrolled to. */
 export const useDayPageContext = (events: CalendarEvent[], tasks: Task[], emails: Email[]) => {
   const navigate = useNavigate();
   usePageContext(
@@ -138,6 +68,7 @@ export const useDayPageContext = (events: CalendarEvent[], tasks: Task[], emails
     {
       page: 'day',
       path: '/day',
+      sections: ['briefing'],
       items: {
         calendar_event: { highlight: true },
         email: {

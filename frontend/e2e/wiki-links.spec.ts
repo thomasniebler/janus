@@ -67,7 +67,7 @@ test.describe('Wiki links', () => {
       });
     });
 
-    await page.goto('/now');
+    await page.goto('/day');
     const sidebar = page.getByRole('complementary', { name: 'Chat with Janus' });
     const input = sidebar.getByPlaceholder(PLACEHOLDER);
     await expect(input).toBeVisible();

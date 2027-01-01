@@ -9,6 +9,7 @@ import { BriefingChat } from '../features/BriefingChat';
 import { useOwlStatus } from '../features/now/useOwlStatus';
 import { OwlLine } from '../features/waiting/OwlLine';
 import { NavBadge } from '../layout/NavBadge';
+import { SearchButton } from '../layout/SearchButton';
 import { isChatRoute, isNavItemActive, useNavItems, type NavItem } from '../layout/useNavItems';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { FacetOwl } from '../ui/FacetOwl';
@@ -47,7 +48,8 @@ const SideNav: React.FC<{ items: NavItem[]; pathname: string; currentUser: User;
       })}
     </nav>
     <div className="mt-auto flex items-center justify-between gap-2 border-t border-v5-line px-2 pt-3 text-xs text-v5-muted">
-      <span className="min-w-0 truncate">{currentUser.username}</span>
+      <span className="min-w-0 flex-1 truncate">{currentUser.username}</span>
+      <SearchButton size={15} className={QUIET} />
       <button type="button" onClick={onLogout} aria-label="Logout" title="Logout" className={QUIET}>
         <LogOut size={15} aria-hidden="true" />
       </button>
@@ -133,6 +135,7 @@ const LayoutV5: React.FC<LayoutV5Props> = ({ children, currentUser }) => {
                 {isChatOpen ? <PanelRightClose size={17} aria-hidden="true" /> : <PanelRightOpen size={17} aria-hidden="true" />}
               </button>
             )}
+            <SearchButton size={17} className={`self-center rounded-md p-2 lg:hidden ${QUIET}`} />
             <button type="button" onClick={handleLogout} aria-label="Logout" title="Logout" className={`self-center rounded-md p-2 lg:hidden ${QUIET}`}>
               <LogOut size={17} aria-hidden="true" />
             </button>

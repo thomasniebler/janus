@@ -6,11 +6,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
-from sqlalchemy import or_
 
 from janus import models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
-from janus.services import mail_search
+from janus.services import mail_search, stored_mail_search
 from janus.services.email_sender import EmailSender
 from janus.services.email_service import EmailService
 
@@ -141,54 +140,18 @@ def _resolve_email_time_bounds(
     return (resolved_start, resolved_end)
 
 
-def _body_contains_query(row: models.EmailRecord, query: str) -> bool:
-    """Return whether a stored email body contains the case-insensitive query."""
-    body = row.body or ""
-    return query.casefold() in body.casefold()
+def _in_a_chat(context: ToolContext) -> bool:
+    """Whether the user is there and asked for this: only a live chat turn collects UI blocks."""
+    return context.ui_blocks is not None
 
 
 def _search_stored(
     context: ToolContext, query: str, start: datetime | None, end: datetime | None, limit: int
 ) -> list[models.EmailRecord]:
-    """Search the stored mail, newest first.
-
-    Subject, sender, and snippet matches run in SQL. Body-only matches are checked against a bounded
-    set of the most recent candidate emails, which avoids an unbounded full-body scan.
-    """
-    stmt = EmailService(context.db).query_emails_for_user(context.user.id)
-    if start is not None:
-        stmt = stmt.filter(models.EmailRecord.received_at >= start)
-    if end is not None:
-        stmt = stmt.filter(models.EmailRecord.received_at < end)
-    ordered_stmt = stmt.order_by(models.EmailRecord.received_at.desc())
-
-    if query:
-        like = f"%{query}%"
-        metadata_rows = (
-            ordered_stmt.filter(
-                or_(
-                    models.EmailRecord.subject.ilike(like),
-                    models.EmailRecord.sender.ilike(like),
-                    models.EmailRecord.snippet.ilike(like),
-                )
-            )
-            .limit(limit)
-            .all()
-        )
-        if len(metadata_rows) >= limit:
-            rows = metadata_rows
-        else:
-            seen_ids = {row.id for row in metadata_rows}
-            body_candidates = ordered_stmt.limit(max(limit, _BODY_SEARCH_RECENT_CANDIDATE_LIMIT)).all()
-            body_rows = [row for row in body_candidates if row.id not in seen_ids and _body_contains_query(row, query)]
-            rows = sorted(
-                [*metadata_rows, *body_rows],
-                key=lambda row: row.received_at or datetime.min.replace(tzinfo=UTC),
-                reverse=True,
-            )[:limit]
-    else:
-        rows = ordered_stmt.limit(limit).all()
-    return rows
+    """Search the stored mail of the user (``services/stored_mail_search.py``)."""
+    return stored_mail_search.search(
+        context.db, context.user.id, query, start, end, limit, body_candidates=_BODY_SEARCH_RECENT_CANDIDATE_LIMIT
+    )
 
 
 def _add_mailbox_hits(
@@ -243,6 +206,45 @@ def _build_read_mailbox_tool(context: ToolContext) -> BaseTool:
         return mail_search.read_message(context.db, context.user.id, ref)
 
     return read_mailbox_email
+
+
+def _build_draft_tool(context: ToolContext) -> BaseTool:
+    """Build ``save_email_draft`` for the current user."""
+    db = context.db
+
+    @tool("save_email_draft")
+    def save_email_draft(
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None = None,
+        cc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Puts a plain-text email into the Drafts folder of one of the user's mailboxes; nothing is sent.
+
+        Use it when the user wants to finish or send a mail themselves in their mail program. To draft an answer
+        to a stored email, pass its id as reply_to_email_id: the draft then belongs to that conversation and lies
+        in the mailbox the email arrived on. Works for IMAP and Gmail mailboxes, not for Outlook ones.
+        """
+        normalized_to = _normalize_recipients(to)
+        if not normalized_to:
+            raise ValueError("at least one recipient is required")
+        if not subject.strip():
+            raise ValueError("subject must not be blank")
+        if not body.strip():
+            raise ValueError("body must not be blank")
+        return EmailSender(db).save_draft(
+            user_id=context.user.id,
+            account_id=account_id,
+            to=normalized_to,
+            subject=subject.strip(),
+            body=body,
+            cc=_normalize_recipients(cc),
+            reply_to_email_id=reply_to_email_id,
+        )
+
+    return save_email_draft
 
 
 def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> list[BaseTool]:  # noqa: C901
@@ -311,7 +313,9 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
     @tool("relabel_email")
     def relabel_email(email_id: int, priority: str) -> dict[str, Any]:
         """Updates EmailRecord.priority (IMPORTANT/DIGEST/IGNORE/SPAM)."""
-        row = service.update_email_priority_for_user(email_id, parse_priority(priority), context.user)
+        row = service.update_email_priority_for_user(
+            email_id, parse_priority(priority), context.user, by_user=_in_a_chat(context)
+        )
         if row is None:
             raise ValueError(f"email {email_id} not found")
         return {
@@ -327,7 +331,9 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         updated: list[dict[str, Any]] = []
         missing_ids: list[int] = []
         for email_id in normalized_ids:
-            row = service.update_email_priority_for_user(email_id, parsed_priority, context.user)
+            row = service.update_email_priority_for_user(
+                email_id, parsed_priority, context.user, by_user=_in_a_chat(context)
+            )
             if row is None:
                 missing_ids.append(email_id)
                 continue
@@ -384,4 +390,5 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         relabel_email,
         relabel_emails_batch,
         send_email,
+        _build_draft_tool(context),
     ]

@@ -6,6 +6,7 @@ from starlette.concurrency import run_in_threadpool
 
 from janus import builtin_triggers, database, event_logger, models, security
 from janus.mail import processor
+from janus.mail import sent as mail_sent
 from janus.mail.graph_mail_service import GraphMailMonitor
 from janus.mail.imap_service import IMAPMonitor
 from janus.schemas import email as email_schemas
@@ -107,6 +108,24 @@ async def test_account_connection(  # nosemgrep: janus-async-route-with-session
 def get_relevant_mail(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
     """Returns the mail that waits for an answer, the important recent mail, and how much else came in."""
     return mail_cards.relevant(db, user.id)
+
+
+@router.get("/waiting", response_model=email_schemas.WaitingMail)
+def get_waiting_mail(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+    """Returns the mail that waits for the user's answer and the sent mail nobody answered yet."""
+    return {
+        "for_me": mail_cards.relevant(db, user.id)["needs_answer"],
+        "for_them": mail_sent.waiting_for_them(db, user.id),
+    }
+
+
+@router.delete("/sent/{sent_id}/waiting", status_code=status.HTTP_204_NO_CONTENT)
+def stop_waiting_for_answer(
+    sent_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)
+):
+    """Stops waiting for an answer to one sent mail."""
+    if not mail_sent.settle(db, user.id, sent_id):
+        raise HTTPException(status_code=404, detail="Sent mail not found")
 
 
 @router.delete("/{email_id}/needs-reply", status_code=status.HTTP_204_NO_CONTENT)

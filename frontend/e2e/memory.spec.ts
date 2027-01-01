@@ -122,13 +122,13 @@ test.describe('Memory page', () => {
 
     await page.goto('/memory?tab=knowledge');
     await page.getByLabel(/Search mail, chats/).fill('zanzibar');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     const results = page.getByRole('list', { name: 'Search results' });
     await expect(results.getByText(filename)).toBeVisible();
     await expect(results.getByText('matches your search')).toBeVisible();
 
     await page.getByLabel(/Search mail, chats/).fill('nothing-like-this-anywhere');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByText(/Nothing found for/)).toBeVisible();
 
     await page.goto('/memory?tab=documents');

@@ -130,7 +130,7 @@ test.describe('WhatsApp connector', () => {
     await expect(page.getByText('No WhatsApp accounts configured yet.')).toBeVisible();
   });
 
-  test('lists synced messages of a paired account on the dashboard', async ({ page }) => {
+  test('lists synced messages of a paired account on the Day page', async ({ page }) => {
     const { uuid } = await pairAccountThroughApi(page, `E2E Messages ${Date.now()}`);
 
     // The one-time backlog push after pairing: a direct chat with an incoming and an
@@ -161,24 +161,20 @@ test.describe('WhatsApp connector', () => {
       timestamp: minutesAgo(5),
     });
 
-    await page.goto('/now');
-    const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
-    await expect(widget.getByText('3 Recent')).toBeVisible();
-
-    const rows = widget.locator('div.p-4');
+    await page.goto('/day');
+    const widget = page.getByRole('region', { name: 'WhatsApp' });
+    const rows = widget.getByRole('listitem');
     await expect(rows).toHaveCount(3);
-    // Newest first.
+    // Newest first; your own messages say "You".
     await expect(rows.nth(0)).toContainText('Grace Hopper');
     await expect(rows.nth(0)).toContainText('Standup moved to 10:15');
-    await expect(rows.nth(0)).toContainText('incoming');
     await expect(rows.nth(1)).toContainText('Yes, 3pm works.');
-    await expect(rows.nth(1)).toContainText('outgoing');
+    await expect(rows.nth(1)).toContainText('You');
     await expect(rows.nth(2)).toContainText('Ada Lovelace');
     await expect(rows.nth(2)).toContainText('Are we still on for the review?');
-    await expect(rows.nth(2)).toContainText('digest');
     await expect(widget.getByText('Message from last week')).toHaveCount(0);
 
-    // A message arriving while the dashboard is open shows up without a reload.
+    // A message arriving while the page is open shows up without a reload.
     await sendToFakeNeonize(uuid, {
       type: 'message',
       id: 'live-direct',
@@ -187,7 +183,7 @@ test.describe('WhatsApp connector', () => {
       text: 'See you there',
     });
     await expect(widget.getByText('See you there')).toBeVisible();
-    await expect(widget.getByText('4 Recent')).toBeVisible();
+    await expect(rows).toHaveCount(4);
 
     // A sender without a name in the message is shown by their address-book name, not by id.
     await sendToFakeNeonize(uuid, {
@@ -255,11 +251,11 @@ test.describe('WhatsApp connector', () => {
       pushname: 'Alan Turing',
       text: 'After the restart',
     });
-    await page.goto('/now');
-    const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
+    await page.goto('/day');
+    const widget = page.getByRole('region', { name: 'WhatsApp' });
     await expect(widget.getByText('After the restart')).toBeVisible();
     await expect(widget.getByText('Before the restart')).toBeVisible();
-    await expect(widget.getByText('2 Recent')).toBeVisible();
+    await expect(widget.getByRole('listitem')).toHaveCount(2);
   });
 
   test('a disabled account refuses a restart, and deleting it removes its messages', async ({ page }) => {
@@ -295,10 +291,12 @@ test.describe('WhatsApp connector', () => {
     await expect(page.getByText('No WhatsApp accounts configured yet.')).toBeVisible();
     await expect(page.getByRole('heading', { name: displayName, exact: true })).toHaveCount(0);
 
-    await page.goto('/now');
-    const widget = page.getByTestId('dashboard-widget-whatsapp_messages');
-    await expect(widget.getByText('No recent WhatsApp messages yet.')).toBeVisible();
-    await expect(widget.getByText('Delete me with the account')).toHaveCount(0);
+    await page.goto('/day');
+    // Without messages the Day page has no WhatsApp card at all.
+    await expect(page.getByRole('heading', { name: 'Day', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Mail that matters' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'WhatsApp' })).toHaveCount(0);
+    await expect(page.getByText('Delete me with the account')).toHaveCount(0);
     expect(countEvents(uuid, 'connect')).toBe(connectsWhileDisabled);
   });
 });

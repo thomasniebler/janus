@@ -1,19 +1,24 @@
 """Outgoing mail: which mailbox sends, how it signs in, and how a reply stays in its thread."""
 
+import imaplib
 import re
 import smtplib
 import ssl
 from email.message import EmailMessage
 from email.policy import SMTP
+from email.utils import formatdate, make_msgid
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from janus import event_logger, models, security
 from janus.connectors.microsoft_graph import GraphError
+from janus.mail import imap_drafts
+from janus.mail import sent as mail_sent
 from janus.services import mailbox_oauth_service, oauth_connection_service
 from janus.services.base import BaseService
 from janus.services.email_service import EmailService
+from janus.time_utils import utcnow
 
 _GMAIL_SMTP_HOST = "smtp.gmail.com"
 #: One Message-ID token; long ones must stay on one line, because folding would encode them and break threading.
@@ -109,9 +114,49 @@ class EmailSender(BaseService):
         candidate = (message_id or "").strip()
         return candidate if _MESSAGE_ID.fullmatch(candidate) else None
 
+    @classmethod
+    def _thread_root(cls, original: models.EmailRecord | None, in_reply_to: str | None) -> str | None:
+        """The first mail of the conversation ``original`` belongs to, when that is another mail than itself."""
+        key = (original.conversation_key or "") if original is not None and in_reply_to else ""
+        root = cls._thread_reference(f"<{key}>") if key and not key.startswith("graph:") else None
+        return root if root and root.lower() != (in_reply_to or "").lower() else None
+
+    def _remember_sent(
+        self,
+        account: models.EmailAccount,
+        message: EmailMessage,
+        *,
+        to: list[str],
+        subject: str,
+        body: str,
+        conversation: str | None = None,
+    ) -> None:
+        """Keep a mail Janus sent, so its conversation counts as answered and a question in it as waiting."""
+        mail_sent.record(
+            self.db,
+            account,
+            mail_sent.SentItem(
+                message_id=str(message["Message-ID"]),
+                sent_at=utcnow(),
+                subject=subject,
+                body=body,
+                recipients=tuple(to),
+                headers={name: str(message[name]) for name in ("In-Reply-To", "References") if message[name]},
+                conversation=conversation,
+            ),
+        )
+
     @staticmethod
     def _build_message(
-        *, sender: str, to: list[str], cc: list[str], bcc: list[str], subject: str, body: str, in_reply_to: str | None
+        *,
+        sender: str,
+        to: list[str],
+        cc: list[str],
+        bcc: list[str],
+        subject: str,
+        body: str,
+        in_reply_to: str | None,
+        thread_root: str | None = None,
     ) -> EmailMessage:
         """Build the plain-text message; ``Bcc`` is stripped by the server or ``smtplib`` on the way out."""
         message = EmailMessage(policy=_OUTGOING_POLICY)
@@ -124,7 +169,8 @@ class EmailSender(BaseService):
         message["Subject"] = subject
         if in_reply_to:
             message["In-Reply-To"] = in_reply_to
-            message["References"] = in_reply_to
+            # The first mail of the conversation leads, so that every later answer names the same conversation.
+            message["References"] = f"{thread_root} {in_reply_to}" if thread_root else in_reply_to
         message.set_content(body)
         return message
 
@@ -210,6 +256,89 @@ class EmailSender(BaseService):
             .all()
         )
 
+    def _compose(
+        self,
+        *,
+        user_id: int,
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None,
+        cc: list[str] | None,
+        bcc: list[str] | None,
+        reply_to_email_id: int | None,
+    ) -> tuple[models.EmailAccount, str, EmailMessage, models.EmailRecord | None]:
+        """The mailbox, its address, the message and the mail it answers, for a mail to send or to keep as a draft."""
+        if not to:
+            raise ValueError("at least one recipient is required")
+        cc, bcc = cc or [], bcc or []
+
+        in_reply_to = original = None
+        if reply_to_email_id is not None:
+            original = self._emails.get_email_for_user(reply_to_email_id, user_id)
+            if original is None:
+                raise ValueError(f"email {reply_to_email_id} not found")
+            in_reply_to = self._thread_reference(original.message_id)
+            account_id = original.account_id if account_id is None else account_id
+
+        account = self._resolve_outgoing_account_for_user(account_id, user_id)
+        sender = (account.email or "").strip()
+        if not sender:
+            raise ValueError("selected email account is missing a sender email address")
+
+        message = self._build_message(
+            sender=sender,
+            to=to,
+            cc=cc,
+            bcc=bcc,
+            subject=subject,
+            body=body,
+            in_reply_to=in_reply_to,
+            thread_root=self._thread_root(original, in_reply_to),
+        )
+        return account, sender, message, original
+
+    def save_draft(
+        self,
+        *,
+        user_id: int,
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None = None,
+        cc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Put a plain-text mail into the Drafts folder of one of ``user_id``'s own mailboxes; nothing is sent.
+
+        The mailbox is chosen as for :meth:`send`. Outlook mailboxes cannot take drafts: Janus may read and send
+        their mail, not change the mailbox.
+        """
+        account, sender, message, _original = self._compose(
+            user_id=user_id, to=to, subject=subject, body=body, account_id=account_id, cc=cc, bcc=None,
+            reply_to_email_id=reply_to_email_id,
+        )  # fmt: skip
+        if account.auth_type == oauth_connection_service.MICROSOFT:
+            raise ValueError(
+                "Janus cannot put drafts into an Outlook mailbox: it has no permission to change that mailbox."
+            )
+        message["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
+        message["Date"] = formatdate(localtime=False)
+        try:
+            folder = imap_drafts.append(account, message.as_bytes())
+        except (imaplib.IMAP4.error, OSError, oauth_connection_service.ConnectionUnusableError) as exc:
+            self._log_send_failure(account, exc, {"action": "save_draft"})
+            raise ValueError(f"The draft could not be saved in {sender}: {exc}") from exc
+        return {
+            "status": "draft_saved",
+            "account_id": account.id,
+            "from": sender,
+            "folder": folder,
+            "to": to,
+            "subject": subject,
+            "in_thread": message["In-Reply-To"] is not None,
+        }
+
     def send(
         self,
         *,
@@ -229,31 +358,27 @@ class EmailSender(BaseService):
         ``reply_to_email_id`` keeps the mail in that message's thread and, without an
         ``account_id``, sends from the mailbox it arrived on. It never adds a recipient.
         """
-        if not to:
-            raise ValueError("at least one recipient is required")
+        account, sender, message, original = self._compose(
+            user_id=user_id, to=to, subject=subject, body=body, account_id=account_id, cc=cc, bcc=bcc,
+            reply_to_email_id=reply_to_email_id,
+        )  # fmt: skip
         cc, bcc = cc or [], bcc or []
-
-        in_reply_to = original = None
-        if reply_to_email_id is not None:
-            original = self._emails.get_email_for_user(reply_to_email_id, user_id)
-            if original is None:
-                raise ValueError(f"email {reply_to_email_id} not found")
-            in_reply_to = self._thread_reference(original.message_id)
-            account_id = original.account_id if account_id is None else account_id
-
-        account = self._resolve_outgoing_account_for_user(account_id, user_id)
-        sender = (account.email or "").strip()
-        if not sender:
-            raise ValueError("selected email account is missing a sender email address")
-
-        message = self._build_message(
-            sender=sender, to=to, cc=cc, bcc=bcc, subject=subject, body=body, in_reply_to=in_reply_to
-        )
+        in_reply_to = message["In-Reply-To"]
         try:
             if account.auth_type == oauth_connection_service.MICROSOFT:
                 route = self._send_over_graph(account, message, to=to, cc=cc, bcc=bcc, subject=subject, body=body)
             else:
+                # Named here so the mail is known as sent at once; an Outlook mail is read from Sent Items.
+                message["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
                 route = self._send_over_smtp(account, message, [*to, *cc, *bcc])
+                self._remember_sent(
+                    account,
+                    message,
+                    to=[*to, *cc],
+                    subject=subject,
+                    body=body,
+                    conversation=original.conversation_key if original is not None else None,
+                )
         except oauth_connection_service.ConnectionUnusableError as exc:
             self._log_send_failure(account, exc, {})
             raise ValueError(str(exc)) from exc

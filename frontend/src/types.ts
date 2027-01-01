@@ -33,6 +33,8 @@ export interface Email {
   classification_confidence?: ConfidenceLevel | null;
   received_at: string;
   account_id: number;
+  /** Mail with the same key is one conversation. */
+  conversation_key?: string | null;
   topics: EmailTopicBadge[];
 }
 

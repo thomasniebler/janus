@@ -25,6 +25,9 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
+from janus.mail import conversations
+from janus.mail import corrections as mail_corrections
+from janus.mail import signals as mail_signals
 from janus.mail.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
 from janus.services.character_state_service import prompt_character
@@ -201,7 +204,19 @@ class EmailProcessor:
         confidence = models.ConfidenceLevel.HIGH
         planner_context = None
 
+        signals = None
+        filed_by_signals = False
         if priority is None:
+            account = self.db.get(models.EmailAccount, mail.account_id)
+            signals = mail_signals.of(self.db, mail, account)
+            corrections = mail_corrections.of(self.db, mail, account)
+            # A sender the user keeps marking important is looked at, list headers or not.
+            if signals.digest_reason and not corrections.wants_sender:
+                filed_by_signals = True
+                priority, reasoning = models.Priority.DIGEST, signals.digest_reason
+                confidence = models.ConfidenceLevel.MEDIUM
+
+        if priority is None and signals is not None:
             event_logger.log(
                 models.EventType.INFO,
                 "EmailProcessor",
@@ -229,7 +244,11 @@ class EmailProcessor:
                         },
                     )
                 priority, reasoning, confidence = self._get_llm().classify_email(
-                    mail.summary(),
+                    {
+                        **mail.summary(),
+                        "signals": [*signals.lines(), *corrections.lines()],
+                        "corrections": corrections.examples_text(),
+                    },
                     planner_context,
                     system_prompt=self._get_mail_ingestion_guidance(user_id),
                 )
@@ -266,6 +285,7 @@ class EmailProcessor:
             reasoning=reasoning,
             classification_confidence=confidence,
             received_at=self._resolve_received_at(mail),
+            conversation_key=conversations.key(mail.message_id, mail.headers, mail.provider_conversation),
         )
 
         try:
@@ -273,13 +293,17 @@ class EmailProcessor:
             self.db.commit()
             self.db.refresh(new_email)
             self._stage_attachments(new_email, mail, self._resolve_user_id(mail.account_id))
-            self._follow_up("reminders", new_email, self._capture_reminders)
-            self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
-            self._follow_up(
-                "planner suggestions",
-                new_email,
-                lambda email: self._get_local_planner().capture_email_suggestions(email),
-            )
+            if filed_by_signals:
+                # Mail nobody has to read gets no model at all: only its place under topics that name it.
+                self._follow_up("topics", new_email, self._file_by_topic_markers)
+            else:
+                self._follow_up("reminders", new_email, self._capture_reminders)
+                self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
+                self._follow_up(
+                    "planner suggestions",
+                    new_email,
+                    lambda email: self._get_local_planner().capture_email_suggestions(email),
+                )
             event_logger.log(
                 models.EventType.SUCCESS,
                 "EmailProcessor",
@@ -412,6 +436,12 @@ class EmailProcessor:
         reminder_service.ReminderService(self.db).capture_email_reminders(email)
         self.db.commit()
 
+    def _file_by_topic_markers(self, email: models.EmailRecord) -> None:
+        user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
+        if user_id is not None:
+            TopicService(self.db).file_by_markers(email, user_id=user_id)
+            self.db.commit()
+
     def _capture_topics(self, email: models.EmailRecord, planner_context: dict[str, Any] | None) -> None:
         user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
         if planner_context is None:
@@ -468,6 +498,7 @@ class EmailProcessor:
             reasoning=PENDING_TRIGGER_PROCESSING_REASON if pending else "Matched user rule",
             classification_confidence=models.ConfidenceLevel.LOW if pending else models.ConfidenceLevel.HIGH,
             received_at=self._resolve_received_at(mail),
+            conversation_key=conversations.key(mail.message_id, mail.headers, mail.provider_conversation),
         )
         try:
             self.db.add(new_email)

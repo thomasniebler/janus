@@ -30,6 +30,17 @@ this error mean?" work without extra context.
 If the connection drops, a notice with a **Reconnect** button appears above the
 transcript. Janus also reconnects by itself when you return to the tab.
 
+## Search
+
+**Ctrl+K** (on a Mac **Cmd+K**) opens a search field on every page; the
+magnifier in the navigation does the same, on a phone it is the **Search** line
+of the menu. Type two letters or more. Pages and Settings sections are found by
+their name at once; your stored mail, tasks and topics follow when you pause,
+with word forms (a search for "closing" also finds "closed"). The arrow keys
+choose a line and **Enter** opens it: a mail opens on the **Emails** page, a
+task leads to **Day**, a topic to **Memory**. If a source could not be
+searched, the field says so. Chats are not searched here; ask Janus for those.
+
 ## Main chat and threads
 
 Janus has one **main chat**. It is where Janus opens, it never ends, and
@@ -230,13 +241,10 @@ most five such chats a day. Unread ones are also listed in the
 ## The briefing
 
 The morning briefing is the built-in **Morning briefing** automation, which runs
-daily at 06:30. You read it in two places:
-
-- the **Briefing** widget on the Dashboard;
-- the **Morning Briefing** page (`/briefing`).
-
-Both show today's finished run. If none exists yet, opening the page runs the
-automation once. The refresh button (**Refresh briefing**) runs it again now.
+daily at 06:30. You read it in the **Briefing** card at the top of the
+[Day page](planner.md). The card shows today's finished run and folds a long
+one until you press **Show all**. If none exists yet, **Write it now** runs the
+automation; the refresh button (**Refresh briefing**) runs it again.
 
 Edit the briefing's objective, tools, and schedule on the **Automations** page.
 **Automations → Daily briefing** adds extra instructions and an optional email
@@ -561,18 +569,11 @@ at the screen edges.
 
 Below 1280 px these lists appear inside the page, as in the other shells.
 
-### The Owl's Now page
+### The owl
 
-In the Owl shell the page beside Chat is **Now** (`/now`; the other shells have
-the Dashboard there). The owl's left eye is a clock, its
-right eye counts what waits for you, and the page asks about one thing at a
-time, beginning with what is listed at the top of [Waiting for you](#waiting-for-you), with the
-same buttons.
-
-**Later** shows the next question and keeps this one for afterwards. **Then 2
-more** opens the whole list. Below or
-beside the question you see the day ahead and important mail. **All widgets**
-opens the widget dashboard, which every shell also has at `/dashboard`.
+In every look an owl sits at the top of the page, next to a line that says what
+waits for you. The line opens [Waiting for you](#waiting-for-you). In the Owl
+look its left eye is a clock and its right eye counts what waits.
 
 The owl changes with the situation: alert when it needs your approval, thinking
 while Janus replies, ruffled on a day with six or more booked hours, asleep in

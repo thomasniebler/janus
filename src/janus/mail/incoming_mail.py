@@ -53,6 +53,8 @@ class IncomingMail:
     headers: Mapping[str, str] = field(default_factory=dict)
     attachments: tuple[MailAttachment, ...] = ()
     preview: str = ""
+    #: The provider's own name for the conversation (Outlook); IMAP mail is threaded by its headers.
+    provider_conversation: str | None = None
 
     @property
     def snippet(self) -> str:

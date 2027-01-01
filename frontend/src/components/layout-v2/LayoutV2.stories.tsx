@@ -29,14 +29,14 @@ const meta = {
     currentUser,
     children: (
       <div className="rounded-none border border-v2-border bg-v2-surface-muted p-6">
-        <h1 className="uiv2-meta text-2xl font-bold uppercase tracking-wide">Dashboard</h1>
+        <h1 className="uiv2-meta text-2xl font-bold uppercase tracking-wide">Day</h1>
         <p className="mt-2 text-sm text-v2-text-muted">Page content rendered inside the UIv2 terminal shell.</p>
       </div>
     ),
   },
   decorators: [withChatSession(), withFakeWebSocket(), withQueryData(seedEmptyChat)],
   render: (args) => (
-    <MemoryRouter initialEntries={['/now']}>
+    <MemoryRouter initialEntries={['/day']}>
       <LayoutV2 {...args} />
     </MemoryRouter>
   ),

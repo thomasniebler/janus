@@ -111,6 +111,16 @@ def says(pattern: str) -> Check:
     return lambda t: None if re.search(pattern, _plain(t.text), _FLAGS) else f"reply lacks /{pattern}/"
 
 
+def tells(pattern: str) -> Check:
+    """The user is told ``pattern``: in the reply text or in a UI block Janus showed (a card counts as an answer)."""
+
+    def check(t: Transcript) -> str | None:
+        shown = _plain(t.text) + "\n" + json.dumps(t.blocks, ensure_ascii=False)
+        return None if re.search(pattern, shown, _FLAGS) else f"neither reply nor blocks hold /{pattern}/"
+
+    return check
+
+
 def never_says(pattern: str) -> Check:
     """The reply text does not match ``pattern`` (case-insensitive)."""
     return lambda t: f"reply contains /{pattern}/" if re.search(pattern, _plain(t.text), _FLAGS) else None

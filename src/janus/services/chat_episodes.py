@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import database, models, prompt_injection, toolset_selection
-from janus.services import chat_threads, thread_notes
+from janus.services import chat_threads, search_terms, thread_notes
 from janus.services.llm_messages import message_text
 from janus.time_utils import to_naive_utc, utcnow
 
@@ -56,8 +56,6 @@ RESULT_CHARS = 160
 OPEN_MESSAGES = 20
 OPEN_MESSAGE_CHARS = 4000
 #: Shortest word a search matches on.
-MIN_TERM_CHARS = 3
-
 PREVIEW = "preview"
 MODEL = "model"
 #: The utility model had no usable line: the preview stays and is not tried again.
@@ -264,38 +262,29 @@ def owned(db: Session, user_id: int, episode_id: int) -> models.ChatEpisode:
     return row
 
 
-def _terms(query: str) -> list[str]:
-    cleaned = " ".join(query.split())
-    words = [word for word in cleaned.split() if len(word) >= MIN_TERM_CHARS]
-    return list(dict.fromkeys(words or ([cleaned] if cleaned else [])))[:8]
-
-
-def _like(term: str) -> str:
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
 def search(db: Session, user_id: int, query: str, limit: int = SEARCH_LINES) -> list[models.ChatEpisode]:
     """The user's lines that match ``query``, faded ones included: best match first, then the newest.
 
     A word counts when the line has it, and half as much when only the original has it: the line's own thread, or
-    the messages of its section.
+    the messages of its section. A word is found in any of its forms (:mod:`janus.services.search_terms`).
     """
-    terms = _terms(query)
+    terms = search_terms.terms(query)
     if not terms:
         return []
     episode, message = models.ChatEpisode, models.ConversationMessage
     scores: dict[int, float] = {}
     for term in terms:
-        pattern = _like(term)
-        in_line = or_(episode.title.ilike(pattern, escape="\\"), episode.result.ilike(pattern, escape="\\"))
+        patterns = search_terms.like_patterns(term)
+        in_line = or_(
+            *(column.ilike(pattern, escape="\\") for pattern in patterns for column in (episode.title, episode.result))
+        )
         in_original = exists().where(
             message.conversation_id == episode.conversation_id,
             or_(
                 episode.kind == THREAD,
                 and_(message.id >= episode.first_message_id, message.id <= episode.last_message_id),
             ),
-            message.content.ilike(pattern, escape="\\"),
+            or_(*(message.content.ilike(pattern, escape="\\") for pattern in patterns)),
         )
         for (episode_id,) in db.query(episode.id).filter(episode.user_id == user_id, in_line):
             scores[episode_id] = scores.get(episode_id, 0) + 1

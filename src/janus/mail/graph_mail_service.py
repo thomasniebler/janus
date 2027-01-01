@@ -22,6 +22,7 @@ from janus import database, event_logger, models
 from janus.connectors.microsoft_graph import MicrosoftGraphClient
 from janus.mail import imap_service
 from janus.mail.incoming_mail import IncomingMail
+from janus.mail.sent import SentFolderReader, SentItem
 from janus.services import microsoft_connect_service
 from janus.services.oauth_connection_service import ConnectionUnusableError
 
@@ -83,6 +84,7 @@ class GraphMailMonitor:
         self._client_factory = client_factory or (lambda: read_client(self.account))
         self._failures: dict[str, int] = {}
         self._last_beat = 0.0
+        self._sent = SentFolderReader()
 
     def test_connection(self) -> tuple[bool, str]:
         """Checks that the inbox can be read; returns a success flag and a message."""
@@ -138,9 +140,30 @@ class GraphMailMonitor:
                     body=((item.get("body") or {}).get("content") or "").strip(),
                     preview=item.get("bodyPreview") or "",
                     received_at=datetime.fromisoformat(str(item["receivedDateTime"]).replace("Z", "+00:00")),
+                    provider_conversation=item.get("conversationId") or None,
                 )
             )
         return emails
+
+    def fetch_sent(self, since: datetime, known: frozenset[str] = frozenset()) -> list[SentItem]:
+        """The mail sent from this mailbox since ``since``; ``known`` ids are left out."""
+        client = self._client_factory()
+        try:
+            raw = client.list_sent_since(since.replace(tzinfo=since.tzinfo or UTC))
+        finally:
+            client.close()
+        return [
+            SentItem(
+                message_id=str(item["internetMessageId"]),
+                sent_at=datetime.fromisoformat(str(item["sentDateTime"]).replace("Z", "+00:00")),
+                subject=item.get("subject") or "",
+                body=((item.get("body") or {}).get("content") or "").strip(),
+                recipients=_addresses(item.get("toRecipients"), item.get("ccRecipients")),
+                provider_conversation=item.get("conversationId") or None,
+            )
+            for item in raw
+            if item.get("internetMessageId") and item.get("sentDateTime") and item["internetMessageId"] not in known
+        ]
 
     def _is_stored(self, message_id: str) -> bool:
         with database.SessionLocal() as db:
@@ -228,6 +251,7 @@ class GraphMailMonitor:
         while self._still_wanted():
             try:
                 self.sync(callback)
+                self._sent.read_when_due(self.account, self.fetch_sent)
                 self._beat(force=True)
                 self._nap(POLL_SECONDS)
             except Exception as exc:

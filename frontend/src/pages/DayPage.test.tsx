@@ -9,10 +9,20 @@ import { connectionsApi, dashboardApi, plannerApi } from '../api';
 import { suggestion } from '../components/features/day/dayFixtures';
 import { eventCalendars } from '../components/features/planner/eventCalendarFixtures';
 import { EVENT_CALENDARS_KEY } from '../lib/eventCalendars';
+import { vacationApi } from '../lib/vacationApi';
+import { vacationOff } from '../test/vacationFixtures';
 import { chatThread } from '../test/chatFixtures';
-import { email, event, task } from '../components/features/now/nowFixtures';
+import { email, event, task } from '../components/features/day/dayFixtures';
 import DayPage from './DayPage';
 
+vi.mock('../components/features/day/DayWaiting', () => ({ DayWaiting: () => null }));
+vi.mock('../components/features/BriefingWidget', () => ({ BriefingWidget: () => <section aria-label="Briefing" /> }));
+// The Day page shows the vacation notice: without this, the real module is loaded first and stays bound
+// to the notice for every later test file of the worker.
+vi.mock('../lib/vacationApi', async (importOriginal) => {
+  const { mockApiModule } = await import('../test/apiMock');
+  return mockApiModule(importOriginal);
+});
 vi.mock('../api', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
@@ -41,6 +51,7 @@ const renderPage = (queryClient = new QueryClient({ defaultOptions: { queries: {
 describe('DayPage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.mocked(vacationApi.get).mockResolvedValue(response(vacationOff));
     vi.mocked(plannerApi.getEvents).mockResolvedValue(response([event(1, 'Dentist', at(1, 10), at(1, 11))]));
     vi.mocked(plannerApi.getTasks).mockResolvedValue(
       response([task(3, 'Slides', at(1, 14), { status: 'In Progress' }), task(4, 'Winter tyres', null), task(5, 'Jira bug', at(0, 23), { read_only: true, source_label: 'Jira' })])
@@ -48,6 +59,7 @@ describe('DayPage', () => {
     vi.mocked(plannerApi.getSuggestions).mockResolvedValue(response([]));
     vi.mocked(plannerApi.getAccounts).mockResolvedValue(response([]));
     vi.mocked(dashboardApi.getImportantEmails).mockResolvedValue(response([email(9, 'City Power <bills@example.org>', 'Your bill')]));
+    vi.mocked(dashboardApi.getWhatsAppMessages).mockResolvedValue(response([]));
     vi.mocked(connectionsApi.getOverview).mockResolvedValue(connected(false));
   });
 
@@ -60,6 +72,11 @@ describe('DayPage', () => {
     const { start, end } = vi.mocked(plannerApi.getEvents).mock.calls[0][0];
     expect(new Date(start).getTime()).toBeLessThan(new Date(at(0, 0)).getTime());
     expect(new Date(end).getTime()).toBeGreaterThan(new Date(at(13, 12)).getTime());
+  });
+
+  it('shows the briefing card on the page', async () => {
+    renderPage();
+    expect(await screen.findByRole('region', { name: 'Briefing' })).toBeInTheDocument();
   });
 
   it('ticks a task off and takes it back', async () => {

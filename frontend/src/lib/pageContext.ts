@@ -115,7 +115,6 @@ export const fitPageContext = (
 
 const PAGE_NAMES: Array<[string, string]> = [
   ['/chat', 'Chat'],
-  ['/briefing', 'Morning briefing'],
   ['/memory', 'Memory'],
   ['/automations', 'Automations'],
   ['/day', 'Day'],
@@ -126,7 +125,6 @@ const PAGE_NAMES: Array<[string, string]> = [
 
 /** The human page name for a path, used when no page published a snapshot. */
 export const routePageName = (pathname: string): string => {
-  if (pathname === '/now') return 'Dashboard';
   const match = PAGE_NAMES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   return match ? match[1] : 'Janus';
 };

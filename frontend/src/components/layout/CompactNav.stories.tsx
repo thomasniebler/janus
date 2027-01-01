@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Book, Brain, CalendarDays, LayoutDashboard, ListChecks, MessageSquare, Settings } from 'lucide-react';
+import { Book, Brain, CalendarDays, ListChecks, MessageSquare, Settings } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { CompactNav } from './CompactNav';
@@ -7,7 +7,6 @@ import type { NavItem } from './useNavItems';
 
 const items: NavItem[] = [
   { name: 'Chat', shortName: 'Chat', path: '/chat', icon: MessageSquare },
-  { name: 'Dashboard', shortName: 'Home', path: '/now', icon: LayoutDashboard },
   { name: 'Memory', shortName: 'Memory', path: '/memory', icon: Brain },
   { name: 'Automations', shortName: 'Automate', path: '/automations', icon: ListChecks },
   { name: 'Day', shortName: 'Day', path: '/day', icon: CalendarDays },

@@ -66,10 +66,7 @@ SETTINGS_TABS = (
 #: Navigation targets: path -> allowed ``tab`` values (``()`` means no query at all).
 ROUTES: dict[str, tuple[str, ...]] = {
     "/": (),
-    "/now": (),
-    "/dashboard": (),
     "/chat": (),
-    "/briefing": (),
     "/emails": (),
     "/day": (),
     "/docs": (),
@@ -98,14 +95,9 @@ FILTERS: dict[str, dict[str, tuple[str, ...]]] = {
 #: Item types ``open_item`` and ``highlight`` accept (ids must be in the snapshot).
 ITEM_TYPES = ("email", "topic", "calendar_event", "trigger_definition")
 
-#: Section ids ``scroll_to`` accepts: the Dashboard widgets and the Automations page's parts.
+#: Section ids ``scroll_to`` accepts: the Day page's briefing and the Automations page's parts.
 SECTIONS = (
     "briefing",
-    "topic_focus",
-    "important_emails",
-    "whatsapp_messages",
-    "schedule",
-    "tasks",
     "trigger_definitions",
     "trigger_runs",
 )

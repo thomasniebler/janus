@@ -21,6 +21,7 @@ from langchain_core.tools import BaseTool, tool
 
 from janus import event_logger, models, notifications
 from janus.agent_toolboxes.shared import ToolContext, parse_priority
+from janus.mail import sent as mail_sent
 from janus.reminder_service import ReminderService
 from janus.services.email_service import EmailService
 from janus.services.local_planner_service import LocalPlannerService
@@ -99,6 +100,8 @@ def build_mail_processing_tools(context: ToolContext) -> list[BaseTool]:
         record.reasoning = cleaned_reasoning[:1000]
         record.classification_confidence = _parse_confidence(confidence)
         record.needs_reply = needs_reply and parsed not in (models.Priority.SPAM, models.Priority.IGNORE)
+        if record.needs_reply and mail_sent.answered_since(db, record):
+            record.needs_reply = False  # the answer was read from the Sent folder before this mail was filed
         notified_now = False
         if parsed == models.Priority.IMPORTANT and not record.notified:
             from janus.services import vacation_service

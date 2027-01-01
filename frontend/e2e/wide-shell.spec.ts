@@ -51,8 +51,8 @@ test.describe('UIv2 wide layout', () => {
     await expect(nav.getByRole('link', { name: 'Day' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByText('Day', { exact: true })).toBeVisible();
     // Inactive entries keep their name for screen readers only (Playwright counts 1px clipped text as visible).
-    const dashboard = nav.getByRole('link', { name: 'Dashboard' });
-    await expect(dashboard.locator('.sr-only')).toHaveText('Dashboard');
+    const dashboard = nav.getByRole('link', { name: 'Memory' });
+    await expect(dashboard.locator('.sr-only')).toHaveText('Memory');
     const tooltip = dashboard.locator('span[aria-hidden="true"]');
     await expect(tooltip).toHaveCSS('opacity', '0');
     await dashboard.hover();

@@ -14,7 +14,7 @@ import { answerConfirm, api } from './helpers';
 /**
  * Planner (JAN-221): Google Calendar/Tasks connected through the real OAuth callback,
  * a Jira site added through the API, the suggest-then-confirm review queue, and local
- * planner items on the Dashboard. Google and Jira are a local fake (`fake-upstream.ts`):
+ * planner items on the Day page. Google and Jira are a local fake (`fake-upstream.ts`):
  * the browser's consent redirect to accounts.google.com is answered by `page.route`, and
  * the backend's own token, userinfo, Calendar, Tasks and Jira calls reach the fake
  * through JANUS_GOOGLE_API_BASE_URL and the Jira account's site URL. Nothing calls a
@@ -383,19 +383,18 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     expect(syncResult['Google Calendar']).toBeNull();
     expect(syncResult['Google Tasks']).toBeNull();
 
-    await page.goto('/now');
-    const schedule = page.getByTestId('dashboard-widget-schedule');
+    await page.goto('/day');
+    const plan = page.getByRole('main');
     for (const [title, calendar] of [['E2E Google standup', 'E2E Personal'], ['E2E Team review', 'E2E Team']]) {
-      const item = schedule.locator('[data-ui-item]').filter({ hasText: title });
+      const item = plan.locator('[data-ui-item^="calendar_event:"]').filter({ hasText: title });
       await expect(item).toBeVisible();
       await expect(item).toContainText(calendar);
     }
-    await expect(schedule.getByText('Room 4')).toBeVisible();
-    const tasks = page.getByTestId('dashboard-widget-tasks');
-    const googleTask = tasks.getByRole('listitem').filter({ hasText: 'E2E Google task' });
-    await expect(googleTask).toContainText('Google Tasks');
-    // Imported tasks are read-only: no status control.
-    await expect(tasks.getByRole('combobox', { name: 'Status of E2E Google task' })).toHaveCount(0);
+    await expect(plan.getByText('Room 4')).toBeVisible();
+    const googleTask = plan.locator('[data-ui-item^="task:"]').filter({ hasText: 'E2E Google task' });
+    await expect(googleTask).toBeVisible();
+    // Imported tasks are read-only: nothing to tick off.
+    await expect(plan.getByRole('checkbox', { name: 'Mark E2E Google task done' })).toHaveCount(0);
 
     const briefing = lastJsonLine<{ summary: string }>(await runBackendPython(BRIEFING_SUMMARY_SCRIPT));
     expect(briefing.summary).toContain('E2E Google standup');
@@ -406,8 +405,8 @@ test.describe('Planner: Google Calendar and Tasks', () => {
     await page.getByRole('button', { name: 'Disconnect Google' }).click();
     await expect(page.getByText('Google disconnected.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Connect Google' })).toBeVisible();
-    await page.goto('/now');
-    await expect(page.getByTestId('dashboard-widget-tasks')).toBeVisible();
+    await page.goto('/day');
+    await expect(page.getByRole('region', { name: /^Today/ })).toBeVisible();
     await expect(page.getByText('E2E Google standup')).toHaveCount(0);
     await expect(page.getByText('E2E Google task')).toHaveCount(0);
   });
@@ -536,7 +535,7 @@ test.describe('Planner: Jira', () => {
     await runBackendPython(DELETE_PLANNER_ACCOUNT_SCRIPT, [JIRA_ACCOUNT]);
   });
 
-  test('a Jira site added through the API syncs its open issues into the dashboard and the briefing', async ({
+  test('a Jira site added through the API syncs its open issues into the Day page and the briefing', async ({
     page,
   }) => {
     upstream.requests.length = 0;
@@ -581,10 +580,11 @@ test.describe('Planner: Jira', () => {
     ).json();
     expect(events.filter((event) => event.source_label === JIRA_ACCOUNT)).toEqual([]);
 
-    await page.goto('/now');
-    const widget = page.getByTestId('dashboard-widget-tasks');
+    await page.goto('/day');
     for (const title of ['E2E Jira: write release notes', 'E2E Jira: review the parser change']) {
-      await expect(widget.getByRole('listitem').filter({ hasText: title })).toContainText(JIRA_ACCOUNT);
+      await expect(page.locator('[data-ui-item^="task:"]').filter({ hasText: title })).toBeVisible();
+      // Jira's issues are read-only here.
+      await expect(page.getByRole('checkbox', { name: `Mark ${title} done` })).toHaveCount(0);
     }
 
     const briefing = lastJsonLine<{ summary: string }>(await runBackendPython(BRIEFING_SUMMARY_SCRIPT));
@@ -594,31 +594,27 @@ test.describe('Planner: Jira', () => {
 });
 
 // Suggestions and local items are per user, so these run as throwaway users (JAN-336): the
-// review queue and the Dashboard show only what the test itself created.
+// suggestions and the Day page show only what the test itself created.
 test.describe('Planner: suggestion review', () => {
   test.use({ asThrowawayUser: true });
 
-  test('a suggestion becomes a planner item only once approved; a dismissed one never does', async ({
+  test('a suggestion becomes a planner item only once accepted; a skipped one never does', async ({
     page,
     account,
   }) => {
     const stamp = `${Date.now()}`;
     const taskTitle = `E2E suggested task ${stamp}`;
-    const editedTitle = `E2E approved task ${stamp}`;
     const eventTitle = `E2E suggested event ${stamp}`;
     const [taskSuggestionId, eventSuggestionId] = lastJsonLine<number[]>(
       await runBackendPython(SEED_SUGGESTIONS_SCRIPT, [stamp], { as: account.username }),
     );
 
-    await page.goto('/now');
-    await expect(page.getByText('2 Pending')).toBeVisible();
-    const taskCard = page.getByTestId(`planner-suggestion-${taskSuggestionId}`);
-    const eventCard = page.getByTestId(`planner-suggestion-${eventSuggestionId}`);
-    await expect(taskCard.getByLabel('Suggestion title')).toHaveValue(taskTitle);
+    await page.goto('/day');
+    const suggestions = page.getByRole('region', { name: 'Suggestions' });
+    const taskCard = suggestions.getByRole('group', { name: `Suggestion: ${taskTitle}` });
+    const eventCard = suggestions.getByRole('group', { name: `Suggestion: ${eventTitle}` });
     await expect(taskCard).toContainText('The email asks for a reply by Friday.');
-    await expect(taskCard.getByLabel('Suggestion due')).not.toHaveValue('');
-    await expect(eventCard.getByLabel('Suggestion title')).toHaveValue(eventTitle);
-    await expect(eventCard.getByLabel('Suggestion start')).not.toHaveValue('');
+    await expect(eventCard).toContainText('The email proposes a call.');
 
     // Suggest-then-confirm: a pending suggestion is not a planner item yet.
     const localTitles = async (kind: 'tasks' | 'events') =>
@@ -628,17 +624,12 @@ test.describe('Planner: suggestion review', () => {
     expect(await localTitles('tasks')).not.toContain(taskTitle);
     expect(await localTitles('events')).not.toContain(eventTitle);
 
-    // Edit before approving: the approved item carries the edit.
-    await taskCard.getByLabel('Suggestion title').fill(editedTitle);
-    await taskCard.getByRole('button', { name: 'Approve' }).click();
+    await taskCard.getByRole('button', { name: new RegExp(`: ${taskTitle}$`) }).first().click();
     await expect(taskCard).toHaveCount(0);
-    await expect(page.getByText('1 Pending')).toBeVisible();
-    const approvedTask = page.getByTestId('dashboard-widget-tasks').getByRole('listitem').filter({ hasText: editedTitle });
-    await expect(approvedTask).toContainText('Janus', { timeout: 15_000 });
+    await expect(page.locator('[data-ui-item^="task:"]').filter({ hasText: taskTitle })).toBeVisible({ timeout: 15_000 });
 
-    await eventCard.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(eventCard).toHaveCount(0);
-    await expect(page.getByText('No pending planner suggestions.')).toBeVisible();
+    await eventCard.getByRole('button', { name: `Skip: ${eventTitle}` }).click();
+    await expect(suggestions).toHaveCount(0);
 
     const reviewed: Array<{ id: number; status: string; target_task_id: number | null; target_event_id: number | null }> =
       await (await page.request.get('/api/planner/suggestions?include_applied=true')).json();
@@ -648,80 +639,38 @@ test.describe('Planner: suggestion review', () => {
     expect(approved.target_task_id).not.toBeNull();
     expect(dismissed.status).toBe('dismissed');
     expect(dismissed.target_event_id).toBeNull();
-    expect(await localTitles('tasks')).toContain(editedTitle);
-    expect(await localTitles('tasks')).not.toContain(taskTitle);
+    expect(await localTitles('tasks')).toContain(taskTitle);
     expect(await localTitles('events')).not.toContain(eventTitle);
 
-    // Reviewed suggestions stay reviewed across a reload.
+    // Answered suggestions stay answered across a reload.
     await page.reload();
-    await expect(page.getByText('No pending planner suggestions.')).toBeVisible();
-
-    // Leave the shared admin's task list as it was, so later specs' empty states still hold.
-    await api(page, 'delete', `/api/planner/local/tasks/${approved.target_task_id}`);
-    expect(await localTitles('tasks')).not.toContain(editedTitle);
+    await expect(page.locator('[data-ui-item^="task:"]').filter({ hasText: taskTitle })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Suggestions' })).toHaveCount(0);
   });
 });
 
-test.describe('Planner: local items on the Dashboard', () => {
+test.describe('Planner: local items on the Day page', () => {
   test.use({ asThrowawayUser: true });
 
-  test('creates a local event and a task with a due date, edits them, completes the task, and deletes items', async ({
-    page,
-  }) => {
+  test('shows an event changed elsewhere, and deleting a category keeps its subtask', async ({ page }) => {
     const stamp = Date.now();
     const eventTitle = `E2E local event ${stamp}`;
     const renamedEvent = `E2E moved event ${stamp}`;
-    const taskTitle = `E2E local task ${stamp}`;
     const day = todayUtc();
-
-    await page.goto('/now');
-    const schedule = page.getByTestId('dashboard-widget-schedule');
-    await schedule.getByPlaceholder('Add a local event').fill(eventTitle);
-    await schedule.getByLabel('Event start').fill(`${day}T15:00`);
-    await schedule.getByLabel('Event end').fill(`${day}T15:45`);
-    const createdEvent = page.waitForResponse(
-      (response) => response.url().endsWith('/api/planner/local/events') && response.request().method() === 'POST'
-    );
-    await schedule.getByRole('button', { name: 'Add event' }).click();
-    const event = await (await createdEvent).json();
-    expect(event.start_time).toContain(`${day}T15:00`);
-    const eventRow = schedule.locator('[data-ui-item]').filter({ hasText: eventTitle });
-    await expect(eventRow).toContainText('Janus', { timeout: 15_000 });
-    await expect(eventRow).toContainText('15:00');
-
-    // The Dashboard has no event editor; an edit through the API shows up there.
-    await api(page, 'patch', `/api/planner/local/events/${event.id}`, {
-      title: renamedEvent,
-      start_time: `${day}T16:00:00Z`,
-      end_time: `${day}T16:30:00Z`,
-    });
-    await page.reload();
-    const renamedRow = schedule.locator('[data-ui-item]').filter({ hasText: renamedEvent });
-    await expect(renamedRow).toContainText('16:00');
-    await expect(schedule.getByText(eventTitle)).toHaveCount(0);
-
-    const tasks = page.getByTestId('dashboard-widget-tasks');
-    await tasks.getByPlaceholder('Add a task').fill(taskTitle);
-    await tasks.getByLabel('Task due').fill('2031-03-14T09:30');
-    await tasks.getByRole('button', { name: 'Add task' }).click();
-    const taskRow = tasks.getByRole('listitem').filter({ hasText: taskTitle });
-    await expect(taskRow).toContainText(`Due ${new Date('2031-03-14T09:30:00Z').toLocaleDateString('en-US')}`, {
-      timeout: 15_000,
-    });
-
-    const status = tasks.getByRole('combobox', { name: `Status of ${taskTitle}` });
-    await expect(status).toHaveValue('Todo');
-    await status.selectOption('In Progress');
-    await expect(status).toHaveValue('In Progress');
-    await page.reload();
-    await expect(tasks.getByRole('combobox', { name: `Status of ${taskTitle}` })).toHaveValue('In Progress');
-
-    await tasks.getByRole('combobox', { name: `Status of ${taskTitle}` }).selectOption('Done');
-    await expect(tasks.getByText(taskTitle)).toHaveCount(0, { timeout: 15_000 });
-    const done: Array<{ title: string; status: string }> = await (
-      await page.request.get('/api/planner/local/tasks?include_completed=true')
+    const event = await (
+      await api(page, 'post', '/api/planner/local/events', { title: eventTitle, start_time: `${day}T23:00:00Z`, end_time: `${day}T23:30:00Z` })
     ).json();
-    expect(done.find((task) => task.title === taskTitle)?.status).toBe('Done');
+
+    await page.goto('/day');
+    const eventRow = page.locator('[data-ui-item^="calendar_event:"]').filter({ hasText: eventTitle });
+    await expect(eventRow).toBeVisible({ timeout: 15_000 });
+
+    // The page has no event editor; an edit through the API shows up there.
+    await api(page, 'patch', `/api/planner/local/events/${event.id}`, { title: renamedEvent });
+    await page.reload();
+    const renamedRow = page.locator('[data-ui-item^="calendar_event:"]').filter({ hasText: renamedEvent });
+    await expect(renamedRow).toBeVisible();
+    await expect(page.getByText(eventTitle)).toHaveCount(0);
 
     // Delete (JAN-221): Cancel keeps the event, Delete removes it, and it stays gone across a reload.
     await renamedRow.getByRole('button', { name: `Delete ${renamedEvent}` }).click();
@@ -729,31 +678,29 @@ test.describe('Planner: local items on the Dashboard', () => {
     await expect(renamedRow).toBeVisible();
     await renamedRow.getByRole('button', { name: `Delete ${renamedEvent}` }).click();
     await answerConfirm(page, 'Delete event?', 'Delete');
-    await expect(schedule.getByText(renamedEvent)).toHaveCount(0);
+    await expect(page.getByText(renamedEvent)).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('dashboard-widget-tasks')).toBeVisible();
-    await expect(schedule.getByText(renamedEvent)).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /^Today/ })).toBeVisible();
+    await expect(page.getByText(renamedEvent)).toHaveCount(0);
     const events: Array<{ id: number }> = await (await page.request.get('/api/planner/local/events')).json();
     expect(events.map((item) => item.id)).not.toContain(event.id);
 
-    // Deleting a category keeps its subtask, which moves up to the root of the list.
+    // Deleting a category keeps its subtask.
     const parentTitle = `E2E category ${stamp}`;
     const childTitle = `E2E subtask ${stamp}`;
     const parent = await (await api(page, 'post', '/api/planner/local/tasks', { title: parentTitle })).json();
     await api(page, 'post', '/api/planner/local/tasks', { title: childTitle, parent_task_id: parent.id });
     await page.reload();
-    const category = tasks.getByTestId(`dashboard-task-group-manual-${parent.id}`);
-    await expect(category.getByRole('list', { name: `Subtasks of ${parentTitle}` })).toContainText(childTitle);
-    await category.getByRole('button', { name: `Delete ${parentTitle}` }).click();
+    const undated = page.getByRole('region', { name: 'No date' });
+    await expect(undated.getByText(childTitle)).toBeVisible();
+    await undated.getByRole('button', { name: `Delete ${parentTitle}` }).click();
     await answerConfirm(page, 'Delete task?', 'Delete');
-    await expect(category).toHaveCount(0);
-    await expect(tasks.getByText(parentTitle)).toHaveCount(0);
-    const promoted = tasks.getByRole('listitem').filter({ hasText: childTitle });
-    await expect(promoted.getByRole('combobox', { name: `Status of ${childTitle}` })).toHaveValue('Todo');
+    await expect(undated.getByText(parentTitle)).toHaveCount(0);
+    await expect(undated.getByText(childTitle)).toBeVisible();
 
-    await promoted.getByRole('button', { name: `Delete ${childTitle}` }).click();
+    await undated.getByRole('button', { name: `Delete ${childTitle}` }).click();
     await answerConfirm(page, 'Delete task?', 'Delete');
-    await expect(tasks.getByText(childTitle)).toHaveCount(0);
+    await expect(page.getByText(childTitle)).toHaveCount(0);
     const remaining: Array<{ title: string }> = await (
       await page.request.get('/api/planner/local/tasks?include_completed=true')
     ).json();
@@ -762,56 +709,40 @@ test.describe('Planner: local items on the Dashboard', () => {
   });
 });
 
-test.describe('Planner: bulk suggestion review', () => {
+test.describe('Planner: many suggestions at once', () => {
   test.use({ asThrowawayUser: true });
 
-  test('collapses duplicates, dismisses a selection, then dismisses the rest after confirming', async ({
-    page,
-    account,
-  }) => {
+  test('skips the older copies of duplicates, then all the rest after confirming', async ({ page, account }) => {
     const stamp = `${Date.now()}`;
-    const [olderCopy, newerCopy, flights, passport] = lastJsonLine<number[]>(
+    const [olderCopy, newerCopy] = lastJsonLine<number[]>(
       await runBackendPython(SEED_DUPLICATE_SUGGESTIONS_SCRIPT, [stamp], { as: account.username }),
     );
 
-    await page.goto('/now');
-    await expect(page.getByText('4 Pending')).toBeVisible();
-    const bulk = page.getByTestId('planner-suggestion-bulk-actions');
+    await page.goto('/day');
+    const suggestions = page.getByRole('region', { name: 'Suggestions' });
+    await expect(suggestions.getByRole('group')).toHaveCount(4);
 
     // The two board-deck copies are one duplicate group; the newest copy is kept.
-    await bulk.getByRole('button', { name: 'Dismiss duplicates (1)' }).click();
-    await expect(page.getByTestId(`planner-suggestion-${olderCopy}`)).toHaveCount(0);
-    await expect(page.getByTestId(`planner-suggestion-${newerCopy}`)).toBeVisible();
-    await expect(page.getByText('3 Pending')).toBeVisible();
-    await expect(bulk.getByRole('button', { name: 'Dismiss duplicates (0)' })).toBeDisabled();
+    await suggestions.getByRole('button', { name: 'Skip 1 duplicate' }).click();
+    await expect(suggestions.getByRole('group')).toHaveCount(3);
+    await expect(suggestions.getByRole('group', { name: `Suggestion: e2e board-deck ${stamp}!` })).toBeVisible();
+    await expect(suggestions.getByRole('button', { name: /duplicate/ })).toHaveCount(0);
 
-    // Tick one suggestion and dismiss just that one.
-    await page.getByRole('checkbox', { name: `Select suggestion: E2E flights ${stamp}` }).check();
-    await bulk.getByRole('button', { name: 'Dismiss selected (1)' }).click();
-    await expect(page.getByTestId(`planner-suggestion-${flights}`)).toHaveCount(0);
-    await expect(page.getByText('2 Pending')).toBeVisible();
-
-    // Dismiss all asks first; cancelling keeps everything.
-    await bulk.getByRole('button', { name: 'Dismiss all' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Dismiss all planner suggestions?' });
+    // Skip all asks first; cancelling keeps everything.
+    await suggestions.getByRole('button', { name: 'Skip all' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Skip all suggestions?' });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByTestId(`planner-suggestion-${passport}`)).toBeVisible();
-    await bulk.getByRole('button', { name: 'Dismiss all' }).click();
-    await dialog.getByRole('button', { name: 'Dismiss all' }).click();
-    await expect(page.getByText('No pending planner suggestions.')).toBeVisible();
+    await expect(suggestions.getByRole('group')).toHaveCount(3);
+    await suggestions.getByRole('button', { name: 'Skip all' }).click();
+    await dialog.getByRole('button', { name: 'Skip all' }).click();
+    await expect(suggestions).toHaveCount(0);
 
-    // Every one is dismissed, not deleted, and stays dismissed across a reload.
+    // Skipping never adds to the plan, and the kept copy was the newer one.
     const reviewed: Array<{ id: number; status: string }> = await (
       await page.request.get('/api/planner/suggestions?include_applied=true')
     ).json();
-    const statusOf = (id: number) => reviewed.find((suggestion) => suggestion.id === id)?.status;
-    expect([olderCopy, newerCopy, flights, passport].map(statusOf)).toEqual([
-      'dismissed',
-      'dismissed',
-      'dismissed',
-      'dismissed',
-    ]);
-    await page.reload();
-    await expect(page.getByText('No pending planner suggestions.')).toBeVisible();
+    expect(reviewed.filter((suggestion) => [olderCopy, newerCopy].includes(suggestion.id)).map((s) => s.status)).toEqual(['dismissed', 'dismissed']);
+    const tasks: Array<{ title: string }> = await (await page.request.get('/api/planner/local/tasks')).json();
+    expect(tasks.map((task) => task.title).filter((title) => title.includes(stamp))).toEqual([]);
   });
 });

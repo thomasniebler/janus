@@ -195,6 +195,7 @@ never when it is off, not even on an automation that lists them.
 Janus does not offer the model every allowed toolbox.
 
 **In chat** every message gets the same small set: memory, knowledge search,
+the one search over everything,
 your tasks and reading mail, besides *Core tools*, *Janus documentation*,
 *Threads* and *UI blocks*. Janus loads any other toolbox itself with
 `request_tools` the moment it needs it, and goes on in the same reply. What it
@@ -249,7 +250,9 @@ the mailboxes Janus can send from (`list_mail_accounts`). Needs a
 connected mail account. Mail text is untrusted content.
 
 `search_emails` looks at the mail Janus stored and asks every switched-on
-mailbox itself, so it also finds mail that was never synced: see
+mailbox itself, so it also finds mail that was never synced. In stored mail a
+word is found in its other forms too ("Rechnung" finds "Rechnungen"), and a
+mail counts when it has most of the words you asked for: see
 [Searching all your mail](inbox.md#searching-all-your-mail). A hit that is not
 stored opens with `read_mailbox_email`, straight from the mailbox. Questions
 from a [peer](integrations.md#letting-another-janus-ask-this-one) without
@@ -275,6 +278,14 @@ from the mailbox the original arrived on. It adds no recipients: only the ones
 in the call, which you see on the approval card, get the mail. Needs a
 connected mail account. Recipients pass the
 [recipient check](#recipient-check).
+
+`save_email_draft` puts a mail into the **Drafts** folder of the mailbox
+instead of sending it, so you can finish and send it in your own mail program.
+A draft of an answer belongs to the original conversation. It needs the same
+approval as sending. It works for password (IMAP) and Gmail mailboxes; an
+Outlook mailbox cannot take drafts, because Janus has no permission to change
+it (`Mail.ReadWrite`). The Drafts folder is the one the server marks as such,
+or one with a usual name (`Drafts`, `Entwürfe`).
 
 ## Mail processing
 
@@ -483,6 +494,16 @@ Janus creates are kept without it. Nothing in this toolbox deletes anything.
 `knowledge` · never. Search everything Janus ingested, and look up extracted
 people, organizations and projects with their relations.
 
+## Search everything
+
+`find` · never. One search over what Janus has stored: mail, finished chats and
+threads, tasks, topics, WhatsApp, memory and knowledge. Janus starts here when
+it does not know where something is, and gets the best hit of every source
+first. The tool adds no access of its own: a source is only asked when its own
+toolbox is available in that run, and the answer names every source that was
+not asked or failed. Mail that Janus has not stored is found with
+[Read mail](#read-mail).
+
 ## Read Google Drive
 
 `drive` · required, starts on *Always allow* in chat, Unattended Off.
@@ -526,7 +547,7 @@ automations, such as "check again tomorrow". Bounded by the
 step, at most four per message, with its approach and its
 [steps](chat.md#steps-of-a-thread); `read_thread` reads what was said in one, and `send_to_thread` passes
 on what you just wrote, word for word. `search_history` finds finished work
-by its words, also what has [left the main chat](chat.md#what-janus-remembers-of-the-main-chat),
+by its words in any of their forms, also what has [left the main chat](chat.md#what-janus-remembers-of-the-main-chat),
 and `open_history` reads the original of one. These five work in your main chat only,
 so a thread cannot start threads. In a thread, `update_steps` ticks its steps
 off or rewrites them, and `finish_thread` marks it as done after the reply, once

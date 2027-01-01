@@ -6,7 +6,8 @@ const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)
 
 describe('page context snapshot (JAN-250)', () => {
   it('names every route, falling back to the app name', () => {
-    expect(routePageName('/now')).toBe('Dashboard');
+    expect(routePageName('/day')).toBe('Day');
+    expect(routePageName('/now')).toBe('Janus');
     expect(routePageName('/emails')).toBe('Emails');
     expect(routePageName('/chat')).toBe('Chat');
     expect(routePageName('/memory')).toBe('Memory');

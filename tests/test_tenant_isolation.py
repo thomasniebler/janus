@@ -584,8 +584,11 @@ def test_mail_read_tools_never_return_another_users_mail(db, task_mode):
 
     by_query = _unwrap(tools["search_emails"].invoke({"query": "Quarterly"}))
     assert [row["id"] for row in by_query["emails"]] == [mail_b.id]
+    # Words only alice's mail holds find nothing; a query that shares words with bob's own mail
+    # finds his, and never hers.
+    assert _unwrap(tools["search_emails"].invoke({"query": "alice"}))["emails"] == []
     by_body = _unwrap(tools["search_emails"].invoke({"query": "report alice body"}))
-    assert by_body["emails"] == []
+    assert [row["id"] for row in by_body["emails"]] in ([], [mail_b.id])
     by_window = _unwrap(tools["search_emails"].invoke({"since_hours": 24}))
     assert [row["id"] for row in by_window["emails"]] == [mail_b.id]
 

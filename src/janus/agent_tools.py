@@ -23,6 +23,7 @@ from janus.agent_toolboxes.delegation import build_delegation_tools
 from janus.agent_toolboxes.docs import build_docs_tools
 from janus.agent_toolboxes.drive import DRIVE_ENTRY, DRIVE_WRITE_ENTRY
 from janus.agent_toolboxes.events import build_event_tools, build_trigger_history_tools
+from janus.agent_toolboxes.find import FIND_ENTRY
 from janus.agent_toolboxes.github import GITHUB_ISSUES_ENTRY, build_github_tools
 from janus.agent_toolboxes.images import IMAGES_ENTRY
 from janus.agent_toolboxes.knowledge import build_knowledge_tools
@@ -76,7 +77,7 @@ _MAIL_READ_TOOLS = frozenset(
     {"search_emails", "read_mailbox_email", "get_email_detail", "get_email_details_batch", "list_mail_accounts"}
 )
 _MAIL_LABEL_TOOLS = frozenset({"relabel_email", "relabel_emails_batch"})
-_MAIL_SEND_TOOLS = frozenset({"send_email"})
+_MAIL_SEND_TOOLS = frozenset({"send_email", "save_email_draft"})
 _RULE_READ_TOOLS = frozenset({"list_mail_rules"})
 _LOCAL_TASK_READ_TOOLS = frozenset({"list_local_tasks", "get_local_task"})
 
@@ -164,7 +165,7 @@ def _build_default_registry() -> ToolRegistry:
             ToolRegistryEntry(
                 id="mail.send",
                 display_name="Send mail",
-                description="Send email from one of the user's accounts.",
+                description="Send email from one of the user's accounts, or put a draft into its Drafts folder.",
                 required_capabilities=("mail",),
                 operation="write",
                 risk_level="high",
@@ -366,6 +367,7 @@ def _build_default_registry() -> ToolRegistry:
                 builder=lambda context: build_knowledge_tools(context.tool_context),
                 # Read-only over the owner's own data (JAN-243); always available.
             ),
+            FIND_ENTRY,  # one search over the sources a step may read anyway
             ToolRegistryEntry(
                 id="wiki",
                 reads_untrusted_content=True,
