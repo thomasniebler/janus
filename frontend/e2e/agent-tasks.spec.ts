@@ -122,6 +122,11 @@ test.describe('Automations page (JAN-204)', () => {
   // newest first, so runs other specs leave on the shared e2e admin never crowd it.
   test.use({ asThrowawayUser: true });
 
+  // The runs served by `page.route` exist nowhere else, so their transcript is served, too.
+  test.beforeEach(({ page }) =>
+    page.route(/\/api\/runtime\/tasks\/(triggers|delegations)\/e2e-[^/]+\/transcript$/, (route) => json(route, { entries: [] }))
+  );
+
   for (const ui of ['v2', 'v4', 'v5'] as const) {
     test(`is reachable from the primary navigation in the ${ui} shell`, async ({ page }) => {
       await page.goto(`/?ui=${ui}`);

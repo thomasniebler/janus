@@ -7,8 +7,13 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.delegation_service import cancel_owned_delegation, get_owned_delegation
-from janus.schemas.runtime_tasks import RuntimeTaskDetail, RuntimeTaskPage, RuntimeTaskStatus
-from janus.services import runtime_task_service
+from janus.schemas.runtime_tasks import (
+    RuntimeTaskDetail,
+    RuntimeTaskPage,
+    RuntimeTaskStatus,
+    RunTranscript,
+)
+from janus.services import run_transcript, runtime_task_service
 from janus.trigger_cancellation import cancel_run
 from janus.trigger_service import get_owned_trigger
 
@@ -67,6 +72,32 @@ def get_delegated_task(
     if detail is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
     return detail
+
+
+@router.get("/triggers/{trigger_id}/transcript", response_model=RunTranscript)
+def get_trigger_transcript(
+    trigger_id: str,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Return what a trigger run has said and done so far, also while it runs; another user's run is a 404."""
+    run = get_owned_trigger(db, user.id, trigger_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
+    return run_transcript.transcript_for_user(db, user.id, run.task_id)
+
+
+@router.get("/delegations/{delegation_id}/transcript", response_model=RunTranscript)
+def get_delegated_transcript(
+    delegation_id: str,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Return what a delegated task has said and done so far, also while it runs; another user's task is a 404."""
+    delegation = get_owned_delegation(db, user.id, delegation_id)
+    if delegation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
+    return run_transcript.transcript_for_user(db, user.id, delegation.child_task_id)
 
 
 @router.delete("/triggers/{trigger_id}", status_code=status.HTTP_204_NO_CONTENT)

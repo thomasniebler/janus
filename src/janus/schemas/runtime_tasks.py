@@ -7,9 +7,9 @@ snapshot; nothing here reads a raw trigger payload.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from janus.schemas.topics import TopicRef
 
@@ -75,8 +75,8 @@ class RuntimeStepTrace(BaseModel):
     """The tool trace recorded for one executed step (decoded from its audit header).
 
     The unattended runtime writes this header into ``PlanStep.result``
-    (``unattended_execution.format_step_result``); there is no per-call table
-    for unattended runs, so this is everything that is persisted.
+    (``unattended_execution.format_step_result``). The calls themselves are in
+    the run's transcript (:class:`RunTranscript`).
     """
 
     model: str | None = None
@@ -92,6 +92,35 @@ class RuntimeStepTrace(BaseModel):
     suspected_injection: str | None = None
     #: Which authorized toolboxes the brain selected for the step, and why (JAN-300).
     tool_selection: str | None = None
+
+
+class RunTranscriptEntry(BaseModel):
+    """One line of what a run said and did, in the order it happened."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    step_id: str
+    #: 1 for the first try of the step; a retried run starts over.
+    attempt: int
+    kind: Literal["text", "tool"]
+    #: What the model wrote. Untrusted text.
+    text: str | None = None
+    #: The tool call, redacted and capped like those of a chat. Its answer is untrusted text.
+    tool_name: str | None = None
+    phase: Literal["start", "end", "error", "blocked"] | None = None
+    args: Any = None
+    args_truncated: bool = False
+    result_preview: str | None = None
+    result_truncated: bool = False
+    duration_ms: int | None = None
+    created_at: datetime
+
+
+class RunTranscript(BaseModel):
+    """Everything kept of a run's work so far; empty for runs from before transcripts were kept."""
+
+    entries: list[RunTranscriptEntry] = []
 
 
 class RuntimeTaskStep(BaseModel):

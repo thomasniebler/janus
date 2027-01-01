@@ -28,7 +28,7 @@ from langchain_core.language_models import BaseLanguageModel
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import BaseTool
 
-from janus.services.agent_loop import AgentLoop
+from janus.services.agent_loop import AgentLoop, LoopObserver
 
 #: Default bound on tool-calling rounds for one human-absent agent task. A
 #: trigger definition may set its own, or switch it off (``max_tool_calls``).
@@ -137,11 +137,13 @@ def run_agent_task(
     *,
     max_iterations: int | None = AGENT_TASK_MAX_ITERATIONS,
     max_seconds: float | None = AGENT_TASK_MAX_SECONDS,
+    observer: LoopObserver | None = None,
 ) -> AgentTaskRun:
     """Run one objective to completion with a bounded synchronous tool loop.
 
     ``None`` for ``max_iterations`` or ``max_seconds`` lifts that bound; only
-    a definition whose owner switched its limits off passes it.
+    a definition whose owner switched its limits off passes it. ``observer``
+    is told each text and tool call as it happens.
 
     Raises:
         AgentTaskLimitError: when the run hit its iteration or time ceiling
@@ -161,7 +163,7 @@ def run_agent_task(
         ]
     )
     loop = AgentLoop(llm, list(tools), prompt, max_steps=max_iterations, max_seconds=max_seconds)
-    result = loop.invoke({"input": objective, "history": [], "system_prompt": system_prompt})
+    result = loop.invoke({"input": objective, "history": [], "system_prompt": system_prompt}, observer)
     output = result.output.strip()
     tool_calls = summarize_intermediate_steps(result.steps)
     if result.limit_reached:

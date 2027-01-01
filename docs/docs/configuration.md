@@ -103,7 +103,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `backup_keep` | `JANUS_BACKUP_KEEP` | `14` | How many backups are kept. |
 | `backup_passphrase` | `JANUS_BACKUP_PASSPHRASE` | (none) | Encrypts backups. Without it they are plain files readable by their owner only. |
 | `retention_event_log_days` | `JANUS_RETENTION_EVENT_LOG_DAYS` | `90` | Days the event log keeps a row. `0` keeps it forever. |
-| `retention_run_days` | `JANUS_RETENTION_RUN_DAYS` | `180` | Days a finished automation run keeps its row and step details, at least 30. `0` keeps them forever. Chats, memory and mail never leave. |
+| `retention_run_days` | `JANUS_RETENTION_RUN_DAYS` | `180` | Days a finished automation run keeps its row, step details and transcript, at least 30. `0` keeps them forever. Chats, memory and mail never leave. |
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |
 | `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `900` | How long a reply waits for the answer to an approval card before it goes on without the result. The card itself stays open until you answer. |
 | `chat_max_steps` | `JANUS_CHAT_MAX_STEPS` | `15` | Steps (model rounds, each with its tool calls) one chat reply may take. At the limit Janus says that it paused and offers **Continue**. See [Chat](chat.md#when-a-reply-pauses). |

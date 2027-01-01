@@ -1,3 +1,4 @@
+import type { RunTranscript, RunTranscriptEntry } from '../../../lib/runTranscript';
 import type { RuntimeStepTrace, RuntimeTaskDetail, RuntimeTaskPage, RuntimeTaskSummary } from '../../../lib/runtimeTasks';
 
 /** Sample data of the Runs tab (JAN-204) shared by stories and tests. */
@@ -186,4 +187,52 @@ export const queuedTaskDetail: RuntimeTaskDetail = {
   current_step: null,
   steps: [],
   children: [],
+};
+
+/** A run at work: no plan is stored yet, only its transcript grows. */
+export const runningTaskDetail: RuntimeTaskDetail = { ...queuedTaskDetail, status: 'running', can_delete: false };
+
+const line = (id: number, fields: Partial<RunTranscriptEntry>): RunTranscriptEntry => ({
+  id,
+  step_id: 'step-1',
+  attempt: 1,
+  kind: 'text',
+  text: null,
+  tool_name: null,
+  phase: null,
+  args: null,
+  args_truncated: false,
+  result_preview: null,
+  result_truncated: false,
+  duration_ms: null,
+  created_at: '2026-10-05T09:00:05Z',
+  ...fields,
+});
+
+/** Two rounds of a run; the last call still runs. */
+export const runningTranscript: RunTranscript = {
+  entries: [
+    line(1, { text: 'I first look for a reply from Dana in the mailbox.' }),
+    line(2, {
+      kind: 'tool',
+      tool_name: 'search_emails',
+      phase: 'end',
+      args: { query: 'offsite', sender: 'dana' },
+      result_preview: '[{"subject": "Re: Offsite in May", "from": "dana@example.com"}]',
+      duration_ms: 840,
+    }),
+    line(3, { text: 'There is one reply from this morning. I open it to see which dates Dana proposes.' }),
+    line(4, { kind: 'tool', tool_name: 'read_email', phase: 'start', args: { email_id: 812 } }),
+  ],
+};
+
+/** A first try that was cut off, then a second one that finished. */
+export const retriedTranscript: RunTranscript = {
+  entries: [
+    line(1, { text: 'I read the new mail.' }),
+    line(2, { kind: 'tool', tool_name: 'read_email', phase: 'start', args: { email_id: 17 } }),
+    line(3, { attempt: 2, text: 'I read the new mail again.' }),
+    line(4, { attempt: 2, kind: 'tool', tool_name: 'send_email', phase: 'blocked', result_preview: 'BLOCKED: send_email was not run.' }),
+    line(5, { attempt: 2, text: 'The mail is filed. I was not allowed to answer it.' }),
+  ],
 };
