@@ -11,14 +11,14 @@ name: janus
 
 services:
   janus:
-    image: janus:local
+    image: ${JANUS_IMAGE:-janus:local}
     build: .
     init: true
     restart: unless-stopped
     # Running chats get 20 seconds to finish.
     stop_grace_period: 30s
     env_file:
-      - path: janus.env
+      - path: ${JANUS_ENV_FILE:-janus.env}
         required: false
     environment:
       PORT: ${JANUS_PORT:-8080}

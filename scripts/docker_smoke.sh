@@ -10,7 +10,9 @@ cd "$(dirname "$0")/.."
 export JANUS_PORT="${JANUS_PORT:-18080}"
 unset JANUS_DOMAIN COMPOSE_PROFILES
 url="http://localhost:$JANUS_PORT"
-# Its own project, and no `.env`, so a Janus that already runs from this checkout is not touched.
+# Its own project and image, and neither `.env` nor `janus.env` (which may name a live database),
+# so a Janus that already runs from this checkout is not touched.
+export JANUS_IMAGE=janus:smoke JANUS_ENV_FILE=/dev/null
 compose() { docker compose --project-name janus-smoke --env-file /dev/null "$@"; }
 finish() {
   status=$?
