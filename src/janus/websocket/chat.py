@@ -101,6 +101,7 @@ from janus.time_utils import utcnow
 from janus.toolset_selection import ToolsetChoice
 from janus.websocket import chat_turn_control
 from janus.websocket.chat_inbox import ChatClient, ChatInbox
+from janus.websocket.chat_transport import WebSocketTransport
 from janus.websocket.chat_turn_control import TurnControl
 
 logger = logging.getLogger("janus")
@@ -183,7 +184,7 @@ async def _join_live_session(client: ChatClient, user_id: int, conversation_id: 
     if not isinstance(session, ChatInbox) or session.ended:
         return False
     with contextlib.suppress(WebSocketDisconnect, RuntimeError):
-        await client.websocket.send_text(f"__CONVERSATION_ID__:{conversation_id}")
+        await client.transport.send_text(f"__CONVERSATION_ID__:{conversation_id}")
         return await session.attach(client)
     return True
 
@@ -555,7 +556,7 @@ def _build_utility_llm(db: Session) -> llm_service.LLMService | None:
         return None
 
 
-async def ws_chat(  # noqa: C901
+async def ws_chat(
     websocket: WebSocket,
     conversation_id: int | None = None,
     tool_events: bool = False,
@@ -592,8 +593,18 @@ async def ws_chat(  # noqa: C901
     if not user:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
+    client = ChatClient(WebSocketTransport(websocket), tool_events=tool_events, page_ui=page_ui, resume=resume)
+    await serve_chat(client, user, conversation_id)
 
-    client = ChatClient(websocket, tool_events=tool_events, page_ui=page_ui, resume=resume)
+
+async def serve_chat(client: ChatClient, user: models.User, conversation_id: int | None) -> None:  # noqa: C901
+    """Run the conversation's session for ``client``, or let it watch the session that is already live.
+
+    Knows no WebSocket: ``client`` carries a :class:`~janus.websocket.chat_transport.ChatTransport`, so a
+    browser, a thread without a browser and the linked Telegram chat are served alike. ``user`` arrives
+    detached from any database session.
+    """
+    tool_events, page_ui = client.tool_events, client.page_ui
     if await _join_live_session(client, user.id, conversation_id):
         return
 
@@ -614,7 +625,7 @@ async def ws_chat(  # noqa: C901
         if conversation_id is not None:
             conversation = ConversationService(db).get_conversation_for_user(conversation_id, user.id)
             if not conversation:
-                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+                await client.transport.close(code=status.WS_1008_POLICY_VIOLATION)
                 return
 
             # Before the first await, so a second socket joins this session instead of starting its own.

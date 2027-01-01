@@ -1,6 +1,6 @@
 """The sockets of one chat session: reads them all, sends to them all, and outlives them.
 
-Every conversation has its own session (one ``ws_chat`` loop), independent of every other. The
+Every conversation has its own session (one ``serve_chat`` loop), independent of every other. The
 browser is only a viewer of it: a socket that opens the conversation while its session lives
 :meth:`attaches <ChatInbox.attach>` to it, and a socket that closes just leaves. A turn in flight,
 messages already sent and an approval card that still waits go on without a viewer; the session
@@ -36,13 +36,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from fastapi import WebSocket, WebSocketDisconnect, status
+from fastapi import WebSocketDisconnect, status
 
 from janus.services import live_chats, page_context, plan_step_events, tool_call_events
 from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX, ToolApprovalBroker
 from janus.services.ui_actions import UI_ACTION_PREFIX
 from janus.services.ui_blocks import UI_BLOCK_PREFIX
 from janus.services.ui_introspection import UI_INTROSPECTION_PREFIX
+from janus.websocket.chat_transport import ChatTransport
 from janus.websocket.chat_turn_control import STEER_NEXT, TurnControl, steer_marker
 from janus.websocket.closing import send_message_and_close
 
@@ -84,9 +85,9 @@ class PageBroker(Protocol):
 
 @dataclass(eq=False)
 class ChatClient:
-    """One socket watching the session, with what it opted in to."""
+    """One client watching the session, with what it opted in to."""
 
-    websocket: WebSocket
+    transport: ChatTransport
     tool_events: bool = False
     page_ui: bool = True
     resume: bool = False
@@ -273,7 +274,7 @@ class ChatInbox:
         if keep and not clients and self.key is not None:
             live_chats.keep_error(*self.key, message)
         for client in clients:
-            await send_message_and_close(client.websocket, message, "chat")
+            await send_message_and_close(client.transport, message, "chat")
 
     async def stop(self) -> None:
         """End the session: refuse what still waits and stop reading."""
@@ -328,13 +329,13 @@ class ChatInbox:
             while True:
                 turn = self._turn
                 if client.resume:
-                    await client.websocket.send_text(self.resume_frame())
+                    await client.transport.send_text(self.resume_frame())
                 sent = 0
                 while turn is not None and sent < len(turn.frames):
                     frame = turn.frames[sent]
                     sent += 1
                     if client.takes(frame) and not self._is_settled_approval(frame):
-                        await client.websocket.send_text(frame)
+                        await client.transport.send_text(frame)
                 if self._turn is turn:
                     return True
                 # The turn ended (or the next began) while its frames went out: line up again.
@@ -380,7 +381,7 @@ class ChatInbox:
     async def _read(self, client: ChatClient) -> None:
         try:
             while True:
-                raw = await client.websocket.receive_text()
+                raw = await client.transport.receive_text()
                 if self._consume(raw):
                     continue
                 if len(self._queue) >= MAX_QUEUED_MESSAGES:
@@ -411,7 +412,7 @@ class ChatInbox:
         self._queue.clear()
         self._refuse_waiting()
         with contextlib.suppress(Exception):
-            await client.websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            await client.transport.close(code=status.WS_1008_POLICY_VIOLATION)
 
     # -- messages ------------------------------------------------------------
 
@@ -445,7 +446,7 @@ class ChatInbox:
 
     async def _send_to(self, client: ChatClient, text: str) -> None:
         try:
-            await client.websocket.send_text(text)
+            await client.transport.send_text(text)
         except Exception as error:  # noqa: BLE001 - a gone client must not abort the turn
             logger.info("Chat socket send failed, treating the client as gone: %s", error)
             self._detach(client)
