@@ -426,6 +426,24 @@ With `telegram_bots.chat_enabled` (off by default, `PUT /api/telegram/chat`) the
 
 `access_count` is bumped whenever Janus's `memory` tools return a fact, and `last_accessed_at` also when the Memory page lists it (raw SQL, no `updated_at` change). The run's output is one summary line.
 
+## State in the process
+
+Janus runs as one backend process. What a restart must not lose is in the database; the rest is listed here, with what a restart does to it. State that is new and must outlive a restart gets a table, not a module-level dictionary.
+
+| State | Where | A restart |
+| --- | --- | --- |
+| Queued and running trigger runs | `runtime_triggers` rows with a claim | Keeps them: an expired claim is taken again (see [Triggers and the durable worker](#triggers-and-the-durable-worker)). |
+| Thread replies that wait or run | `thread_replies` rows, mirrored by `ThreadRunner` | Keeps them: `resume_owed` lines them up again; a reply starts over, at most `MAX_ATTEMPTS` times. |
+| Approval requests | `chat_approvals` rows; the waiting call itself is a future in `ToolApprovalBroker` | Keeps the request, ends the waiting reply: the answer runs the stored call (see *Parked approvals*). |
+| Delegated children | `runtime_delegations` rows; the pool `DELEGATION_RUNNER` is memory | Requeues or fails the rows the pool had taken (see [Delegation](#delegation)). |
+| Live chat sessions, the running reply of a chat somebody has open, frames kept for joining sockets | `services/live_chats.py`, `ChatInbox` | Ends them. The user's message is stored, the reply is not resumed; messages that waited behind the running reply (at most 8) are lost. |
+| Why a reply nobody watched failed | `live_chats._errors` | Forgets it. |
+| Failed logins, wrong pairing secrets, webhook and task-capture rates | `auth_failure_rate_limiter`, `a2a_peer_service._failures`, `webhook_service._recent`, `task_capture._recent` | Starts every count at zero. |
+| Passes that run beside a chat (finished-work lines, condensing, the history timeline) | thread maps in `chat_episodes.py`, `chat_condense.py`, `history_timeline.py` | Drops a pass in progress; the next occasion starts it again from the stored messages. |
+| When something was last asked or searched (task refresh, vacation detection), what was last reported about task sync | `task_refresh._asked`, `workers/vacation._last_detection`, `task_sync._refusals` | Asks, searches and reports once more. |
+| Caches (model lists, Azure deployments, release notes, schema checks) | `llm_model_catalog`, `azure_deployment_models`, `changelog_service`, `database._schema_ready_urls` | Fills them again on first use. |
+| Connections and worker threads (mail, WhatsApp, Telegram, supervised workers) | `workers/`, `worker_manager` | Starts and connects them again at startup. |
+
 ## Live UI refresh
 
 Every background writer (trigger runs, delegations, mail ingestion, planner sync, connectors, knowledge workers) commits through ORM sessions, so `domain_changes.py` publishes the owner's changed domains to `/ws/changes` without any extra code. See [Backend and API](backend-api.md#wschanges).
