@@ -92,6 +92,7 @@ from janus.services import (
     ui_blocks,
     work_steps,
 )
+from janus.services.agent_events import StepLimit
 from janus.services.conversation_service import ConversationService
 from janus.services.llm_messages import REPLAY_MAX_TURNS, HistoryTurn, MessageAttachment
 from janus.services.tool_approval import ToolApprovalBroker
@@ -539,6 +540,24 @@ async def _store_steers(db: Session, send, control: TurnControl, conversation_id
         await send(chat_turn_control.steer_marker(steer.id, chat_turn_control.STEER_INLINE, steer.text))
 
 
+def _pause_at_limit(block_turn: ui_blocks.UIBlockTurn, steps: int) -> str:
+    """What ends a reply that ran out of steps: a note, and the question whether to go on when it can be shown."""
+    asked = False
+    if block_turn.available:
+        question = {
+            "type": chat_questions.REPLIES,
+            "title": chat_turn_control.PAUSED_QUESTION,
+            "options": [chat_turn_control.PAUSED_ANSWER],
+        }
+        try:
+            block_turn.add(ui_blocks.validate_block(question))
+            asked = True
+        except ui_blocks.UIBlockError:
+            pass  # the reply already holds all it may: the note says how to go on
+    how = "" if asked else f' Write "{chat_turn_control.PAUSED_ANSWER}" and I go on.'
+    return f"\n\n_I paused after {steps} steps.{how}_"
+
+
 async def _send_ui_blocks(send, turn: ui_blocks.UIBlockTurn) -> None:
     """Stream the turn's UI blocks that were not sent yet (JAN-252)."""
     for frame in turn.drain_frames():
@@ -859,6 +878,7 @@ class ChatSession:
             self.conversation,
             can_start_threads=chat_threads.TOOL_ID in prepared.tool_ids_by_name.values(),
         )
+        step_limit = StepLimit(config.settings.chat_max_steps)
         reply_stream = self.llm.stream_agent_chat(
             agent_system_prompt,
             offered.current(),
@@ -867,6 +887,7 @@ class ChatSession:
             message_formatter=self.turn_control.format_scratchpad,
             offered=offered,
             attachments=ask.attachments,
+            step_limit=step_limit,
         )
         async for token in chat_turn_control.stoppable(reply_stream, self.turn_control):
             await _store_steers(self.db, self.send, self.turn_control, self.conversation_id)
@@ -903,6 +924,10 @@ class ChatSession:
             await self.send(chat_turn_control.STOPPED_NOTE)
             full_response += chat_turn_control.STOPPED_NOTE
             await self.send(chat_frames.stopped().frame)
+        elif step_limit.reached:
+            note = _pause_at_limit(block_turn, step_limit.steps)
+            await self.send(note)
+            full_response += note
         for steer in self.turn_control.end_turn():
             # Not reached by this turn: it runs as the next message, announced as such.
             self.carried_over.append(json.dumps({"type": "steer", "id": steer.id, "text": steer.text}))

@@ -213,7 +213,7 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
     service.llm = object()
 
     class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+        def __init__(self, *, agent, tools, verbose, **_limits):
             pass
 
         async def astream_events(self, payload, version):

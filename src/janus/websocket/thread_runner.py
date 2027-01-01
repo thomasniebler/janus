@@ -129,9 +129,7 @@ class ThreadRunner:
 
     def start(self, user_id: int, conversation_id: int, *, again: bool = False) -> None:
         """Answer what still has no reply in the conversation; ``again``: also what comes up during its reply."""
-        if self._enqueue(user_id, conversation_id, again=again):
-            # On a worker thread, after the caller: its transaction may still hold the database's write lock.
-            self._loop.call_soon_threadsafe(self._note, self._owe_if_wanted, user_id, conversation_id)
+        self._enqueue(user_id, conversation_id, again=again, owe=True)
 
     def _owe_if_wanted(self, user_id: int, conversation_id: int) -> None:
         """Note the owed reply, unless the conversation was forgotten before this write had its turn."""
@@ -142,7 +140,7 @@ class ThreadRunner:
         """Take up the replies an earlier process still owed; returns how many."""
         owed = _owed()
         for user_id, conversation_id in owed:
-            self._enqueue(user_id, conversation_id)
+            self._enqueue(user_id, conversation_id)  # the row is there already
         if owed:
             logger.info("Taking up %d thread replies that a restart cut off", len(owed))
         return len(owed)
@@ -153,22 +151,25 @@ class ThreadRunner:
         future.add_done_callback(_log_failure)
         return future
 
-    def _enqueue(self, user_id: int, conversation_id: int, *, again: bool = False) -> bool:
-        """Line the conversation up; ``False`` when it already waits or runs."""
+    def _enqueue(self, user_id: int, conversation_id: int, *, again: bool = False, owe: bool = False) -> None:
+        """Line the conversation up, unless it already waits or runs; ``owe``: and note the reply as owed."""
         with self._lock:
             queue = self._waiting.setdefault(user_id, deque())
             if conversation_id in queue:
-                return False
+                return
             if conversation_id in self._running.get(user_id, set()):
                 if again:
                     self._again.add((user_id, conversation_id))
-                return False
+                return
             queue.append(conversation_id)
+        if owe:
+            # Asked for before the slot is filled, so the row is there when the reply is counted as begun. On a
+            # worker thread, after the caller: its transaction may still hold the database's write lock.
+            self._loop.call_soon_threadsafe(self._note, self._owe_if_wanted, user_id, conversation_id)
         live_chats.announce(user_id)
         # In an empty context: with the tool call's own, the agent stream of the main chat would take the thread's
         # replies and tool calls for its own and show them in the main chat's reply.
         self._loop.call_soon_threadsafe(self._fill, user_id, context=contextvars.Context())
-        return True
 
     def waiting(self, user_id: int) -> frozenset[int]:
         """The user's conversations that wait for a slot or hold one."""

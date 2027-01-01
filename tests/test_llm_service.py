@@ -534,7 +534,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
             self.content = content
 
     class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+        def __init__(self, *, agent, tools, verbose, **_limits):
             captured["executor_args"] = (agent, tools, verbose)
 
         async def astream_events(self, payload, version):
@@ -645,7 +645,7 @@ def _stream_text(monkeypatch, events) -> str:
     service.llm = object()
 
     class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+        def __init__(self, *, agent, tools, verbose, **_limits):
             pass
 
         async def astream_events(self, payload, version):
@@ -750,7 +750,7 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
             self.content = content
 
     class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+        def __init__(self, *, agent, tools, verbose, **_limits):
             pass
 
         async def astream_events(self, payload, version):

@@ -131,6 +131,10 @@ SETTINGS_TEMPLATE = f"""\
 # Seconds the tool selection may take before every authorized tool is offered.
 # tool_selection_timeout_seconds = 10
 
+# Steps (model rounds, each with its tool calls) one chat reply may take. At the
+# limit Janus says that it paused and offers to continue.
+# chat_max_steps = 15
+
 # Seconds Janus waits for the web page to confirm a page action (navigate,
 # filter, open, highlight, ...; JAN-251) or to answer a page-introspection
 # request (outline, element styles; JAN-284) before telling the model it failed.

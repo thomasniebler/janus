@@ -232,6 +232,12 @@ class Settings(BaseSettings):
         gt=0,
         validation_alias=AliasChoices("JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS", "chat_tool_approval_timeout_seconds"),
     )
+    chat_max_steps: int = Field(
+        default=15,
+        ge=1,
+        le=200,
+        validation_alias=AliasChoices("JANUS_CHAT_MAX_STEPS", "chat_max_steps"),
+    )
     chat_ui_action_timeout_seconds: float = Field(
         default=10,
         gt=0,
@@ -526,6 +532,7 @@ class Settings(BaseSettings):
             "retention_event_log_days": self.retention_event_log_days,
             "retention_run_days": self.retention_run_days,
             "chat_tool_approval_timeout_seconds": self.chat_tool_approval_timeout_seconds,
+            "chat_max_steps": self.chat_max_steps,
             "chat_ui_action_timeout_seconds": self.chat_ui_action_timeout_seconds,
             "tool_selection_enabled": self.tool_selection_enabled,
             "tool_selection_timeout_seconds": self.tool_selection_timeout_seconds,
