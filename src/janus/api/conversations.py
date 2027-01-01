@@ -308,7 +308,7 @@ def delete_conversation(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The main chat cannot be deleted.")
     live_chats.stop(user.id, conversation.id)
     if chat_threads.runner is not None:
-        chat_threads.runner.forget(user.id, conversation.id)
+        chat_threads.runner.forget(db, user.id, conversation.id)
     ConversationService(db).delete_conversation_for_user(conversation.id, user.id)
 
 

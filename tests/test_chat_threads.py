@@ -1,5 +1,6 @@
 """The main chat and its threads: who may start one, that they work by themselves, and what the main chat knows."""
 
+import asyncio
 import json
 import threading
 from types import SimpleNamespace
@@ -517,3 +518,91 @@ def test_a_long_report_is_cut_and_only_unwatched_replies_are_reported(client, db
         _until(ws, "__END__")
     db.expire_all()
     assert db.get(models.Conversation, thread.id).reported_message_id == reported
+
+
+# -- replies that outlive the process ------------------------------------------------
+
+
+def _owed(db) -> list[tuple[int, int]]:
+    db.rollback()  # a fresh look: the app's threads write through their own connections
+    return [(row.conversation_id, row.attempts) for row in db.query(models.ThreadReply).all()]
+
+
+def test_a_thread_owes_its_reply_in_the_database_until_it_is_there(client, model, user, db):
+    """While a reply waits or runs it is a row, begun once; the row goes when the reply is stored."""
+    model.hold = threading.Event()
+    task = models.Conversation(user_id=user.id, parent_id=_main(client), title="Task", brief="Find trains")
+    db.add(task)
+    db.commit()
+    assert client.post(f"/api/conversations/{task.id}/continue").status_code == 202
+    _wait_until(lambda: _owed(db) == [(task.id, 1)])
+
+    model.hold.set()
+    _wait_until(lambda: _states(client) == ["open"])
+    _wait_until(lambda: _owed(db) == [])
+
+
+def test_a_reply_cut_off_by_a_restart_is_taken_up_again(client, model, user, db, monkeypatch):
+    """What the stopped process left owed (see the test above) is answered by the next one without anyone asking."""
+    main = _main(client)
+    task = models.Conversation(user_id=user.id, parent_id=main, title="Task", brief="Find trains")
+    db.add(task)
+    db.flush()
+    db.add(models.ThreadReply(conversation_id=task.id, user_id=user.id, attempts=1))
+    db.commit()
+    assert _states(client) == ["interrupted"]
+
+    restarted = thread_runner.ThreadRunner(client.server_loop())
+    monkeypatch.setattr(chat_threads, "runner", restarted)
+    assert restarted.resume_owed() == 1
+
+    _wait_until(lambda: _states(client) == ["open"])
+    contents = [message["content"] for message in client.get(f"/api/conversations/{task.id}").json()["messages"]]
+    assert contents == [f"On it. **Done** with {START}"]
+    _wait_until(lambda: _owed(db) == [])
+
+
+def test_a_reply_cut_off_twice_is_left_to_the_user(client, model, user, db, monkeypatch):
+    """A reply that may be what stops the process is not begun a third time; Continue still works."""
+    main = _main(client)
+    task = models.Conversation(user_id=user.id, parent_id=main, title="Task", brief="Find trains")
+    db.add(task)
+    db.flush()
+    db.add(models.ThreadReply(conversation_id=task.id, user_id=user.id, attempts=thread_runner.MAX_ATTEMPTS))
+    db.commit()
+
+    restarted = thread_runner.ThreadRunner(client.server_loop())
+    monkeypatch.setattr(chat_threads, "runner", restarted)
+    assert restarted.resume_owed() == 0
+
+    assert _owed(db) == []
+    assert _states(client) == ["interrupted"]
+    assert client.post(f"/api/conversations/{task.id}/continue").status_code == 202
+    _wait_until(lambda: _states(client) == ["open"])
+
+
+def test_a_failed_reply_is_not_owed_any_more(client, model, user, db):
+    """A failure is shown, not retried: after a restart nothing would begin it again."""
+    model.fail = True
+    client.post("/api/conversations/main/threads", json={"text": "try"})
+    _wait_until(lambda: _states(client) == ["interrupted"])
+    _wait_until(lambda: _owed(db) == [])
+
+
+def test_forgetting_a_thread_drops_its_owed_reply_in_the_callers_transaction(db, user):
+    """The delete of a thread takes the owed reply along itself: no second writer races its transaction."""
+    thread = models.Conversation(user_id=user.id, title="t")
+    db.add(thread)
+    db.commit()
+    db.add(models.ThreadReply(conversation_id=thread.id, user_id=user.id))
+    db.commit()
+
+    loop = asyncio.new_event_loop()
+    try:
+        thread_runner.ThreadRunner(loop).forget(db, user.id, thread.id)
+    finally:
+        loop.close()
+
+    assert db.query(models.ThreadReply).count() == 0
+    db.rollback()  # the caller decides: not committed by forget
+    assert db.query(models.ThreadReply).count() == 1

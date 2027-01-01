@@ -148,8 +148,10 @@ chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
 ### Limits
 
 At most four threads that Janus works on by itself run at once; others wait
-their turn. A restart of Janus ends the ones that are running: they show
-**Interrupted**, and **Continue** lets Janus pick up the open message.
+their turn. A restart of Janus, for example for an update, does not lose
+them: Janus takes up what was running or waiting again by itself. Only a reply
+that was cut off twice shows **Interrupted**; **Continue** lets Janus pick up
+the open message.
 
 You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).
