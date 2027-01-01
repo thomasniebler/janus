@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { isAllowedHref } from '../../../lib/uiBlocks';
 
 const LINK_CLASS =
-  'inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline uiv2:text-v2-accent uiv3:text-v3-accent-bright';
+  'inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline uiv2:text-v2-accent';
 
 /**
  * A UI-block link (JAN-252): a same-origin path becomes a router link; an `https://` URL

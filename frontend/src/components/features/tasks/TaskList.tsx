@@ -31,7 +31,7 @@ import { TaskStatusBadge } from './TaskStatusBadge';
 export const TASKS_PAGE_SIZE = 20;
 
 const selectClassName =
-  'block w-full px-3 py-2 bg-gray-50 dark:bg-dark-bg border border-gray-200 dark:border-gray-700 rounded-xl outline-none text-sm uiv2:rounded-none uiv3:rounded-none';
+  'block w-full px-3 py-2 bg-gray-50 dark:bg-dark-bg border border-gray-200 dark:border-gray-700 rounded-xl outline-none text-sm uiv2:rounded-none';
 const labelClassName = 'text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider ml-1';
 
 const formatTime = (value: string): string => formatServerDateTime(value) ?? value;
@@ -40,7 +40,7 @@ const TaskRow: React.FC<{ task: RuntimeTaskSummary; selected: boolean }> = ({ ta
   const progress = stepProgress(task);
   return (
     <li
-      className={`rounded-xl border transition-colors uiv2:rounded-none uiv3:rounded-none ${
+      className={`rounded-xl border transition-colors uiv2:rounded-none ${
         selected ? 'border-primary bg-primary/10' : 'border-gray-200 hover:border-primary/60 dark:border-gray-700'
       }`}
     >

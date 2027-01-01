@@ -462,7 +462,7 @@ def test_ui_preference_round_trips_and_persists(client, db):
     assert db.query(models.User).filter(models.User.username == "testuser").one().ui_version == "v2"
 
 
-@pytest.mark.parametrize("shell", ["v3", "v4", "v5"])
+@pytest.mark.parametrize("shell", ["v4", "v5"])
 def test_ui_preference_round_trips_every_newer_shell(client, db, shell):
     """The shells added after UIv2 round-trip through the API and the database like UIv2 does."""
     auth_client = _ui_preference_client(client, db)
@@ -481,7 +481,7 @@ def test_ui_preference_can_switch_back_to_v1(client, db):
     """Users can always return to the classic UI shell."""
     auth_client = _ui_preference_client(client, db)
 
-    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v3"}).status_code == 200
+    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v5"}).status_code == 200
     back_response = auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v1"})
 
     assert back_response.status_code == 200
@@ -534,3 +534,10 @@ def test_revoked_session_prune_releases_the_sqlite_write_lock(tmp_path, monkeypa
         request_db.close()
         other_db.close()
         engine.dispose()
+
+
+def test_a_removed_look_is_refused(client, db):
+    """Rusty Console is gone: the API takes no `v3`, and the stored choice stays what it was."""
+    auth_client = _ui_preference_client(client, db)
+
+    assert auth_client.patch("/api/auth/me/ui-preference", json={"ui_version": "v3"}).status_code == 422

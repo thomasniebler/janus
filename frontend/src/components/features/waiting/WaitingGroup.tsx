@@ -20,7 +20,7 @@ const ICONS: Record<WaitingItem['kind'], LucideIcon> = {
   vacation_proposal: Palmtree,
 };
 
-const MUTED = 'text-gray-600 dark:text-gray-300 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted uiv5:text-v5-muted';
+const MUTED = 'text-gray-600 dark:text-gray-300 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted uiv5:text-v5-muted';
 
 const WaitingRow: React.FC<{ item: WaitingItem }> = ({ item }) => {
   const Icon = ICONS[item.kind];
@@ -30,7 +30,7 @@ const WaitingRow: React.FC<{ item: WaitingItem }> = ({ item }) => {
   return (
     <li
       aria-label={waitingTitle(item)}
-      className="flex gap-3.5 rounded-xl border border-(--janus-card-border) p-4 uiv2:rounded-none uiv3:rounded-md uiv4:rounded-[24px] uiv4:border-0 uiv4:bg-[#fffdf8] md:uiv4:px-5 uiv5:rounded-none uiv5:border-0 uiv5:border-t uiv5:px-0"
+      className="flex gap-3.5 rounded-xl border border-(--janus-card-border) p-4 uiv2:rounded-none uiv4:rounded-[24px] uiv4:border-0 uiv4:bg-[#fffdf8] md:uiv4:px-5 uiv5:rounded-none uiv5:border-0 uiv5:border-t uiv5:px-0"
     >
       <span className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full uiv4:bg-v4-surface-strong md:flex">
         <Icon size={19} aria-hidden="true" />

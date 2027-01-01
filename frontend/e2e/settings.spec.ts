@@ -18,7 +18,7 @@ test.describe('Settings page', () => {
 
   test('the section list stays slim beside the chat in every other shell', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const shell of ['v1', 'v3', 'v4', 'v5']) {
+    for (const shell of ['v1', 'v4', 'v5']) {
       await page.goto(`/settings?ui=${shell}`);
       const nav = page.getByRole('tablist', { name: 'Settings sections' });
       await expect(nav.getByRole('tab', { name: 'Connections' })).toBeVisible();
@@ -642,7 +642,6 @@ test.describe('Appearance: app shell switching', () => {
   const SHELL_NAMES: Record<UIVersion, RegExp> = {
     v1: /Classic \(UIv1\)/,
     v2: /Terminal \(UIv2\)/,
-    v3: /Rusty Console \(UIv3\)/,
     v4: /Owl \(UIv4\)/,
     v5: /Plain \(UIv5\)/,
   };
@@ -721,7 +720,7 @@ test.describe('Appearance: app shell switching', () => {
     await expect(shells.getByRole('radio', { name: SHELL_NAMES.v1 })).toHaveAttribute('aria-checked', 'true');
     await expectShellClass(page, 'v1');
 
-    for (const shell of ['v2', 'v3', 'v4', 'v5', 'v1'] as const) {
+    for (const shell of ['v2', 'v4', 'v5', 'v1'] as const) {
       const saved = page.waitForResponse(
         (response) => response.url().endsWith('/api/auth/me/ui-preference') && response.request().method() === 'PATCH',
       );
@@ -741,23 +740,23 @@ test.describe('Appearance: app shell switching', () => {
   test('a ?ui= override wins from the first paint, and the saved preference wins over a stale cache', async ({
     page,
   }) => {
-    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v3' });
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v5' });
     await page.goto('/settings?tab=appearance');
-    await expectShellClass(page, 'v3');
-    await expect.poll(() => cachedShell(page)).toBe('v3');
+    await expectShellClass(page, 'v5');
+    await expect.poll(() => cachedShell(page)).toBe('v5');
 
     // The rollback escape hatch: `?ui=v1` pins the classic shell for this load only.
     await loadWithoutFlash(page, 'v1', '/settings?tab=appearance&ui=v1');
     await expect(page.getByText(/override is pinning the shell for this page load/)).toBeVisible();
-    await expect(page.getByRole('radio', { name: SHELL_NAMES.v3 })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: SHELL_NAMES.v5 })).toHaveAttribute('aria-checked', 'true');
 
     // A cache that disagrees with the account (the shell was switched on another device)
     // is corrected from the backend once the app loads.
     await page.goto('/settings?tab=appearance');
     await page.evaluate((key) => window.localStorage.setItem(key, 'v2'), UI_VERSION_STORAGE_KEY);
     await page.reload();
-    await expectShellClass(page, 'v3');
-    await expect.poll(() => cachedShell(page)).toBe('v3');
+    await expectShellClass(page, 'v5');
+    await expect.poll(() => cachedShell(page)).toBe('v5');
   });
 });
 

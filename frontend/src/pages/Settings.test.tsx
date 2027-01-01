@@ -160,7 +160,7 @@ describe('Settings', () => {
 
     expect(screen.getByRole('radio', { name: /classic \(uiv1\)/i })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /terminal \(uiv2\)/i })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('radio', { name: /rusty console \(uiv3\)/i })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: /plain \(uiv5\)/i })).toHaveAttribute(
       'aria-checked',
       'false'
     );
@@ -181,18 +181,18 @@ describe('Settings', () => {
     await waitFor(() => expect(authApi.updateUIPreference).toHaveBeenCalledWith('v2'));
   });
 
-  it('switches to UIv3 immediately and persists the preference in the background', async () => {
+  it('switches to UIv5 immediately and persists the preference in the background', async () => {
     renderPage();
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { name: /settings/i });
     await user.click(screen.getByRole('tab', { name: /appearance/i }));
-    await user.click(screen.getByRole('radio', { name: /rusty console \(uiv3\)/i }));
+    await user.click(screen.getByRole('radio', { name: /plain \(uiv5\)/i }));
 
-    expect(document.documentElement).toHaveClass('ui-v3');
+    expect(document.documentElement).toHaveClass('ui-v5');
     expect(document.documentElement).not.toHaveClass('ui-v2');
-    expect(window.localStorage.getItem(UI_VERSION_STORAGE_KEY)).toBe('v3');
-    await waitFor(() => expect(authApi.updateUIPreference).toHaveBeenCalledWith('v3'));
+    expect(window.localStorage.getItem(UI_VERSION_STORAGE_KEY)).toBe('v5');
+    await waitFor(() => expect(authApi.updateUIPreference).toHaveBeenCalledWith('v5'));
   });
 
   it('rolls the shell back when the preference cannot be saved', async () => {

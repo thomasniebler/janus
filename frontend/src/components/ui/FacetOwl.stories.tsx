@@ -18,13 +18,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Classic: Story = {};
 export const Terminal: Story = { args: { shell: 'v2' } };
-export const RustyConsole: Story = { args: { shell: 'v3' } };
 export const ManyQuestions: Story = { args: { count: 12 } };
 /** Every mood in every shell. */
 export const Moods: Story = {
   render: (args) => (
     <div className="grid grid-cols-7 gap-4 bg-[#0a0f14] p-4">
-      {(['v1', 'v2', 'v3'] as const).flatMap((shell) => MOODS.map((mood) => <FacetOwl key={shell + mood} {...args} shell={shell} mood={mood} className="w-32" />))}
+      {(['v1', 'v2'] as const).flatMap((shell) => MOODS.map((mood) => <FacetOwl key={shell + mood} {...args} shell={shell} mood={mood} className="w-32" />))}
     </div>
   ),
 };

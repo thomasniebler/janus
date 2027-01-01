@@ -3,7 +3,7 @@ import React from 'react';
 import type { RuntimeTriggerStatus } from '../../../types';
 import { STATUS_PRESENTATION } from '../triggers/triggerPresentation';
 
-/** A task's lifecycle status, in the trigger widgets' shared vocabulary (all three shells). */
+/** A task's lifecycle status, in the trigger widgets' shared vocabulary. */
 export const TaskStatusBadge: React.FC<{ status: RuntimeTriggerStatus }> = ({ status }) => {
   const presentation = STATUS_PRESENTATION[status] ?? STATUS_PRESENTATION.queued;
   const Icon = presentation.icon;

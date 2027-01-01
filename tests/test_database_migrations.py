@@ -3530,3 +3530,25 @@ def test_cached_input_tokens_are_added_to_usage_days_and_removed(tmp_path):
             assert connection.execute(text("SELECT input_tokens FROM llm_usage_days")).scalar_one() == 900
     finally:
         engine.dispose()
+
+
+def test_users_of_the_removed_rusty_console_look_move_to_the_owl(tmp_path):
+    """A stored `v3` would no longer pass the API's schema, so the upgrade moves it; other choices stay."""
+    database_url = f"sqlite:///{tmp_path / 'looks.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        with engine.begin() as connection:
+            for name, look in (("ann", "v3"), ("bob", "v2"), ("cy", "v1")):
+                connection.execute(
+                    text("INSERT INTO users (username, is_admin, ui_version) VALUES (:name, 0, :look)"),
+                    {"name": name, "look": look},
+                )
+        command.upgrade(alembic_config, "d7a1c5e9b3f6")
+        with engine.connect() as connection:
+            looks = dict(connection.execute(text("SELECT username, ui_version FROM users")).all())
+        assert looks == {"ann": "v4", "bob": "v2", "cy": "v1"}
+    finally:
+        engine.dispose()

@@ -122,7 +122,7 @@ test.describe('Automations page (JAN-204)', () => {
   // newest first, so runs other specs leave on the shared e2e admin never crowd it.
   test.use({ asThrowawayUser: true });
 
-  for (const ui of ['v1', 'v2', 'v3', 'v4', 'v5'] as const) {
+  for (const ui of ['v1', 'v2', 'v4', 'v5'] as const) {
     test(`is reachable from the primary navigation in the ${ui} shell`, async ({ page }) => {
       await page.goto(`/?ui=${ui}`);
       await page.getByRole('link', { name: 'Automations' }).first().click();

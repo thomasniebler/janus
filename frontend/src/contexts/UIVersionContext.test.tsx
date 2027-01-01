@@ -25,8 +25,8 @@ const Probe: React.FC<{ serverUIVersion?: UIVersion }> = ({ serverUIVersion }) =
       <button type="button" onClick={() => setUIVersion('v2')}>
         use v2
       </button>
-      <button type="button" onClick={() => setUIVersion('v3')}>
-        use v3
+      <button type="button" onClick={() => setUIVersion('v5')}>
+        use v5
       </button>
       <button type="button" onClick={() => setUIVersion('v4')}>
         use v4
@@ -63,7 +63,7 @@ describe('UIVersionContext', () => {
     expect(screen.getByTestId('active')).toHaveTextContent('v1');
     expect(document.documentElement).toHaveClass('dark');
     expect(document.documentElement).not.toHaveClass('ui-v2');
-    expect(document.documentElement).not.toHaveClass('ui-v3');
+    expect(document.documentElement).not.toHaveClass('ui-v5');
   });
 
   it('seeds the shell from the localStorage cache', () => {
@@ -113,11 +113,11 @@ describe('UIVersionContext', () => {
     await user.click(screen.getByRole('button', { name: 'use v2' }));
     expect(document.documentElement).toHaveClass('ui-v2');
 
-    await user.click(screen.getByRole('button', { name: 'use v3' }));
+    await user.click(screen.getByRole('button', { name: 'use v5' }));
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v3');
-    expect(readStoredUIVersion()).toBe('v3');
-    expect(document.documentElement).toHaveClass('ui-v3');
+    expect(screen.getByTestId('active')).toHaveTextContent('v5');
+    expect(readStoredUIVersion()).toBe('v5');
+    expect(document.documentElement).toHaveClass('ui-v5');
     // The previous shell's identity class must not survive the swap.
     expect(document.documentElement).not.toHaveClass('ui-v2');
     expect(document.documentElement).toHaveClass('dark');
@@ -154,12 +154,12 @@ describe('UIVersionContext', () => {
     await user.click(screen.getByRole('button', { name: 'use v2' }));
     expect(favicon()).toBe(UI_VERSION_ICONS.v2);
 
-    await user.click(screen.getByRole('button', { name: 'use v3' }));
-    expect(favicon()).toBe(UI_VERSION_ICONS.v3);
+    await user.click(screen.getByRole('button', { name: 'use v5' }));
+    expect(favicon()).toBe(UI_VERSION_ICONS.v5);
   });
 
-  it('seeds the rusty console shell from the localStorage cache', () => {
-    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v3');
+  it('seeds the plain shell from the localStorage cache', () => {
+    window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v5');
 
     render(
       <UIVersionProvider>
@@ -167,14 +167,14 @@ describe('UIVersionContext', () => {
       </UIVersionProvider>
     );
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v3');
-    expect(document.documentElement).toHaveClass('ui-v3');
+    expect(screen.getByTestId('active')).toHaveTextContent('v5');
+    expect(document.documentElement).toHaveClass('ui-v5');
     expect(document.documentElement).toHaveClass('dark');
   });
 
-  it('lets ?ui=v3 override the cached and stored preference', () => {
+  it('lets ?ui=v5 override the cached and stored preference', () => {
     window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v1');
-    setSearch('?ui=v3');
+    setSearch('?ui=v5');
 
     render(
       <UIVersionProvider>
@@ -182,9 +182,9 @@ describe('UIVersionContext', () => {
       </UIVersionProvider>
     );
 
-    expect(screen.getByTestId('active')).toHaveTextContent('v3');
+    expect(screen.getByTestId('active')).toHaveTextContent('v5');
     expect(screen.getByTestId('overridden')).toHaveTextContent('true');
-    expect(document.documentElement).toHaveClass('ui-v3');
+    expect(document.documentElement).toHaveClass('ui-v5');
     expect(document.documentElement).not.toHaveClass('ui-v2');
   });
 
