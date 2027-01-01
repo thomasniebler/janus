@@ -22,6 +22,7 @@ from typer.testing import CliRunner
 
 import janus
 from janus import database, models, runtime
+from janus.incoming_mail import IncomingMail
 from janus.security import security_service
 
 
@@ -613,9 +614,10 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
     db.add(account)
     db.commit()
     db.refresh(account)
+    account_id = account.id
 
     existing = models.EmailRecord(
-        account_id=account.id,
+        account_id=account_id,
         message_id="<already-notified@example.com>",
         subject="Already notified",
         sender="important@example.com",
@@ -632,6 +634,7 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
     monkeypatch.setattr(main, "database", MagicMock(SessionLocal=testing_session_local))
 
     email_data = {
+        "account_id": account_id,
         "uid": 999,
         "message_id": "<already-notified@example.com>",
         "sender": "important@example.com",
@@ -639,7 +642,7 @@ def test_email_callback_does_not_renotify_already_notified_emails(db, testing_se
         "snippet": "already done",
         "received_at": datetime(2026, 4, 20, 10, 0, tzinfo=UTC),
     }
-    main.email_callback(email_data)
+    main.email_callback(IncomingMail.from_mapping(email_data))
     notify_mock.assert_not_called()
 
 

@@ -12,6 +12,7 @@ from janus.agent_task_runner import AgentTaskRun
 from janus.agent_toolboxes.shared import ToolContext
 from janus.agent_toolboxes.telegram import build_telegram_notify_tools
 from janus.agent_toolboxes.whatsapp import build_whatsapp_notify_tools
+from janus.incoming_mail import IncomingMail
 from janus.services import (
     microsoft_auth_service,
     push_subscription_service,
@@ -270,7 +271,7 @@ def test_important_mail_only_pops_up_when_not_away(db, user, monkeypatch, away):
     monkeypatch.setattr(notifications.NotificationService, "notify", lambda email: shown.append(email.id))
     monkeypatch.setattr("janus.processor.EmailProcessor.process_email", lambda self, data: self.db.merge(record))
 
-    email_worker.email_callback({"subject": "Contract"})
+    email_worker.email_callback(IncomingMail(account_id=record.account_id, sender="", subject="Contract", body=""))
 
     assert shown == ([] if away else [record.id])
 

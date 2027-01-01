@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from janus import database, llm_service, models, processor, reminder_service
+from janus.incoming_mail import IncomingMail
 from janus.schemas.character import CharacterProfilePayload
 from janus.services import topic_service
 from janus.services.character_service import save_character_profile
@@ -37,7 +38,7 @@ def test_process_email_rolls_back_failed_reminder_capture(monkeypatch):
     db.commit()
     db.refresh(account)
 
-    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, email_data: models.Priority.IMPORTANT)
+    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: models.Priority.IMPORTANT)
 
     class FailingReminderService:
         def __init__(self, db):
@@ -69,14 +70,16 @@ def test_process_email_rolls_back_failed_reminder_capture(monkeypatch):
     monkeypatch.setattr(reminder_service, "ReminderService", FailingReminderService)
 
     email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-1",
-            "account_id": account.id,
-            "subject": "Plan the trip",
-            "sender": "boss@example.com",
-            "snippet": "Please arrange travel.",
-            "received_at": datetime(2026, 4, 6, 8, 0, tzinfo=UTC),
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-1",
+                "account_id": account.id,
+                "subject": "Plan the trip",
+                "sender": "boss@example.com",
+                "snippet": "Please arrange travel.",
+                "received_at": datetime(2026, 4, 6, 8, 0, tzinfo=UTC),
+            }
+        )
     )
 
     assert email.message_id == "msg-1"
@@ -110,17 +113,19 @@ def test_process_email_persists_received_at_as_naive_utc(monkeypatch):
     db.commit()
     db.refresh(account)
 
-    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, email_data: models.Priority.DIGEST)
+    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: models.Priority.DIGEST)
 
     email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-aware-ts",
-            "account_id": account.id,
-            "subject": "Timezone test",
-            "sender": "ops@example.com",
-            "snippet": "Timestamp includes offset.",
-            "received_at": datetime(2026, 4, 6, 8, 0, tzinfo=timezone(timedelta(hours=-5))),
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-aware-ts",
+                "account_id": account.id,
+                "subject": "Timezone test",
+                "sender": "ops@example.com",
+                "snippet": "Timestamp includes offset.",
+                "received_at": datetime(2026, 4, 6, 8, 0, tzinfo=timezone(timedelta(hours=-5))),
+            }
+        )
     )
 
     assert email.received_at == datetime(2026, 4, 6, 13, 0)
@@ -140,28 +145,32 @@ def test_process_email_falls_back_to_utc_now_for_missing_or_invalid_received_at(
     db.commit()
     db.refresh(account)
 
-    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, email_data: models.Priority.DIGEST)
+    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: models.Priority.DIGEST)
     fallback_now = datetime(2026, 4, 7, 12, 0, tzinfo=UTC)
     monkeypatch.setattr(processor.time_utils, "utcnow", lambda: fallback_now)
 
     invalid_timestamp_email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-invalid-ts",
-            "account_id": account.id,
-            "subject": "Invalid time",
-            "sender": "ops@example.com",
-            "snippet": "Timestamp is malformed.",
-            "received_at": "not-a-timestamp",
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-invalid-ts",
+                "account_id": account.id,
+                "subject": "Invalid time",
+                "sender": "ops@example.com",
+                "snippet": "Timestamp is malformed.",
+                "received_at": "not-a-timestamp",
+            }
+        )
     )
     missing_timestamp_email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-missing-ts",
-            "account_id": account.id,
-            "subject": "Missing time",
-            "sender": "ops@example.com",
-            "snippet": "Timestamp is absent.",
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-missing-ts",
+                "account_id": account.id,
+                "subject": "Missing time",
+                "sender": "ops@example.com",
+                "snippet": "Timestamp is absent.",
+            }
+        )
     )
 
     expected = fallback_now.replace(tzinfo=None)
@@ -187,7 +196,7 @@ def test_process_email_rolls_back_failed_topic_capture(monkeypatch):
     monkeypatch.setattr(
         processor.EmailProcessor,
         "_evaluate_rules",
-        lambda self, email_data: models.Priority.DIGEST,
+        lambda self, mail: models.Priority.DIGEST,
     )
 
     def raise_topic_failure(self, *args, **kwargs):
@@ -196,14 +205,16 @@ def test_process_email_rolls_back_failed_topic_capture(monkeypatch):
     monkeypatch.setattr(topic_service.TopicService, "capture_email_topics", raise_topic_failure)
 
     email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-topic-failure",
-            "account_id": account.id,
-            "subject": "Hiring update",
-            "sender": "recruiter@example.com",
-            "snippet": "Interview loop is moving ahead.",
-            "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-topic-failure",
+                "account_id": account.id,
+                "subject": "Hiring update",
+                "sender": "recruiter@example.com",
+                "snippet": "Interview loop is moving ahead.",
+                "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
+            }
+        )
     )
 
     assert email.message_id == "msg-topic-failure"
@@ -247,18 +258,20 @@ def test_process_email_passes_character_guidance_to_classifier(monkeypatch):
             captured["system_prompt"] = system_prompt
             return models.Priority.IMPORTANT, "Launch blocker", models.ConfidenceLevel.HIGH
 
-    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, email_data: None)
+    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: None)
     monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: FakeLLM())
 
     email = processor.EmailProcessor(db).process_email(
-        {
-            "message_id": "msg-agent-guidance",
-            "account_id": account.id,
-            "subject": "Production launch issue",
-            "sender": "ceo@example.com",
-            "snippet": "The release is blocked until we fix checkout.",
-            "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-agent-guidance",
+                "account_id": account.id,
+                "subject": "Production launch issue",
+                "sender": "ceo@example.com",
+                "snippet": "The release is blocked until we fix checkout.",
+                "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
+            }
+        )
     )
 
     assert email.priority == models.Priority.IMPORTANT
@@ -304,20 +317,22 @@ def test_process_email_routes_llm_classification_through_runtime_adapter(monkeyp
         def get_context_data(self):
             return {"calendar": [], "tasks": []}
 
-    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, email_data: None)
+    monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: None)
     monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: FakeLLM())
     monkeypatch.setattr(processor.EmailProcessor, "_get_planner", lambda self: FakePlanner())
 
     proc = processor.EmailProcessor(db)
     email = proc.process_email(
-        {
-            "message_id": "msg-runtime-adapter",
-            "account_id": account.id,
-            "subject": "Production launch issue",
-            "sender": "ceo@example.com",
-            "snippet": "The release is blocked until we fix checkout.",
-            "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
-        }
+        IncomingMail.from_mapping(
+            {
+                "message_id": "msg-runtime-adapter",
+                "account_id": account.id,
+                "subject": "Production launch issue",
+                "sender": "ceo@example.com",
+                "snippet": "The release is blocked until we fix checkout.",
+                "received_at": datetime(2026, 4, 8, 9, 0, tzinfo=UTC),
+            }
+        )
     )
 
     assert email.priority == models.Priority.IMPORTANT

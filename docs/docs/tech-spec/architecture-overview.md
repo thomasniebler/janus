@@ -51,7 +51,7 @@ Rule for background code: open a session per unit of work and close it in `final
 | Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py`, `injection_guard.py` |
 | Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py`, `builtin_trigger_types.py`, `vacation_triggers.py` |
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
-| Mail | `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
+| Mail | `incoming_mail.py`, `imap_service.py`, `graph_mail_service.py`, `processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |
 | Messaging | `whatsapp_neonize.py`, `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
 | LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py` |

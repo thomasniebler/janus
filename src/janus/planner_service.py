@@ -3,6 +3,8 @@
 import logging
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.orm import Session
+
 from janus import database, event_logger, models, planner_trigger_events, reminder_service, status_service
 from janus.connectors import google, google_errors, jira, microsoft_calendar
 from janus.planner_trigger_events import CALENDAR_EVENT_FIELDS, TASK_FIELDS, PendingPlannerEvent
@@ -24,7 +26,7 @@ logger = logging.getLogger(__name__)
 class PlannerService:
     """Service for managing planner synchronizations."""
 
-    def __init__(self, db=None):
+    def __init__(self, db: Session | None = None) -> None:
         """Initializes the PlannerService.
 
         Args:

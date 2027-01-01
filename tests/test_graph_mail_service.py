@@ -45,7 +45,9 @@ def _item(n, received):
         "id": f"graph-{n}",
         "internetMessageId": f"<m{n}@x>",
         "subject": f"Hello {n}",
-        "from": {"emailAddress": {"address": "a@b.c"}},
+        "from": {"emailAddress": {"address": "a@b.c", "name": "Ada"}},
+        "toRecipients": [{"emailAddress": {"address": "me@x.y"}}],
+        "ccRecipients": [{"emailAddress": {"address": "boss@x.y"}}, {"emailAddress": {}}],
         "receivedDateTime": received,
         "body": {"content": "Body text"},
     }
@@ -59,13 +61,15 @@ def test_sync_hands_over_mail_and_advances_the_cursor(db, monkeypatch):
     monkeypatch.setattr(graph_mail_service.database, "SessionLocal", lambda: _SessionProxy(db))
     seen = []
 
-    count = monitor.sync(lambda data, mon: (seen.append(data), _store(db, account, data["message_id"])))
+    count = monitor.sync(lambda data, mon: (seen.append(data), _store(db, account, data.message_id)))
 
     assert count == 2
-    assert [e["message_id"] for e in seen] == ["<m1@x>", "<m2@x>"]
-    assert seen[0]["graph_message_id"] == "graph-1"
-    assert seen[0]["sender"] == "a@b.c"
-    assert "uid" not in seen[0]
+    assert [e.message_id for e in seen] == ["<m1@x>", "<m2@x>"]
+    assert seen[0].graph_message_id == "graph-1"
+    assert seen[0].sender == "a@b.c"
+    assert (seen[0].sender_name, seen[0].recipients) == ("Ada", ("me@x.y", "boss@x.y"))
+    assert seen[0].snippet == "Body text"
+    assert seen[0].uid is None
     assert account.sync_cursor == "2026-11-12T11:30:00Z"
     assert client.closed is True
 
@@ -88,7 +92,7 @@ def test_first_sync_keeps_only_the_newest_messages_and_asks_newest_first(db, mon
     client = _FakeClient(items)
     monitor = graph_mail_service.GraphMailMonitor(account, client_factory=lambda: client)
 
-    assert [e["graph_message_id"] for e in monitor.fetch_new()] == ["graph-3", "graph-4"]
+    assert [e.graph_message_id for e in monitor.fetch_new()] == ["graph-3", "graph-4"]
     assert client.newest_first is True
     assert client.max_pages == 1
 
@@ -139,7 +143,7 @@ def test_already_stored_mail_is_not_handed_over_again(db, monkeypatch):
     monkeypatch.setattr(graph_mail_service.database, "SessionLocal", lambda: _SessionProxy(db))
     seen = []
 
-    count = monitor.sync(lambda data, mon: (seen.append(data["message_id"]), _store(db, account, data["message_id"])))
+    count = monitor.sync(lambda data, mon: (seen.append(data.message_id), _store(db, account, data.message_id)))
 
     assert count == 1
     assert seen == ["<m2@x>"]
@@ -155,9 +159,9 @@ def test_a_failed_message_holds_the_cursor_and_is_skipped_after_three_polls(db, 
     seen = []
 
     def fails_on_the_first(data, mon):
-        seen.append(data["message_id"])
-        if data["message_id"] != "<m1@x>":
-            _store(db, account, data["message_id"])
+        seen.append(data.message_id)
+        if data.message_id != "<m1@x>":
+            _store(db, account, data.message_id)
 
     monitor.sync(fails_on_the_first)
     assert account.sync_cursor == "2026-11-12T09:00:00Z"

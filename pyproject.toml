@@ -185,6 +185,7 @@ source_modules = [
   "janus.graph_mail_service",
   "janus.guarded_tools",
   "janus.imap_service",
+  "janus.incoming_mail",
   "janus.injection_guard",
   "janus.outbound_guard",
   "janus.parked_approvals",
@@ -568,7 +569,11 @@ rule = "janus-route-without-auth-dependency"
 [tool.mypy]
 files = [
   "src/janus/capability_profile.py",
+  "src/janus/graph_mail_service.py",
+  "src/janus/imap_service.py",
+  "src/janus/incoming_mail.py",
   "src/janus/plan_graph.py",
+  "src/janus/processor.py",
   "src/janus/prompt_injection.py",
   "src/janus/prompt_injection_rules.py",
   "src/janus/prompt_injection_text.py",
@@ -591,9 +596,9 @@ files = [
 follow_imports = "silent"
 plugins = ["pydantic.mypy"]
 # Type checking (JAN-260), `task typecheck` and CI. Strict, but only on the modules in
-# `files`: schemas, pure helpers, and runtime contracts. Modules that read ORM
-# attributes wait for the janus.models package to move from Column(...) to Mapped[...]:
-# until then mypy types every attribute as Column[...] rather than its value.
+# `files`: schemas, pure helpers, runtime contracts and mail ingestion. A module that
+# reads ORM attributes joins once its models use Mapped[...] (models/email.py does):
+# a Column(...) attribute is typed as Column[...] rather than its value.
 # Grow `files` one module at a time; never add ignore_errors or blanket Any casts.
 python_version = "3.12"
 strict = true
@@ -601,8 +606,8 @@ strict = true
 [[tool.mypy.overrides]]
 ignore_missing_imports = true
 # google-re2 ships no type stubs; prompt_injection.py describes the part it uses
-# with a Protocol.
-module = ["re2"]
+# with a Protocol. IMAPClient ships none either.
+module = ["imapclient", "re2"]
 
 [tool.ruff]
 # Semgrep rule fixtures are deliberately incomplete snippets (JAN-267).
