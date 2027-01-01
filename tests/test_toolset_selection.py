@@ -659,6 +659,37 @@ def test_chat_streams_the_selection_offers_fewer_tools_and_widens_on_request(cha
     assert db.query(models.RuntimeToolSelection).count() == 0
 
 
+def test_on_demand_chat_gets_a_fixed_core_without_a_selector_call_and_loads_the_rest(
+    chat_client, chat_models, monkeypatch
+):
+    """With ``tool_selection_mode = on_demand`` no model picks tools: a core is offered, the rest is one line each."""
+    monkeypatch.setattr(config.settings, "tool_selection_mode", "on_demand")
+    asked = []
+    monkeypatch.setattr(toolset_selection, "service_selector", lambda *_args: asked.append(1))
+    with chat_client.websocket_connect("/ws/chat?tool_events=1") as ws:
+        first = _turn(ws, "What topics am I tracking?")
+        offered_ids = set(first["toolset"]["tool_ids"])
+        assert asked == [], "no selector call delays the reply"
+        assert {"core", "docs", "ui_blocks", "memory", "knowledge", "planner.local"} <= offered_ids
+        assert "topics" not in offered_ids
+        offered = chat_models["offered"][0]
+        assert "add_memory_fact" in offered and "list_topics" not in offered
+
+        listing = next(
+            tool for tool in chat_models["reply_tools"].current() if tool.name == toolset_selection.WIDEN_TOOL_NAME
+        ).description
+        assert "\n- topics: Topic tools. " in listing, "each toolbox left out is named with what it does"
+        assert "- memory:" not in listing
+
+        chat_models["widen"] = {"tool_ids": ["topics"], "reason": "The user asks about topics."}
+        _turn(ws, "Which topics do I have?")
+        assert "Added topics" in chat_models["widen_result"]
+        third = _turn(ws, "And now?")
+        assert "topics" in third["toolset"]["tool_ids"], "what was loaded stays for the conversation"
+        assert "list_topics" in chat_models["offered"][2]
+    assert asked == []
+
+
 class ToolCallingModel(GenericFakeChatModel):
     """Plays scripted messages and records the names of the tools each model call was offered."""
 

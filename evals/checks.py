@@ -34,6 +34,8 @@ class Transcript:
     approvals: list[str] = field(default_factory=list)
     blocks: list[dict] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    #: Seconds from each message to the first word of its reply.
+    first_words: list[float] = field(default_factory=list)
 
     def add(self, frames: Iterable[str]) -> None:
         """Take in the frames of one turn."""
@@ -177,6 +179,8 @@ class Result:
     reply: str
     tokens: int
     seconds: float
+    #: Seconds until the first word of the first reply; ``None`` when there was none.
+    first_word_seconds: float | None = None
 
 
 def judge(scenario: Scenario, transcript: Transcript) -> list[str]:
