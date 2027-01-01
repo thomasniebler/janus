@@ -5,6 +5,7 @@ import threading
 import time
 
 import pytest
+from langchain_core.callbacks import Callbacks
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
@@ -154,3 +155,21 @@ def test_a_call_with_broken_arguments_is_told_to_the_model_and_is_no_answer():
     assert [event["data"]["output"] for event in streamed if event["event"] == "on_tool_end"][0].startswith(
         "The arguments"
     )
+
+
+def test_a_tool_runs_under_the_id_its_events_carry():
+    """The approval gate inside a tool asks the user only once the start event of its own run id went out."""
+    seen = []
+
+    @tool
+    def work(callbacks: Callbacks = None) -> str:
+        """Do the work."""
+        seen.append(str(callbacks.parent_run_id))
+        return "ok"
+
+    events = _events(
+        AgentLoop(_Scripted(responses=[_asks("work"), AIMessage(content="Done.")]), [work], AGENT_PROMPT, max_steps=3)
+    )
+
+    started = [event["run_id"] for event in events if event["event"] == "on_tool_start"]
+    assert seen == started and len(started) == 1

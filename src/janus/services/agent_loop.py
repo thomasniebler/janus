@@ -176,12 +176,17 @@ class AgentLoop:
                 result.output = message_text(message)
                 break
             for action in actions:
-                call_run = uuid.uuid4().hex
+                # The tool's own run carries the id of its events: the approval gate inside the tool waits for
+                # the start event of exactly that id before it asks the user.
+                call_uuid = uuid.uuid4()
+                call_run = str(call_uuid)
                 yield _event("on_tool_start", action.tool, call_run, input=action.tool_input)
                 refusal = self._refusal(action)
                 try:
                     if refusal is None:
-                        observation = await self._by_name[action.tool].ainvoke(action.tool_input)
+                        observation = await self._by_name[action.tool].ainvoke(
+                            action.tool_input, config={"run_id": call_uuid}
+                        )
                     else:
                         observation = refusal
                 except Exception as error:
