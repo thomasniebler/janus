@@ -115,7 +115,7 @@ def classify(db: Any, account: Any, classifier: Any, labelled: LabelledMail, *, 
         headers=labelled.headers,
     )
     found = signals.of(db, mail, account) if use_signals else None
-    if found is not None and found.bulk:
+    if found is not None and found.digest_reason:
         return {"name": labelled.name, "expected": labelled.expected, "got": "digest", "by": "signals"}
     data = mail.summary() | ({"signals": found.lines()} if found is not None else {})
     priority, _reason, _confidence = classifier.classify_email(data, CONTEXT)

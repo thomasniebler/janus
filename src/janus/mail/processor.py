@@ -205,8 +205,8 @@ class EmailProcessor:
         signals = None
         if priority is None:
             signals = mail_signals.of(self.db, mail, self.db.get(models.EmailAccount, mail.account_id))
-            if signals.bulk:
-                priority, reasoning = models.Priority.DIGEST, mail_signals.BULK_REASON
+            if signals.digest_reason:
+                priority, reasoning = models.Priority.DIGEST, signals.digest_reason
                 confidence = models.ConfidenceLevel.MEDIUM
 
         if priority is None and signals is not None:

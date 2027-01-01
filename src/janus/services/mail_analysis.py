@@ -112,12 +112,14 @@ class MailAnalysis:
         - Requires immediate action or response.
         - High urgency (e.g., server down, payment failed, urgent request from boss).
         - Time-sensitive meetings or alerts.
-        - Related to today's meetings or current active tasks.
+        - Changes or needs something for today's meetings or current active tasks.
 
         CRITERIA for DIGEST:
         - Newsletters, promotional offers, or updates.
         - Low urgency information.
         - Can be read later in the day without consequence.
+        - Information only: nothing to decide, answer or do (a daily agenda, a statement, a receipt).
+        - Advertising, however urgent its wording: a deadline for an offer is not a deadline of the user.
 
         CURRENT CONTEXT:
         {context_text}
