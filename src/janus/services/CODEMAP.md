@@ -18,7 +18,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 ## Where to look
 
 - Router for a service -> `../api/CODEMAP.md`; toolbox using it -> `../agent_toolboxes/`
-- Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py`
+- Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py` (`ChatSession`); what a client of a session is -> `../websocket/chat_transport.py`
 - Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
 - Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
