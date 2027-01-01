@@ -209,6 +209,12 @@ utility model (Settings → AI & Models) picks the toolboxes the request needs.
   missing ones itself with `request_tools` and goes on in the same reply.
 - An administrator can turn selection off with `tool_selection_enabled =
   false`.
+- **Loading on demand** (`tool_selection_mode = "on_demand"`, chat only): no
+  call picks tools before the reply. Every message gets the same small set
+  (memory, knowledge search, your tasks, reading mail, besides the ones always
+  offered), and Janus loads any other toolbox with `request_tools` the moment
+  it needs it. What it loaded stays for the conversation. The reply starts
+  sooner, and the fixed set lets the provider cache the prompt.
 
 ## Toolbox reference
 

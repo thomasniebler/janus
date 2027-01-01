@@ -274,7 +274,9 @@ async def _select_chat_toolset(
     )
     previous = toolset_store.latest_for_task(db, user.id, task_id)
     selector = None
-    if utility_llm is not None and toolset_selection.needs_selector(candidates):
+    if config.settings.tool_selection_mode == "on_demand":
+        selector = toolset_selection.core_selector  # no model call before the reply
+    elif utility_llm is not None and toolset_selection.needs_selector(candidates):
         try:
             # Its own client with a hard request timeout, so a hung provider frees its slot (JAN-300).
             bounded = toolset_selection.utility_service(db, config.settings.tool_selection_timeout_seconds)

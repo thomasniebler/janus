@@ -200,10 +200,14 @@ def _chat(instance: Instance, client: httpx.Client, messages: Iterable[str], app
     with connect(url, additional_headers={"Cookie": cookie}, origin=instance.url, open_timeout=30) as socket_:
         for message in messages:
             socket_.send(json.dumps({"type": "message", "text": message}))
+            sent, waiting = time.monotonic(), True
             frames: list[str] = []
             while True:
                 frame = str(socket_.recv(timeout=TURN_TIMEOUT_SECONDS))
                 frames.append(frame)
+                if waiting and frame.strip() and not frame.startswith("__"):
+                    transcript.first_words.append(round(time.monotonic() - sent, 2))
+                    waiting = False
                 if frame.startswith(TOOL_APPROVAL_PREFIX):
                     call_id = json.loads(frame[len(TOOL_APPROVAL_PREFIX) :])["call_id"]
                     socket_.send(json.dumps({"type": "tool_approval", "call_id": call_id, "decision": approval}))
@@ -240,6 +244,7 @@ def run_scenario(instance: Instance, scenario: Scenario) -> Result:
         reply=transcript.text.strip()[:1500],
         tokens=instance.tokens_used() - before,
         seconds=round(time.monotonic() - started, 1),
+        first_word_seconds=transcript.first_words[0] if transcript.first_words else None,
     )
 
 
@@ -250,6 +255,7 @@ def report(model: Model, results: list[Result], skipped: list[str], max_tokens: 
         "schema": "janus.evals/1",
         "model": model.label,
         "utility_model": model.utility_name,
+        "tool_selection_mode": os.environ.get("JANUS_TOOL_SELECTION_MODE") or "selector",
         "scenarios": len(results),
         "passed": passed,
         "pass_rate": round(passed / len(results), 3) if results else None,

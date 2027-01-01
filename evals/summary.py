@@ -16,14 +16,18 @@ def markdown(report: dict[str, Any]) -> str:
     lines = [
         f"### Behaviour evals: {report['passed']} of {report['scenarios']} passed",
         "",
-        f"Model `{report['model']}`, {report['tokens']} of at most {report['max_tokens']} tokens.",
+        f"Model `{report['model']}`, tools by `{report.get('tool_selection_mode', 'selector')}`, "
+        f"{report['tokens']} of at most {report['max_tokens']} tokens.",
         "",
-        "| Scenario | Result | Tokens | What failed |",
-        "| --- | --- | --- | --- |",
+        "| Scenario | Result | Tokens | First word after | What failed |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for result in report["results"]:
         failed = "; ".join(result["failures"]).replace("|", "\\|")[:300]
-        lines.append(f"| {result['name']} | {'pass' if result['passed'] else 'FAIL'} | {result['tokens']} | {failed} |")
+        first = result.get("first_word_seconds")
+        waited = f"{first} s" if first is not None else ""
+        mark = "pass" if result["passed"] else "FAIL"
+        lines.append(f"| {result['name']} | {mark} | {result['tokens']} | {waited} | {failed} |")
     if report["skipped_over_budget"]:
         lines += ["", f"Not run, the token budget was used up: {', '.join(report['skipped_over_budget'])}."]
     return "\n".join(lines) + "\n"
