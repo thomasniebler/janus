@@ -11,7 +11,6 @@ import {
   Monitor,
   Palette,
   Shield,
-  Sparkles,
   UserRound,
   Wrench,
 } from 'lucide-react';
@@ -40,7 +39,6 @@ import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
 import { badgeOf, suggestionCount, useSuggestionCounts } from '../components/features/suggestionCounts';
 import { peerQuestionBadgeLabel, useWaitingPeerQuestionCount } from '../components/features/peerQuestionCount';
-import { SkillManager } from '../components/features/SkillManager';
 import { SubTabs } from '../components/ui/SubTabs';
 import { useTabbedPageContext } from '../hooks/pageContextSections';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
@@ -179,7 +177,6 @@ const Settings: React.FC = () => {
       title: 'Assistant',
       items: [
         { ...page('character', 'Character', UserRound), ...badgeOf(suggestionCount(suggestions, 'character')) },
-        { ...page('skills', 'Skills', Sparkles), ...badgeOf(suggestionCount(suggestions, 'skills')) },
       ],
     },
     { title: 'Account', items: [page('security', 'Security', Shield), page('appearance', 'Appearance', Palette)] },
@@ -314,12 +311,6 @@ const Settings: React.FC = () => {
             </ErrorBoundary>
             <ErrorBoundary title="Adaptive character state crashed">
               <CharacterStateManager />
-            </ErrorBoundary>
-          </Panel>
-
-          <Panel id="skills" active={activeTab === 'skills'}>
-            <ErrorBoundary title="Skill management crashed">
-              <SkillManager isAdmin={isAdmin} />
             </ErrorBoundary>
           </Panel>
 

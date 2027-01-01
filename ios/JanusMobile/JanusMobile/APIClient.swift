@@ -127,9 +127,8 @@ final class APIClient {
         try await get("/api/skills/suggestions")
     }
 
-    func dismissSkillSuggestion(_ key: String) async throws {
-        let body = try JSONEncoder().encode(SkillSuggestionDismiss(key: key))
-        _ = try await send("/api/skills/suggestions/dismiss", method: "POST", body: body, auth: .session)
+    func dismissSkillSuggestion(_ id: Int) async throws {
+        _ = try await send("/api/skills/suggestions/\(id)/dismiss", method: "POST", auth: .session)
     }
 
     // MARK: Inbox

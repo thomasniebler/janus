@@ -42,8 +42,8 @@ export const proposalBadgeLabel = (count: number): string =>
 /**
  * Shared primary navigation used by all shells. Each entry carries the number of things that wait
  * for the user on its page: threads with something new from Janus (Chat), suggested tasks and events
- * (Day), wiki changes and duplicates (Memory), coaches' questions (Coaches), suggested
- * automations (Automations), and on Settings suggested skills and character changes plus questions from peers.
+ * (Day), suggested skills, wiki changes and duplicates (Memory), coaches' questions (Coaches), suggested
+ * automations (Automations), and on Settings character changes plus questions from peers.
  * History is listed only while it is switched on.
  */
 export const useNavItems = (): NavItem[] => {
@@ -56,13 +56,12 @@ export const useNavItems = (): NavItem[] => {
   return useMemo(() => {
     const waiting: Record<string, NavCount[]> = {
       '/chat': [{ count: newConversations, label: newConversationsBadgeLabel(newConversations) }],
-      '/memory': [suggestionCount(suggestions, 'wiki'), suggestionCount(suggestions, 'knowledge')],
+      '/memory': [suggestionCount(suggestions, 'skills'), suggestionCount(suggestions, 'wiki'), suggestionCount(suggestions, 'knowledge')],
       '/day': [suggestionCount(suggestions, 'planner')],
       '/coaches': [{ count: coachQuestions, label: coachQuestionBadgeLabel(coachQuestions) }],
       '/automations': [{ count: openProposals, label: proposalBadgeLabel(openProposals) }],
       '/settings': [
         { count: waitingQuestions, label: peerQuestionBadgeLabel(waitingQuestions) },
-        suggestionCount(suggestions, 'skills'),
         suggestionCount(suggestions, 'character'),
       ],
     };

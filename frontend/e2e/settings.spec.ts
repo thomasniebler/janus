@@ -259,7 +259,7 @@ test.describe('Settings page', () => {
       content: '# E2E skill\n\nNothing to see here.',
     });
 
-    await page.goto('/settings?tab=skills');
+    await page.goto('/memory?tab=skills');
     await expect(page.getByRole('tab', { name: 'Skills' })).toHaveAttribute('aria-selected', 'true');
     const row = page.getByRole('row').filter({ hasText: name });
     await expect(row).toBeVisible();

@@ -1,13 +1,10 @@
 """Schemas for agent skills."""
 
 from datetime import datetime
-from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
 _SKILL_NAME_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-#: A tool routine from a skill suggestion: 2-8 tool registry names, in order.
-SourceTools = Annotated[list[Annotated[str, Field(min_length=1, max_length=200)]], Field(min_length=2, max_length=8)]
 
 
 class SkillCreate(BaseModel):
@@ -17,8 +14,8 @@ class SkillCreate(BaseModel):
     description: str
     license: str | None = None
     content: str = Field(min_length=1)
-    #: The suggestion routine this skill was drafted from, if any.
-    source_tools: SourceTools | None = None
+    #: The suggestion this skill was written for, if any; saving closes it.
+    suggestion_id: int | None = None
 
 
 class SkillUpdate(BaseModel):
@@ -28,8 +25,8 @@ class SkillUpdate(BaseModel):
     description: str | None = None
     license: str | None = None
     content: str | None = Field(default=None, min_length=1)
-    #: A suggestion routine this edit extends the skill with; added to the recorded routines.
-    source_tools: SourceTools | None = None
+    #: The suggestion this edit takes over, if any; saving closes it.
+    suggestion_id: int | None = None
 
 
 class SkillSummary(BaseModel):
@@ -49,8 +46,6 @@ class SkillDetail(SkillSummary):
     """Detailed schema for reading a single skill."""
 
     content: str
-    #: Tool routines the skill was drafted or extended from (skill suggestions).
-    source_routines: list[list[str]] | None = None
 
 
 class RemoteSkillSummary(BaseModel):

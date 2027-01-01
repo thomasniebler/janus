@@ -1,108 +1,92 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { skillApi } from '../../api';
 import { skillSuggestionsApi, type SkillSuggestion } from '../../skillSuggestionsApi';
-import { SkillSuggestions } from './SkillSuggestions';
+import { SkillSuggestions, SkillSuggestionThreshold } from './SkillSuggestions';
+import { skillSuggestion } from './skillSuggestionFixtures';
 
-// Spies on the shared object (not vi.mock): with `isolate: false`, SkillManager's tests may load this
-// component with the real module first in the same worker.
+// Spies on the shared objects (not vi.mock): with `isolate: false`, SkillManager.test loads this component with the real API.
+const response = <T,>(data: T): AxiosResponse<T> => ({ data }) as AxiosResponse<T>;
+
 beforeEach(() => {
-  vi.spyOn(skillSuggestionsApi, 'list');
-  vi.spyOn(skillSuggestionsApi, 'dismiss');
-  vi.spyOn(skillSuggestionsApi, 'intents').mockResolvedValue(response({ intents: {} }));
+  vi.spyOn(skillSuggestionsApi, 'list').mockResolvedValue(response([skillSuggestion()]));
+  vi.spyOn(skillSuggestionsApi, 'dismiss').mockResolvedValue(response(undefined));
+  vi.spyOn(skillSuggestionsApi, 'getMinChats').mockResolvedValue(response({ min_chats: 5 }));
+  vi.spyOn(skillSuggestionsApi, 'setMinChats').mockResolvedValue(response({ min_chats: 10 }));
+  vi.spyOn(skillApi, 'createSkill').mockResolvedValue(response({}) as never);
+  vi.spyOn(skillApi, 'updateSkill').mockResolvedValue(response({}) as never);
 });
 afterEach(() => vi.restoreAllMocks());
 
-const response = <T,>(data: T): AxiosResponse<T> => ({ data }) as AxiosResponse<T>;
-
-const suggestion: SkillSuggestion = {
-  key: 'k1',
-  tools: ['search_mail', 'create_task'],
-  optional: [false, false],
-  turns: 8,
-  chats: 6,
-  examples: ['Invoices', 'Travel'],
-  requests: [],
-  intent: 'Turn invoice mails into tasks',
-  extends: null,
-  brief: 'Janus handled these requests with the tools search_mail -> create_task ...',
+const show = (children: React.ReactNode) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 };
 
-const renderIt = (onDraft = vi.fn(), onExtend = vi.fn()) => {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-      <SkillSuggestions onDraft={onDraft} onExtend={onExtend} />
-    </QueryClientProvider>
-  );
-  return { onDraft, onExtend };
+const renderIt = (suggestions?: SkillSuggestion[]) => {
+  if (suggestions) vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response(suggestions));
+  const onChange = vi.fn();
+  show(<SkillSuggestions onChange={onChange} />);
+  return onChange;
 };
 
 describe('SkillSuggestions', () => {
   it('renders nothing without suggestions', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([]));
-    renderIt();
-    await vi.waitFor(() => expect(skillSuggestionsApi.list).toHaveBeenCalled());
+    renderIt([]);
+    await waitFor(() => expect(skillSuggestionsApi.list).toHaveBeenCalled());
     expect(screen.queryByTestId('skill-suggestions')).not.toBeInTheDocument();
   });
 
-  it('shows the routine and hands its brief to the designer', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([suggestion]));
-    const { onDraft } = renderIt();
-    const user = userEvent.setup();
-    expect(await screen.findByText('search_mail → create_task')).toBeInTheDocument();
-    expect(screen.getByText('Turn invoice mails into tasks')).toBeInTheDocument();
-    expect(screen.getByText(/In 6 chats, e.g. Invoices, Travel/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Draft skill' }));
-    expect(onDraft).toHaveBeenCalledWith(suggestion.brief, ['search_mail', 'create_task']);
-    expect(skillSuggestionsApi.intents).not.toHaveBeenCalled();
-  });
-
-  it('marks optional steps and shows what the user asked', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(
-      response([{ ...suggestion, tools: ['search_mail', 'create_task', 'notify'], optional: [false, false, true], requests: ['Make tasks from invoices'] }])
-    );
+  it('says what the skill is for and what would change, and saves it with one press', async () => {
     renderIt();
-    expect(await screen.findByText('search_mail → create_task → (notify)')).toBeInTheDocument();
-    expect(screen.getByText('You asked: “Make tasks from invoices”')).toBeInTheDocument();
+    expect(await screen.findByText('Turn new invoices into tasks with a due date')).toBeInTheDocument();
+    expect(screen.getByText(/You asked for this in 6 chats, last on/)).toBeInTheDocument();
+    expect(screen.getByText('Look for invoices in all mailboxes.')).toBeInTheDocument();
+    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([]));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Save skill' }));
+    await waitFor(() => expect(screen.queryByTestId('skill-suggestions')).not.toBeInTheDocument());
+    const { name, description, content, id } = skillSuggestion();
+    expect(skillApi.createSkill).toHaveBeenCalledWith({ name, description, content, suggestion_id: id });
   });
 
-  it('offers to extend the library skill that already covers part of the routine', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([{ ...suggestion, extends: { id: 7, name: 'mail-triage' } }]));
-    const { onDraft, onExtend } = renderIt();
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Extend mail-triage' }));
-    expect(onExtend).toHaveBeenCalledWith(7, suggestion.brief, ['search_mail', 'create_task']);
-    expect(onDraft).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Draft skill' })).not.toBeInTheDocument();
+  it('saves a new version of the skill it extends, and says which', async () => {
+    renderIt([skillSuggestion({ extends_skill_id: 4, name: 'mail-triage' })]);
+    expect(await screen.findByText(/Changes your skill mail-triage/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Save skill' }));
+    await waitFor(() => expect(skillApi.updateSkill).toHaveBeenCalledWith(4, expect.objectContaining({ suggestion_id: 7 })));
+    expect(skillApi.createSkill).not.toHaveBeenCalled();
   });
 
-  it('asks the model once for missing goals and reloads the suggestions when it wrote some', async () => {
-    vi.mocked(skillSuggestionsApi.list)
-      .mockResolvedValueOnce(response([{ ...suggestion, intent: null }]))
-      .mockResolvedValue(response([suggestion]));
-    vi.mocked(skillSuggestionsApi.intents).mockResolvedValue(response({ intents: { k1: 'Turn invoice mails into tasks' } }));
-    renderIt();
-    expect(await screen.findByText('Turn invoice mails into tasks')).toBeInTheDocument();
-    expect(skillSuggestionsApi.intents).toHaveBeenCalledTimes(1);
-    expect(skillSuggestionsApi.list).toHaveBeenCalledTimes(2);
+  it('hands the skill over to be changed', async () => {
+    const onChange = renderIt();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Change it' }));
+    expect(onChange).toHaveBeenCalledWith(skillSuggestion());
   });
 
-  it('does not retry when no goal could be written', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([{ ...suggestion, intent: null }]));
-    renderIt();
-    expect(await screen.findByText('search_mail → create_task')).toBeInTheDocument();
-    await vi.waitFor(() => expect(skillSuggestionsApi.intents).toHaveBeenCalledTimes(1));
-    expect(skillSuggestionsApi.list).toHaveBeenCalledTimes(1);
-  });
-
-  it('dismisses a suggestion', async () => {
-    vi.mocked(skillSuggestionsApi.list).mockResolvedValue(response([suggestion]));
-    vi.mocked(skillSuggestionsApi.dismiss).mockResolvedValue(response(undefined) as never);
+  it('closes what is not useful, and says when that failed', async () => {
+    vi.mocked(skillSuggestionsApi.dismiss).mockRejectedValueOnce(new Error('down'));
     renderIt();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Not now' }));
-    expect(skillSuggestionsApi.dismiss).toHaveBeenCalledWith('k1');
+    await user.click(await screen.findByRole('button', { name: 'Not useful' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That did not work');
+    await user.click(screen.getByRole('button', { name: 'Not useful' }));
+    await waitFor(() => expect(skillSuggestionsApi.dismiss).toHaveBeenCalledTimes(2));
+    expect(skillSuggestionsApi.dismiss).toHaveBeenLastCalledWith(7);
+  });
+});
+
+describe('SkillSuggestionThreshold', () => {
+  it('shows and saves how often is enough', async () => {
+    show(<SkillSuggestionThreshold />);
+    const select = await screen.findByLabelText('Suggest a skill when I ask for the same thing in');
+    expect(select).toHaveValue('5');
+    vi.mocked(skillSuggestionsApi.getMinChats).mockResolvedValue(response({ min_chats: 10 }));
+    await userEvent.setup().selectOptions(select, '10 chats');
+    expect(skillSuggestionsApi.setMinChats).toHaveBeenCalledWith(10);
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveValue('10');
   });
 });

@@ -3,51 +3,38 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from 'storybook/test';
 import type { SkillSuggestion } from '../../skillSuggestionsApi';
 import { withQueryData } from '../../test/storybookQueryClient';
-import { SkillSuggestions } from './SkillSuggestions';
-
-const suggestions: SkillSuggestion[] = [
-  {
-    key: 'a',
-    tools: ['search_mail', 'read_email', 'create_task'],
-    optional: [false, false, true],
-    turns: 9,
-    chats: 7,
-    examples: ['Invoices from ACME', 'Travel receipts', 'Contract renewal'],
-    requests: ['Make tasks from the new invoices', 'Anything to pay this week?'],
-    intent: 'Turn incoming invoices into planner tasks',
-    extends: null,
-    brief: 'Goal (as Janus understood it): Turn incoming invoices into planner tasks. ...',
-  },
-  {
-    key: 'b',
-    tools: ['list_events', 'draft_reply', 'send_reply'],
-    optional: [false, false, false],
-    turns: 5,
-    chats: 5,
-    examples: ['Meeting reschedule'],
-    requests: ['Move my 3pm and tell them'],
-    intent: null,
-    extends: { id: 4, name: 'meeting-replies' },
-    brief: '...',
-  },
-];
+import { SkillSuggestions, SkillSuggestionThreshold } from './SkillSuggestions';
+import { skillSuggestion } from './skillSuggestionFixtures';
 
 const seed = (data: SkillSuggestion[]) => (queryClient: QueryClient) => {
-  queryClient.setQueryData(['skill-suggestions'], data);
+  queryClient.setQueryData(['skill-suggestions', 'list'], data);
+  queryClient.setQueryData(['skill-suggestions', 'settings'], 5);
 };
 
 const meta = {
   title: 'Features/SkillSuggestions',
   component: SkillSuggestions,
-  args: { onDraft: fn(), onExtend: fn() },
+  args: { onChange: fn() },
 } satisfies Meta<typeof SkillSuggestions>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** A new routine with its goal and an optional last step, and one that extends a library skill (goal not written yet). */
-export const WithSuggestions: Story = { decorators: [withQueryData(seed(suggestions))] };
+/** One finished skill. */
+export const OneSuggestion: Story = { decorators: [withQueryData(seed([skillSuggestion()]))] };
 
-/** No routine repeated often enough: the card is not shown at all. */
+/** A new skill, and a new version of one in the library. */
+export const NewAndExtended: Story = {
+  decorators: [
+    withQueryData(
+      seed([skillSuggestion(), skillSuggestion({ id: 8, goal: 'Answer meeting invitations', name: 'meeting-replies', extends_skill_id: 4, chats: 5 })])
+    ),
+  ],
+};
+
+/** Nothing worth suggesting: the card is not shown at all. */
 export const NoSuggestions: Story = { decorators: [withQueryData(seed([]))] };
+
+/** How often is enough. */
+export const Threshold: Story = { decorators: [withQueryData(seed([]))], render: () => <SkillSuggestionThreshold /> };

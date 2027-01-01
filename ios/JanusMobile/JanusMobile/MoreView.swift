@@ -73,7 +73,7 @@ struct MoreView: View {
     }
 }
 
-/// The user's skill library and the routines Janus suggests turning into skills (read-only).
+/// The user's skill library and the skills Janus suggests (read-only).
 struct SkillsView: View {
     @State private var skills: [Skill] = []
     @State private var suggestions: [SkillSuggestion] = []
@@ -92,9 +92,9 @@ struct SkillsView: View {
                 Section {
                     ForEach(suggestions) { suggestion in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: suggestion.intent ?? suggestion.tools.joined(separator: " → "))
+                            Text(verbatim: suggestion.goal)
                                 .font(.subheadline)
-                            Text(verbatim: "Seen in \(suggestion.chats) chats · \(suggestion.tools.count) steps")
+                            Text(verbatim: "Asked for in \(suggestion.chats) chats")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -107,7 +107,7 @@ struct SkillsView: View {
                 } header: {
                     Text("Suggested")
                 } footer: {
-                    Text("Turn a suggestion into a skill in the web app.")
+                    Text("Read and save a suggested skill in the web app.")
                 }
             }
             Section("Library") {
@@ -159,8 +159,8 @@ struct SkillsView: View {
 
     private func dismiss(_ suggestion: SkillSuggestion) async {
         do {
-            try await AppServices.shared.client.dismissSkillSuggestion(suggestion.key)
-            suggestions.removeAll { $0.key == suggestion.key }
+            try await AppServices.shared.client.dismissSkillSuggestion(suggestion.id)
+            suggestions.removeAll { $0.id == suggestion.id }
         } catch {
             errorMessage = error.localizedDescription
         }

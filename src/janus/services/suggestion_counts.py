@@ -24,7 +24,7 @@ def counts(db: Session, user: models.User) -> dict[str, int]:
     wiki = select(func.count(revision.id)).join(page, page.id == revision.page_id)
     return {
         "planner": pending(models.PlannerSuggestion, models.PlannerSuggestionStatus.PENDING),
-        "skills": len(skill_proposer.suggestions(db, user.id)) if user.is_admin else 0,
+        "skills": len(skill_proposer.open_suggestions(db, user)),
         "character": pending(models.CharacterStateProposal, "proposed"),
         "wiki": db.scalar(
             wiki.where(

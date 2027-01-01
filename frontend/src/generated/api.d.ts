@@ -3597,7 +3597,7 @@ export interface paths {
         };
         /**
          * List Suggestions
-         * @description The user's current suggestions (computed on request, no model call; cached intents included).
+         * @description The suggestions that wait for the user, written by the nightly memory review; empty for non-admins.
          */
         get: operations["list_suggestions_api_skills_suggestions_get"];
         put?: never;
@@ -3608,27 +3608,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/skills/suggestions/intents": {
+    "/api/skills/suggestions/settings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Generate Intents
-         * @description Write the missing intent lines with one model call; without a model, only cached lines come back.
+         * Get Settings
+         * @description The user's threshold.
          */
-        post: operations["generate_intents_api_skills_suggestions_intents_post"];
+        get: operations["get_settings_api_skills_suggestions_settings_get"];
+        /**
+         * Update Settings
+         * @description Set the user's threshold. It also hides waiting suggestions that no longer reach it.
+         */
+        put: operations["update_settings_api_skills_suggestions_settings_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/skills/suggestions/dismiss": {
+    "/api/skills/suggestions/{suggestion_id}/dismiss": {
         parameters: {
             query?: never;
             header?: never;
@@ -3639,9 +3643,9 @@ export interface paths {
         put?: never;
         /**
          * Dismiss Suggestion
-         * @description Hide a suggestion for 30 days.
+         * @description Close a suggestion as not useful. Its requests are not looked at again.
          */
-        post: operations["dismiss_suggestion_api_skills_suggestions_dismiss_post"];
+        post: operations["dismiss_suggestion_api_skills_suggestions__suggestion_id__dismiss_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10603,8 +10607,8 @@ export interface components {
             license?: string | null;
             /** Content */
             content: string;
-            /** Source Tools */
-            source_tools?: string[] | null;
+            /** Suggestion Id */
+            suggestion_id?: number | null;
         };
         /**
          * SkillDesignAssistRequest
@@ -10661,8 +10665,6 @@ export interface components {
             updated_at: string;
             /** Content */
             content: string;
-            /** Source Routines */
-            source_routines?: string[][] | null;
         };
         /**
          * SkillImportRequest
@@ -10681,57 +10683,42 @@ export interface components {
             content?: string | null;
         };
         /**
-         * SkillSuggestionDismiss
-         * @description Hide one suggestion for a while.
-         */
-        SkillSuggestionDismiss: {
-            /** Key */
-            key: string;
-        };
-        /**
-         * SkillSuggestionExtends
-         * @description A library skill that already covers part of the routine.
-         */
-        SkillSuggestionExtends: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-        };
-        /**
-         * SkillSuggestionIntents
-         * @description Intent lines by suggestion key.
-         */
-        SkillSuggestionIntents: {
-            /** Intents */
-            intents: {
-                [key: string]: string;
-            };
-        };
-        /**
          * SkillSuggestionResponse
-         * @description A repeated tool routine the user could turn into a skill, or add to an existing one.
+         * @description A written skill that waits for the user. Save it with ``POST /api/skills``, or ``PUT`` when it extends one.
          */
         SkillSuggestionResponse: {
-            /** Key */
-            key: string;
-            /** Tools */
-            tools: string[];
-            /** Optional */
-            optional: boolean[];
-            /** Turns */
-            turns: number;
+            /** Id */
+            id: number;
+            /** Goal */
+            goal: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Summary */
+            summary: string[];
+            /** Content */
+            content: string;
+            /** Extends Skill Id */
+            extends_skill_id: number | null;
             /** Chats */
             chats: number;
-            /** Examples */
-            examples: string[];
-            /** Requests */
-            requests: string[];
-            /** Intent */
-            intent?: string | null;
-            extends?: components["schemas"]["SkillSuggestionExtends"] | null;
-            /** Brief */
-            brief: string;
+            /**
+             * Last Asked At
+             * Format: date-time
+             */
+            last_asked_at: string;
+        };
+        /**
+         * SkillSuggestionSettings
+         * @description When Janus suggests a skill.
+         */
+        SkillSuggestionSettings: {
+            /**
+             * Min Chats
+             * @enum {integer}
+             */
+            min_chats: 0 | 3 | 5 | 10;
         };
         /**
          * SkillSummary
@@ -10770,8 +10757,8 @@ export interface components {
             license?: string | null;
             /** Content */
             content?: string | null;
-            /** Source Tools */
-            source_tools?: string[] | null;
+            /** Suggestion Id */
+            suggestion_id?: number | null;
         };
         /**
          * SpeechStatus
@@ -21115,7 +21102,7 @@ export interface operations {
             };
         };
     };
-    generate_intents_api_skills_suggestions_intents_post: {
+    get_settings_api_skills_suggestions_settings_get: {
         parameters: {
             query?: never;
             header?: {
@@ -21135,7 +21122,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SkillSuggestionIntents"];
+                    "application/json": components["schemas"]["SkillSuggestionSettings"];
                 };
             };
             /** @description Validation Error */
@@ -21149,7 +21136,7 @@ export interface operations {
             };
         };
     };
-    dismiss_suggestion_api_skills_suggestions_dismiss_post: {
+    update_settings_api_skills_suggestions_settings_put: {
         parameters: {
             query?: never;
             header?: {
@@ -21163,9 +21150,45 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SkillSuggestionDismiss"];
+                "application/json": components["schemas"]["SkillSuggestionSettings"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillSuggestionSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_suggestion_api_skills_suggestions__suggestion_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                suggestion_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

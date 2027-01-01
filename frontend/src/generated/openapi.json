@@ -19471,7 +19471,7 @@
           "skills"
         ],
         "summary": "List Suggestions",
-        "description": "The user's current suggestions (computed on request, no model call; cached intents included).",
+        "description": "The suggestions that wait for the user, written by the nightly memory review; empty for non-admins.",
         "operationId": "list_suggestions_api_skills_suggestions_get",
         "parameters": [
           {
@@ -19551,14 +19551,14 @@
         }
       }
     },
-    "/api/skills/suggestions/intents": {
-      "post": {
+    "/api/skills/suggestions/settings": {
+      "get": {
         "tags": [
           "skills"
         ],
-        "summary": "Generate Intents",
-        "description": "Write the missing intent lines with one model call; without a model, only cached lines come back.",
-        "operationId": "generate_intents_api_skills_suggestions_intents_post",
+        "summary": "Get Settings",
+        "description": "The user's threshold.",
+        "operationId": "get_settings_api_skills_suggestions_settings_get",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -19615,7 +19615,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SkillSuggestionIntents"
+                  "$ref": "#/components/schemas/SkillSuggestionSettings"
                 }
               }
             }
@@ -19631,16 +19631,14 @@
             }
           }
         }
-      }
-    },
-    "/api/skills/suggestions/dismiss": {
-      "post": {
+      },
+      "put": {
         "tags": [
           "skills"
         ],
-        "summary": "Dismiss Suggestion",
-        "description": "Hide a suggestion for 30 days.",
-        "operationId": "dismiss_suggestion_api_skills_suggestions_dismiss_post",
+        "summary": "Update Settings",
+        "description": "Set the user's threshold. It also hides waiting suggestions that no longer reach it.",
+        "operationId": "update_settings_api_skills_suggestions_settings_put",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -19696,11 +19694,102 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SkillSuggestionDismiss"
+                "$ref": "#/components/schemas/SkillSuggestionSettings"
               }
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillSuggestionSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skills/suggestions/{suggestion_id}/dismiss": {
+      "post": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Dismiss Suggestion",
+        "description": "Close a suggestion as not useful. Its requests are not looked at again.",
+        "operationId": "dismiss_suggestion_api_skills_suggestions__suggestion_id__dismiss_post",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Suggestion Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -43794,23 +43883,16 @@
             "minLength": 1,
             "title": "Content"
           },
-          "source_tools": {
+          "suggestion_id": {
             "anyOf": [
               {
-                "items": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "minLength": 1
-                },
-                "type": "array",
-                "maxItems": 8,
-                "minItems": 2
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Source Tools"
+            "title": "Suggestion Id"
           }
         },
         "type": "object",
@@ -43948,23 +44030,6 @@
           "content": {
             "type": "string",
             "title": "Content"
-          },
-          "source_routines": {
-            "anyOf": [
-              {
-                "items": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Routines"
           }
         },
         "type": "object",
@@ -44038,139 +44103,90 @@
         "title": "SkillImportRequest",
         "description": "Payload for importing a remote skill into local persisted skills."
       },
-      "SkillSuggestionDismiss": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Key"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key"
-        ],
-        "title": "SkillSuggestionDismiss",
-        "description": "Hide one suggestion for a while."
-      },
-      "SkillSuggestionExtends": {
+      "SkillSuggestionResponse": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
           },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
           "name": {
             "type": "string",
             "title": "Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SkillSuggestionExtends",
-        "description": "A library skill that already covers part of the routine."
-      },
-      "SkillSuggestionIntents": {
-        "properties": {
-          "intents": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Intents"
-          }
-        },
-        "type": "object",
-        "required": [
-          "intents"
-        ],
-        "title": "SkillSuggestionIntents",
-        "description": "Intent lines by suggestion key."
-      },
-      "SkillSuggestionResponse": {
-        "properties": {
-          "key": {
+          },
+          "description": {
             "type": "string",
-            "title": "Key"
+            "title": "Description"
           },
-          "tools": {
+          "summary": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Tools"
+            "title": "Summary"
           },
-          "optional": {
-            "items": {
-              "type": "boolean"
-            },
-            "type": "array",
-            "title": "Optional"
+          "content": {
+            "type": "string",
+            "title": "Content"
           },
-          "turns": {
-            "type": "integer",
-            "title": "Turns"
-          },
-          "chats": {
-            "type": "integer",
-            "title": "Chats"
-          },
-          "examples": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Examples"
-          },
-          "requests": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Requests"
-          },
-          "intent": {
+          "extends_skill_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Intent"
+            "title": "Extends Skill Id"
           },
-          "extends": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SkillSuggestionExtends"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "chats": {
+            "type": "integer",
+            "title": "Chats"
           },
-          "brief": {
+          "last_asked_at": {
             "type": "string",
-            "title": "Brief"
+            "format": "date-time",
+            "title": "Last Asked At"
           }
         },
         "type": "object",
         "required": [
-          "key",
-          "tools",
-          "optional",
-          "turns",
+          "id",
+          "goal",
+          "name",
+          "description",
+          "summary",
+          "content",
+          "extends_skill_id",
           "chats",
-          "examples",
-          "requests",
-          "brief"
+          "last_asked_at"
         ],
         "title": "SkillSuggestionResponse",
-        "description": "A repeated tool routine the user could turn into a skill, or add to an existing one."
+        "description": "A written skill that waits for the user. Save it with ``POST /api/skills``, or ``PUT`` when it extends one."
+      },
+      "SkillSuggestionSettings": {
+        "properties": {
+          "min_chats": {
+            "type": "integer",
+            "enum": [
+              0,
+              3,
+              5,
+              10
+            ],
+            "title": "Min Chats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_chats"
+        ],
+        "title": "SkillSuggestionSettings",
+        "description": "When Janus suggests a skill."
       },
       "SkillSummary": {
         "properties": {
@@ -44269,23 +44285,16 @@
             ],
             "title": "Content"
           },
-          "source_tools": {
+          "suggestion_id": {
             "anyOf": [
               {
-                "items": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "minLength": 1
-                },
-                "type": "array",
-                "maxItems": 8,
-                "minItems": 2
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Source Tools"
+            "title": "Suggestion Id"
           }
         },
         "type": "object",

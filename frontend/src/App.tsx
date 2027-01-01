@@ -86,7 +86,7 @@ const RunsRedirect: React.FC = () => {
 };
 
 /** Settings tabs that moved to the Automations page; saved links still land there. */
-const MOVED_SETTINGS_TABS = new Map([['runtime', '/automations'], ['briefing', '/automations?tab=briefing']]);
+const MOVED_SETTINGS_TABS = new Map([['runtime', '/automations'], ['briefing', '/automations?tab=briefing'], ['skills', '/memory?tab=skills']]);
 
 const SettingsRoute: React.FC = () => {
   const moved = MOVED_SETTINGS_TABS.get(new URLSearchParams(useLocation().search).get('tab') ?? '');

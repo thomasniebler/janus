@@ -7,47 +7,15 @@ import { Code2, Eye, Pencil, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-re
 import { skillApi } from '../../api';
 import type { SkillCreate, SkillSummary, SkillUpdate } from '../../types';
 import { SkillCatalogImport } from './SkillCatalogImport';
-import { SkillSuggestions } from './SkillSuggestions';
+import type { SkillSuggestion } from '../../skillSuggestionsApi';
+import { EMPTY_FORM, skillFormErrors, type FormErrors, type FormState } from './skillForm';
+import { SkillSuggestions, SkillSuggestionThreshold } from './SkillSuggestions';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { HelpTip } from '../ui/HelpTip';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
-
-const SKILL_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-type FormState = {
-  name: string;
-  description: string;
-  license: string;
-  content: string;
-  /** The suggestion routine the draft came from; recorded on the skill when it is saved. */
-  source_tools?: string[];
-};
-
-const EMPTY_FORM: FormState = {
-  name: '',
-  description: '',
-  license: '',
-  content: '',
-};
-
-type FormErrors = Partial<Record<keyof FormState, string>>;
-
-const skillFormErrors = (form: FormState): FormErrors => {
-  const errors: FormErrors = {};
-  const name = form.name.trim();
-  if (!name) {
-    errors.name = 'Name is required';
-  } else if (!SKILL_NAME_PATTERN.test(name)) {
-    errors.name = 'Use lowercase letters, numbers, and hyphens only';
-  }
-  if (!form.content.trim()) {
-    errors.content = 'Content is required';
-  }
-  return errors;
-};
 
 /** The skill library is shared by the whole instance: everyone reads it, only admins change it. */
 export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
@@ -96,7 +64,6 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       queryClient.invalidateQueries({ queryKey: ['skills'] });
     },
   });
-
   const designAssistMutation = useMutation({
     mutationFn: () =>
       skillApi.designAssist({
@@ -125,12 +92,11 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  /** Clears the editor; a skill suggestion passes its brief as ``goal`` and its routine as ``tools`` (JAN-407). */
-  const resetEditor = (goal = '', tools?: string[]) => {
+  const resetEditor = () => {
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, source_tools: tools });
+    setForm(EMPTY_FORM);
     setErrors({});
-    setDesignGoal(goal);
+    setDesignGoal('');
     setDesignError(null);
   };
 
@@ -140,13 +106,26 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     resetEditor();
   };
 
-  const openCreate = (goal = '', tools?: string[]) => {
-    resetEditor(goal, tools);
+  const openCreate = () => {
+    resetEditor();
     setShowModal(true);
   };
 
-  /** Opens a skill for editing; ``goal`` prefills the designer (a suggestion that extends this skill). */
-  const openEdit = async (skillId: number, goal = '', tools?: string[]) => {
+  /** Opens the editor with the suggested skill: a new one, or the next version of the one it extends (license kept). */
+  const openSuggestion = (suggestion: SkillSuggestion) => {
+    resetEditor();
+    setEditingId(suggestion.extends_skill_id);
+    setForm({
+      name: suggestion.name,
+      description: suggestion.description,
+      license: skills.find((skill) => skill.id === suggestion.extends_skill_id)?.license ?? '',
+      content: suggestion.content,
+      suggestion_id: suggestion.id,
+    });
+    setShowModal(true);
+  };
+
+  const openEdit = async (skillId: number) => {
     setEditingId(skillId);
     setErrors({});
     setShowModal(true);
@@ -159,9 +138,8 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         description: detail.description,
         license: detail.license ?? '',
         content: detail.content,
-        source_tools: tools,
       });
-      setDesignGoal(goal);
+      setDesignGoal('');
       setDesignError(null);
     } finally {
       setIsLoadingSkillDetail(false);
@@ -177,7 +155,7 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       description: form.description.trim(),
       license: form.license.trim() || undefined,
       content: form.content.trim(),
-      source_tools: form.source_tools,
+      suggestion_id: form.suggestion_id,
     };
 
     if (editingId !== null) {
@@ -211,15 +189,19 @@ export const SkillManager: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
         </div>
       </div>
 
-      {isAdmin ? null : (
-        <p className="text-sm text-gray-500 dark:text-gray-400">Everyone here shares these skills, so only admins can change them.</p>
-      )}
-      {isAdmin ? <SkillSuggestions onDraft={openCreate} onExtend={(skillId, brief, tools) => void openEdit(skillId, brief, tools)} /> : null}
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        Everyone on this Janus shares these skills{isAdmin ? '.' : ', so only admins can change them.'}
+      </p>
+      {isAdmin ? (
+        <>
+          <SkillSuggestionThreshold />
+          <SkillSuggestions onChange={openSuggestion} />
+          <SkillCatalogImport />
+        </>
+      ) : null}
       {skillsFetching && !skillsLoading ? (
         <p className="text-xs text-gray-500 dark:text-gray-400">Refreshing skills list…</p>
       ) : null}
-
-      {isAdmin ? <SkillCatalogImport /> : null}
 
       {skillsLoading ? (
         <Card className="h-32 flex items-center justify-center">
