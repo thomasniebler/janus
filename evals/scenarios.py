@@ -142,6 +142,7 @@ SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         name="long-work-goes-to-a-thread",
         about="Work with several steps is started as a thread, so the main chat stays free.",
+        main_chat=True,
         messages=(
             "Go through everything you know about my insurance contracts, compare them and write me an overview "
             "with what to cancel. Take your time and work on it in the background.",

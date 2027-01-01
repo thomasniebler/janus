@@ -164,6 +164,8 @@ class Scenario:
     seed: Seed = Seed()
     #: What the harness answers to an approval card.
     approval: str = "deny"
+    #: Talk in the user's main chat (where threads start) instead of a new chat.
+    main_chat: bool = False
 
 
 @dataclass

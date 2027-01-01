@@ -190,12 +190,16 @@ class Instance:
         return int(total or 0)
 
 
-def _chat(instance: Instance, client: httpx.Client, messages: Iterable[str], approval: str) -> Transcript:
-    """Send ``messages`` in one conversation and collect what comes back."""
+def _chat(
+    instance: Instance, client: httpx.Client, messages: Iterable[str], approval: str, main_chat: bool = False
+) -> Transcript:
+    """Send ``messages`` in one conversation (a new one, or the main chat) and collect what comes back."""
     from websockets.sync.client import connect  # noqa: PLC0415
 
     cookie = "; ".join(f"{name}={value}" for name, value in client.cookies.items())
     url = instance.url.replace("http://", "ws://") + "/ws/chat?tool_events=1&page_ui=1"
+    if main_chat:
+        url += f"&conversation_id={client.get('/api/conversations/main').raise_for_status().json()['id']}"
     transcript = Transcript()
     with connect(url, additional_headers={"Cookie": cookie}, origin=instance.url, open_timeout=30) as socket_:
         for message in messages:
@@ -228,7 +232,7 @@ def run_scenario(instance: Instance, scenario: Scenario) -> Result:
         username = instance.new_user(scenario.name, scenario.seed)
         client = instance.session(username)
         try:
-            transcript = _chat(instance, client, scenario.messages, scenario.approval)
+            transcript = _chat(instance, client, scenario.messages, scenario.approval, scenario.main_chat)
         finally:
             client.close()
         failures = judge(scenario, transcript)
