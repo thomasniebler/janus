@@ -3796,3 +3796,36 @@ def test_ended_reason_migration_keeps_stored_runs_and_downgrades_cleanly(tmp_pat
         assert not columns & {"ended_reason", "manual_retries"}
     finally:
         engine.dispose()
+
+
+def test_tool_undos_migration_adds_the_table_and_downgrades_cleanly(tmp_path):
+    """An existing database gets the undo table; one call id names one offer."""
+    database_url = f"sqlite:///{tmp_path / 'undo.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    offer = (
+        "INSERT INTO tool_undos (user_id, call_id, tool_name, kind, payload, expires_at)"
+        " VALUES (1, 'c1', 'create_local_task', 'task_created', '{}', '2027-01-01 07:10:00')"
+    )
+
+    try:
+        command.upgrade(alembic_config, "a9c3e7b1d5f8")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('u', 'x')"))
+
+        command.upgrade(alembic_config, "b0d4f8c2e6a9")
+        with engine.begin() as conn:
+            conn.execute(text(offer))
+            kept = conn.execute(text("SELECT call_id, undone_at, told, conversation_id FROM tool_undos")).all()
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(text(offer))
+
+        command.downgrade(alembic_config, "a9c3e7b1d5f8")
+
+        assert kept == [("c1", None, 0, None)]
+        assert "tool_undos" not in inspect(engine).get_table_names()
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT username FROM users")).all() == [("u",)]
+    finally:
+        engine.dispose()

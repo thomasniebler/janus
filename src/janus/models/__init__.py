@@ -157,6 +157,7 @@ from janus.models.triggers import (
     TriggerDefinitionOrigin,
     TriggerProposalStatus,
 )
+from janus.models.undo import ToolUndo
 from janus.models.users import (
     DashboardWidgetPreference,
     NotificationPreference,
@@ -248,6 +249,7 @@ __all__ = [
     "ConversationToolCall",
     "ConversationUIBlock",
     "ChatApproval",
+    "ToolUndo",
     "ChatAttachment",
     "ChatEpisode",
     "HistoryDecision",

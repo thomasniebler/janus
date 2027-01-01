@@ -13,7 +13,7 @@ from sqlalchemy.orm import Query, Session
 
 from janus import database, models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
-from janus.services import event_calendars, google_calendar_service
+from janus.services import event_calendars, google_calendar_service, tool_undo
 from janus.services.google_calendar_service import GoogleCalendarWriter
 from janus.tool_registry import ToolRegistryEntry
 
@@ -162,8 +162,10 @@ def build_calendar_write_tools(context: ToolContext) -> list[BaseTool]:
         new ``start`` alone keeps the length. Of a repeating event only this one occurrence changes. Guests are not
         notified.
         """
-        return _write(
-            lambda writer: writer.update(
+
+        def change(writer: GoogleCalendarWriter) -> dict[str, Any]:
+            before = writer.before_change(event_id, current_title) if tool_undo.wanted() else None
+            changed = writer.update(
                 event_id,
                 current_title,
                 title=title,
@@ -172,7 +174,18 @@ def build_calendar_write_tools(context: ToolContext) -> list[BaseTool]:
                 location=location,
                 description=description,
             )
-        )
+            if before is not None:
+                tool_undo.offer(
+                    context.db.get_bind(),
+                    user_id,
+                    "update_calendar_event",
+                    tool_undo.EVENT_CHANGED,
+                    before,
+                    conversation_id=context.conversation_id,
+                )
+            return changed
+
+        return _write(change)
 
     @tool("delete_calendar_event")
     def delete_calendar_event(event_id: int, current_title: str) -> dict[str, Any]:

@@ -266,6 +266,33 @@ class GoogleCalendarWriter:
         self._store(row, calendar_id, event)
         return self._result(event, row)
 
+    def before_change(self, event_id: int, current_title: str) -> dict[str, Any]:
+        """What :meth:`restore` needs to put the event back as Google has it now."""
+        row = self._own_event(event_id, current_title)
+        calendar_id, google_id = row.external_id.rsplit(":", 1)
+        current = _call(lambda: self._google.get_event(calendar_id, google_id))
+        body: dict[str, Any] = {name: current.get(name) or "" for name in ("summary", "location", "description")}
+        for edge in ("start", "end"):  # A key left out would stay: an all-day event must lose its clock time.
+            body[edge] = {name: current[edge].get(name) for name in ("date", "dateTime", "timeZone")}
+        return {"event_id": event_id, "body": body}
+
+    def restore(self, event_id: int, body: dict[str, Any]) -> dict[str, Any]:
+        """Put back what :meth:`before_change` kept; the user's Undo, so no approval card named the event."""
+        row = (
+            self._db.query(models.CalendarEvent)
+            .filter(
+                models.CalendarEvent.id == event_id,
+                models.CalendarEvent.planner_account_id == self._account.id,
+            )
+            .first()
+        )
+        if row is None:
+            raise GoogleCalendarWriteError(f"event {event_id} is not an event of the connected Google Calendar")
+        calendar_id, google_id = row.external_id.rsplit(":", 1)
+        event = _call(lambda: self._google.patch_event(calendar_id, google_id, body))
+        self._store(row, calendar_id, event)
+        return self._result(event, row)
+
     def _moved(self, calendar_id: str, google_id: str, start: str | None, end: str | None) -> dict[str, Any]:
         """The new times; what is left out comes from the event as Google has it now."""
         zone = self._zone(calendar_id)

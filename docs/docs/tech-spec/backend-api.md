@@ -178,6 +178,21 @@ Both lists below read one registry (`services/question_sources.py`): a feature t
 - The sender is expected to be a small on-device model. It splits a note; it does no calendar arithmetic.
 - The answer is `201` with `created` and `summary` (one task per line with the date understood). No task, more than 20, or suspected prompt injection is `422` and adds nothing; more than ten captures a minute is `429`.
 
+## Undo for tool calls
+
+`services/tool_undo.py` keeps, for ten minutes (`WINDOW`), what the inverse of a chat tool call needs. Both routes need the web session.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/tool-undos` | the user's calls that can still be undone (`call_id`, `tool_name`, `kind`, `expires_at`); never the stored payload |
+| `POST /api/tool-undos/{call_id}` | run the inverse once; `404` for an unknown or another user's call, `410` once it is undone or its time is up, `409` when the inverse failed (the offer stays open) |
+
+- **Offer.** `create_local_task`, `update_calendar_event`, `relabel_email`, `relabel_emails_batch` and `add_memory_fact` call `tool_undo.offer` after they succeeded. The row in `tool_undos` is keyed by the call's id, the one its `__TOOL_EVENT__` frames and its `conversation_tool_calls` row carry. `AgentLoop` and `parked_approvals.py` set that id around the tool (`services/tool_call_scope.py`, a context variable that reaches the tool's worker thread). A run without the user sets none, so it offers nothing and reads no state beforehand.
+- **Inverses** (`services/tool_undo_inverses.py`). `task_created` deletes the task through `task_sync.delete_task`, so also at its service. `event_changed` patches the event with the summary, location, description, start and end Google had before the change (`GoogleCalendarWriter.before_change` / `restore`). `mail_filed` restores priority, reasoning, confidence, read state and `corrected_at` of each mail, deletes the rules the correction created and restores the ones it changed. `fact_remembered` deletes the fact.
+- **Once.** One `UPDATE ... WHERE undone_at IS NULL AND expires_at > now` claims the row before the inverse runs, so two presses or two tabs undo once. A failed inverse releases the claim.
+- **The model hears of it.** `tool_undo.with_outcomes` puts one note before the user's next message in that conversation ("The user pressed Undo on ..."), once per undone call (`told`).
+- **Cleanup.** Rows go with their conversation and their user.
+
 ## Web Push
 
 A browser, or the web app installed to a Home Screen, subscribes to notifications. All routes need the web session.

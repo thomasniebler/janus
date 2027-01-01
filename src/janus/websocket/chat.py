@@ -89,6 +89,7 @@ from janus.services import (
     thread_notes,
     thread_todos,
     tool_call_events,
+    tool_undo,
     toolset_store,
     ui_blocks,
     work_steps,
@@ -834,6 +835,7 @@ class ChatSession:
         _keep_main_chat_quick(self.turn_control, self.conversation, prepared)
         llm_user_msg = chat_questions.with_skipped(self.db, self.conversation_id, llm_user_msg)
         llm_user_msg = mail_cards.with_outcomes(self.db, self.conversation_id, llm_user_msg)
+        llm_user_msg = tool_undo.with_outcomes(self.db, self.conversation_id, llm_user_msg)
         llm_user_msg = thread_handovers.with_moved(self.db, self.conversation, llm_user_msg)
         outcomes = _with_approval_outcomes(self.db, self.conversation_id, llm_user_msg, prepared)
         llm_user_msg = outcomes.message
