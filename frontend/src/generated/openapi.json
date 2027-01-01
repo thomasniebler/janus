@@ -18223,6 +18223,188 @@
         }
       }
     },
+    "/api/runtime/tasks/triggers/{trigger_id}/transcript": {
+      "get": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Get Trigger Transcript",
+        "description": "Return what a trigger run has said and done so far, also while it runs; another user's run is a 404.",
+        "operationId": "get_trigger_transcript_api_runtime_tasks_triggers__trigger_id__transcript_get",
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trigger Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunTranscript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runtime/tasks/delegations/{delegation_id}/transcript": {
+      "get": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Get Delegated Transcript",
+        "description": "Return what a delegated task has said and done so far, also while it runs; another user's task is a 404.",
+        "operationId": "get_delegated_transcript_api_runtime_tasks_delegations__delegation_id__transcript_get",
+        "parameters": [
+          {
+            "name": "delegation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Delegation Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunTranscript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/triggers/": {
       "post": {
         "tags": [
@@ -44000,6 +44182,134 @@
         "title": "RuleUpdate",
         "description": "Schema for partial rule updates (e.g. reordering)."
       },
+      "RunTranscript": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RunTranscriptEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "RunTranscript",
+        "description": "Everything kept of a run's work so far; empty for runs from before transcripts were kept."
+      },
+      "RunTranscriptEntry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "step_id": {
+            "type": "string",
+            "title": "Step Id"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "tool"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "end",
+                  "error",
+                  "blocked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "args": {
+            "title": "Args"
+          },
+          "args_truncated": {
+            "type": "boolean",
+            "title": "Args Truncated",
+            "default": false
+          },
+          "result_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Preview"
+          },
+          "result_truncated": {
+            "type": "boolean",
+            "title": "Result Truncated",
+            "default": false
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "step_id",
+          "attempt",
+          "kind",
+          "created_at"
+        ],
+        "title": "RunTranscriptEntry",
+        "description": "One line of what a run said and did, in the order it happened."
+      },
       "RuntimeDelegationStatus": {
         "type": "string",
         "enum": [
@@ -44099,7 +44409,7 @@
         },
         "type": "object",
         "title": "RuntimeStepTrace",
-        "description": "The tool trace recorded for one executed step (decoded from its audit header).\n\nThe unattended runtime writes this header into ``PlanStep.result``\n(``unattended_execution.format_step_result``); there is no per-call table\nfor unattended runs, so this is everything that is persisted."
+        "description": "The tool trace recorded for one executed step (decoded from its audit header).\n\nThe unattended runtime writes this header into ``PlanStep.result``\n(``unattended_execution.format_step_result``). The calls themselves are in\nthe run's transcript (:class:`RunTranscript`)."
       },
       "RuntimeTaskDetail": {
         "properties": {

@@ -129,6 +129,7 @@ from janus.models.planner import (
 from janus.models.reminders import (
     ReminderMemory,
 )
+from janus.models.run_transcript import RunTranscriptEntry
 from janus.models.settings import (
     Settings,
 )
@@ -211,6 +212,7 @@ from janus.models_self_evolution import SelfEvolutionAction, SelfEvolutionSettin
 from janus.models_toolsets import RuntimeToolSelection  # noqa: E402  (JAN-300)
 
 __all__ = [
+    "RunTranscriptEntry",
     "Artifact",
     "ArtifactVersion",
     "AgentMemoryCompactionRun",

@@ -3373,6 +3373,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/tasks/triggers/{trigger_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trigger Transcript
+         * @description Return what a trigger run has said and done so far, also while it runs; another user's run is a 404.
+         */
+        get: operations["get_trigger_transcript_api_runtime_tasks_triggers__trigger_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/tasks/delegations/{delegation_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Delegated Transcript
+         * @description Return what a delegated task has said and done so far, also while it runs; another user's task is a 404.
+         */
+        get: operations["get_delegated_transcript_api_runtime_tasks_delegations__delegation_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/triggers/": {
         parameters: {
             query?: never;
@@ -10405,6 +10445,61 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * RunTranscript
+         * @description Everything kept of a run's work so far; empty for runs from before transcripts were kept.
+         */
+        RunTranscript: {
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["RunTranscriptEntry"][];
+        };
+        /**
+         * RunTranscriptEntry
+         * @description One line of what a run said and did, in the order it happened.
+         */
+        RunTranscriptEntry: {
+            /** Id */
+            id: number;
+            /** Step Id */
+            step_id: string;
+            /** Attempt */
+            attempt: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "tool";
+            /** Text */
+            text?: string | null;
+            /** Tool Name */
+            tool_name?: string | null;
+            /** Phase */
+            phase?: ("start" | "end" | "error" | "blocked") | null;
+            /** Args */
+            args?: unknown;
+            /**
+             * Args Truncated
+             * @default false
+             */
+            args_truncated: boolean;
+            /** Result Preview */
+            result_preview?: string | null;
+            /**
+             * Result Truncated
+             * @default false
+             */
+            result_truncated: boolean;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * RuntimeDelegationStatus
          * @description Persisted lifecycle state for one delegated child task (JAN-200).
          * @enum {string}
@@ -10415,8 +10510,8 @@ export interface components {
          * @description The tool trace recorded for one executed step (decoded from its audit header).
          *
          *     The unattended runtime writes this header into ``PlanStep.result``
-         *     (``unattended_execution.format_step_result``); there is no per-call table
-         *     for unattended runs, so this is everything that is persisted.
+         *     (``unattended_execution.format_step_result``). The calls themselves are in
+         *     the run's transcript (:class:`RunTranscript`).
          */
         RuntimeStepTrace: {
             /** Model */
@@ -21291,6 +21386,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trigger_transcript_api_runtime_tasks_triggers__trigger_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunTranscript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_delegated_transcript_api_runtime_tasks_delegations__delegation_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                delegation_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunTranscript"];
+                };
             };
             /** @description Validation Error */
             422: {

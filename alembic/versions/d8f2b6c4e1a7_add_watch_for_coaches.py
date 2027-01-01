@@ -1,7 +1,7 @@
 """A Polar watch for coaches: its sign-in, sessions and nights, and what a coach takes from them.
 
 Revision ID: d8f2b6c4e1a7
-Revises: c5e9a3b7d1f4
+Revises: f4b8d2a6c1e7
 Create Date: 2027-01-01 17:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d8f2b6c4e1a7"
-down_revision: str | Sequence[str] | None = "c5e9a3b7d1f4"
+down_revision: str | Sequence[str] | None = "f4b8d2a6c1e7"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

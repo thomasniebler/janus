@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -42,7 +43,7 @@ const renderPanel = (props: { conversationId: number | null; isChatting?: boolea
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <QueryClientProvider client={client}>
-      <DelegatedTasksPanel {...props} />
+      <MemoryRouter><DelegatedTasksPanel {...props} /></MemoryRouter>
     </QueryClientProvider>
   );
   return {
@@ -50,7 +51,7 @@ const renderPanel = (props: { conversationId: number | null; isChatting?: boolea
     rerenderPanel: (next: { conversationId: number | null; isChatting?: boolean }) =>
       view.rerender(
         <QueryClientProvider client={client}>
-          <DelegatedTasksPanel {...next} />
+          <MemoryRouter><DelegatedTasksPanel {...next} /></MemoryRouter>
         </QueryClientProvider>
       ),
   };
@@ -69,6 +70,22 @@ describe('DelegatedTasksPanel', () => {
     const { container } = renderPanel({ conversationId: null });
     expect(container).toBeEmptyDOMElement();
     expect(delegatedTasksApi.list).not.toHaveBeenCalled();
+  });
+
+  it('links a step that has started to its run, where its transcript grows', async () => {
+    mockPage(
+      page([
+        task({ delegation_id: 'a', status: 'running', result: null, completed_at: null }),
+        task({ delegation_id: 'b', status: 'queued', result: null, claimed_at: null, completed_at: null }),
+        task({ delegation_id: 'c' }),
+      ])
+    );
+    renderPanel({ conversationId: 7 });
+    expect(await screen.findByRole('link', { name: 'Read along', hidden: true })).toHaveAttribute(
+      'href',
+      '/automations?tab=runs&kind=delegated&task=a'
+    );
+    expect(screen.getAllByRole('link', { hidden: true })).toHaveLength(2);
   });
 
   it('stays hidden when the conversation has no delegated tasks', async () => {

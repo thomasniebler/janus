@@ -13,6 +13,7 @@ from janus.services import (
     device_access,
     janus_notes,
     push_preferences,
+    run_transcript,
     skill_proposer,
     telegram_service,
     topic_notes,
@@ -34,6 +35,7 @@ _OWNING_SERVICES = (
     topic_notes,
     push_preferences,
     watch_service,
+    run_transcript,
 )
 
 

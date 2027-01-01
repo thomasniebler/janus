@@ -34,7 +34,9 @@ from janus.capability_profile import user_connected_capabilities
 from janus.plan_graph import PlanStep, TaskContext
 from janus.runtime_adapter import RuntimeAdapter, ToolCallRecord
 from janus.services import memory_curation, toolset_store
+from janus.services.agent_loop import LoopObserver
 from janus.services.character_state_service import prompt_character
+from janus.services.run_transcript import TranscriptRecorder
 from janus.tool_registry import ToolSelectionDenial
 from janus.toolset_selection import ToolsetChoice
 from janus.trigger_approval import has_valid_approval
@@ -112,13 +114,30 @@ def run_limits_for(definition: models.TriggerDefinition | None) -> RunLimits:
 #: The limits of the step currently executing, set like the model choice so the executor seam stays unchanged.
 _CURRENT_RUN_LIMITS: ContextVar[RunLimits | None] = ContextVar("unattended_run_limits", default=None)
 
+#: Who is told what the step currently executing says and does, set the same way.
+_CURRENT_OBSERVER: ContextVar[LoopObserver | None] = ContextVar("unattended_observer", default=None)
+
+#: Guidance for runs whose transcript the owner may be reading; only the last message is the run's answer.
+RUN_NOTES_GUIDANCE = (
+    "The user can read along while you work. In every message that calls tools, first write one or two short "
+    "sentences: what the last results showed, and what you will do next and why. Never describe a step as done "
+    "before its result has arrived. Your last message, without tool calls, is the only one that is delivered: it "
+    "must stand on its own and not repeat these notes."
+)
+
 
 def run_unattended_task(db: Session, system_prompt: str, tools: Sequence[BaseTool], objective: str) -> AgentTaskRun:
     """Execute one authorized objective with the synchronous agent loop, on the step's chosen model and limits."""
     llm = llm_service.build_llm_service(db, _CURRENT_MODEL_CHOICE.get(), purpose="trigger").llm
     limits = _CURRENT_RUN_LIMITS.get() or RunLimits()
     return run_agent_task(
-        llm, system_prompt, tools, objective, max_iterations=limits.max_iterations, max_seconds=limits.max_seconds
+        llm,
+        system_prompt,
+        tools,
+        objective,
+        max_iterations=limits.max_iterations,
+        max_seconds=limits.max_seconds,
+        observer=_CURRENT_OBSERVER.get(),
     )
 
 
@@ -435,11 +454,13 @@ def execute_unattended_step_detailed(
     )
     token = _CURRENT_MODEL_CHOICE.set(model_choice)
     limits_token = _CURRENT_RUN_LIMITS.set(run_limits_for(definition))
+    observer_token = _CURRENT_OBSERVER.set(TranscriptRecorder(db, user.id, task.task_id, step.step_id))
     try:
         # Usage accounting (JAN-408): a trigger run's step, or a delegated child's (no trigger id).
         with llm_usage.usage_surface("trigger" if trigger_id else "delegated"):
             run = task_executor(db, system_prompt, prepared.tools, step.objective)
     finally:
+        _CURRENT_OBSERVER.reset(observer_token)
         _CURRENT_RUN_LIMITS.reset(limits_token)
         _CURRENT_MODEL_CHOICE.reset(token)
     result = format_step_result(
@@ -447,9 +468,9 @@ def execute_unattended_step_detailed(
         authorized_tool_ids=authorized_tool_ids,
         # Tool *names* only, deliberately: ``AgentTaskRun`` also carries each
         # call's output, but that output is raw tool data (mail subjects,
-        # calendar entries, event-log rows) and this result is persisted and
-        # rendered in history surfaces. The model's own summary is the curated
-        # version of the same information; the name list shows what ran.
+        # calendar entries, event-log rows) and this result is read back by
+        # models (run history, a parent run). The transcript, which only the
+        # owner reads, has the calls in full (``services/run_transcript.py``).
         invoked_tools=[call.tool for call in run.tool_calls],
         skipped=prepared.denials,
         refused=prepared.call_log.refused(),
@@ -463,6 +484,7 @@ def execute_unattended_step_detailed(
 
 
 __all__ = [
+    "RUN_NOTES_GUIDANCE",
     "UNATTENDED_RESULT_MAX_CHARS",
     "RunLimits",
     "UnattendedStepDeniedError",

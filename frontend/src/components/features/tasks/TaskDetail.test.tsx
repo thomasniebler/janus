@@ -1,18 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { runtimeTaskApi, taskRef, type RuntimeTaskDetail } from '../../../lib/runtimeTasks';
+import { runTranscriptApi } from '../../../lib/runTranscript';
+import { runtimeTaskApi, taskDetailQueryKey, taskRef, type RuntimeTaskDetail } from '../../../lib/runtimeTasks';
 import { TaskDetail } from './TaskDetail';
-import { completedTaskDetail, delegatedTaskDetail, failedTaskDetail, queuedTaskDetail } from './taskFixtures';
+import { completedTaskDetail, delegatedTaskDetail, failedTaskDetail, queuedTaskDetail, retriedTranscript, runningTaskDetail, runningTranscript } from './taskFixtures';
 
 const renderDetail = (task: RuntimeTaskDetail) => {
   const detail = vi
     .spyOn(runtimeTaskApi, 'detail')
     .mockResolvedValue({ data: task } as Awaited<ReturnType<typeof runtimeTaskApi.detail>>);
+  vi.spyOn(runTranscriptApi, 'get').mockResolvedValue({ data: { entries: [] } } as unknown as Awaited<ReturnType<typeof runTranscriptApi.get>>);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
@@ -76,6 +78,23 @@ describe('TaskDetail (JAN-204)', () => {
     expect(remove).toHaveBeenCalledWith({ kind: 'trigger', ref_id: 'run-live' });
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument());
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  });
+
+  it('reads the last lines of the transcript once the run is over', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const transcript = vi.spyOn(runTranscriptApi, 'get').mockResolvedValue({ data: runningTranscript } as Awaited<ReturnType<typeof runTranscriptApi.get>>);
+    vi.spyOn(runtimeTaskApi, 'detail').mockResolvedValue({ data: runningTaskDetail } as Awaited<ReturnType<typeof runtimeTaskApi.detail>>);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <TaskDetail taskRef={taskRef(runningTaskDetail)} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByText(/There is one reply/)).toBeInTheDocument();
+    transcript.mockResolvedValue({ data: retriedTranscript } as Awaited<ReturnType<typeof runTranscriptApi.get>>);
+    act(() => queryClient.setQueryData(taskDetailQueryKey(taskRef(runningTaskDetail)), { ...runningTaskDetail, status: 'completed' }));
+    expect(await screen.findByText(/I was not allowed to answer it/)).toBeInTheDocument();
   });
 
   it('says when no plan was recorded yet', async () => {

@@ -19,6 +19,7 @@ import {
 import { Card, CardContent } from '../../ui/Card';
 import { TopicChip } from '../topics/TopicChip';
 import { DeleteTaskButton } from './DeleteTaskButton';
+import { RunTranscript } from './RunTranscript';
 import { TaskStatusBadge } from './TaskStatusBadge';
 import { TaskStepList } from './TaskStepList';
 
@@ -115,6 +116,8 @@ export const TaskDetailView: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) 
       <DeleteTaskButton task={task} />
       <TaskLinks task={task} />
     </div>
+    {/* While it works, what it does comes first. */}
+    {isActiveTask(task) && <RunTranscript task={task} />}
     <Facts task={task} />
     {task.objective && (
       <section className="space-y-1">
@@ -123,6 +126,7 @@ export const TaskDetailView: React.FC<{ task: RuntimeTaskDetail }> = ({ task }) 
       </section>
     )}
     <Outcome task={task} />
+    {!isActiveTask(task) && <RunTranscript task={task} />}
     <section className="space-y-2">
       <h3 className={sectionTitleClassName}>Steps</h3>
       <TaskStepList steps={task.steps} />
