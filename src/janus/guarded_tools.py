@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Iterable, Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
 from sqlalchemy.orm import Session
@@ -59,7 +60,7 @@ class ToolCallLog:
         return [record for record in self.records if record.outcome == "failed"]
 
 
-def _clone_tool(tool: BaseTool, func) -> BaseTool:
+def _clone_tool(tool: BaseTool, func: Callable[..., Any]) -> BaseTool:
     """Build a tool with the same name, description, and arguments that runs ``func``."""
     return StructuredTool.from_function(
         func=func,
@@ -80,7 +81,7 @@ def refusal_stub(
         # Lets Janus (or the user) look up why with read_doc (JAN-297).
         message += f" See the docs: {docs_ref}."
 
-    def refuse(**_kwargs):
+    def refuse(**_kwargs: object) -> str:
         log.records.append(ToolCallRecord(tool.name, tool_id, "refused", reason))
         event_logger.log(
             models.EventType.WARNING,
@@ -111,7 +112,7 @@ def _traced(
     escalates = injection_guard.escalates_on_injection(entry, tool)
     checks_recipients = recipients is not None and tool.name in outbound_guard.RECIPIENT_TOOL_NAMES
 
-    def run(**kwargs):
+    def run(**kwargs: Any) -> Any:
         if checks_recipients and recipients is not None and not is_human_approved_call():
             untrusted = recipients(tool.name, kwargs)
             if untrusted:
@@ -148,7 +149,7 @@ def _traced(
 
 
 def _guarded(tool: BaseTool, tool_id: str, log: ToolCallLog) -> BaseTool:
-    def run(**kwargs):
+    def run(**kwargs: Any) -> Any:
         try:
             return tool.invoke(kwargs)
         except Exception as error:  # noqa: BLE001 - reported to the model instead of aborting the run
@@ -168,7 +169,7 @@ def _asks_for_unnamed_recipient(
     the card shows it instead.
     """
 
-    def run(callbacks=None, **kwargs):
+    def run(callbacks: Any = None, **kwargs: Any) -> Any:
         if recipients(tool.name, kwargs) and isinstance(asking, StructuredTool) and asking.func is not None:
             return asking.func(callbacks=callbacks, **kwargs)
         return tool.invoke(kwargs)

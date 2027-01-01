@@ -106,6 +106,8 @@ METRICS: dict[str, tuple[str, bool]] = {
     "duplication.tests_percent": ("%", False),
     "duplication.tests_clones": ("count", False),
     "types.errors": ("count", False),
+    "types.strict_modules": ("count", True),
+    "types.strict_percent": ("%", True),
     "semgrep.blocking": ("count", False),
     "semgrep.reported": ("count", False),
     "dependencies.blocking": ("count", False),
@@ -126,7 +128,7 @@ SCOPE = {
         f"stories, fixtures and generated code (budget {FRONTEND_MODULE_BUDGET})"
     ),
     "duplication": f"{JSCPD}, .jscpd.json (production, gated by its threshold) and .jscpd.tests.json",
-    "types": "mypy on the files in [tool.mypy]",
+    "types": "mypy on the files in [tool.mypy], and the share of src/janus modules among them",
     "semgrep": "scripts/semgrep_scan.py (pinned Semgrep and rules), open findings after exceptions",
     "dependencies": "scripts/dependency_audit.py (pip-audit, npm audit), open findings after exceptions",
     "deployment": f"last 30 days of the {OPS_BRANCH} history branch (deploys and sampled availability)",
@@ -424,19 +426,36 @@ def check_duplication(runner: Runner, work: Path) -> tuple[CheckResult, dict[str
 _MYPY_FOUND = re.compile(r"Found (\d+) errors? in \d+ files?")
 
 
-def check_types(runner: Runner) -> CheckResult:
-    """Run mypy on its configured scope."""
+def strict_scope(root: Path = ROOT) -> dict[str, float]:
+    """How many backend modules mypy checks strictly, and their share of ``src/janus``.
+
+    The baseline of both numbers only ratchets, so a module that leaves ``[tool.mypy] files`` shows up
+    as a regression in the next report.
+    """
+    configured = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["mypy"]["files"]
+    backend = root / "src" / "janus"
+    every = {path for path in backend.rglob("*.py") if "__pycache__" not in path.parts}
+    strict: set[Path] = set()
+    for entry in configured:
+        target = root / entry
+        strict |= {path for path in every if path == target or target in path.parents}
+    percent = round(100 * len(strict) / len(every), 2) if every else 0.0
+    return {"types.strict_modules": len(strict), "types.strict_percent": percent}
+
+
+def check_types(runner: Runner, root: Path = ROOT) -> CheckResult:
+    """Run mypy on its configured scope and measure how much of the backend that scope covers."""
     result = _run(runner, ["uv", "run", "mypy"])
     if result is None:
         return CheckResult("unavailable", "uv is not installed")
     output = result.stdout + "\n" + result.stderr
     success = re.search(r"^Success: no issues found.*$", output, re.MULTILINE)
     if success:
-        return CheckResult("pass", success[0].strip(), {"types.errors": 0})
+        return CheckResult("pass", success[0].strip(), {"types.errors": 0, **strict_scope(root)})
     found = _MYPY_FOUND.search(output)
     if found:
         line = output[found.start() :].splitlines()[0].strip()
-        return CheckResult("fail", line, {"types.errors": int(found[1])})
+        return CheckResult("fail", line, {"types.errors": int(found[1]), **strict_scope(root)})
     return CheckResult("error", f"mypy exit {result.returncode}: {_tail(output)}")
 
 
