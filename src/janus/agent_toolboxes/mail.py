@@ -8,6 +8,7 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus import models, time_utils
+from janus.agent_toolboxes.mail_waiting import build_waiting_mail_tool
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
 from janus.services import mail_search, stored_mail_search, tool_undo, tool_undo_inverses
 from janus.services.email_sender import EmailSender
@@ -410,6 +411,7 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         get_email_detail,
         get_email_details_batch,
         _build_list_accounts_tool(context),
+        build_waiting_mail_tool(context),
         relabel_email,
         relabel_emails_batch,
         send_email,

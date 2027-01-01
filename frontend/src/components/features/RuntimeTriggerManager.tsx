@@ -4,6 +4,7 @@ import { runtimeTriggerApi } from '../../api';
 import type { RuntimeTriggerWorkerStatus } from '../../types';
 import { SuggestedAutomations } from './triggers/SuggestedAutomations';
 import { AutomationCosts } from './triggers/AutomationCosts';
+import { AutomationTemplates } from './triggers/AutomationTemplates';
 import { TriggerDefinitionManager } from './triggers/TriggerDefinitionManager';
 import { WebhookManager } from './triggers/WebhookManager';
 import { TriggerRunHistory } from './triggers/TriggerRunHistory';
@@ -53,6 +54,8 @@ export const RuntimeTriggerManager: React.FC = () => {
       <WorkerStatusBanner status={workerStatus} isError={isWorkerStatusError} />
 
       <SuggestedAutomations />
+
+      <AutomationTemplates />
 
       <TriggerDefinitionManager highlightedId={highlightedDefinitionId} />
 

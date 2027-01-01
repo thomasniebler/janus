@@ -1780,6 +1780,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/automation-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Automation Templates
+         * @description The templates whose services the owner has connected, with their tools.
+         */
+        get: operations["list_automation_templates_api_runtime_automation_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/automation-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Automation Template
+         * @description Save the template as a suggested automation: it runs only after the owner approved it on its card.
+         */
+        post: operations["use_automation_template_api_runtime_automation_templates__template_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/github/settings": {
         parameters: {
             query?: never;
@@ -6845,6 +6885,42 @@ export interface components {
             daily_tokens: number;
             /** Per Automation Daily Tokens */
             per_automation_daily_tokens: number;
+        };
+        /**
+         * AutomationTemplate
+         * @description One ready-made automation the user can start from.
+         */
+        AutomationTemplate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Objective */
+            objective: string;
+            /** Kind */
+            kind: string;
+            /** Schedule */
+            schedule?: {
+                [key: string]: unknown;
+            } | null;
+            /** Event Type */
+            event_type?: string | null;
+            /** Tools */
+            tools: components["schemas"]["TemplateTool"][];
+            /** Definition Id */
+            definition_id?: number | null;
+            /** Status */
+            status?: string | null;
+        };
+        /**
+         * AutomationTemplateUse
+         * @description Start from a template.
+         */
+        AutomationTemplateUse: {
+            /** Timezone */
+            timezone?: string | null;
         };
         /**
          * AutomationUsage
@@ -12313,6 +12389,18 @@ export interface components {
             chat_enabled: boolean;
         };
         /**
+         * TemplateTool
+         * @description One toolbox a template uses.
+         */
+        TemplateTool: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Allowed */
+            allowed: boolean;
+        };
+        /**
          * ThreadClose
          * @description The answer to "the task is ticked off, stop its thread?".
          */
@@ -13430,6 +13518,8 @@ export interface components {
              * @default false
              */
             injection_suspected: boolean;
+            /** Template */
+            template?: string | null;
             /** Next Occurrence */
             next_occurrence?: string | null;
             supersedes?: components["schemas"]["TriggerProposalSupersedes"] | null;
@@ -18374,6 +18464,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolUndoInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_automation_templates_api_runtime_automation_templates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationTemplate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_automation_template_api_runtime_automation_templates__template_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AutomationTemplateUse"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggerDefinitionResponse"];
                 };
             };
             /** @description Validation Error */

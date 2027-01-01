@@ -324,6 +324,8 @@ class TriggerProposalResponse(TriggerDefinitionResponse):
     untrusted_context: list[str] = []
     #: Something read in the drafting turn looked like a prompt injection (JAN-127); labelled, not blocked.
     injection_suspected: bool = False
+    #: The ready-made automation the user started this from (``automation_templates``); ``None`` for Janus's drafts.
+    template: str | None = None
     #: The first occurrence the draft would have if approved now (schedules only).
     next_occurrence: datetime | None = None
     supersedes: TriggerProposalSupersedes | None = None

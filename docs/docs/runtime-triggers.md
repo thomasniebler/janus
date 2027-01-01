@@ -301,6 +301,34 @@ the run is not lost. It shows as running for up to five minutes and is then
 taken up again as a further attempt. The same limit applies: a step that was
 interrupted starts over.
 
+## Start from a template
+
+**Start from a template** on the Automations page lists ready-made
+automations. Only templates whose services you have connected are shown: the
+mail template needs a mailbox, the calendar ones a calendar.
+
+| Template | Runs | What it does | Tools |
+| --- | --- | --- | --- |
+| Follow up on unanswered mail | weekdays at 08:00 | Finds important mail you still owe an answer and your own questions nobody answered, and opens one chat with what to do next | Core, Read mail, Memory, Start conversations |
+| Prepare tomorrow's meetings | weekdays at 18:00 | Reads tomorrow's calendar, recent mail and memory, and writes a briefing per meeting as the run's result | Core, Calendar, Read mail, Memory |
+| The week ahead | Mondays at 07:30 | Lists overdue tasks, tasks due this week, crowded days and one suggestion | Core, Read your tasks, Calendar |
+| Warn me about calendar clashes | when a new calendar event appears, at most 10 times an hour | Opens a chat only when the new event overlaps another one | Core, Calendar, Start conversations |
+
+**Use this template** does not start anything. It adds the automation to
+**Suggested automations**, marked *From a template*, where you read the whole
+objective, see every tool and approve, edit or reject it like an automation
+Janus drafted (see below). A tool you switched off for automations has its
+own **Allow** checkbox there, unticked. The times are in your browser's
+timezone; change them with **Edit then approve**.
+
+No template sends mail, changes the calendar or changes a task. The mail
+template proposes answers in a chat; a reply leaves only when you press
+**Send reply** on its card there.
+
+While a template waits for your review or is approved, its row says so and
+cannot be added a second time. After you rejected or deleted it, you can use
+it again.
+
 ## Automations Janus proposes
 
 When you describe a recurring job in chat ("remind me every Monday to review

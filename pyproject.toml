@@ -226,6 +226,7 @@ source_modules = [
   "janus.tool_registry",
   "janus.toolset_selection",
   "janus.trial_runs",
+  "janus.automation_templates",
   "janus.push_actions",
   "janus.retry_policy",
   "janus.run_retry",
