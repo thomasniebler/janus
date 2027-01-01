@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { guitarCoach, nextWeek, runningCoach, shortenedCoach, thisWeek } from '../../../test/coachFixtures';
+import { guitarCoach, nextWeek, runningCoach, shortenedCoach, thisWeek, watchCoach } from '../../../test/coachFixtures';
 import type { CoachActions } from './coachQuestions';
 import { CoachWeekView } from './CoachWeekView';
 
@@ -16,6 +16,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ThisWeek: Story = {};
+
+/** Amounts from the watch say so. */
+export const FromTheWatch: Story = { args: { coach: watchCoach, week: watchCoach.week ?? thisWeek } };
 
 /** Shortened days show the old amount and their way back. */
 export const Shortened: Story = { args: { coach: shortenedCoach, week: shortenedCoach.next_week ?? nextWeek, title: 'Next week' } };

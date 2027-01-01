@@ -22,7 +22,8 @@ def waiting(db: Session, user_id: int) -> list[tuple[models.Coach, models.CoachC
             continue
         row = coach_rhythm.open_question(db, coach)
         if row is not None:
-            found.append((coach, row, _TITLES[row.kind]))
+            has_run = row.kind == coach_rhythm.UNIT and row.watch_amount is not None
+            found.append((coach, row, "How did it feel?" if has_run else _TITLES[row.kind]))
     return found
 
 

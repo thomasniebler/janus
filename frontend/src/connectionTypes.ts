@@ -26,6 +26,8 @@ export interface ConnectionStatus {
 export interface ConnectionsOverview {
   google: ConnectionStatus;
   microsoft: ConnectionStatus;
+  /** Whether a coach can read a Polar watch on this server, and what the operator sets for it. */
+  polar: { configured: boolean; redirect_uri: string; config_keys: string[] };
 }
 
 export interface SyncResult {

@@ -244,6 +244,9 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.CoachCheckin: _Tracked(COACHES),
     models.CoachReview: _Tracked(COACHES),
     models.CoachChange: _Tracked(COACHES),
+    models.WatchConnection: _Tracked(COACHES),
+    models.WatchRun: _Tracked(COACHES),
+    models.WatchNight: _Tracked(COACHES),
 }
 
 

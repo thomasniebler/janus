@@ -250,7 +250,9 @@ def test_migration_adds_and_removes_the_tables(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'coaches.db'}"
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", database_url)
-    tables = {"coaches", "coach_checkins", "coach_reviews", "coach_changes"}
+    tracked = (models.Coach, models.CoachCheckin, models.CoachReview, models.CoachChange)
+    tracked += (models.WatchConnection, models.WatchRun, models.WatchNight)
+    tables = {model.__tablename__ for model in tracked}
     engine = create_engine(database_url)
     try:
         command.upgrade(config, "d4f8b1e6a2c9")
@@ -261,10 +263,10 @@ def test_migration_adds_and_removes_the_tables(tmp_path):
                     "VALUES ('u', 'x', 0, 0)"
                 )
             )
-        command.upgrade(config, "e7c2a5d8f1b4")
+        command.upgrade(config, "d8f2b6c4e1a7")
         found = inspect(engine)
         assert tables <= set(found.get_table_names())
-        for model in (models.Coach, models.CoachCheckin, models.CoachReview, models.CoachChange):
+        for model in tracked:
             columns = {column["name"]: column["nullable"] for column in found.get_columns(model.__tablename__)}
             assert columns == {column.name: column.nullable for column in model.__table__.columns}
             assert {index["name"] for index in found.get_indexes(model.__tablename__)} == {

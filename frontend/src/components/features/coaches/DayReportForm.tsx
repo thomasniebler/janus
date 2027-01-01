@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import type { Coach, DayReport } from '../../../lib/coachesApi';
+import type { Coach, DayReport, WatchSleep } from '../../../lib/coachesApi';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { ChoiceRow } from './ChoiceRow';
 import type { CoachActions } from './coachQuestions';
-import { amount } from './coachText';
+import { amount, COMPLAINTS, EFFORTS } from './coachText';
+import { WeekQuestions, type WeekAnswers } from './WeekQuestions';
 
 interface DayReportFormProps {
   coach: Coach;
@@ -12,6 +13,8 @@ interface DayReportFormProps {
   planned: number | null;
   /** Also ask about sleep and stress, once a week. */
   isWeek: boolean;
+  /** The nights the watch recorded, for the weekly questions. */
+  sleep: WatchSleep | null;
   actions: CoachActions;
   /** The way out: skip a question, or close a form the user opened. */
   onCancel: () => void;
@@ -21,10 +24,6 @@ interface DayReportFormProps {
 
 const RESULTS = [['as_planned', 'As planned'], ['shorter', 'Shorter'], ['dropped', 'Not done']] as const;
 const EXTRA_RESULTS = [['as_planned', 'Done']] as const;
-const EFFORTS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']] as const;
-const COMPLAINTS = [['no', 'None'], ['yes', 'Yes, new']] as const;
-const SLEEP = [['good', 'Good'], ['medium', 'So-so'], ['bad', 'Bad']] as const;
-const STRESS = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as const;
 
 /** A shorter unit starts at three quarters of the plan, so that often one tap is enough. */
 const suggestedAmount = (planned: number | null) => (planned ? amount(Math.floor((planned * 0.75) / 5) * 5 || planned / 2) : '');
@@ -46,20 +45,19 @@ const SaveError: React.FC<{ message: string | null }> = ({ message }) =>
   );
 
 /** Reports one day with a few taps. Nothing here asks a model. */
-export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planned, isWeek, actions, onCancel, cancelLabel, isCancelling }) => {
+export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planned, isWeek, sleep, actions, onCancel, cancelLabel, isCancelling }) => {
   const [result, setResult] = useState<Result | null>(null);
   const [actual, setActual] = useState(suggestedAmount(planned));
   const [effort, setEffort] = useState<NonNullable<DayReport['effort']> | null>(null);
   const [complaints, setComplaints] = useState<'no' | 'yes'>('no');
-  const [sleep, setSleep] = useState<NonNullable<DayReport['sleep']> | null>(null);
-  const [stress, setStress] = useState<NonNullable<DayReport['stress']> | null>(null);
+  const [week, setWeek] = useState<WeekAnswers>({ sleep: null, stress: null });
 
   const asksUnit = planned !== null || !isWeek;
   const needsAmount = result === 'shorter' || (result === 'as_planned' && planned === null);
   const typed = Number(actual.replace(',', '.'));
   // `typed` is 0 for an empty field and NaN for anything that is not a number.
   const unitIsComplete = result !== null && (!needsAmount || typed > 0);
-  const canSave = asksUnit ? unitIsComplete : Boolean(sleep ?? stress);
+  const canSave = asksUnit ? unitIsComplete : Boolean(week.sleep ?? week.stress);
   const isSaving = actions.running?.kind === 'report';
   const wasDone = result !== null && result !== 'dropped';
 
@@ -73,8 +71,8 @@ export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planne
         actual: needsAmount ? typed : undefined,
         effort: (wasDone && effort) || undefined,
         complaints: complaints === 'yes',
-        sleep: sleep ?? undefined,
-        stress: stress ?? undefined,
+        sleep: week.sleep ?? undefined,
+        stress: week.stress ?? undefined,
       },
     });
   };
@@ -93,12 +91,7 @@ export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planne
           {result !== null && <ChoiceRow label="New complaints?" options={COMPLAINTS} value={complaints} onChange={setComplaints} />}
         </>
       )}
-      {isWeek && (
-        <>
-          <ChoiceRow label="Sleep this week" options={SLEEP} value={sleep} onChange={setSleep} />
-          <ChoiceRow label="Stress this week" options={STRESS} value={stress} onChange={setStress} />
-        </>
-      )}
+      {isWeek && <WeekQuestions measured={sleep} value={week} onChange={setWeek} />}
       <div className="flex flex-wrap items-center gap-2.5">
         <Button type="submit" size="lg" disabled={!canSave} isLoading={isSaving}>
           Save

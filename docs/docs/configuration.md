@@ -142,6 +142,7 @@ The environment variable is the TOML key in upper case with a `JANUS_` prefix, f
 | `google_client_id`, `google_client_secret` | empty | OAuth client for Google sign-in and **Connect Google**. Empty keeps both off. |
 | `microsoft_client_id`, `microsoft_tenant_id` | empty | Entra ID app for **Connect Microsoft** and Microsoft 365. Empty keeps it off. |
 | `microsoft_mail_send` | `false` | **Connect Microsoft** also asks for `Mail.Send`, so Janus can send from connected Outlook mailboxes. Add the permission to the app registration first. |
+| `polar_client_id`, `polar_client_secret` | empty | Polar client that lets a [coach](coaches.md#with-a-polar-watch) read a Polar watch. Empty keeps it off. |
 | `azure_enabled` | `false` | Turns on the read-only Azure resource tools. |
 
 See [Integrations](integrations.md) for how to register the OAuth apps. The environment variables use the `JANUS_` prefix.
@@ -156,7 +157,7 @@ See [Integrations](integrations.md) for how to register the OAuth apps. The envi
 
 ### Test-only settings
 
-`JANUS_GOOGLE_API_BASE_URL`, `JANUS_TELEGRAM_API_BASE_URL` (default `https://api.telegram.org`) and `JANUS_AZURE_OPENAI_ALLOW_LOOPBACK_HTTP` point Janus at local fakes for the end-to-end tests. Leave them unset on a real install.
+`JANUS_GOOGLE_API_BASE_URL`, `JANUS_POLAR_API_BASE_URL`, `JANUS_TELEGRAM_API_BASE_URL` (default `https://api.telegram.org`) and `JANUS_AZURE_OPENAI_ALLOW_LOOPBACK_HTTP` point Janus at local fakes for the end-to-end tests. Leave them unset on a real install.
 
 ## Database
 

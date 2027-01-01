@@ -1,6 +1,34 @@
 import { z } from 'zod';
 import api from './httpClient';
 import { parseResponse, type Parsed } from './apiValidation';
+import { authUrlSchema } from './opsSchemas';
+
+/** What the watch recorded on one day; `time` is the start on the watch's clock. */
+const watchDaySchema = z.looseObject({
+  minutes: z.number(),
+  km: z.number().nullable().default(null),
+  pulse: z.number().nullable().default(null),
+  time: z.string(),
+});
+
+/** A week's average night; without a `quality` there were too few nights to judge. */
+const watchSleepSchema = z.looseObject({
+  nights: z.number(),
+  minutes: z.number(),
+  score: z.number().nullable().default(null),
+  pulse: z.number().nullable().default(null),
+  quality: z.enum(['good', 'medium', 'bad']).nullable().default(null),
+});
+
+const watchSchema = z.looseObject({
+  state: z.enum(['offer', 'off', 'on']),
+  connected: z.boolean(),
+  sports: z.array(z.enum(['running', 'trail_running', 'walking', 'cycling', 'swimming', 'strength', 'other'])),
+  last_run_day: z.string().nullable().default(null),
+  last_run_time: z.string().nullable().default(null),
+  sync_error: z.string().nullable().default(null),
+  sleep: watchSleepSchema.nullable().default(null),
+});
 
 const daySchema = z.looseObject({
   day: z.string(),
@@ -11,6 +39,7 @@ const daySchema = z.looseObject({
   actual: z.number().nullable().default(null),
   effort: z.enum(['easy', 'medium', 'hard']).nullable().default(null),
   complaints: z.boolean().default(false),
+  watch: watchDaySchema.nullable().default(null),
 });
 
 const weekSchema = z.looseObject({
@@ -82,6 +111,8 @@ const coachSchema = z.looseObject({
       day: z.string(),
       kind: z.enum(['unit', 'hold', 'week']),
       planned: z.number().nullable().default(null),
+      watch: watchDaySchema.nullable().default(null),
+      sleep: watchSleepSchema.nullable().default(null),
     })
     .nullable()
     .default(null),
@@ -90,6 +121,7 @@ const coachSchema = z.looseObject({
   next_week: weekSchema.nullable().default(null),
   reviews: z.array(reviewSchema),
   changes: z.array(changeSchema),
+  watch: watchSchema.nullable().default(null),
 });
 
 const overviewSchema = z.looseObject({ coaches: z.array(coachSchema), google_connected: z.boolean(), drive_allowed: z.boolean() });
@@ -125,12 +157,16 @@ export type CoachDay = z.infer<typeof daySchema>;
 export type CoachWeek = z.infer<typeof weekSchema>;
 export type CoachReview = z.infer<typeof reviewSchema>;
 export type CoachChange = z.infer<typeof changeSchema>;
+export type CoachWatch = z.infer<typeof watchSchema>;
+export type Sport = CoachWatch['sports'][number];
+export type WatchDay = z.infer<typeof watchDaySchema>;
+export type WatchSleep = z.infer<typeof watchSleepSchema>;
 export type CoachOverview = z.infer<typeof overviewSchema>;
 export type SheetColumns = z.infer<typeof columnsSchema>;
 export type SheetPreview = z.infer<typeof sheetPreviewSchema>;
 export type SheetFile = z.infer<typeof sheetFilesSchema>[number];
 
-/** How a day went; `result` is only left out when nothing was planned and just the weekly questions are answered. */
+/** How a day went; `result` is left out when the watch filled it in, or when only the weekly questions are answered. */
 export interface DayReport {
   result?: 'as_planned' | 'shorter' | 'dropped';
   actual?: number;
@@ -176,6 +212,12 @@ export const coachesApi = {
     parseCoach(api.post(`/api/coaches/${id}/hold`, { gone, full_plan: fullPlan })),
   applyReview: (id: number, reviewId: number): Parsed<Coach> => parseCoach(api.post(`/api/coaches/${id}/reviews/${reviewId}/apply`)),
   undo: (id: number, changeId: number): Parsed<Coach> => parseCoach(api.post(`/api/coaches/${id}/changes/${changeId}/undo`)),
+  /** "Wrong run": what the watch recorded that day does not count. */
+  refuseRun: (id: number, day: string): Parsed<Coach> => parseCoach(api.post(`/api/coaches/${id}/days/${day}/wrong-run`)),
+  /** The sports taken from the watch; none stops using it. */
+  chooseWatch: (id: number, sports: Sport[]): Parsed<Coach> => parseCoach(api.put(`/api/coaches/${id}/watch`, { sports })),
+  /** Polar's consent screen; it comes back to `/coaches?polar=...`. */
+  polarAuthUrl: (id: number): Parsed<{ url: string }> => parseResponse(authUrlSchema)(api.get('/api/polar/auth-url', { params: { coach_id: id } })),
   searchSheets: (q: string): Parsed<SheetFile[]> => parseResponse(sheetFilesSchema)(api.get('/api/coaches/sheets', { params: { q } })),
   previewSheet: (file: string, tab?: string): Parsed<SheetPreview> =>
     parseResponse(sheetPreviewSchema)(api.get('/api/coaches/sheets/preview', { params: { file, tab } })),

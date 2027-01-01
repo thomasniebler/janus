@@ -18,6 +18,8 @@ Two rules hold everywhere:
 | `services/coach_setup.py` | Starts a coach for the chat tool: detected columns, the owner's timezone |
 | `services/coach_changes.py` | Everything a coach writes, with the value before it: reports, a shorter week, undo |
 | `services/coach_rhythm.py` | Questions, answers, hold, weekly verdict, retry; entry `run_due` |
+| `services/coach_watch.py` | What a coach takes from a watch: amounts by day, the week's sleep, a refused run |
+| `services/watch_service.py`, `connectors/polar.py` | The Polar sign-in, reading and storing sessions and nights; Polar AccessLink |
 | `services/coach_questions.py` | Open questions for the inbox |
 | `services/coach_status.py` | The coach as the API and the tool return it |
 | `services/drive_service.py`, `connectors/google_drive.py` | Google Drive, Docs and Sheets |
@@ -33,11 +35,25 @@ Two rules hold everywhere:
 
 `startup._run_trigger_scheduler_tick` starts `run_due` on its own daemon thread (one at a time), because it may wait for Google. Each coach runs in its own `try`, so one broken coach does not stop the others. All times are on the coach's clock (`timezone`).
 
-- **Question.** At most one `coach_checkins` row per coach and day (unique constraint), from `ask_at` on. Kinds: `unit`, `hold` (complaints reported earlier), `week` (last day: unit, sleep, stress). None on days without a target, while paused, or during a vacation. After three rows in a row that nobody answered, only `week` is asked. A `weekly` coach asks when the units left are at least the days left.
+- **Question.** At most one `coach_checkins` row per coach and day (unique constraint), from `ask_at` on. Kinds: `unit`, `hold` (complaints reported earlier), `week` (last day: unit, sleep, stress). None on days without a target (unless the [watch](#watch) recorded something), while paused, or during a vacation. After three rows in a row that nobody answered, only `week` is asked. A `weekly` coach asks when the units left are at least the days left.
 - **Hold.** A report with complaints sets `on_hold_since`. The owner ends it with the full plan (which undoes the shortening) or a short one.
 - **Verdict.** `coach_reviews` holds one row per week. The week closes with the answer to `week`, by skipping it, or at 12:00 on the next day. Days without a report do not count against the owner; a week without any report is `unknown`.
 - **Shortening.** `cut_status` is `none`, `suggested` (`may_shorten` is off; the owner applies it), `pending` (Google failed) or `done`. Skipped: days up to today, the goal date, text cells, formulas.
 - **Retry.** A Google failure sets `sync_error` and `sync_due_at` (30 minutes); `catch_up` then reads the plan, writes missing reports and applies pending cuts.
+
+## Watch
+
+A coach counting `min` or `km` can take its amounts from a Polar watch through [Polar AccessLink](https://www.polar.com/accesslink-api/). It is offered only when the operator has set a client (`polar_client_id`, `polar_client_secret`).
+
+- **Sign-in.** `GET /api/polar/auth-url?coach_id=` stores a single-use state (`oauth_states`, payload `polar:<coach id>`), Polar returns to `/api/polar/callback`, which redirects to `/coaches?polar=<result>`. When the returning browser is signed in, it must be the owner who started. Polar hands out data only after Janus registers the owner (`POST /v3/users`, with a random member id). Its token has no refresh; it stays valid until revoked and is Fernet-encrypted in `watch_connections` (one per user).
+- **Choice.** `coaches.watch_sports` is `NULL` (never asked), `[]` (no) or the sports that count, keys of `watch_service.SPORTS`. The page asks at once only for a plan in a sheet; other coaches find it in their settings.
+- **Reading.** Polling, so Janus needs no public address: `run_due` reads the sessions of owners with an active linked coach every 10 minutes and the nights every 3 hours, well inside Polar's limits. A failure is kept in `sync_error` and retried after 30 minutes; the coach then asks as it would without a watch. Failing nights do not hold up sessions. Polar lists sessions of 30 days, and only those uploaded after the registration.
+- **Stored.** `watch_runs` (sport, local day and start, duration, distance, average pulse) and `watch_nights` (minutes asleep, sleep score, average pulse), each for 60 days. No route, no curve, no sleep stages.
+- **Filling in.** `coach_watch.fill_in` adds up a day's sessions and writes `actual` and `watch_amount` into the day's row, then the sheet, without waiting for the question. A new row is `measured` until the evening, when it becomes the open question; a day without a plan is asked about too. Skipped and expired rows keep their amount, and every reader goes by `actual`, not by `status`. Measured days do not count as ignored questions.
+- **The owner wins.** A day reported by hand is never filled in, and one whose `actual` differs from `watch_amount` is never changed again. `POST /{id}/days/{day}/wrong-run` sets `is_refused`, which survives every later read, and takes the amount out of the sheet. Closed weeks stay as they are.
+- **Sleep.** With at least 4 nights in the week, the average replaces the sleep question: good from a sleep score of 70, medium from 50, else bad; without scores good from 7 hours, medium from 6. An answer by the owner goes before it. The pulse is shown and never judged.
+- **Ending.** A coach stops with an empty choice. When no coach of the owner uses the watch any more, also after deleting the last one, Janus unregisters at Polar and deletes the sign-in, sessions and nights. Amounts already filled in stay as reported ones. Local data goes even when Polar does not answer.
+- **Models.** `coach_status.for_model` takes pulse, sleep, distance and times out of what the chat tools return. The amount of a day stays in.
 
 ## Writing into the owner's spreadsheet
 
@@ -59,8 +75,11 @@ Everything is owner-scoped; a foreign id is `404`, a refusal `409`, a Google fai
 | `GET`, `POST /api/coaches` | List (with `drive_allowed`), create |
 | `GET /api/coaches/sheets`, `/sheets/preview` | Search spreadsheets; read one, detect its plan and show a sample week |
 | `PATCH`, `DELETE /api/coaches/{id}` | Settings, pause; delete |
-| `POST /{id}/refresh` | Read the plan again |
+| `POST /{id}/refresh` | Read the plan and the watch again |
 | `PUT /{id}/days/{day}` | Report a day |
+| `POST /{id}/days/{day}/wrong-run` | Refuse what the watch recorded that day |
+| `PUT /{id}/watch` | The sports taken from the watch; none stops using it |
+| `GET /api/polar/auth-url`, `/api/polar/callback` | Connect Polar for a coach, and the way back |
 | `POST /{id}/skip`, `/{id}/hold` | Skip the question; end or keep the hold |
 | `POST /{id}/reviews/{review}/apply`, `/{id}/changes/{change}/undo` | Apply a suggested cut; undo a change |
 

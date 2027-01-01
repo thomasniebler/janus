@@ -376,6 +376,17 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("JANUS_GOOGLE_CLIENT_SECRET", "google_client_secret"),
     )
 
+    # Polar AccessLink client (https://admin.polaraccesslink.com): lets a coach read its owner's Polar watch.
+    # Empty keeps it off. Operator configuration like the Google client, never in the database or the API.
+    polar_client_id: str = Field(default="", validation_alias=AliasChoices("JANUS_POLAR_CLIENT_ID", "polar_client_id"))
+    polar_client_secret: str = Field(
+        default="", repr=False, validation_alias=AliasChoices("JANUS_POLAR_CLIENT_SECRET", "polar_client_secret")
+    )
+    # Test seam: a fake Polar for the e2e backend; never set on a real install.
+    polar_api_base_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("JANUS_POLAR_API_BASE_URL", "polar_api_base_url")
+    )
+
     # Opt-in read-only Azure Resource Manager access via DefaultAzureCredential (az login etc.).
     azure_enabled: bool = Field(
         default=False,

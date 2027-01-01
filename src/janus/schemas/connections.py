@@ -31,6 +31,14 @@ class ConnectionStatus(BaseModel):
     config_keys: list[str]
 
 
+class PolarSetup(BaseModel):
+    """Whether a coach can read a Polar watch on this server, and what the operator sets for it."""
+
+    configured: bool
+    redirect_uri: str
+    config_keys: list[str]
+
+
 class SignInOptions(BaseModel):
     """The ways to sign in that this server offers beside a password."""
 
@@ -38,8 +46,9 @@ class SignInOptions(BaseModel):
 
 
 class ConnectionsOverview(BaseModel):
-    """Both providers' connection state."""
+    """Both providers' connection state, and whether the operator has set up Polar."""
 
+    polar: PolarSetup
     google: ConnectionStatus
     microsoft: ConnectionStatus
 

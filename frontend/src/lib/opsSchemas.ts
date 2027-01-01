@@ -256,6 +256,7 @@ export const connectionStatusSchema = z.looseObject({
 export const connectionsOverviewSchema = z.looseObject({
   google: connectionStatusSchema,
   microsoft: connectionStatusSchema,
+  polar: z.looseObject({ configured: z.boolean(), redirect_uri: z.string(), config_keys: z.array(z.string()) }),
 });
 
 /** `POST /api/planner/sync`: how many sources synced and the per-source errors. */

@@ -403,7 +403,8 @@ Three toolboxes:
 
 `coaches` · never. `list_coaches` reads your [coaches](coaches.md): goal, this
 week and the next one, the weekly verdicts and what was shortened. Janus cannot
-change a coach from chat. Plan text is untrusted content.
+change a coach from chat. Pulse, sleep and distances from a
+[watch](coaches.md#with-a-polar-watch) are left out. Plan text is untrusted content.
 
 ## Start coaches
 

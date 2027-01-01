@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, Pause, Play, RefreshCw } from 'lucide-react';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
-import { coachesApi, type Coach } from '../../../lib/coachesApi';
+import { coachesApi, type Coach, type CoachDay } from '../../../lib/coachesApi';
 import { formatServerDateTime } from '../../../lib/serverTime';
 import { Button } from '../../ui/Button';
 import { Card, CardContent, CardHeader } from '../../ui/Card';
@@ -12,14 +12,21 @@ import { CoachReviews } from './CoachReviews';
 import { CoachSettings } from './CoachSettings';
 import { CoachWeekView } from './CoachWeekView';
 import { DayReportForm } from './DayReportForm';
-import { coachesQueryKey, useCoachActions, type CoachActions } from './coachQuestions';
-import { QUESTION_TITLES, dayLabel, daysToGoal } from './coachText';
+import { RunReportForm } from './RunReportForm';
+import { WatchPart } from './CoachWatch';
+import { coachesQueryKey, useCoachActions, type CoachAction, type CoachActions } from './coachQuestions';
+import { dayLabel, daysToGoal, questionTitle } from './coachText';
 
 const goalLine = (coach: Coach): string => {
   const days = daysToGoal(coach);
   const rhythm = coach.source === 'weekly' ? `${coach.weekly_units} × ${coach.unit_amount} ${coach.unit} a week` : null;
   const left = days !== null && days >= 0 ? (days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} to go`) : null;
   return [coach.goal, left, rhythm].filter(Boolean).join(' · ');
+};
+
+const ownReportLabel = (today: CoachDay | undefined): string => {
+  if (today?.watch && !today.effort) return 'Say how it felt';
+  return today?.result ? 'Correct today' : 'Report today';
 };
 
 /** The report of a day the coach did not ask about, or a correction of an earlier answer. */
@@ -29,21 +36,21 @@ const OwnReport: React.FC<{ coach: Coach; actions: CoachActions }> = ({ coach, a
   if (!isOpen) {
     return (
       <Button variant="secondary" onClick={() => setIsOpen(true)}>
-        {today?.result ? 'Correct today' : 'Report today'}
+        {ownReportLabel(today)}
       </Button>
     );
   }
-  return (
-    <DayReportForm
-      coach={coach}
-      day={coach.today}
-      planned={today?.planned ?? coach.unit_amount}
-      isWeek={coach.today === coach.week?.end}
-      actions={{ ...actions, run: (action) => actions.run(action, { onSuccess: () => setIsOpen(false) }) }}
-      onCancel={() => setIsOpen(false)}
-      cancelLabel="Cancel"
-    />
-  );
+  const form = {
+    coach,
+    day: coach.today,
+    planned: today?.planned ?? coach.unit_amount,
+    isWeek: coach.today === coach.week?.end,
+    sleep: coach.watch?.sleep ?? null,
+    actions: { ...actions, run: (action: CoachAction) => actions.run(action, { onSuccess: () => setIsOpen(false) }) },
+    onCancel: () => setIsOpen(false),
+    cancelLabel: 'Cancel',
+  };
+  return today?.watch ? <RunReportForm {...form} watch={today.watch} /> : <DayReportForm {...form} />;
 };
 
 const Sheet: React.FC<{ coach: Coach; actions: CoachActions }> = ({ coach, actions }) => (
@@ -80,7 +87,7 @@ const Question: React.FC<{ coach: Coach }> = ({ coach }) => {
   return (
     <section aria-label="Question" className="space-y-3">
       <h3 className="text-lg font-bold">
-        {QUESTION_TITLES[question?.kind ?? 'hold']}
+        {questionTitle(question)}
         {question && question.day !== coach.today && <span className="font-normal"> ({dayLabel(question.day)})</span>}
       </h3>
       {!question && since && <p className="text-sm">You reported them on {dayLabel(since)}. Until they are gone, I hold the plan back.</p>}
@@ -135,13 +142,16 @@ export const CoachCard: React.FC<{ coach: Coach }> = ({ coach }) => {
             {actions.error}
           </p>
         )}
+        <WatchPart state="offer" coach={coach} actions={actions} />
         <CoachReviews coach={coach} actions={actions} />
         {coach.week ? <CoachWeekView coach={coach} week={coach.week} title="This week" actions={actions} /> : <p>The plan has no entry for this week.</p>}
         {coach.next_week && <CoachWeekView coach={coach} week={coach.next_week} title="Next week" actions={actions} />}
         {coach.source === 'sheet' && <Sheet coach={coach} actions={actions} />}
+        <WatchPart state="on" coach={coach} actions={actions} />
         <details>
           <summary className="min-h-11 cursor-pointer content-center font-semibold">Settings and limits</summary>
-          <div className="pt-3">
+          <div className="space-y-4 pt-3">
+            <WatchPart state="off" coach={coach} actions={actions} />
             <CoachSettings coach={coach} actions={actions} onDelete={askDelete} />
           </div>
         </details>
