@@ -88,3 +88,10 @@ export const E2E_BACKEND_ENV: Record<string, string> = {
   PYTHONPATH: [E2E_FAKE_NEONIZE_PATH, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
   JANUS_E2E_FAKE_NEONIZE_DIR: E2E_FAKE_NEONIZE_DIR,
 };
+
+/**
+ * The look the suite's users have unless a spec picks one (`?ui=` or the preference). Most specs test a page or
+ * the chat, not the chrome around them, and Plain keeps the chat beside every page; a new account's own default
+ * (Owl, chat on demand) is covered by the specs that walk through the looks.
+ */
+export const E2E_LOOK = 'v5';

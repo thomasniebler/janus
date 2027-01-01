@@ -7,7 +7,8 @@ from thread_fixtures import user as user
 from topic_fixtures import account as account
 from topic_fixtures import make_group, make_mail, make_topic
 
-from janus import models, processor
+from janus import models
+from janus.mail import processor
 from janus.services import wiki_hierarchy, wiki_service
 from janus.services.topic_service import TopicService
 

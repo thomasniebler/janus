@@ -171,5 +171,6 @@ removing every device stops it again.
   again. Back it up with the rest of the data directory.
 
 A native iOS app also exists as source code
-([`ios/`](https://github.com/thomasniebler/janus/tree/main/ios)); building it
-needs a Mac with Xcode.
+([`ios/`](https://github.com/thomasniebler/janus/tree/main/ios)). It is frozen:
+it gets no new features, shows neither cards nor memory lines, and building it
+needs a Mac with Xcode. Use the installed web app described on this page.

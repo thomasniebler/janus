@@ -4,6 +4,8 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from janus import event_logger, llm_service, models
 from janus.time_utils import normalize_timestamp, utcnow
 
@@ -28,7 +30,7 @@ class ReminderService:
     has no owner and is read by nobody. Every read takes the owner's id.
     """
 
-    def __init__(self, db):
+    def __init__(self, db: Session) -> None:
         """Initializes the reminder service with an existing database session."""
         self.db = db
         self._llm: llm_service.LLMService | None = None

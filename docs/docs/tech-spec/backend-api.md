@@ -135,7 +135,7 @@ Each browser tab watches one conversation at a time (`websocket/chat.py`; socket
 | `__STOPPED__` | the reply was stopped; its `__END__` follows |
 | `__ERROR__:<message>` | the turn failed; the socket closes |
 
-The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors, and still receive the deprecated `__TOOL_CALL__`/`__TOOL_RESULT__` markers. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context`, an optional client `id` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
+The structured frames go only to clients that open `/ws/chat?tool_events=1`. Others get only text, `__START__`, `__END__` and errors. A client without a web page (the iOS app) adds `&page_ui=0`: it keeps tool events, plan events and approval requests, while page actions, UI blocks and introspection requests are refused as for a client that did not opt in. Inbound frames are a plain-text message, a JSON message with `page_context`, an optional client `id` (and `"input_mode": "voice"` for a spoken one), a `tool_approval` answer, a `ui_action_result`, a `ui_introspection_result`, `{"type": "stop"}` or `{"type": "steer", "id", "text"}`.
 
 A message frame may name up to 6 uploaded files in `attachments` (ids from `POST /api/chat/attachments`); its `text` may then be empty. Unknown and foreign ids are ignored.
 
@@ -156,6 +156,8 @@ Tells a tab which data domains changed so it can refetch (`websocket/changes.py`
 - **Limits:** the bus is in-process, so only sockets of the same process are reached. Raw SQL outside an ORM session is not observed. Domain changes never start a trigger run.
 
 ## Waiting for you
+
+Both lists below read one registry (`services/question_sources.py`): a feature that asks the user something registers a `QuestionSource` (its kind, how to find the open items, whether it blocks work, and how a device sees it and may act on it). The shipped sources are in `services/waiting_sources.py`. A new kind of question is one registration there and no change in either list; a source without a device side is never announced to devices.
 
 `GET /api/waiting` (`services/waiting_list.py`) is the one list behind the owl's number, its question and the `/waiting` page. It stores nothing: each item belongs to the feature that asks and is answered through that feature's route.
 

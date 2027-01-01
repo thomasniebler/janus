@@ -280,7 +280,7 @@ export const ChatComposerView: React.FC<ChatComposerViewProps> = ({
       )}
       <div className="flex items-end gap-2">
         {/* One field for the eye and for the focus ring: the text is bare, whatever the shell gives form fields. */}
-        <div className="flex min-w-0 flex-1 items-end rounded-xl border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg uiv2:border-v2-border uiv2:bg-[#070c11] uiv2:focus-within:ring-v2-accent/60 uiv3:border-v3-border uiv3:bg-[#100705] uiv3:focus-within:ring-v3-accent/60 uiv4:border-gray-300 uiv4:bg-[#fffdf8] uiv4:focus-within:ring-v4-ink">
+        <div className="flex min-w-0 flex-1 items-end rounded-xl border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-primary/50 dark:border-gray-700 dark:bg-dark-bg uiv2:border-v2-border uiv2:bg-[#070c11] uiv2:focus-within:ring-v2-accent/60 uiv4:border-gray-300 uiv4:bg-[#fffdf8] uiv4:focus-within:ring-v4-ink">
           <AttachButton onAddFiles={onAddFiles} />
           <textarea
             ref={inputRef}

@@ -13,18 +13,13 @@ export type { LLMModelListRequest, LLMProviderId, Task, UIVersion };
 
 type ApiSchemas = components['schemas'];
 
-export type ConfidenceLevel = 'high' | 'medium' | 'low';
-export type TopicStatus = 'candidate' | 'active' | 'snoozed' | 'resolved' | 'ignored';
-export type PlannerItemSource = 'manual' | 'email_agent' | 'digest_agent' | 'janus_agent' | 'imported';
-export type PlannerSuggestionStatus = 'pending' | 'approved' | 'dismissed' | 'applied';
-export type PlannerSuggestionType = 'task' | 'event' | 'task_update' | 'event_update';
+export type ConfidenceLevel = ApiSchemas['ConfidenceLevel'];
+export type TopicStatus = ApiSchemas['TopicStatus'];
+export type PlannerItemSource = ApiSchemas['PlannerItemSource'];
+export type PlannerSuggestionStatus = ApiSchemas['PlannerSuggestionStatus'];
+export type PlannerSuggestionType = ApiSchemas['PlannerSuggestionType'];
 
-export interface EmailTopicBadge {
-  id: number;
-  title: string;
-  status: TopicStatus;
-  pinned: boolean;
-}
+export type EmailTopicBadge = ApiSchemas['EmailTopicBadge'];
 
 export interface Email {
   id: number;
@@ -131,17 +126,11 @@ export interface DashboardData {
   now: string;
 }
 
-export type BriefingEmailWindow = 'today' | 'yesterday' | 'last_24_hours';
+export type BriefingEmailWindow = ApiSchemas['BriefingEmailWindow'];
 
-export type DashboardWidgetKey = 'briefing' | 'topic_focus' | 'important_emails' | 'whatsapp_messages' | 'schedule' | 'tasks';
+export type DashboardWidgetKey = ApiSchemas['DashboardWidgetKey'];
 
-export interface DashboardWidgetPreference {
-  widget_key: DashboardWidgetKey;
-  is_visible: boolean;
-  is_collapsed: boolean;
-  prompt_override?: string | null;
-  briefing_email_window?: BriefingEmailWindow | null;
-}
+export type DashboardWidgetPreference = ApiSchemas['DashboardWidgetPreference'];
 
 export interface DashboardWidgetPreferenceUpdate {
   widget_key: DashboardWidgetKey;
@@ -157,14 +146,11 @@ export interface User {
   is_admin: boolean;
   last_login?: string | null;
   google_linked: boolean;
-  /** Which app shell this account uses. Older backends may omit it; treat that as 'v1'. */
+  /** Which app shell this account uses. Older backends may omit it; treat that as the default. */
   ui_version?: UIVersion;
 }
 
-export interface PasswordChangeRequest {
-  current_password: string;
-  new_password: string;
-}
+export type PasswordChangeRequest = ApiSchemas['PasswordChangeRequest'];
 
 export interface EmailAccount {
   id: number;
@@ -188,52 +174,21 @@ export interface EmailAccountUpdate {
   is_active?: boolean;
 }
 
-export interface Rule {
-  id: number;
-  name: string;
-  pattern: string;
-  field: string;
-  priority: 'important' | 'digest' | 'ignore' | 'spam';
-  is_active: boolean;
-  order: number;
-}
+export type Rule = ApiSchemas['Rule'];
 
-export interface MailIngestionSettings {
-  initial_sync_email_limit: number;
-}
+export type MailIngestionSettings = ApiSchemas['MailIngestionSettings'];
 
 export interface MailIngestionSettingsUpdate {
   initial_sync_email_limit?: number;
 }
 
-export type WhatsAppConnectionStatus = 'disconnected' | 'connected' | 'degraded';
-export type WhatsAppSetupStatus = 'created' | 'pairing' | 'awaiting_fallback' | 'ready' | 'completed' | 'failed' | 'cancelled' | 'expired';
-export type WhatsAppPairingState =
-  | 'idle'
-  | 'starting'
-  | 'waiting'
-  | 'code_ready'
-  | 'paired'
-  | 'imported'
-  | 'unsupported'
-  | 'failed'
-  | 'cancelled'
-  | 'expired';
-export type WhatsAppConversationType = 'direct' | 'group';
-export type WhatsAppMessageDirection = 'incoming' | 'outgoing';
+export type WhatsAppConnectionStatus = ApiSchemas['WhatsAppConnectionStatus'];
+export type WhatsAppSetupStatus = ApiSchemas['WhatsAppSetupStatus'];
+export type WhatsAppPairingState = ApiSchemas['WhatsAppPairingState'];
+export type WhatsAppConversationType = ApiSchemas['WhatsAppConversationType'];
+export type WhatsAppMessageDirection = ApiSchemas['WhatsAppMessageDirection'];
 
-export interface WhatsAppAccount {
-  id: number;
-  display_name: string;
-  provider: string;
-  is_enabled: boolean;
-  connection_status: WhatsAppConnectionStatus;
-  initial_history_days: number;
-  last_synced_at?: string | null;
-  last_sync_error?: string | null;
-  session_database_path?: string | null;
-  session_configured: boolean;
-}
+export type WhatsAppAccount = ApiSchemas['WhatsAppAccount'];
 
 export interface WhatsAppAccountCreate {
   display_name: string;
@@ -251,42 +206,11 @@ export interface WhatsAppAccountUpdate {
   session_database_path?: string | null;
 }
 
-export interface WhatsAppConversationSummary {
-  id: number;
-  whatsapp_account_id: number;
-  provider_chat_id: string;
-  title: string;
-  conversation_type: WhatsAppConversationType;
-  participant_summary?: string | null;
-  unread_count: number;
-  latest_message_at?: string | null;
-  latest_message_snippet?: string | null;
-}
+export type WhatsAppConversationSummary = ApiSchemas['WhatsAppConversationSummary'];
 
-export interface WhatsAppMessage {
-  id: number;
-  whatsapp_account_id: number;
-  whatsapp_conversation_id: number;
-  provider_message_id: string;
-  provider_timestamp: string;
-  direction: WhatsAppMessageDirection;
-  sender_identifier?: string | null;
-  sender_display_name?: string | null;
-  body?: string | null;
-  snippet: string;
-  message_type?: string | null;
-  attachment_summary?: string | null;
-  reply_to_message_id?: string | null;
-  priority: 'important' | 'digest' | 'ignore' | 'spam';
-  reasoning?: string | null;
-  classification_confidence?: ConfidenceLevel | null;
-}
+export type WhatsAppMessage = ApiSchemas['WhatsAppMessage'];
 
-export interface WhatsAppSyncResult {
-  account_id: number;
-  connector_started: boolean;
-  message: string;
-}
+export type WhatsAppSyncResult = ApiSchemas['WhatsAppSyncResult'];
 
 export interface WhatsAppSetupSessionCreate {
   display_name: string;
@@ -294,33 +218,11 @@ export interface WhatsAppSetupSessionCreate {
   account_id?: number | null;
 }
 
-export interface WhatsAppSetupSessionFallbackImport {
-  session_data?: string | null;
-  session_database_path?: string | null;
-}
+export type WhatsAppSetupSessionFallbackImport = ApiSchemas['WhatsAppSetupSessionFallbackImport'];
 
-export interface WhatsAppSetupSession {
-  id: number;
-  account_id?: number | null;
-  display_name: string;
-  initial_history_days: number;
-  setup_status: WhatsAppSetupStatus;
-  pairing_state: WhatsAppPairingState;
-  pairing_supported: boolean;
-  show_fallback_import: boolean;
-  pairing_message?: string | null;
-  pairing_code?: string | null;
-  pairing_qr_payload?: string | null;
-  last_error?: string | null;
-  expires_at: string;
-  completed_at?: string | null;
-  session_configured: boolean;
-}
+export type WhatsAppSetupSession = ApiSchemas['WhatsAppSetupSession'];
 
-export interface WhatsAppSetupCompleteResult {
-  account: WhatsAppAccount;
-  sync_result: WhatsAppSyncResult;
-}
+export type WhatsAppSetupCompleteResult = ApiSchemas['WhatsAppSetupCompleteResult'];
 
 export interface PlannerAccount {
   id: number;
@@ -332,25 +234,12 @@ export interface PlannerAccount {
   last_sync_error?: string | null;
 }
 
-export interface GoogleCalendarOption {
-  id: string;
-  summary: string;
-  primary: boolean;
-  access_role: string;
-  color?: string | null;
-  selected: boolean;
-}
+export type GoogleCalendarOption = ApiSchemas['GoogleCalendarOption'];
 
-export interface LLMModelOption {
-  id: string;
-  label: string;
-}
+export type LLMModelOption = ApiSchemas['LLMModelOption'];
 
 /** `error` is set (and `models` empty) when the provider lookup failed. */
-export interface LLMModelListResponse {
-  models: LLMModelOption[];
-  error?: string | null;
-}
+export type LLMModelListResponse = ApiSchemas['LLMModelListResponse'];
 
 export interface PlannerSettings extends ImageGenerationSettings, GitHubModelsAzureSettings {
   initial_sync_email_limit: number;
@@ -433,14 +322,7 @@ export interface PlannerSettingsUpdate extends ImageGenerationSettingsUpdate, Gi
   embedding_min_similarity?: number;
 }
 
-export interface TopicEvidence {
-  id: number;
-  source_type: 'email' | 'reminder' | 'calendar_event' | 'task' | 'memory_fact';
-  source_id?: number | null;
-  excerpt?: string | null;
-  evidence_role: 'trigger' | 'supporting' | 'derived_link';
-  created_at: string;
-}
+export type TopicEvidence = ApiSchemas['TopicEvidenceResponse'];
 
 export interface TopicSummary {
   id: number;
@@ -479,11 +361,7 @@ export interface TopicUpdate {
   snoozed_until?: string | null;
 }
 
-export interface TopicCreate {
-  title: string;
-  summary: string;
-  marker_keywords: string[];
-}
+export type TopicCreate = ApiSchemas['TopicCreate'];
 
 export interface DocNavItem {
   name: string;
@@ -627,12 +505,7 @@ export type WebhookSecret = ApiSchemas['WebhookSecretResponse'];
 
 export interface MCPRegistry { builtins: MCPBuiltin[]; categories: ApiSchemas['MCPToolCategory'][]; remote_servers: MCPServer[] }
 
-export interface CharacterTrait {
-  name: string;
-  baseline: number;
-  max_delta: number;
-  description: string;
-}
+export type CharacterTrait = ApiSchemas['CharacterTrait'];
 
 export interface CharacterProfile {
   constitution_id: string;
@@ -650,18 +523,15 @@ export interface CharacterProfile {
   updated_at?: string | null;
 }
 
-export interface CharacterPromptPreview {
-  system_prompt: string;
-  memory_instructions: string;
-}
+export type CharacterPromptPreview = ApiSchemas['CharacterPromptPreview'];
 
 export type CharacterProfileUpdate = Omit<
   CharacterProfile,
   'constitution_id' | 'version' | 'created_at' | 'updated_at'
 >;
 
-export type RuntimeTriggerKind = 'manual' | 'scheduled' | 'event';
-export type RuntimeTriggerStatus = 'queued' | 'running' | 'waiting' | 'completed' | 'failed' | 'exhausted' | 'cancelled';
+export type RuntimeTriggerKind = ApiSchemas['RuntimeTriggerKind'];
+export type RuntimeTriggerStatus = ApiSchemas['RuntimeTriggerStatus'];
 
 export interface RuntimeTrigger {
   id: number;
@@ -718,8 +588,8 @@ export interface RuntimeTriggerQuery {
 }
 
 /** Whether this Janus process executes queued runtime triggers. */
-export type TriggerDefinitionKind = 'manual' | 'schedule' | 'event';
-export type TriggerDefinitionOrigin = 'user' | 'system' | 'agent';
+export type TriggerDefinitionKind = ApiSchemas['TriggerDefinitionKind'];
+export type TriggerDefinitionOrigin = ApiSchemas['TriggerDefinitionOrigin'];
 
 export interface TriggerSchedule {
   /** `once` is only ever set by Janus on its own chat follow-ups (JAN-257). */
@@ -774,7 +644,7 @@ export interface TriggerDefinition extends Pick<ApiSchemas['TriggerDefinitionCre
 }
 
 /** Review state of a trigger definition Janus drafted from chat (JAN-235). */
-export type TriggerProposalStatus = 'proposed' | 'approved' | 'rejected' | 'withdrawn' | 'superseded';
+export type TriggerProposalStatus = ApiSchemas['TriggerProposalStatus'];
 
 /** The approved definition a proposal would replace, for the review diff. */
 export interface TriggerProposalSupersedes {
@@ -823,10 +693,7 @@ export interface TriggerDefinitionInput extends Pick<ApiSchemas['TriggerDefiniti
 }
 
 /** One field of an event's payload, as its producer sends it (JAN-210). */
-export interface TriggerEventPayloadField {
-  name: string;
-  description: string;
-}
+export type TriggerEventPayloadField = ApiSchemas['TriggerEventPayloadFieldResponse'];
 
 /** A catalogued event a definition can subscribe to (JAN-210), with the run limit a new definition on it starts with (JAN-363). */
 export interface TriggerEventSpec extends Pick<ApiSchemas['TriggerEventResponse'], 'default_max_runs_per_hour'> {
@@ -845,12 +712,7 @@ export interface TriggerSubsystemSpec {
   events: TriggerEventSpec[];
 }
 
-export interface RuntimeTriggerWorkerStatus {
-  /** Mirrors the `runtime_trigger_worker_enabled` setting (default: true). */
-  enabled: boolean;
-  /** True only while the worker thread is started and alive in this process. */
-  running: boolean;
-}
+export type RuntimeTriggerWorkerStatus = ApiSchemas['RuntimeTriggerWorkerStatus'];
 
 export interface RuntimeTriggerCreate {
   task_id: string;
@@ -866,27 +728,11 @@ export interface RuntimeTriggerCreate {
   occurred_at?: string;
 }
 
-export interface SkillSummary {
-  id: number;
-  name: string;
-  description: string;
-  license?: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type SkillSummary = ApiSchemas['SkillSummary'];
 
-export interface SkillDetail extends SkillSummary {
-  content: string;
-}
+export type SkillDetail = ApiSchemas['SkillDetail'];
 
-export interface RemoteSkillSummary {
-  remote_id: string;
-  name: string;
-  description: string;
-  license?: string | null;
-  content?: string | null;
-  source_url?: string | null;
-}
+export type RemoteSkillSummary = ApiSchemas['RemoteSkillSummary'];
 
 export interface SkillImportRequest {
   remote_id: string;
@@ -934,10 +780,7 @@ export interface LinearSettings {
   default_team_id: string | null;
 }
 
-export interface LinearSettingsUpdate {
-  api_key?: string | null;
-  default_team_id?: string | null;
-}
+export type LinearSettingsUpdate = ApiSchemas['LinearSettingsUpdate'];
 
 /** Search backends that need no chat key of their own. */
 export type IndependentSearchProvider = 'brave' | 'searxng';
@@ -957,12 +800,7 @@ export interface WebSearchSettings {
   configured: boolean;
 }
 
-export interface WebSearchSettingsUpdate {
-  provider?: WebSearchProvider | '' | null;
-  api_key?: string | null;
-  base_url?: string | null;
-  model?: string | null;
-}
+export type WebSearchSettingsUpdate = ApiSchemas['WebSearchSettingsUpdate'];
 
 export interface LinearIssueCreate {
   title: string;
@@ -981,10 +819,7 @@ export interface GitHubSettings {
   default_repo: string | null;
 }
 
-export interface GitHubSettingsUpdate {
-  token?: string | null;
-  default_repo?: string | null;
-}
+export type GitHubSettingsUpdate = ApiSchemas['GitHubSettingsUpdate'];
 
 export interface GitHubIssueCreate {
   repo?: string;
@@ -993,12 +828,7 @@ export interface GitHubIssueCreate {
   labels?: string[];
 }
 
-export interface GitHubIssueResponse {
-  number: number;
-  url: string;
-  repo: string;
-  title: string;
-}
+export type GitHubIssueResponse = ApiSchemas['GitHubIssueResponse'];
 
 /** Lifecycle phase of one chat tool call (JAN-249); `start` means still running. */
 export type ToolCallPhase = 'start' | 'end' | 'error' | 'blocked';
@@ -1080,8 +910,8 @@ export interface AgentMemoryFact {
 }
 
 export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted' | 'one-off' | 'moved';
-export type AgentMemoryCategory = 'people' | 'habits' | 'likes' | 'ongoing' | 'other';
-export type AgentMemoryPin = 'pinned' | 'hidden';
+export type AgentMemoryCategory = ApiSchemas['AgentMemoryCategory'];
+export type AgentMemoryPin = ApiSchemas['AgentMemoryPin'];
 
 export interface AgentMemoryCompactionRun {
   id: number;
@@ -1110,16 +940,9 @@ export type PlannerAccountCreate = Omit<ApiSchemas['PlannerAccountCreate'], 'is_
 };
 
 /** One ingested knowledge source (JAN-242); its text lives in chunks the API does not return. */
-export type KnowledgeSourceType =
-  | 'email'
-  | 'email_attachment'
-  | 'conversation'
-  | 'whatsapp_conversation'
-  | 'calendar_event'
-  | 'planner_task'
-  | 'upload';
+export type KnowledgeSourceType = ApiSchemas['KnowledgeSourceType'];
 
-export type KnowledgeSourceStatus = 'pending' | 'ready' | 'skipped' | 'failed';
+export type KnowledgeSourceStatus = ApiSchemas['KnowledgeSourceStatus'];
 
 export interface KnowledgeSource {
   id: number;
@@ -1137,19 +960,9 @@ export interface KnowledgeSource {
 }
 
 /** Knowledge extraction settings and this month's token usage (JAN-243). */
-export interface KnowledgeExtractionStatus {
-  enabled: boolean;
-  definition_id?: number | null;
-  model: string;
-  is_cloud: boolean;
-  monthly_token_budget: number;
-  period: string;
-  tokens_used: number;
-  calls: number;
-  pending_chunks: number;
-}
+export type KnowledgeExtractionStatus = ApiSchemas['KnowledgeExtractionStatus'];
 
-export type KnowledgeEntityType = 'person' | 'organization' | 'project' | 'place' | 'product' | 'concept';
+export type KnowledgeEntityType = ApiSchemas['KnowledgeEntityType'];
 
 export interface KnowledgeEntity {
   id: number;
@@ -1281,15 +1094,7 @@ export interface WikiPageDetail extends WikiPageSummary {
   backlinks: WikiPageRef[];
 }
 
-export interface WikiSynthesisStatus {
-  enabled: boolean;
-  definition_id?: number | null;
-  model: string;
-  is_cloud: boolean;
-  monthly_token_budget: number;
-  period: string;
-  tokens_used: number;
-}
+export type WikiSynthesisStatus = ApiSchemas['WikiSynthesisStatus'];
 
 export type { StatsRangeDays, StatsSummary, TriggerDefinitionStats } from './statsTypes';
 export type { ConnectionProvider, ConnectionStatus, ConnectionsOverview, SyncResult } from './connectionTypes';

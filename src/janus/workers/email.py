@@ -8,7 +8,9 @@ from typing import Any
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
-from janus import database, event_logger, graph_mail_service, imap_service, models, notifications, processor
+from janus import database, event_logger, models, notifications
+from janus.mail import graph_mail_service, imap_service, processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import oauth_connection_service, vacation_service
 from janus.services.email_service import EmailService
 from janus.services.mail_alert_filters import email_matches as _email_matches_notification_filters
@@ -86,21 +88,21 @@ def _build_digest_generation_payloads(
     return payloads, topic_ids
 
 
-def email_callback(email_data: dict, monitor: Any = None):
+def email_callback(mail: IncomingMail, monitor: Any = None) -> None:
     """Callback function triggered when a new email is received."""
     db = database.SessionLocal()
     proc = processor.EmailProcessor(db)
     try:
-        email_record = proc.process_email(email_data)
+        email_record = proc.process_email(mail)
         # The receiving account's owner decides, attributed like the rest of ingestion (JAN-298).
-        owner_id = proc._resolve_user_id({"account_id": email_record.account_id})
+        owner_id = proc._resolve_user_id(mail.account_id)
         preference = _get_background_notification_preference(db, owner_id)
 
         # A provisional DIGEST (waiting for its mail.received trigger run) is
         # not a decision yet, so it must not mark the message read on the server.
         awaiting_janus = email_record.reasoning == processor.PENDING_TRIGGER_PROCESSING_REASON
-        if email_record.priority == models.Priority.DIGEST and not awaiting_janus and monitor and "uid" in email_data:
-            monitor.mark_as_read(email_data["uid"])
+        if email_record.priority == models.Priority.DIGEST and not awaiting_janus and monitor and mail.uid is not None:
+            monitor.mark_as_read(mail.uid)
 
         if (
             email_record.priority == models.Priority.IMPORTANT
@@ -119,7 +121,10 @@ def email_callback(email_data: dict, monitor: Any = None):
             )
     except Exception as e:
         event_logger.log(
-            models.EventType.ERROR, "EmailProcessor", f"Failed to process email: {e}", {"email_data": email_data}
+            models.EventType.ERROR,
+            "EmailProcessor",
+            f"Failed to process email: {e}",
+            {"message_id": mail.message_id, "account_id": mail.account_id, "uid": mail.uid, "subject": mail.subject},
         )
     finally:
         db.close()
@@ -140,11 +145,12 @@ def _sync_and_idle(account: models.EmailAccount, stop_event: threading.Event) ->
     monitor = imap_service.IMAPMonitor(account, stop_event=stop_event)
     logger.info(f"Starting background initial sync for {account.email}...")
     new_emails = monitor.fetch_since_uid(account.last_uid or 0)
-    for email_data in new_emails:
+    for mail in new_emails:
         if monitor.stopped:
             return
-        email_callback(email_data, monitor)
-        monitor.update_last_uid(email_data["uid"])
+        email_callback(mail, monitor)
+        if mail.uid is not None:
+            monitor.update_last_uid(mail.uid)
     logger.info(f"Initial sync completed for {account.email} ({len(new_emails)} new).")
     monitor.idle_loop(email_callback)
 

@@ -1,12 +1,12 @@
 """Tiny-budget coverage for the email extractors' prompt assembly (JAN-146).
 
 The reminder, topic and planner extractors compact their context with
-``_serialize_compacted_context`` and cap the email body with
+``serialize_compacted_context`` and cap the email body with
 ``format_email_content``. These tests shrink those budgets to a few hundred
 characters, render each real prompt through a stub model (no live model calls),
 and check that the injected fragments stay within budget and the prompt around
 them stays intact. The context fragment is also expected to parse as JSON, which
-relies on the bounded-JSON contract of ``_serialize_compacted_context`` (JAN-145).
+relies on the bounded-JSON contract of ``serialize_compacted_context`` (JAN-145).
 """
 
 import json
@@ -17,6 +17,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 
 from janus import llm_service
+from janus.services import mail_analysis, mail_prompt
 
 _TRUNCATION_MARKER = re.compile(r"\.\.\.\[truncated \d+ chars\]")
 
@@ -65,8 +66,8 @@ _EXTRACTORS = [
 
 def _render_prompt(monkeypatch, method, context_kwarg, budget_name, context_budget, email_budget, reply):
     """Run one extractor against a stub model and return the prompt it rendered."""
-    monkeypatch.setattr(llm_service, budget_name, context_budget)
-    monkeypatch.setattr(llm_service, "_EMAIL_CONTENT_MAX_CHARS", email_budget)
+    monkeypatch.setattr(mail_analysis, budget_name, context_budget)
+    monkeypatch.setattr(mail_analysis, "_EMAIL_CONTENT_MAX_CHARS", email_budget)
     rendered: list[str] = []
 
     def fake_model(prompt_value):
@@ -122,7 +123,7 @@ def test_extractor_prompt_fragments_stay_bounded_under_tiny_budgets(
     assert "<b>" not in body
 
     assert prompt.count("<email_content id=") == 1
-    assert llm_service.UNTRUSTED_EMAIL_CONTENT_WARNING in prompt
+    assert mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING in prompt
     assert "Rules:" in prompt
 
 

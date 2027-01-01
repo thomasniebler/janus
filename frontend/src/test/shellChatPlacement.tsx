@@ -62,7 +62,7 @@ export const describeShellChatPlacement = (name: string, ShellComponent: Shell) 
 
       expect(screen.getByRole('heading', { name: 'Page content' })).toBeInTheDocument();
       expect(screen.queryByText('Mock briefing chat')).not.toBeInTheDocument();
-      // The UIv2/UIv3 drawer toggle has nothing to toggle there.
+      // The UIv2 drawer toggle has nothing to toggle there.
       expect(screen.queryByRole('button', { name: /^chat$/i })).not.toBeInTheDocument();
     });
 

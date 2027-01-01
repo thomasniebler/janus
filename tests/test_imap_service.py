@@ -6,9 +6,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import janus.imap_service as imap_service
+import janus.mail.imap_service as imap_service
 from janus import database, models
-from janus.imap_service import _DEFAULT_INITIAL_LOOKBACK_DAYS, IMAPMonitor
+from janus.mail.imap_service import _DEFAULT_INITIAL_LOOKBACK_DAYS, IMAPMonitor
+from janus.mail.incoming_mail import IncomingMail
 from janus.time_utils import format_imap_date
 from janus.worker_manager import WorkerManager, WorkerState
 
@@ -84,8 +85,8 @@ def test_fetch_since_uid_limits_initial_history_to_recent_100(monkeypatch):
     results = monitor.fetch_since_uid(0)
 
     assert len(results) == 100
-    assert results[0]["uid"] == 351
-    assert results[-1]["uid"] == 450
+    assert results[0].uid == 351
+    assert results[-1].uid == 450
     assert monitor.client.fetch_call_sizes == [100]
 
 
@@ -119,7 +120,7 @@ def test_fetch_since_uid_uses_configured_initial_history_limit(db, monkeypatch, 
 
     results = monitor.fetch_since_uid(0)
 
-    assert [item["uid"] for item in results] == list(range(19, 31))
+    assert [item.uid for item in results] == list(range(19, 31))
 
 
 def test_fetch_since_uid_batches_large_incremental_fetches():
@@ -151,8 +152,8 @@ def test_fetch_since_uid_batches_large_incremental_fetches():
     results = monitor.fetch_since_uid(450)
 
     assert len(results) == 450
-    assert results[0]["uid"] == 451
-    assert results[-1]["uid"] == 900
+    assert results[0].uid == 451
+    assert results[-1].uid == 900
     assert monitor.client.fetch_call_sizes == [200, 200, 50]
 
 
@@ -185,7 +186,7 @@ def test_fetch_since_uid_prefers_refreshed_account_last_uid():
 
     results = monitor.fetch_since_uid(0)
 
-    assert [item["uid"] for item in results] == [901, 902, 903, 904, 905]
+    assert [item.uid for item in results] == [901, 902, 903, 904, 905]
 
 
 def test_fetch_since_uid_prefers_message_date_header_over_internaldate(monkeypatch):
@@ -215,7 +216,7 @@ def test_fetch_since_uid_prefers_message_date_header_over_internaldate(monkeypat
     results = monitor.fetch_since_uid(0)
 
     assert len(results) == 1
-    assert results[0]["received_at"] == datetime(2024, 4, 5, 14, 30, tzinfo=UTC)
+    assert results[0].received_at == datetime(2024, 4, 5, 14, 30, tzinfo=UTC)
 
 
 def test_fetch_since_uid_orders_results_by_received_at_then_uid(monkeypatch):
@@ -250,7 +251,7 @@ def test_fetch_since_uid_orders_results_by_received_at_then_uid(monkeypatch):
 
     results = monitor.fetch_since_uid(0)
 
-    assert [item["uid"] for item in results] == [12, 11, 10]
+    assert [item.uid for item in results] == [12, 11, 10]
 
 
 def test_fetch_since_uid_falls_back_to_internaldate_when_message_date_invalid(monkeypatch):
@@ -280,7 +281,7 @@ def test_fetch_since_uid_falls_back_to_internaldate_when_message_date_invalid(mo
     results = monitor.fetch_since_uid(0)
 
     assert len(results) == 1
-    assert results[0]["received_at"] == datetime(2024, 4, 6, 8, 0, tzinfo=UTC)
+    assert results[0].received_at == datetime(2024, 4, 6, 8, 0, tzinfo=UTC)
 
 
 def test_fetch_latest_emails_orders_by_received_at_descending():
@@ -312,7 +313,7 @@ def test_fetch_latest_emails_orders_by_received_at_descending():
 
     results = monitor.fetch_latest_emails(limit=3)
 
-    assert [item["uid"] for item in results] == [1, 2, 3]
+    assert [item.uid for item in results] == [1, 2, 3]
 
 
 def test_fetch_latest_emails_includes_received_at_from_message_date():
@@ -339,7 +340,7 @@ def test_fetch_latest_emails_includes_received_at_from_message_date():
     results = monitor.fetch_latest_emails(limit=1)
 
     assert len(results) == 1
-    assert results[0]["received_at"] == datetime(2024, 4, 7, 16, 45, tzinfo=UTC)
+    assert results[0].received_at == datetime(2024, 4, 7, 16, 45, tzinfo=UTC)
 
 
 def test_fetch_latest_emails_falls_back_to_internaldate_when_message_date_invalid():
@@ -366,7 +367,7 @@ def test_fetch_latest_emails_falls_back_to_internaldate_when_message_date_invali
     results = monitor.fetch_latest_emails(limit=1)
 
     assert len(results) == 1
-    assert results[0]["received_at"] == datetime(2024, 4, 8, 9, 30, tzinfo=UTC)
+    assert results[0].received_at == datetime(2024, 4, 8, 9, 30, tzinfo=UTC)
 
 
 def test_idle_loop_updates_last_uid_once_per_detected_batch():
@@ -397,8 +398,8 @@ def test_idle_loop_updates_last_uid_once_per_detected_batch():
     monitor.connect = lambda: None
     monitor.fetch_since_uid = MagicMock(
         return_value=[
-            {"uid": 101, "subject": "Older"},
-            {"uid": 105, "subject": "Newest"},
+            IncomingMail(account_id=1, uid=101, sender="", subject="Older", body=""),
+            IncomingMail(account_id=1, uid=105, sender="", subject="Newest", body=""),
         ]
     )
     monitor.update_last_uid = MagicMock()
@@ -409,8 +410,8 @@ def test_idle_loop_updates_last_uid_once_per_detected_batch():
         monitor.idle_loop(callback)
 
     assert callback.call_args_list == [
-        (({"uid": 101, "subject": "Older"}, monitor),),
-        (({"uid": 105, "subject": "Newest"}, monitor),),
+        ((IncomingMail(account_id=1, uid=101, sender="", subject="Older", body=""), monitor),),
+        ((IncomingMail(account_id=1, uid=105, sender="", subject="Newest", body=""), monitor),),
     ]
     monitor.update_last_uid.assert_called_once_with(105)
 
@@ -449,8 +450,8 @@ def test_idle_loop_updates_last_uid_once_after_recovery_batch(monkeypatch):
     monitor.connect = fake_connect
     monitor.fetch_since_uid = MagicMock(
         return_value=[
-            {"uid": 202, "subject": "Missed older"},
-            {"uid": 210, "subject": "Missed newest"},
+            IncomingMail(account_id=1, uid=202, sender="", subject="Missed older", body=""),
+            IncomingMail(account_id=1, uid=210, sender="", subject="Missed newest", body=""),
         ]
     )
     monitor.update_last_uid = MagicMock()
@@ -462,8 +463,8 @@ def test_idle_loop_updates_last_uid_once_after_recovery_batch(monkeypatch):
         monitor.idle_loop(callback)
 
     assert callback.call_args_list == [
-        (({"uid": 202, "subject": "Missed older"}, monitor),),
-        (({"uid": 210, "subject": "Missed newest"}, monitor),),
+        ((IncomingMail(account_id=1, uid=202, sender="", subject="Missed older", body=""), monitor),),
+        ((IncomingMail(account_id=1, uid=210, sender="", subject="Missed newest", body=""), monitor),),
     ]
     monitor.update_last_uid.assert_called_once_with(210)
 
@@ -655,3 +656,48 @@ def test_get_initial_history_limit_creates_own_session_when_none_passed(monkeypa
 
     limit = monitor._get_initial_history_limit()
     assert limit == 42
+
+
+def test_a_fetched_message_carries_who_it_is_from_who_it_went_to_and_its_list_headers():
+    """The monitor reads names, recipients and the headers a later decision needs; nothing else is kept."""
+    monitor = IMAPMonitor(models.EmailAccount(id=7, email="me@example.com"))
+    raw = (
+        b"From: Ada Lovelace <ada@example.com>\r\n"
+        b"To: me@example.com, Team <team@example.com>\r\n"
+        b"Cc: boss@example.com\r\n"
+        b"Subject: Notes\r\n"
+        b"Message-ID: <n-1@example.com>\r\n"
+        b"List-Id: <notes.example.com>\r\n"
+        b"X-Mailer: something\r\n"
+        b"Date: Mon, 08 Apr 2024 09:30:00 +0000\r\n"
+        b"\r\n"
+        b"Hello there.\r\n"
+    )
+
+    mail = monitor._incoming(12, {b"BODY[]": raw})  # noqa: SLF001
+
+    assert mail == IncomingMail(
+        account_id=7,
+        uid=12,
+        message_id="<n-1@example.com>",
+        sender="ada@example.com",
+        sender_name="Ada Lovelace",
+        recipients=("me@example.com", "team@example.com", "boss@example.com"),
+        subject="Notes",
+        body="Hello there.",
+        received_at=datetime(2024, 4, 8, 9, 30, tzinfo=UTC),
+        headers={"List-Id": "<notes.example.com>"},
+    )
+    assert mail.snippet == "Hello there."
+    assert mail.stable_key == "7:<n-1@example.com>"
+
+
+def test_a_message_without_subject_or_message_id_is_still_a_mail():
+    """Missing headers become empty text, and the UID stands in for the missing Message-ID."""
+    monitor = IMAPMonitor(models.EmailAccount(id=7, email="me@example.com"))
+
+    mail = monitor._incoming(5, {b"BODY[]": b"From: a@example.com\r\n\r\nBody\r\n"})  # noqa: SLF001
+
+    assert (mail.subject, mail.message_id, mail.recipients) == ("", None, ())
+    assert mail.stable_key == "7:uid-5"
+    assert monitor._incoming(6, {}) is None  # noqa: SLF001

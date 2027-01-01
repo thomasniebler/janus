@@ -221,7 +221,7 @@ The tabs are ordered by what they are for: **Setup** (AI & Models, Connections, 
 | Automations | | Automations, built-in automations, suggested automations | Per user |
 | Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
 | Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |
-| Appearance | | Classic, Terminal, Rusty Console, Owl or Plain look; the switch of the [History](history.md) page | Per user |
+| Appearance | | Owl, Terminal or Plain look; the switch of the [History](history.md) page | Per user |
 | System Status, Stats, System Events, Error Groups | | Monitoring; see [Operations](operations.md#monitoring) | Error Groups is admin only |
 
 Links to the earlier tabs (`?tab=accounts`, `whatsapp`, `mail-ingestion`, `github`, `linear`) open the matching Connections sub-tab.

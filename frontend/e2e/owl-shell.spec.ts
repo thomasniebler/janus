@@ -91,7 +91,7 @@ test.describe('Owl shell (UIv4)', () => {
   });
 
   test('five taps on the owl switch its secret mode on and off in every shell', async ({ page }) => {
-    for (const version of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+    for (const version of ['v2', 'v4', 'v5']) {
       await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: version });
       await page.goto('/day');
       const owl = page.locator('svg[data-owl-mood]').first();
@@ -102,6 +102,20 @@ test.describe('Owl shell (UIv4)', () => {
       await owl.click({ clickCount: 5 });
       await expect(scene).toHaveText('Fine. Back to work.');
     }
+  });
+
+  test('warning and error colours of shared components stay readable on the light ground', async ({ page }) => {
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
+    await page.goto('/day');
+    const colours = await page.evaluate(() =>
+      ['text-red-400', 'text-amber-400'].map((name) => {
+        const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: name }));
+        const colour = getComputedStyle(probe).color;
+        probe.remove();
+        return colour;
+      }),
+    );
+    expect(colours).toEqual(['rgb(179, 38, 30)', 'rgb(138, 75, 0)']);
   });
 
   test('the secret owl can be heard', async ({ page }) => {

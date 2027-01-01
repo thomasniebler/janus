@@ -85,7 +85,7 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
       hidden={isFoldable && !isOpen}
       className={
         isFoldable
-          ? 'grid grid-cols-2 gap-1 rounded-xl border border-gray-200/80 bg-white/80 p-2 shadow-sm dark:border-gray-800 dark:bg-dark-card/80 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-surface uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-surface uiv4:rounded-3xl'
+          ? 'grid grid-cols-2 gap-1 rounded-xl border border-gray-200/80 bg-white/80 p-2 shadow-sm dark:border-gray-800 dark:bg-dark-card/80 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-surface uiv4:rounded-3xl'
           : isRail
             ? undefined
             : 'flex flex-wrap gap-1'
@@ -126,10 +126,10 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
                 aria-selected={activeId === item.id}
                 aria-controls={item.panelId}
                 tabIndex={activeId === item.id ? 0 : -1}
-                className={`${isRail ? 'flex w-full gap-2 px-3 py-2 text-sm' : isFoldable ? 'flex min-h-11 min-w-0 gap-2 px-2.5 text-left text-sm' : 'inline-flex gap-1.5 px-2.5 py-1.5 text-[13px]'} items-center rounded-xl font-bold transition-colors uiv2:rounded-none uiv3:rounded-none uiv4:rounded-full uiv2:font-terminal uiv2:text-[11px] uiv2:uppercase uiv2:tracking-[0.14em] uiv3:font-typewriter uiv3:text-[11px] uiv3:uppercase uiv3:tracking-[0.12em] ${
+                className={`${isRail ? 'flex w-full gap-2 px-3 py-2 text-sm' : isFoldable ? 'flex min-h-11 min-w-0 gap-2 px-2.5 text-left text-sm' : 'inline-flex gap-1.5 px-2.5 py-1.5 text-[13px]'} items-center rounded-xl font-bold transition-colors uiv2:rounded-none uiv4:rounded-full uiv2:font-terminal uiv2:text-[11px] uiv2:uppercase uiv2:tracking-[0.14em] ${
                   activeId === item.id
-                    ? 'bg-primary text-white uiv5:bg-v5-raised uiv5:text-v5-accent uiv2:bg-v2-accent uiv2:text-v2-bg uiv2:shadow-[0_0_14px_0_rgba(198,242,74,0.4)] uiv3:border uiv3:border-v3-accent uiv3:bg-v3-accent uiv3:text-[#1a0b07] uiv3:shadow-none'
-                    : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 uiv2:border uiv2:border-v2-border uiv2:text-v2-text-muted uiv2:hover:border-v2-accent uiv2:hover:bg-v2-accent-soft uiv2:hover:text-v2-accent uiv3:border uiv3:border-v3-border uiv3:text-v3-text-muted uiv3:hover:border-v3-accent uiv3:hover:bg-v3-accent-soft uiv3:hover:text-v3-accent-bright'
+                    ? 'bg-primary text-white uiv5:bg-v5-raised uiv5:text-v5-accent uiv2:bg-v2-accent uiv2:text-v2-bg uiv2:shadow-[0_0_14px_0_rgba(198,242,74,0.4)]'
+                    : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 uiv2:border uiv2:border-v2-border uiv2:text-v2-text-muted uiv2:hover:border-v2-accent uiv2:hover:bg-v2-accent-soft uiv2:hover:text-v2-accent'
                 }`}
               >
                 <item.icon size={isRail || isFoldable ? 18 : 15} className="shrink-0" aria-hidden="true" />
@@ -151,9 +151,9 @@ export const PageSectionNav: React.FC<PageSectionNavProps> = ({ sections, active
         aria-expanded={isOpen}
         aria-controls={listId}
         onClick={() => setIsOpen((open) => !open)}
-        className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-gray-200 bg-white/80 px-3 text-sm font-bold dark:border-gray-800 dark:bg-dark-card/80 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-surface uiv2:font-terminal uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-surface uiv3:font-typewriter uiv4:rounded-full uiv4:border-0 uiv4:bg-v4-surface uiv4:px-4"
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-gray-200 bg-white/80 px-3 text-sm font-bold dark:border-gray-800 dark:bg-dark-card/80 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-surface uiv2:font-terminal uiv4:rounded-full uiv4:border-0 uiv4:bg-v4-surface uiv4:px-4"
       >
-        {ActiveIcon && <ActiveIcon size={18} aria-hidden="true" className="text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright" />}
+        {ActiveIcon && <ActiveIcon size={18} aria-hidden="true" className="text-primary uiv2:text-v2-accent" />}
         <span className="sr-only">{ariaLabel}:</span> {active?.name}
         {!isOpen && <NavBadge count={waiting} label={`${waiting} waiting`} />}
         <ChevronDown size={18} aria-hidden="true" className={`ml-auto transition-transform ${isOpen ? 'rotate-180' : ''}`} />

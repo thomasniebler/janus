@@ -22,7 +22,7 @@ export const TableBlock: React.FC<{ block: TableUIBlock }> = ({ block }) => (
               <th
                 key={index}
                 scope="col"
-                className="border-b border-gray-200 px-2 py-1 font-semibold dark:border-gray-700 uiv2:border-v2-border uiv3:border-v3-border"
+                className="border-b border-gray-200 px-2 py-1 font-semibold dark:border-gray-700 uiv2:border-v2-border"
               >
                 {column}
               </th>

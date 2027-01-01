@@ -117,7 +117,7 @@ test('Janus reads the open page without its chat panel, passwords, private parts
     skipped_private?: number;
   };
   expect(snapshot.route).toMatch(/^\/settings/);
-  expect(snapshot.viewport).toMatchObject({ ui_shell: 'v1' });
+  expect(snapshot.viewport).toMatchObject({ ui_shell: 'v5' });
   expect(snapshot.nodes.find((node) => node.name === 'Password & Session Security')).toMatchObject({ role: 'heading' });
   expect(snapshot.nodes.find((node) => node.name === 'Update Password')).toMatchObject({ role: 'button' });
   expect(snapshot.nodes.find((node) => node.name === 'Visible extra button')).toMatchObject({ role: 'button' });

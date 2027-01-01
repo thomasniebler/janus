@@ -37,13 +37,13 @@ export const ImageBlock: React.FC<{ block: ImageUIBlock }> = ({ block }) => {
               <a
                 href={url}
                 download
-                className="inline-flex items-center gap-1 font-medium text-primary hover:underline uiv2:text-v2-accent uiv3:text-v3-accent-bright"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline uiv2:text-v2-accent"
               >
                 <Download size={12} aria-hidden="true" />
                 Download
               </a>
             )}
-            {block.artifact_id && <OpenArtifact id={block.artifact_id} className="font-medium text-primary hover:underline uiv2:text-v2-accent uiv3:text-v3-accent-bright" />}
+            {block.artifact_id && <OpenArtifact id={block.artifact_id} className="font-medium text-primary hover:underline uiv2:text-v2-accent" />}
           </figcaption>
         )}
       </figure>

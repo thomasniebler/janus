@@ -66,10 +66,10 @@ const RunTitle: React.FC<RendererProps & { className?: string }> = ({ trigger, o
   return <span className={cn('truncate', className)}>{title}</span>;
 };
 
-const MONO = 'font-mono uiv2:font-terminal uiv3:font-typewriter';
-const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted';
-const STRONG = 'text-gray-900 dark:text-gray-100 uiv2:text-v2-text uiv3:text-v3-text';
-const SURFACE = 'border-gray-200 dark:border-gray-700 uiv2:border-v2-border uiv3:border-v3-border';
+const MONO = 'font-mono uiv2:font-terminal';
+const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted';
+const STRONG = 'text-gray-900 dark:text-gray-100 uiv2:text-v2-text';
+const SURFACE = 'border-gray-200 dark:border-gray-700 uiv2:border-v2-border';
 
 const StatusBadge: React.FC<{ trigger: RuntimeTrigger; compact?: boolean }> = ({ trigger, compact }) => {
   const status = STATUS_PRESENTATION[trigger.status];
@@ -99,7 +99,7 @@ const KindBadge: React.FC<{ trigger: RuntimeTrigger }> = ({ trigger }) => {
         'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
         SURFACE,
         MUTED,
-        'bg-gray-100 dark:bg-gray-800 uiv2:rounded-none uiv2:bg-v2-surface-muted uiv3:rounded-none uiv3:bg-v3-surface-muted'
+        'bg-gray-100 dark:bg-gray-800 uiv2:rounded-none uiv2:bg-v2-surface-muted'
       )}
     >
       <Icon size={11} aria-hidden />
@@ -115,7 +115,7 @@ const ErrorNote: React.FC<{ trigger: RuntimeTrigger; className?: string }> = ({ 
     <p
       data-testid="trigger-last-error"
       className={cn(
-        'text-xs break-words text-red-600 dark:text-red-300 uiv2:text-[#ff6b5e] uiv3:text-v3-accent-bright',
+        'text-xs break-words text-red-600 dark:text-red-300 uiv2:text-[#ff6b5e]',
         className
       )}
     >
@@ -162,7 +162,7 @@ const RowStyle: React.FC<RendererProps> = ({ trigger, onSelectDefinition }) => {
     >
       <span
         aria-hidden
-        className={cn('h-2 w-2 shrink-0 rounded-full uiv2:rounded-none uiv3:rounded-none', status.accentClass, status.inFlight && 'animate-pulse')}
+        className={cn('h-2 w-2 shrink-0 rounded-full uiv2:rounded-none', status.accentClass, status.inFlight && 'animate-pulse')}
       />
       <RunTitle trigger={trigger} onSelectDefinition={onSelectDefinition} className={cn('min-w-0 flex-1 font-medium', STRONG)} />
       <span className={cn('hidden min-w-0 max-w-[12rem] shrink truncate text-xs lg:inline', MONO, MUTED)}>{trigger.task_id}</span>
@@ -205,7 +205,7 @@ const CardStyle: React.FC<RendererProps> = ({ trigger, onSelectDefinition }) => 
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl border pl-4 uiv2:rounded-none uiv3:rounded-none uiv3:border-2',
+        'relative overflow-hidden rounded-xl border pl-4 uiv2:rounded-none',
         SURFACE,
         status.washClass
       )}
@@ -247,9 +247,9 @@ const CardStyle: React.FC<RendererProps> = ({ trigger, onSelectDefinition }) => 
         {triggerResultDetail(trigger) && (
           <div
             className={cn(
-              'rounded-lg border px-3 py-2 uiv2:rounded-none uiv3:rounded-none',
+              'rounded-lg border px-3 py-2 uiv2:rounded-none',
               SURFACE,
-              'bg-gray-50 dark:bg-gray-900/40 uiv2:bg-v2-surface-muted uiv3:bg-v3-surface-muted'
+              'bg-gray-50 dark:bg-gray-900/40 uiv2:bg-v2-surface-muted'
             )}
           >
             <p className={cn('text-[10px] font-bold uppercase tracking-wider', MUTED)}>Result</p>
@@ -260,8 +260,8 @@ const CardStyle: React.FC<RendererProps> = ({ trigger, onSelectDefinition }) => 
         {triggerFailureDetail(trigger) && (
           <div
             className={cn(
-              'rounded-lg border px-3 py-2 uiv2:rounded-none uiv3:rounded-none',
-              'border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/30 uiv2:border-[#5c211d] uiv2:bg-[#1a0907] uiv3:border-v3-accent-dim uiv3:bg-[#1f0a05]'
+              'rounded-lg border px-3 py-2 uiv2:rounded-none',
+              'border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/30 uiv2:border-[#5c211d] uiv2:bg-[#1a0907]'
             )}
           >
             <p className={cn('text-[10px] font-bold uppercase tracking-wider', status.textClass)}>Last error</p>
@@ -291,8 +291,8 @@ const TimelineStyle: React.FC<RendererProps> = ({ trigger, onSelectDefinition })
             <span
               aria-hidden
               className={cn(
-                'relative top-[3px] h-1.5 w-1.5 shrink-0 rounded-full uiv2:rounded-none uiv3:rounded-none',
-                step.reached ? status.accentClass : 'bg-gray-300 dark:bg-gray-600 uiv2:bg-v2-border-bright uiv3:bg-v3-border-bright'
+                'relative top-[3px] h-1.5 w-1.5 shrink-0 rounded-full uiv2:rounded-none',
+                step.reached ? status.accentClass : 'bg-gray-300 dark:bg-gray-600 uiv2:bg-v2-border-bright'
               )}
             />
             <span className={cn('w-20 shrink-0 uppercase tracking-wider', step.reached ? status.textClass : MUTED)}>

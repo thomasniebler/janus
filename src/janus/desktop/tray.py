@@ -10,7 +10,7 @@ logger = logging.getLogger("janus")
 
 _tray_dashboard_url = settings.base_url
 
-#: The Classic shell's owl, rendered from frontend/public/assets/janus-v1.svg by
+#: The default look's owl, rendered from frontend/public/assets/janus-v4.svg by
 #: `npm run render:tray-icon` (Pillow cannot read SVG).
 TRAY_ICON_PATH = Path(__file__).with_name("janus-tray.png")
 

@@ -61,6 +61,7 @@ uv run alembic revision --autogenerate -m "description"
 - A route that takes a DB session is a plain `def` (it would block the event loop as `async def`; Semgrep refuses it).
 - DB sessions come from `database.get_db`; background code closes its sessions in `finally`.
 - Background work is thread-based (daemon threads), not async workers.
+- Catch `Exception` only at an edge (worker loop, tool wrapper, socket handler, a follow-up that must not lose stored data) and record the error type there; everywhere else name the errors you expect. The weekly report counts these handlers and the count only falls.
 - Mail rule regexes are security-sensitive: keep `validate_regex()` and `EmailProcessor._safe_search()` intact and extend `tests/test_redos.py` when rule evaluation changes.
 - Credentials are Fernet-encrypted at rest (`.janus_key`).
 - Unattended (trigger, automation, delegated) tool use is fenced by `tool_policy.py`. Read `docs/docs/tech-spec/llm-agent-safety.md` and `background-workers-runtime.md` before changing what an unattended run can do.

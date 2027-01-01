@@ -23,7 +23,7 @@ single Janus agent always gets them (JAN-201), so their capabilities sit in
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
@@ -69,11 +69,11 @@ _SERVICE_CAPABILITIES = frozenset({"microsoft", "azure", "jira", "whatsapp", "te
 
 
 def _drive_capability(db: Session, user: models.User) -> frozenset[str]:
-    return frozenset({"drive"}) if drive_service.is_allowed(db, cast(int, user.id)) else frozenset()
+    return frozenset({"drive"}) if drive_service.is_allowed(db, user.id) else frozenset()
 
 
 def _calendar_write_capability(db: Session, user: models.User) -> frozenset[str]:
-    allowed = google_calendar_service.is_allowed(db, cast(int, user.id))
+    allowed = google_calendar_service.is_allowed(db, user.id)
     return frozenset({"calendar.write"}) if allowed else frozenset()
 
 

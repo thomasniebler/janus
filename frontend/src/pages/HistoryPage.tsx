@@ -7,7 +7,7 @@ import { RANGES, useHistorySettings, useTimeline } from '../components/features/
 
 const CHIP = 'rounded-full border px-3 py-0.5 text-xs';
 const chip = (isOn: boolean) =>
-  `${CHIP} ${isOn ? 'border-current font-semibold' : 'border-gray-500/30 text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted'}`;
+  `${CHIP} ${isOn ? 'border-current font-semibold' : 'border-gray-500/30 text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted'}`;
 
 /** The history timeline: topics as bars over time with their decisions. Read-only, and off until switched on. */
 const HistoryPage: React.FC = () => {
@@ -22,7 +22,7 @@ const HistoryPage: React.FC = () => {
     <div className="mx-auto w-full max-w-5xl space-y-3">
       <header>
         <h1 className="text-xl font-bold md:text-2xl">History</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted">
+        <p className="text-sm text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted">
           What you and Janus worked on, and what was decided. Read-only.
         </p>
       </header>

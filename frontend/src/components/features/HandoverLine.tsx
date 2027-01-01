@@ -6,9 +6,9 @@ import type { MoveTarget } from '../../lib/threadApi';
 import type { ConversationSummary } from '../../types';
 import { conversationTitle } from './conversationTitle';
 
-const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted';
+const MUTED = 'text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted';
 const MENU_CLASS =
-  'absolute right-0 top-full z-10 max-h-72 w-64 max-w-[80vw] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 text-sm shadow-xl dark:border-gray-700 dark:bg-gray-900 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv3:rounded-md uiv3:border-v3-border uiv3:bg-v3-bg uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink';
+  'absolute right-0 top-full z-10 max-h-72 w-64 max-w-[80vw] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 text-sm shadow-xl dark:border-gray-700 dark:bg-gray-900 uiv2:rounded-none uiv2:border-v2-border-bright uiv2:bg-v2-bg uiv4:border-v4-bg uiv4:bg-[#fffaf0] uiv4:text-v4-ink';
 const ITEM_CLASS = 'block min-h-10 w-full truncate rounded-lg px-3 py-2 text-left hover:bg-gray-500/10 uiv2:rounded-none';
 
 /** The menu opens inside the scrolling transcript: near its end, the last choices would be cut off. */

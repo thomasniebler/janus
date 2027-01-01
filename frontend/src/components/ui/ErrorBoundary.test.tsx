@@ -26,7 +26,7 @@ describe('ErrorBoundary', () => {
     vi.restoreAllMocks();
   });
 
-  it('offers a classic-UI reset that clears the cache and pins ?ui=v1', async () => {
+  it('offers a reset to the default look that clears the cache and pins it', async () => {
     window.localStorage.setItem(UI_VERSION_STORAGE_KEY, 'v2');
     render(
       <ErrorBoundary title="The application crashed">
@@ -37,9 +37,9 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('The application crashed')).toBeInTheDocument();
     expect(screen.getByText('Error: shell exploded')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /reset to classic ui/i }));
+    await user.click(screen.getByRole('button', { name: /reset to the default look/i }));
 
     expect(readStoredUIVersion()).toBeNull();
-    expect(assign).toHaveBeenCalledWith('http://localhost/settings?tab=appearance&ui=v1');
+    expect(assign).toHaveBeenCalledWith('http://localhost/settings?tab=appearance&ui=v4');
   });
 });

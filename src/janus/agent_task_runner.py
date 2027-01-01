@@ -1,6 +1,6 @@
 """Synchronous, human-absent agent tool-calling loop (JAN-192).
 
-This is the non-streaming sibling of ``llm_service.LLMService.stream_agent_chat``: both run the same
+This is the non-streaming sibling of ``chat_replies.ChatReplies.stream_agent_chat``: both run the same
 :class:`~janus.services.agent_loop.AgentLoop` with the same prompt scaffold. Chat streams it on the event loop; a
 background worker runs it to the end on its own thread.
 

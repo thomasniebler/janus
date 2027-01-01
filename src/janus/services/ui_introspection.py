@@ -107,7 +107,7 @@ ROLES: frozenset[str] = frozenset(
     (*LANDMARK_ROLES, *CONTROL_ROLES, "alert", "status", "heading", "button", "link", "tab", "tablist", "img", "text")
 )
 COLOR_SCHEMES = ("light", "dark")
-UI_SHELLS = ("v1", "v2", "v3", "v4", "v5")
+UI_SHELLS = ("v2", "v4", "v5")
 
 #: Computed style properties ``get_element_styles`` may return; mirrored in the frontend.
 _STYLE_PROPERTY_NAMES = (

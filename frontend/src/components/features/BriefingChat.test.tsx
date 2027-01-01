@@ -547,19 +547,17 @@ describe('BriefingChat', () => {
     act(() => {
       socket.emit('__START__');
       socket.emit(toolEvent('start'));
-      socket.emit('__TOOL_CALL__:search_emails');
     });
     expect(screen.getByText('Running tool search_emails.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'search_emails, running' })).toBeInTheDocument();
 
     act(() => {
       socket.emit(toolEvent('end', { result_preview: '**2** mails', duration_ms: 12 }));
-      socket.emit('__TOOL_RESULT__:search_emails');
       socket.emit('Two invoices arrived.');
       socket.emit('__END__');
     });
 
-    // Neither the structured frame nor the deprecated markers become chat text.
+    // The structured frame never becomes chat text.
     expect(screen.queryByText(/__TOOL_/)).not.toBeInTheDocument();
     expect(screen.queryByText('Running tool search_emails.')).not.toBeInTheDocument();
     expect(screen.getByText('Two invoices arrived.')).toBeInTheDocument();
@@ -743,7 +741,9 @@ describe('BriefingChat', () => {
     // The page is bounded by the viewport, and its grid row cannot grow to fit
     // the transcript, so the history scrolls instead of running under the footer.
     const page = screen.getByTestId('chat-page');
-    expect(page.className).toMatch(/(^|\s)md:h-\[calc\(100dvh-/);
+    for (const look of ['uiv2', 'uiv4', 'uiv5']) {
+      expect(page.className).toMatch(new RegExp(`(^|\\s)md:${look}:h-\\[calc\\(100dvh-`));
+    }
     expect(page.querySelector('.grid')?.className).toContain('grid-rows-[minmax(0,1fr)]');
 
     const history = screen.getByRole('region', { name: 'Chat history' });

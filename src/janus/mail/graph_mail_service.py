@@ -18,8 +18,10 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from janus import database, event_logger, imap_service, models
+from janus import database, event_logger, models
 from janus.connectors.microsoft_graph import MicrosoftGraphClient
+from janus.mail import imap_service
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import microsoft_connect_service
 from janus.services.oauth_connection_service import ConnectionUnusableError
 
@@ -48,6 +50,19 @@ def read_client(account: models.EmailAccount) -> MicrosoftGraphClient:
             return microsoft_connect_service.access_token(db, connection, [microsoft_connect_service.MAIL_SCOPE])
 
     return MicrosoftGraphClient(token)
+
+
+def _addresses(*lists: object) -> tuple[str, ...]:
+    """The mail addresses in Graph recipient lists (``[{"emailAddress": {"address": ...}}]``)."""
+    found: list[str] = []
+    for recipients in lists:
+        if not isinstance(recipients, list):
+            continue
+        for recipient in recipients:
+            address = ((recipient or {}).get("emailAddress") or {}).get("address")
+            if address:
+                found.append(str(address))
+    return tuple(found)
 
 
 class GraphMailMonitor:
@@ -87,8 +102,8 @@ class GraphMailMonitor:
             return datetime.fromisoformat(cursor.replace("Z", "+00:00"))
         return datetime.now(UTC) - timedelta(days=imap_service.INITIAL_LOOKBACK_DAYS)
 
-    def fetch_new(self) -> list[dict]:
-        """Returns mail received since the cursor as email dicts, oldest first.
+    def fetch_new(self) -> list[IncomingMail]:
+        """Returns mail received since the cursor, oldest first.
 
         The very first sync keeps only the newest ``initial_sync_email_limit`` messages, like IMAP.
         """
@@ -105,26 +120,25 @@ class GraphMailMonitor:
                 raw = client.list_inbox_since(self._since())
         finally:
             client.close()
-        emails = []
+        emails: list[IncomingMail] = []
         for item in raw:
             message_id = item.get("internetMessageId") or item.get("id")
             if not message_id:
                 continue
-            sender = ((item.get("from") or {}).get("emailAddress") or {}).get("address") or ""
-            body = ((item.get("body") or {}).get("content") or "").strip()
-            received = datetime.fromisoformat(str(item["receivedDateTime"]).replace("Z", "+00:00"))
+            sender = (item.get("from") or {}).get("emailAddress") or {}
             emails.append(
-                {
-                    "message_id": message_id,
-                    "graph_message_id": item.get("id"),
-                    "sender": sender,
-                    "subject": item.get("subject"),
-                    "snippet": (body or item.get("bodyPreview") or "")[:100].strip(),
-                    "body": body,
-                    "received_at": received,
-                    "account_id": self.account.id,
-                    "attachments": [],
-                }
+                IncomingMail(
+                    account_id=self.account.id,
+                    message_id=str(message_id),
+                    graph_message_id=item.get("id"),
+                    sender=sender.get("address") or "",
+                    sender_name=sender.get("name") or "",
+                    recipients=_addresses(item.get("toRecipients"), item.get("ccRecipients")),
+                    subject=item.get("subject") or "",
+                    body=((item.get("body") or {}).get("content") or "").strip(),
+                    preview=item.get("bodyPreview") or "",
+                    received_at=datetime.fromisoformat(str(item["receivedDateTime"]).replace("Z", "+00:00")),
+                )
             )
         return emails
 
@@ -153,7 +167,7 @@ class GraphMailMonitor:
             imap_service.write_heartbeat(self.account, models.MonitorStatus.RUNNING, source="Outlook monitor")
             self._last_beat = time.monotonic()
 
-    def sync(self, callback: Callable[[dict, Any], None]) -> int:
+    def sync(self, callback: Callable[[IncomingMail, Any], None]) -> int:
         """Hands over mail not stored yet and advances the cursor; returns how many were handed over.
 
         The callback swallows its own errors, so success is checked by looking for the stored
@@ -162,11 +176,11 @@ class GraphMailMonitor:
         """
         handed_over = 0
         advance_to: datetime | None = None
-        for email_data in self.fetch_new():
-            message_id = email_data["message_id"]
+        for mail in self.fetch_new():
+            message_id = mail.message_id or ""
             if not self._is_stored(message_id):
                 self._beat()
-                callback(email_data, self)
+                callback(mail, self)
                 handed_over += 1
                 if not self._is_stored(message_id):
                     self._failures[message_id] = self._failures.get(message_id, 0) + 1
@@ -177,7 +191,7 @@ class GraphMailMonitor:
                         "GraphMailMonitor",
                         f"Skipping Outlook message {message_id} after {_MAX_ATTEMPTS} failed attempts.",
                     )
-            advance_to = email_data["received_at"]
+            advance_to = mail.received_at
         if advance_to is not None:
             self.update_cursor(advance_to)
         return handed_over
@@ -206,7 +220,7 @@ class GraphMailMonitor:
         """Sleeps ``seconds``, returning early when the monitor is asked to stop."""
         self._stop.wait(seconds)
 
-    def poll_loop(self, callback: Callable[[dict, Any], None]) -> None:
+    def poll_loop(self, callback: Callable[[IncomingMail, Any], None]) -> None:
         """Polls until the mailbox is disconnected or deactivated, backing off on errors."""
         event_logger.log(
             models.EventType.INFO, "GraphMailMonitor", f"Starting Outlook polling for {self.account.email}"

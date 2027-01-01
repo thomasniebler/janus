@@ -233,7 +233,7 @@ A failed plan raises after its state is persisted, so the row's status follows t
 
 | Event | Producer |
 | --- | --- |
-| `mail.received` | `processor.py`, for mail not filed as SPAM or IGNORE |
+| `mail.received` | `mail/processor.py`, for mail not filed as SPAM or IGNORE |
 | `whatsapp.direct_message_received`, `whatsapp.group_message_received`, `whatsapp.group_mention` | `whatsapp_trigger_events.py`, for new live incoming messages with content |
 | `planner.task_created`, `planner.task_changed`, `planner.calendar_event_created`, `planner.calendar_event_changed` | `planner_trigger_events.py`, after a committed sync |
 | `webhook.received` | `services/webhook_service.py`, after signature verification |
@@ -334,7 +334,7 @@ An opt-in, admin-only loop (`services/self_evolution_*.py`, `agent_toolboxes/sel
 
 ## Mail ingestion
 
-Each mail worker (`workers/email.py`) does a bounded initial sync (default 100 messages per account), then listens with IMAP IDLE and a heartbeat (`imap_service.py`); Outlook mailboxes poll Microsoft Graph (`graph_mail_service.py`). Each new message goes to `EmailProcessor.process_email` (`processor.py`):
+Each mail worker (`workers/email.py`) does a bounded initial sync (default 100 messages per account), then listens with IMAP IDLE and a heartbeat (`mail/imap_service.py`); Outlook mailboxes poll Microsoft Graph (`mail/graph_mail_service.py`). Both monitors hand every fetched message over as an `IncomingMail` (`mail/incoming_mail.py`): mailbox, Message-ID and UID or Graph id, sender name and address, recipients (To and Cc), subject, text, time, attachments, and the list and thread headers (`KEPT_HEADERS`). Each one goes to `EmailProcessor.process_email` (`mail/processor.py`):
 
 1. store the email for its account's owner. A message is known within its mailbox only, by its UID or its Message-ID: the same Message-ID in another mailbox is that mailbox's own copy, and a message without a Message-ID is known by its UID (`EmailProcessor._stored`). The `mail.received` event id is the account id and that key;
 2. apply the owner's regex rules (`re2`); a SPAM or IGNORE rule is final;

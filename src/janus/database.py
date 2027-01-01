@@ -155,7 +155,7 @@ def get_engine(database_url: str | None = None):
     return engine
 
 
-def SessionLocal():
+def SessionLocal() -> Session:
     """Returns a new database session from the lazily configured session factory."""
     target_url = config.settings.database_url
     _ensure_schema_ready(target_url)

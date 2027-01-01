@@ -18,7 +18,7 @@ export const NavBadge: React.FC<NavBadgeProps> = ({ count = 0, label }) => {
       data-testid="nav-badge"
       aria-label={label}
       title={label}
-      className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold leading-5 text-white uiv2:rounded-none uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:rounded-none uiv3:bg-v3-accent uiv3:text-[#1a0b07] uiv4:bg-v4-orange uiv4:text-v4-ink"
+      className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold leading-5 text-white uiv2:rounded-none uiv2:bg-v2-accent uiv2:text-v2-bg uiv4:bg-v4-orange uiv4:text-v4-ink"
     >
       {count > 99 ? '99+' : count}
     </span>

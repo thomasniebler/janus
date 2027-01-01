@@ -70,7 +70,7 @@ license-files = ["LICENSE"]
 name = "janus-assistant"
 readme = "README.md"
 requires-python = ">=3.12"
-version = "1.45.0"
+version = "1.46.0"
 
 [project.optional-dependencies]
 # WhatsApp connector (Neonize) and the system tray icon. Optional because Neonize's Go library
@@ -182,14 +182,11 @@ source_modules = [
   "janus.desktop",
   "janus.domain_changes",
   "janus.event_logger",
-  "janus.graph_mail_service",
   "janus.guarded_tools",
-  "janus.imap_service",
   "janus.injection_guard",
-  "janus.outbound_guard",
-  "janus.parked_approvals",
   "janus.llm_service",
   "janus.llm_usage",
+  "janus.mail",
   "janus.models",
   "janus.models_character",
   "janus.models_history",
@@ -200,11 +197,12 @@ source_modules = [
   "janus.models_toolsets",
   "janus.notifications",
   "janus.offered_tools",
+  "janus.outbound_guard",
+  "janus.parked_approvals",
   "janus.plan_graph",
   "janus.plan_state",
   "janus.planner_service",
   "janus.planner_trigger_events",
-  "janus.processor",
   "janus.prompt_injection",
   "janus.prompt_injection_rules",
   "janus.prompt_injection_text",
@@ -216,8 +214,8 @@ source_modules = [
   "janus.runtime_trigger_handler",
   "janus.schemas",
   "janus.security",
-  "janus.settings_template",
   "janus.services",
+  "janus.settings_template",
   "janus.startup",
   "janus.status_service",
   "janus.time_utils",
@@ -228,8 +226,8 @@ source_modules = [
   "janus.toolset_selection",
   "janus.trigger_adapters",
   "janus.trigger_approval",
-  "janus.trigger_contexts",
   "janus.trigger_cancellation",
+  "janus.trigger_contexts",
   "janus.trigger_definition_service",
   "janus.trigger_event_filters",
   "janus.trigger_events",
@@ -246,7 +244,7 @@ source_modules = [
   "janus.whatsapp_translate",
   "janus.whatsapp_trigger_events",
   "janus.worker_manager",
-  "janus.workers"
+  "janus.workers",
 ]
 # The roots are janus.main, janus.app_factory and janus.cli (which builds the app to
 # serve it); every other module must not reach the routers, directly or indirectly.
@@ -575,12 +573,20 @@ rule = "janus-route-without-auth-dependency"
 [tool.mypy]
 files = [
   "src/janus/capability_profile.py",
+  "src/janus/mail/graph_mail_service.py",
+  "src/janus/guarded_tools.py",
+  "src/janus/mail/imap_service.py",
+  "src/janus/mail/incoming_mail.py",
+  "src/janus/outbound_guard.py",
   "src/janus/plan_graph.py",
+  "src/janus/mail/processor.py",
   "src/janus/prompt_injection.py",
   "src/janus/prompt_injection_rules.py",
   "src/janus/prompt_injection_text.py",
   "src/janus/request_origin.py",
+  "src/janus/runtime_adapter.py",
   "src/janus/schemas",
+  "src/janus/security.py",
   "src/janus/services/image_generation.py",
   "src/janus/services/agent_events.py",
   "src/janus/services/llm_messages.py",
@@ -591,6 +597,7 @@ files = [
   "src/janus/time_utils.py",
   "src/janus/tool_catalog.py",
   "src/janus/tool_category_policy.py",
+  "src/janus/tool_policy.py",
   "src/janus/tool_registry.py",
   "src/janus/trigger_adapters.py",
   "src/janus/trigger_events.py"
@@ -598,9 +605,9 @@ files = [
 follow_imports = "silent"
 plugins = ["pydantic.mypy"]
 # Type checking (JAN-260), `task typecheck` and CI. Strict, but only on the modules in
-# `files`: schemas, pure helpers, and runtime contracts. Modules that read ORM
-# attributes wait for the janus.models package to move from Column(...) to Mapped[...]:
-# until then mypy types every attribute as Column[...] rather than its value.
+# `files`: schemas, pure helpers, runtime contracts and mail ingestion. A module that
+# reads ORM attributes joins once its models use Mapped[...] (models/email.py does):
+# a Column(...) attribute is typed as Column[...] rather than its value.
 # Grow `files` one module at a time; never add ignore_errors or blanket Any casts.
 python_version = "3.12"
 strict = true
@@ -608,8 +615,8 @@ strict = true
 [[tool.mypy.overrides]]
 ignore_missing_imports = true
 # google-re2 ships no type stubs; prompt_injection.py describes the part it uses
-# with a Protocol.
-module = ["re2"]
+# with a Protocol. IMAPClient ships none either.
+module = ["imapclient", "re2"]
 
 [tool.ruff]
 # Semgrep rule fixtures are deliberately incomplete snippets (JAN-267).
