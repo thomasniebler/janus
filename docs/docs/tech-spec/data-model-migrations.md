@@ -101,7 +101,7 @@ SQLite takes one writer at a time, and chat commits on the event loop. A write l
 
 The connection pool has no upper limit (`max_overflow=-1`), on PostgreSQL too: it keeps five connections and closes extra ones on return. A capped pool can hang the whole server, because the auth dependency queries on the event loop: while it waits there for a connection, no request can end and give one back.
 
-Optional SQLite capabilities, probed once at startup (`startup.prepare_knowledge_search`): extension loading and sqlite-vec for vector search, FTS5 for ranked keyword search. Without them search degrades to keyword or substring matching; startup never fails on them.
+Optional SQLite capabilities, probed once at startup (`startup.prepare_knowledge_search`): extension loading and sqlite-vec for vector search, FTS5 for ranked keyword search. Without them search degrades to keyword or substring matching; startup never fails on them. The substring match looks for the words of the query in any word form (`services/search_terms.py`), without filler words and punctuation, and puts what holds more of the words first, newest first on a tie.
 
 ## PostgreSQL
 

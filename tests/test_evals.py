@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -189,3 +191,65 @@ def test_an_answer_given_in_a_card_counts_as_told():
     assert checks.tells(r"12 February")(transcript) is None
     assert checks.says(r"12 February")(transcript) == "reply lacks /12 February/"
     assert checks.tells(r"13")(transcript) == "neither reply nor blocks hold /13/"
+
+
+def _memory_outcomes(*, substring):
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import memory  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(engine)
+    with sessionmaker(bind=engine)() as db:
+        return memory.keyword_ranking(db, substring=substring), memory.run_set(db, substring=substring)
+
+
+#: Recall per kind of question that the keyword ranking reaches today. A floor only rises: raise it with the
+#: change that earns it (word forms in the FTS5 ranking, aliases for short names, embeddings for paraphrases).
+MEMORY_FLOORS = {
+    "substring": {"plain": 1.0, "word_form": 1.0, "abbreviation": 0.85, "entity": 1.0, "paraphrase": 0.0},
+    "fts5": {"plain": 1.0, "word_form": 0.4, "abbreviation": 0.85, "entity": 1.0, "paraphrase": 0.0},
+}
+
+
+@pytest.mark.parametrize("substring", [True, False])
+def test_the_golden_memory_questions_find_their_facts(substring, monkeypatch):
+    """Each kind of question keeps the recall it has reached, with and without the FTS5 index."""
+    from evals import memory, memory_set  # noqa: PLC0415
+    from janus.services import vector_index  # noqa: PLC0415
+
+    monkeypatch.setattr(vector_index, "get_keyword_index", vector_index.get_keyword_index)  # restored afterwards
+    assert len({f.key for f in memory_set.FACTS}) == len(memory_set.FACTS) >= 20
+    assert {q.kind for q in memory_set.QUESTIONS} == set(memory_set.KINDS)
+    assert all(set(q.expected) <= {f.key for f in memory_set.FACTS} for q in memory_set.QUESTIONS)
+
+    ranking, outcomes = _memory_outcomes(substring=substring)
+    if not substring and ranking != "fts5":
+        pytest.skip("This SQLite has no FTS5.")
+    score = memory.score(outcomes)
+    below = {
+        kind: (score["kinds"][kind]["recall"], floor)
+        for kind, floor in MEMORY_FLOORS[ranking].items()
+        if score["kinds"][kind]["recall"] < floor
+    }
+    assert not below, f"recall fell below its floor (got, floor): {below}"
+    text = memory.markdown({"ranking": ranking, **score, "results": outcomes})
+    assert f"Ranking `{ranking}`" in text and "| plain | 7 | 1.0 | 1.0 |" in text
+
+
+def test_the_memory_score_counts_rank_and_recall():
+    """A fact at place two counts half for the mean reciprocal rank; a miss counts nothing."""
+    from evals import memory  # noqa: PLC0415
+
+    score = memory.score(
+        [
+            {"question": "a", "kind": "plain", "rank": 1, "got": ["x"]},
+            {"question": "b", "kind": "plain", "rank": 2, "got": ["y", "x"]},
+            {"question": "c", "kind": "entity", "rank": None, "got": []},
+        ]
+    )
+    assert (score["found"], score["recall"], score["mrr"]) == (2, 0.667, 0.5)
+    assert score["kinds"]["entity"] == {"questions": 1, "recall": 0.0, "mrr": 0.0}

@@ -591,3 +591,24 @@ def test_memory_api_source_filter(client, db):
     agent = client.get("/api/memory/", params={"source": "agent"})
     assert [row["summary"] for row in agent.json()] == ["Drinks coffee daily"]
     assert client.get("/api/memory/", params={"source": "rumour"}).status_code == 422
+
+
+def test_substring_search_puts_what_holds_more_of_the_question_first(db, monkeypatch):
+    """Without FTS5 a question found only the newest facts that held any of its words, filler words included."""
+    monkeypatch.setattr(vector_index, "get_keyword_index", lambda _db: None)
+    user = models.User(username="ranker", hashed_password="x")
+    db.add(user)
+    db.commit()
+    wanted = models.AgentMemoryFact(user_id=user.id, summary="The family dentist is Dr. Okafor", detail="Check-ups.")
+    db.add(wanted)
+    db.commit()
+    for number in range(6):  # newer facts that share only "the" or "who" with the question
+        db.add(models.AgentMemoryFact(user_id=user.id, summary=f"Note {number} about the garden, who knows"))
+    db.commit()
+
+    def found(query):
+        return knowledge_index.search_ids(db, user.id, knowledge_index.FACT, query)
+
+    assert found("Who is the dentist?") == [wanted.id]
+    assert found("dentists")[0] == wanted.id
+    assert found("the 100% rule_of thumb") == []
