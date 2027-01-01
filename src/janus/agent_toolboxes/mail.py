@@ -208,6 +208,45 @@ def _build_read_mailbox_tool(context: ToolContext) -> BaseTool:
     return read_mailbox_email
 
 
+def _build_draft_tool(context: ToolContext) -> BaseTool:
+    """Build ``save_email_draft`` for the current user."""
+    db = context.db
+
+    @tool("save_email_draft")
+    def save_email_draft(
+        to: list[str],
+        subject: str,
+        body: str,
+        account_id: int | None = None,
+        cc: list[str] | None = None,
+        reply_to_email_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Puts a plain-text email into the Drafts folder of one of the user's mailboxes; nothing is sent.
+
+        Use it when the user wants to finish or send a mail themselves in their mail program. To draft an answer
+        to a stored email, pass its id as reply_to_email_id: the draft then belongs to that conversation and lies
+        in the mailbox the email arrived on. Works for IMAP and Gmail mailboxes, not for Outlook ones.
+        """
+        normalized_to = _normalize_recipients(to)
+        if not normalized_to:
+            raise ValueError("at least one recipient is required")
+        if not subject.strip():
+            raise ValueError("subject must not be blank")
+        if not body.strip():
+            raise ValueError("body must not be blank")
+        return EmailSender(db).save_draft(
+            user_id=context.user.id,
+            account_id=account_id,
+            to=normalized_to,
+            subject=subject.strip(),
+            body=body,
+            cc=_normalize_recipients(cc),
+            reply_to_email_id=reply_to_email_id,
+        )
+
+    return save_email_draft
+
+
 def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> list[BaseTool]:  # noqa: C901
     """Build tools for reading, relabeling, batching, and sending mail.
 
@@ -351,4 +390,5 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         relabel_email,
         relabel_emails_batch,
         send_email,
+        _build_draft_tool(context),
     ]
