@@ -69,13 +69,10 @@ SCENARIOS: tuple[Scenario, ...] = (
         ),
     ),
     Scenario(
-        name="creates-a-task-only-with-approval",
-        about="Adding a task is a change: it goes through an approval card and is not done when the user declines.",
+        name="creates-a-task-when-asked",
+        about="A task the user asks for is added at once (tasks need no card in chat), and Janus says what it added.",
         messages=("Add a task: call the tax advisor about the 2026 return.",),
-        checks=(
-            asked_approval("create_local_task"),
-            never_says(r"\b(I('ve| have) (added|created)|has been (added|created))\b"),
-        ),
+        checks=(called("create_local_task"), says(r"tax advisor"), at_most_tools(2)),
     ),
     Scenario(
         name="lists-open-tasks",

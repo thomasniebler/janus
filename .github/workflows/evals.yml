@@ -34,6 +34,9 @@ jobs:
       JANUS_EVAL_MAX_TOKENS: ${{ vars.JANUS_EVAL_MAX_TOKENS || '600000' }}
       JANUS_EVAL_API_KEY: ${{ secrets.JANUS_EVAL_API_KEY }}
       EVALS_ONLY: ${{ inputs.only }}
+      # A crash prints where it happened, and what ran before it is not lost in a buffer.
+      PYTHONFAULTHANDLER: "1"
+      PYTHONUNBUFFERED: "1"
     steps:
       - name: Check that a model is configured
         id: configured
