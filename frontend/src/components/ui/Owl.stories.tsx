@@ -23,5 +23,7 @@ export const Ruffled: Story = { args: { mood: 'ruffled' } };
 export const Happy: Story = { args: { mood: 'happy' } };
 export const Asleep: Story = { args: { mood: 'asleep' } };
 export const Sick: Story = { args: { mood: 'sick' } };
+/** In the secret mode (`SecretOwl`). */
+export const Wild: Story = { args: { mood: 'wild' } };
 /** Without its belly, as it looks over the edge of a page. */
 export const Peeking: Story = { args: { peeking: true, className: 'w-32' } };

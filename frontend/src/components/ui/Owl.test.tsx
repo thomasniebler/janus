@@ -23,7 +23,7 @@ describe('Owl', () => {
     expect(container.querySelector('text')).toHaveTextContent('9+');
   });
 
-  it.each(['alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick'] as const)('shows neither clock nor count while %s', (mood) => {
+  it.each(['alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick', 'wild'] as const)('shows neither clock nor count while %s', (mood) => {
     const { container } = render(<Owl mood={mood} count={3} />);
     expect(container.querySelector('svg')).toHaveAttribute('data-owl-mood', mood);
     expect(container.querySelector('text')).toBeNull();

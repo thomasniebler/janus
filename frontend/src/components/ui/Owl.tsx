@@ -1,7 +1,7 @@
 import React from 'react';
 
-/** How the owl looks. Each mood stands for a state Janus is really in (`useOwlStatus`). */
-export type OwlMood = 'awake' | 'alert' | 'thinking' | 'ruffled' | 'happy' | 'asleep' | 'sick';
+/** How the owl looks. Each mood stands for a state Janus is really in (`useOwlStatus`), except `wild` (`SecretOwl`). */
+export type OwlMood = 'awake' | 'alert' | 'thinking' | 'ruffled' | 'happy' | 'asleep' | 'sick' | 'wild';
 
 interface OwlProps {
   mood: OwlMood;
@@ -138,6 +138,13 @@ const Eyes: React.FC<{ mood: OwlMood; time: Date; count: number }> = ({ mood, ti
       return (<><ClosedEye cx={LEFT} /><ClosedEye cx={RIGHT} /></>);
     case 'sick':
       return (<><ClosedEye cx={LEFT} /><HeavyEye /></>);
+    case 'wild':
+      return (
+        <>
+          <g className="owl-wild-eye"><WideEye cx={LEFT} fill="fill-v4-orange" pupil={0.16} /></g>
+          <g className="owl-wild-eye"><WideEye cx={RIGHT} fill="fill-v4-yellow" pupil={0.5} /></g>
+        </>
+      );
     default:
       return (<><ClockEye time={time} /><CountEye count={count} /></>);
   }
@@ -154,7 +161,7 @@ export const Owl: React.FC<OwlProps> = ({ mood, time = new Date(), count = 0, la
     {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
   >
     <path className="fill-v4-plum" d="M28 60Q60 88 105 84Q195 62 285 84Q330 88 362 60Q378 130 356 190Q392 300 366 460L24 460Q-2 300 34 190Q12 130 28 60Z" />
-    <path className="fill-v4-wing" d="M34 190Q-2 300 24 460L90 460Q50 330 80 270Z" />
+    <path data-owl-wing="" className="fill-v4-wing" d="M34 190Q-2 300 24 460L90 460Q50 330 80 270Z" />
     <path className="fill-v4-wing" d="M356 190Q392 300 366 460L300 460Q340 330 310 270Z" />
     {mood === 'ruffled' && RUFFLED_FEATHERS.map((d) => <path key={d} d={d} className="fill-v4-plum" />)}
     {!peeking &&
@@ -164,7 +171,7 @@ export const Owl: React.FC<OwlProps> = ({ mood, time = new Date(), count = 0, la
     <g className={BLINKING.has(mood) ? 'uiv4-blink' : undefined}>
       <Eyes mood={mood} time={time} count={count} />
     </g>
-    <path className="fill-v4-orange" d="M195 214 172 246Q195 300 218 246Z" />
+    <path data-owl-beak="" className="fill-v4-orange" d="M195 214 172 246Q195 300 218 246Z" />
     <path className="fill-v4-beak" d="M195 214 218 246Q207 274 195 284Z" />
   </svg>
 );

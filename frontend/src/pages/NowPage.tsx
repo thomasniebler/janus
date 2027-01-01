@@ -12,6 +12,7 @@ import { useOwlStatus } from '../components/features/now/useOwlStatus';
 import { useWaiting } from '../components/features/waiting/waitingQueries';
 import { VacationBanner } from '../components/features/VacationBanner';
 import { Owl } from '../components/ui/Owl';
+import { SecretOwl } from '../components/ui/SecretOwl';
 import { useDashboardPageContext } from '../hooks/pageContextSections';
 import { DESKTOP_CHAT_MEDIA_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 
@@ -89,7 +90,9 @@ const NowPage: React.FC = () => {
   if (!isWide) {
     return (
       <div className="flex flex-1 flex-col">
-        <Owl mood={owl.mood} time={owl.now} count={owl.count} label={owlLabel} className="mx-auto -mb-16 mt-2 block w-[17rem] max-w-full" />
+        <SecretOwl mood={owl.mood} className="mx-auto -mb-16 mt-2 block w-[17rem] max-w-full">
+          {(mood) => <Owl mood={mood} time={owl.now} count={owl.count} label={owlLabel} className="block w-full" />}
+        </SecretOwl>
         <div className="relative flex-1 space-y-7 rounded-t-[44px] bg-v4-sheet px-6 pb-44 pt-7">
           {question}
           <VacationBanner />
@@ -111,7 +114,9 @@ const NowPage: React.FC = () => {
           {question}
           <VacationBanner />
         </div>
-        <Owl mood={owl.mood} time={owl.now} count={owl.count} label={owlLabel} className="block w-full self-end" />
+        <SecretOwl mood={owl.mood} className="block w-full self-end">
+          {(mood) => <Owl mood={mood} time={owl.now} count={owl.count} label={owlLabel} className="block w-full" />}
+        </SecretOwl>
         <div className="mb-8 space-y-4 rounded-[32px] bg-v4-sheet p-6">
           {mail}
           {links}

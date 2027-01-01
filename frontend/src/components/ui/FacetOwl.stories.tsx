@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { FacetOwl } from './FacetOwl';
 import type { OwlMood } from './Owl';
 
-const MOODS: OwlMood[] = ['awake', 'alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick'];
+const MOODS: OwlMood[] = ['awake', 'alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick', 'wild'];
 
 const meta = {
   title: 'UI/FacetOwl',
@@ -22,7 +22,7 @@ export const ManyQuestions: Story = { args: { count: 12 } };
 /** Every mood in every shell. */
 export const Moods: Story = {
   render: (args) => (
-    <div className="grid grid-cols-7 gap-4 bg-[#0a0f14] p-4">
+    <div className="grid grid-cols-8 gap-4 bg-[#0a0f14] p-4">
       {(['v2', 'v5'] as const).flatMap((shell) => MOODS.map((mood) => <FacetOwl key={shell + mood} {...args} shell={shell} mood={mood} className="w-32" />))}
     </div>
   ),

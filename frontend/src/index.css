@@ -393,6 +393,160 @@
   }
 }
 
+/* The owl's secret mode (`SecretOwl`): its eyes wink in turn, fewer than three times a second in all. */
+.owl-wild-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: owl-wild-eye 0.8s ease-in-out infinite;
+}
+
+.owl-wild-eye + .owl-wild-eye {
+  animation-delay: -0.4s;
+}
+
+@keyframes owl-wild-eye {
+  0%,
+  100% {
+    transform: scaleY(0.06);
+  }
+  25% {
+    transform: scale(1.14) rotate(-14deg);
+  }
+  75% {
+    transform: scale(1.14) rotate(14deg);
+  }
+}
+
+.secret-owl-bubble {
+  animation: secret-owl-bubble 3.2s ease-out both;
+}
+
+@keyframes secret-owl-bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  8%,
+  16% {
+    opacity: 1;
+    transform: scale(1.08) rotate(-3deg);
+  }
+  12%,
+  20% {
+    transform: scale(1.04) rotate(3deg);
+  }
+  26%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without motion the ball simply lies where it would land. */
+.secret-owl-fluff {
+  transform: translate(-110px, 84px);
+  animation: secret-owl-fluff 3.2s linear both;
+}
+
+@keyframes secret-owl-fluff {
+  0% {
+    opacity: 1;
+    transform: scale(0.2);
+    animation-timing-function: ease-out;
+  }
+  12% {
+    transform: translate(-36px, -26px) rotate(-120deg);
+    animation-timing-function: ease-in;
+  }
+  30% {
+    transform: translate(-72px, 84px) rotate(-260deg);
+    animation-timing-function: ease-out;
+  }
+  40% {
+    transform: translate(-88px, 56px) rotate(-330deg);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: translate(-100px, 84px) rotate(-390deg);
+    animation-timing-function: ease-out;
+  }
+  65%,
+  88% {
+    opacity: 1;
+    transform: translate(-110px, 84px) rotate(-430deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-110px, 84px) rotate(-430deg);
+  }
+}
+
+/* The hunt: the owl takes off from its place, then keeps one distance behind its prey until both are gone. */
+.secret-owl-prey {
+  animation: secret-owl-prey 5.5s linear both;
+}
+
+@keyframes secret-owl-prey {
+  0%,
+  30% {
+    transform: translate(var(--start-x), var(--start-y));
+  }
+  100% {
+    transform: translate(-400px, var(--start-y));
+  }
+}
+
+.secret-owl-scurry {
+  animation: secret-owl-scurry 0.36s ease-in-out infinite;
+}
+
+@keyframes secret-owl-scurry {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(4deg);
+  }
+}
+
+.secret-owl-flight {
+  transform-origin: 0 0;
+  animation: secret-owl-flight 5.5s linear both;
+}
+
+@keyframes secret-owl-flight {
+  0% {
+    transform: translate(var(--owl-x), var(--owl-y)) scale(var(--owl-scale));
+    animation-timing-function: ease-in-out;
+  }
+  30% {
+    transform: translate(calc(var(--start-x) + 150px), calc(var(--start-y) - 70px)) rotate(-12deg);
+  }
+  100% {
+    transform: translate(-250px, calc(var(--start-y) - 70px)) rotate(-12deg);
+  }
+}
+
+.secret-owl-flap {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: secret-owl-flap 0.4s ease-in-out infinite;
+}
+
+@keyframes secret-owl-flap {
+  0%,
+  100% {
+    transform: rotate(38deg);
+  }
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+
 /* Page actions (JAN-251): the item Janus highlighted for the user, for a few seconds. */
 .ui-action-highlight {
   outline: 2px solid var(--color-primary);
@@ -403,7 +557,16 @@
 @media (prefers-reduced-motion: reduce) {
   .uiv4-blink,
   .uiv4-look,
-  .facet-owl-look {
+  .facet-owl-look,
+  .owl-wild-eye,
+  .secret-owl-bubble,
+  .secret-owl-fluff {
     animation: none;
+  }
+
+  /* No hunt starts then; this ends one that is under way. */
+  .secret-owl-prey,
+  .secret-owl-flight {
+    display: none;
   }
 }

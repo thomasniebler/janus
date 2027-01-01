@@ -121,6 +121,12 @@ const Eyes: React.FC<{ mood: OwlMood; time: Date; count: number; colours: Palett
       return (<><OpenEye cx={LEFT} fill={colours.leftBrow} colours={colours} /><HeavyEye colours={colours} /></>);
     case 'sick':
       return (<><ClosedEye cx={LEFT} colours={colours} /><HeavyEye colours={colours} /></>);
+    case 'wild':
+      return both((cx) => (
+        <g className="owl-wild-eye">
+          <OpenEye cx={cx} fill={fill(cx)} colours={colours} pupil={cx === LEFT ? 6 : 17} />
+        </g>
+      ));
     default:
       return (<><ClockEye time={time} colours={colours} /><CountEye count={count} colours={colours} /></>);
   }
@@ -154,14 +160,14 @@ export const FacetOwl: React.FC<FacetOwlProps> = ({ shell, mood, time = new Date
         <path d="M208 74 222 150H120V96Z" />
       </g>
       <g fill={colours.wing}>
-        <path d="M34 88 24 150H58Z" />
+        <path data-owl-wing="" d="M34 88 24 150H58Z" />
         <path d="M206 88 216 150H182Z" />
       </g>
       <path d="M36 60 82 40 120 62 158 40 204 60 196 112 146 128 120 146 94 128 44 112Z" fill={colours.face} />
       <path d="M22 6 114 52V78L96 58 60 44 40 62Z" fill={colours.leftBrow} />
       <path d="M218 6 126 52V78L144 58 180 44 200 62Z" fill={colours.rightBrow} />
       <Eyes mood={mood} time={time} count={count} colours={colours} />
-      <path d="M120 92 133 108 120 138 107 108Z" fill={colours.beak} />
+      <path data-owl-beak="" d="M120 92 133 108 120 138 107 108Z" fill={colours.beak} />
       <path d="M120 92 133 108 120 138Z" fill={colours.beakShade} />
     </svg>
   );

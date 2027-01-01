@@ -11,6 +11,7 @@ import { OwlLine } from '../features/waiting/OwlLine';
 import { isChatRoute, useNavItems } from '../layout/useNavItems';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Owl } from '../ui/Owl';
+import { SecretOwl } from '../ui/SecretOwl';
 import { AppNavV4 } from './AppNavV4';
 
 interface LayoutV4Props {
@@ -104,7 +105,9 @@ const LayoutV4: React.FC<LayoutV4Props> = ({ children, currentUser }) => {
         {!isHome && (
           <header className="mx-auto flex h-24 w-full max-w-[1440px] shrink-0 items-start justify-between gap-4 overflow-hidden px-6 lg:px-12">
             <OwlLine owl={owl} className="self-center text-xl font-semibold leading-tight sm:text-2xl" />
-            <Owl mood={owl.mood} time={owl.now} count={owl.count} peeking className="mt-2 w-32 shrink-0" />
+            <SecretOwl mood={owl.mood} className="block mt-2 w-32 shrink-0">
+              {(mood) => <Owl mood={mood} time={owl.now} count={owl.count} peeking className="block w-full" />}
+            </SecretOwl>
           </header>
         )}
         <main

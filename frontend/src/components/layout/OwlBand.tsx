@@ -4,6 +4,7 @@ import { OWL_BAND_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useOwlStatus } from '../features/now/useOwlStatus';
 import { OwlLine } from '../features/waiting/OwlLine';
 import { FacetOwl, type FacetShell } from '../ui/FacetOwl';
+import { SecretOwl } from '../ui/SecretOwl';
 
 const BAND_CLASSES: Record<FacetShell, string> = {
   v2: 'border-b-2 border-v2-accent bg-[rgba(5,9,12,0.9)] font-terminal text-v2-text',
@@ -29,7 +30,9 @@ export const OwlBand: React.FC<OwlBandProps> = ({ shell, className = '', rowClas
     <div data-testid="owl-band" className={`relative ${BAND_CLASSES[shell]} ${className}`}>
       <div className={`mx-auto flex h-[84px] w-full items-end justify-between gap-4 px-6 lg:px-8 ${rowClassName}`}>
         <OwlLine owl={owl} className="min-w-0 self-center truncate text-xl font-semibold" />
-        <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-32 shrink-0" />
+        <SecretOwl mood={owl.mood} className="block w-32 shrink-0">
+          {(mood) => <FacetOwl shell={shell} mood={mood} time={owl.now} count={owl.count} className="block w-full" />}
+        </SecretOwl>
       </div>
     </div>
   );
@@ -45,7 +48,9 @@ export const OwlInHeader: React.FC<{ shell: FacetShell }> = ({ shell }) => {
   return (
     <div data-testid="owl-band" className={`flex h-full min-w-0 flex-1 items-end justify-between gap-3 ${HEADER_FONTS[shell]}`}>
       <OwlLine owl={owl} className="min-w-0 self-center truncate text-sm font-semibold" />
-      <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-[72px] shrink-0" />
+      <SecretOwl mood={owl.mood} className="block w-[72px] shrink-0">
+        {(mood) => <FacetOwl shell={shell} mood={mood} time={owl.now} count={owl.count} className="block w-full" />}
+      </SecretOwl>
     </div>
   );
 };
