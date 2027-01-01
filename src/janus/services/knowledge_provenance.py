@@ -198,7 +198,7 @@ def page_provenance_for_user(db: Session, user_id: int, page_id: int) -> dict:
 # --- Graph ------------------------------------------------------------------------
 
 
-def _topic_entity_weights(db: Session, user_id: int, topic_ids: list[int]) -> dict[tuple[int, int], int]:
+def topic_entity_weights(db: Session, user_id: int, topic_ids: list[int]) -> dict[tuple[int, int], int]:
     """``(topic_id, entity_id) -> number of passages linking them``: evidence sources and the topic page's citations.
 
     Evidence passages are counted in SQL (one row per pair, never one per
@@ -303,7 +303,7 @@ def graph_for_user(db: Session, user_id: int, *, topics: int = GRAPH_TOPICS, ent
         .order_by(topic.pinned.desc(), topic.last_seen_at.desc(), topic.id.desc())
         .limit(topics)
     ).all()
-    links = _topic_entity_weights(db, user_id, [row.id for row in topic_rows])
+    links = topic_entity_weights(db, user_id, [row.id for row in topic_rows])
 
     mention, entity = models.KnowledgeMention, models.KnowledgeEntity
     linked_weight: dict[int, int] = defaultdict(int)

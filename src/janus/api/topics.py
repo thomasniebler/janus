@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
-from janus.services import artifacts, topic_backfill, topic_links
+from janus.services import artifacts, knowledge_groups, topic_backfill, topic_knowledge, topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -38,6 +38,141 @@ def list_topics(
     return service.list_topics(user.id, query=query, status=_parse_status(status_value), limit=limit)
 
 
+@router.get("/overview", response_model=topic_schemas.TopicsOverview)
+def get_overview(
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Every topic and every knowledge entry, and which belong together."""
+    TopicService(db).refresh_expired_snoozes(user.id)
+    return topic_knowledge.overview(db, user.id)
+
+
+@router.post("/knowledge", response_model=topic_schemas.KnowledgeRef, status_code=status.HTTP_201_CREATED)
+def create_knowledge(
+    payload: topic_schemas.KnowledgeCreate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Create a concept with its page, linked to a topic if one is given; an existing entry by that name is taken."""
+    try:
+        entity = topic_knowledge.create_concept(db, user.id, payload.name, payload.topic_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+    return {"id": entity.id, "title": entity.name, "type": entity.entity_type}
+
+
+@router.post("/knowledge/groups/decisions", status_code=status.HTTP_204_NO_CONTENT)
+def decide_groups(
+    payload: topic_schemas.GroupDecisions,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Accept or dismiss suggested groups, all or none of them."""
+    try:
+        knowledge_groups.decide(
+            db, user.id, [knowledge_groups.Decision(**row.model_dump()) for row in payload.decisions]
+        )
+    except knowledge_groups.GroupError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/knowledge/groups/again", response_model=topic_schemas.SortingAgain)
+def sort_again(
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Let Janus think again about the entries without a group, with its next run."""
+    return knowledge_groups.ask_again(db, user.id)
+
+
+@router.patch("/knowledge/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+def rename_group(
+    group_id: int,
+    payload: topic_schemas.GroupName,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Rename a group; one that has the name already takes its entries in."""
+    try:
+        knowledge_groups.rename(db, user.id, group_id, payload.name)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.delete("/knowledge/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_group(
+    group_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Dissolve a group; its entries stay, without a group."""
+    try:
+        knowledge_groups.dissolve(db, user.id, group_id)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.put("/knowledge/{entity_id}/place", status_code=status.HTTP_204_NO_CONTENT)
+def place_knowledge(
+    entity_id: int,
+    payload: topic_schemas.EntryPlace,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Put an entry into a group, into none, or away."""
+    try:
+        knowledge_groups.place(db, user.id, entity_id, group=payload.group, put_away=payload.put_away)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.delete("/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_knowledge(
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Delete a knowledge entry that no source mentions, with its page."""
+    try:
+        topic_knowledge.delete_entry(db, user.id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except topic_knowledge.EntryInUseError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.put("/{topic_id}/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def link_knowledge(
+    topic_id: int,
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Link a knowledge entry to a topic; it may be linked to others as well."""
+    try:
+        topic_knowledge.link(db, user.id, topic_id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.delete("/{topic_id}/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unlink_knowledge(
+    topic_id: int,
+    entity_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Take a knowledge entry out of a topic; both stay."""
+    try:
+        topic_knowledge.unlink(db, user.id, topic_id, entity_id)
+    except topic_links.TopicLinkError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
 @router.put("/links", response_model=topic_schemas.TopicRef | None)
 def set_link(
     payload: topic_schemas.TopicLink,
@@ -60,7 +195,11 @@ def get_topic_contents(
     """Everything that belongs to one topic: threads, tasks, automations, and the mail and events about it."""
     try:
         found = topic_links.contents(db, user.id, topic_id)
-        return {**found, "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id)}
+        return {
+            **found,
+            "artifacts": artifacts.list_all(db, user.id, topic_id=topic_id),
+            "suggested_knowledge": topic_knowledge.suggested(db, user.id, topic_id),
+        }
     except topic_links.TopicLinkError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

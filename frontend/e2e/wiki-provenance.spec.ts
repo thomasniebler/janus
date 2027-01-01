@@ -37,9 +37,9 @@ test.describe('Knowledge provenance', () => {
     const { title } = await createTopicPage(page, `E2E Provenance ${Date.now()}`);
     await api(page, 'post', '/api/memory/', { summary: `${title} is owned by the platform team` });
 
-    await page.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(title)}`);
+    await page.goto(`/memory?tab=topics&wiki=${encodeURIComponent(title)}`);
     const wikiPage = page.getByLabel('Wiki page');
-    await expect(wikiPage.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
     await wikiPage.getByRole('tab', { name: 'Sources' }).click();
     await expect(wikiPage.getByRole('tab', { name: 'Sources' })).toHaveAttribute('aria-selected', 'true');
     await expect(wikiPage.getByText('This page cites nothing yet.')).toBeVisible();
@@ -79,9 +79,9 @@ test.describe('Knowledge provenance', () => {
       await route.fulfill({ response, json: body });
     });
 
-    await page.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(title)}`);
+    await page.goto(`/memory?tab=topics&wiki=${encodeURIComponent(title)}`);
     const wikiPage = page.getByLabel('Wiki page');
-    await expect(wikiPage.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
     await wikiPage.getByRole('link', { name: '[1]' }).first().click();
     await expect(wikiPage.getByRole('tab', { name: 'Sources' })).toHaveAttribute('aria-selected', 'true');
     await expect(wikiPage.getByLabel('Passage 1')).toContainText('sign the renewal by 1 November');
@@ -93,7 +93,7 @@ test.describe('Knowledge provenance', () => {
 
   test('the Graph view shows topics and opens a topic’s wiki page', async ({ page }) => {
     const { title } = await createTopicPage(page, `E2E Graph ${Date.now()}`);
-    await page.goto('/memory?tab=wiki');
+    await page.goto('/memory?tab=topics');
     await page.getByRole('button', { name: 'Graph', exact: true }).click();
     const graph = page.getByRole('group', { name: 'Knowledge graph' });
     await expect(graph).toBeVisible();
@@ -101,9 +101,10 @@ test.describe('Knowledge provenance', () => {
     await graph.getByRole('button', { name: `Topic: ${title}` }).click();
     await expect(page.getByLabel('Selected node')).toContainText(title);
     await page.getByRole('button', { name: 'Open wiki page' }).click();
-    await expect(page.getByRole('list', { name: 'Wiki pages' })).toBeVisible();
-    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByLabel('Wiki page')).toBeVisible();
 
+    await page.goto('/memory?tab=topics');
     await page.getByRole('button', { name: 'Graph', exact: true }).click();
     await page.getByRole('button', { name: 'Show table' }).click();
     await expect(page.getByRole('table', { name: 'Knowledge graph connections' })).toBeVisible();
@@ -152,9 +153,9 @@ test.describe('Knowledge provenance: edge cases', () => {
       entities: [{ id: 9101, name: 'Acme Corp', type: 'organization', citations: [2], is_subject: false }],
     });
 
-    await page.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(title)}`);
+    await page.goto(`/memory?tab=topics&wiki=${encodeURIComponent(title)}`);
     const wikiPage = page.getByLabel('Wiki page');
-    await expect(wikiPage.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
     // A marker without a citation stays plain text.
     await expect(wikiPage.getByRole('link', { name: '[7]' })).toHaveCount(0);
     await expect(wikiPage.getByText(/Unknown marker \[7\]/)).toBeVisible();
@@ -188,7 +189,7 @@ test.describe('Knowledge provenance: edge cases', () => {
     await page.route(`**/api/wiki/pages/${pageId}/provenance`, (route) =>
       route.fulfill({ status: 500, json: { detail: 'boom' } }),
     );
-    await page.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(title)}`);
+    await page.goto(`/memory?tab=topics&wiki=${encodeURIComponent(title)}`);
     const wikiPage = page.getByLabel('Wiki page');
     await wikiPage.getByRole('tab', { name: 'Sources' }).click();
     await expect(wikiPage.getByRole('alert')).toHaveText('Could not load the sources of this page.', {
@@ -198,7 +199,7 @@ test.describe('Knowledge provenance: edge cases', () => {
 
   test('graph nodes select from the keyboard, and a failed load is reported', async ({ page }) => {
     const { title } = await createTopicPage(page, `E2E Graph Keys ${Date.now()}`);
-    await page.goto('/memory?tab=wiki');
+    await page.goto('/memory?tab=topics');
     await page.getByRole('button', { name: 'Graph', exact: true }).click();
     const node = page.getByRole('group', { name: 'Knowledge graph' }).getByRole('button', { name: `Topic: ${title}` });
     await node.focus();
@@ -225,8 +226,8 @@ test.describe('Knowledge provenance: edge cases', () => {
       expect((await other.request.get(`/api/wiki/pages/${pageId}/provenance`)).status()).toBe(404);
       expect(JSON.stringify(await (await other.request.get('/api/knowledge/graph')).json())).not.toContain(title);
 
-      await other.goto(`/memory?tab=wiki&wiki=${encodeURIComponent(title)}`);
-      await expect(other.getByText(`No wiki page called “${title}” yet.`)).toBeVisible();
+      await other.goto(`/memory?tab=topics&wiki=${encodeURIComponent(title)}`);
+      await expect(other.getByText(`There is no page called “${title}” yet.`)).toBeVisible();
       await expect(other.getByLabel('Wiki page')).toHaveCount(0);
 
       await other.getByRole('button', { name: 'Graph', exact: true }).click();

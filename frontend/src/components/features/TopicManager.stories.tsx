@@ -1,10 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Meta, StoryObj } from '@storybook/react';
 import { MemoryRouter } from 'react-router-dom';
-import { topicApi } from '../../api';
 import { neverResolving, withApiOverride, withQueryData } from '../../test/storybookQueryClient';
 import { TopicManager } from './TopicManager';
+import type { TopicsOverview } from '../../lib/topicsOverview';
+import { topicsOverviewApi } from '../../lib/topicsOverview';
 import type { TopicDetail, TopicSummary } from '../../types';
+import { emptyContents, homeOverview, overviewTopic } from './topics/topicFixtures';
+import { topicContentsQueryKey } from './topics/topicLinks';
+import { topicsOverviewQueryKey } from './topics/useTopicsOverview';
 
 const hiringPipeline: TopicSummary = {
   id: 1,
@@ -46,18 +50,6 @@ const homeBlog: TopicSummary = {
   evidence_count: 2,
 };
 
-const watchingTopic: TopicSummary = {
-  ...hiringPipeline,
-  id: 3,
-  title: 'Possible new client project',
-  status: 'candidate',
-  pinned: false,
-  confidence: 'low',
-  evidence_count: 1,
-};
-
-const topics: TopicSummary[] = [hiringPipeline, homeBlog];
-
 const hiringDetail: TopicDetail = {
   ...hiringPipeline,
   evidence: [
@@ -80,17 +72,17 @@ const hiringDetail: TopicDetail = {
 
 const manualDetail: TopicDetail = { ...homeBlog, evidence: [] };
 
-const seed =
-  (options: {
-    topics?: TopicSummary[];
-    selected?: { id: number; detail: TopicDetail };
-  }) =>
-  (queryClient: QueryClient) => {
-    queryClient.setQueryData(['topics', '', 'active'], options.topics ?? topics);
-    if (options.selected) {
-      queryClient.setQueryData(['topic-detail', options.selected.id], options.selected.detail);
-    }
-  };
+const overview: TopicsOverview = {
+  ...homeOverview,
+  topics: [overviewTopic({ id: 1, title: 'Hiring pipeline', pinned: true }), overviewTopic({ id: 2, title: 'Home blog', knowledge_ids: [91] }), ...homeOverview.topics.slice(3)],
+};
+
+const seed = (shown: TopicsOverview, detail?: TopicDetail) => (queryClient: QueryClient) => {
+  queryClient.setQueryData(topicsOverviewQueryKey, shown);
+  if (!detail) return;
+  queryClient.setQueryData(['topic-detail', detail.id], detail);
+  queryClient.setQueryData(topicContentsQueryKey(detail.id), emptyContents);
+};
 
 const meta = {
   title: 'Features/TopicManager',
@@ -108,32 +100,22 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const ActiveTopics: Story = {
-  decorators: [withQueryData(seed({}))],
-};
+export const Running: Story = { decorators: [withQueryData(seed(overview))] };
 
-export const NoTopicsYet: Story = {
-  decorators: [withQueryData(seed({ topics: [] }))],
-};
+export const Knowledge: Story = { decorators: [withQueryData(seed(overview))], parameters: { route: '/memory?tab=topics&view=knowledge' } };
 
-export const WatchingCandidateTopic: Story = {
-  decorators: [withQueryData(seed({ topics: [watchingTopic] }))],
-};
+export const NothingYet: Story = { decorators: [withQueryData(seed({ topics: [], knowledge: [], groups: [], group_suggestions: [] }))] };
 
 export const SelectedAutoTopic: Story = {
-  decorators: [
-    withQueryData(seed({ selected: { id: 1, detail: hiringDetail } })),
-  ],
+  decorators: [withQueryData(seed(overview, hiringDetail))],
   parameters: { route: '/memory?tab=topics&topic=1' },
 };
 
 export const SelectedManualTopicEditable: Story = {
-  decorators: [
-    withQueryData(seed({ selected: { id: 2, detail: manualDetail } })),
-  ],
+  decorators: [withQueryData(seed(overview, manualDetail))],
   parameters: { route: '/memory?tab=topics&topic=2' },
 };
 
 export const Loading: Story = {
-  decorators: [withQueryData(), withApiOverride(topicApi, 'list', () => neverResolving())],
+  decorators: [withQueryData(), withApiOverride(topicsOverviewApi, 'get', () => neverResolving())],
 };

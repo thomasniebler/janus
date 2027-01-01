@@ -1,14 +1,14 @@
 /**
  * Wiki cross-references (JAN-331): Janus writes Obsidian-style `[[Page Title]]` and `[[Page Title|label]]`
  * links in wiki pages and chat replies. `linkWikiPages` rewrites them into ordinary Markdown links to the
- * Wiki tab before the text is rendered, so they can be followed.
+ * topics page before the text is rendered, so they can be followed.
  */
 
 /** Targets longer than this are left as text: they are prose in brackets, not page titles. */
 export const MAX_WIKI_TARGET_LENGTH = 200;
 
-/** The Wiki tab URL that opens the page with this title (or slug). */
-export const wikiPageHref = (title: string) => `/memory?tab=wiki&wiki=${encodeURIComponent(title.trim())}`;
+/** The address under Memory › Topics that opens the page with this title (or slug). */
+export const wikiPageHref = (title: string) => `/memory?tab=topics&wiki=${encodeURIComponent(title.trim())}`;
 
 // Every ASCII punctuation character can be backslash-escaped in CommonMark, so an escaped label is
 // always plain text: no emphasis, code, nested link, image, autolink, HTML, or entity.

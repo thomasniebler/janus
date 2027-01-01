@@ -3848,6 +3848,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/topics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description Every topic and every knowledge entry, and which belong together.
+         */
+        get: operations["get_overview_api_topics_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Knowledge
+         * @description Create a concept with its page, linked to a topic if one is given; an existing entry by that name is taken.
+         */
+        post: operations["create_knowledge_api_topics_knowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/knowledge/groups/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Groups
+         * @description Accept or dismiss suggested groups, all or none of them.
+         */
+        post: operations["decide_groups_api_topics_knowledge_groups_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/knowledge/groups/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sort Again
+         * @description Let Janus think again about the entries without a group, with its next run.
+         */
+        post: operations["sort_again_api_topics_knowledge_groups_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/knowledge/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Group
+         * @description Dissolve a group; its entries stay, without a group.
+         */
+        delete: operations["delete_group_api_topics_knowledge_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Group
+         * @description Rename a group; one that has the name already takes its entries in.
+         */
+        patch: operations["rename_group_api_topics_knowledge_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/topics/knowledge/{entity_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Place Knowledge
+         * @description Put an entry into a group, into none, or away.
+         */
+        put: operations["place_knowledge_api_topics_knowledge__entity_id__place_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/knowledge/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Knowledge
+         * @description Delete a knowledge entry that no source mentions, with its page.
+         */
+        delete: operations["delete_knowledge_api_topics_knowledge__entity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/{topic_id}/knowledge/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link Knowledge
+         * @description Link a knowledge entry to a topic; it may be linked to others as well.
+         */
+        put: operations["link_knowledge_api_topics__topic_id__knowledge__entity_id__put"];
+        post?: never;
+        /**
+         * Unlink Knowledge
+         * @description Take a knowledge entry out of a topic; both stay.
+         */
+        delete: operations["unlink_knowledge_api_topics__topic_id__knowledge__entity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/links": {
         parameters: {
             query?: never;
@@ -7546,6 +7714,19 @@ export interface components {
             pinned: boolean;
         };
         /**
+         * EntryPlace
+         * @description Where an entry stands: in a group (by name, created if new), in none, or put away.
+         */
+        EntryPlace: {
+            /** Group */
+            group?: string | null;
+            /**
+             * Put Away
+             * @default false
+             */
+            put_away: boolean;
+        };
+        /**
          * Episode
          * @description One line of finished work. ``title`` and ``result`` are model output: plain text for display only.
          */
@@ -7737,6 +7918,53 @@ export interface components {
             /** Calendar Ids */
             calendar_ids: string[];
         };
+        /**
+         * GroupDecision
+         * @description The answer to one suggestion; name and entries as the user left them.
+         */
+        GroupDecision: {
+            /** Id */
+            id: number;
+            /** Accept */
+            accept: boolean;
+            /** Name */
+            name?: string | null;
+            /** Entry Ids */
+            entry_ids?: number[] | null;
+        };
+        /**
+         * GroupDecisions
+         * @description Answers to suggestions, applied together.
+         */
+        GroupDecisions: {
+            /** Decisions */
+            decisions: components["schemas"]["GroupDecision"][];
+        };
+        /**
+         * GroupName
+         * @description The name of a group.
+         */
+        GroupName: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * GroupSuggestion
+         * @description Entries Janus would put into one group, or put away.
+         */
+        GroupSuggestion: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "group" | "put_away";
+            /** Name */
+            name?: string | null;
+            /** Entry Ids */
+            entry_ids: number[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -7886,6 +8114,16 @@ export interface components {
             url: string;
             /** Title */
             title: string;
+        };
+        /**
+         * KnowledgeCreate
+         * @description A concept the user adds by hand.
+         */
+        KnowledgeCreate: {
+            /** Name */
+            name: string;
+            /** Topic Id */
+            topic_id?: number | null;
         };
         /**
          * KnowledgeEntity
@@ -8096,6 +8334,16 @@ export interface components {
             wiki_page_id?: number | null;
         };
         /**
+         * KnowledgeGroupRef
+         * @description A group of knowledge entries.
+         */
+        KnowledgeGroupRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
          * KnowledgeMergeSuggestion
          * @description A proposed merge of ``duplicate`` into ``entity``.
          */
@@ -8111,6 +8359,18 @@ export interface components {
             created_at: string;
             entity: components["schemas"]["KnowledgeEntity"];
             duplicate: components["schemas"]["KnowledgeEntity"];
+        };
+        /**
+         * KnowledgeRef
+         * @description A concept, a person, a place or another entity, as its chip shows it.
+         */
+        KnowledgeRef: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
         };
         /**
          * KnowledgeRelationRef
@@ -9069,6 +9329,82 @@ export interface components {
             secretary_whatsapp_number?: string | null;
             /** Secretary Notes Hour */
             secretary_notes_hour?: number | null;
+        };
+        /**
+         * OverviewKnowledge
+         * @description One knowledge entry in the list, and the topics it belongs to.
+         */
+        OverviewKnowledge: {
+            /** Page Id */
+            page_id?: number | null;
+            /**
+             * Written
+             * @default false
+             */
+            written: boolean;
+            /**
+             * Pending Proposals
+             * @default 0
+             */
+            pending_proposals: number;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+            /** Topic Ids */
+            topic_ids: number[];
+            /** Can Delete */
+            can_delete: boolean;
+            /** Group Id */
+            group_id?: number | null;
+            /**
+             * Put Away
+             * @default false
+             */
+            put_away: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * OverviewTopic
+         * @description One topic in the list.
+         */
+        OverviewTopic: {
+            /** Page Id */
+            page_id?: number | null;
+            /**
+             * Written
+             * @default false
+             */
+            written: boolean;
+            /**
+             * Pending Proposals
+             * @default 0
+             */
+            pending_proposals: number;
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            status: components["schemas"]["TopicStatus"];
+            /** Pinned */
+            pinned: boolean;
+            /** Is Group */
+            is_group: boolean;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Knowledge Ids */
+            knowledge_ids: number[];
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
         };
         /**
          * PasswordChangeRequest
@@ -10766,6 +11102,16 @@ export interface components {
             suggestion_id?: number | null;
         };
         /**
+         * SortingAgain
+         * @description Whether Janus will look at the ungrouped entries again.
+         */
+        SortingAgain: {
+            /** Entries */
+            entries: number;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
          * SpeechStatus
          * @description The speech settings; ``*_ready`` tells the chat whether to use the server instead of the browser.
          */
@@ -11527,6 +11873,8 @@ export interface components {
             mentions: components["schemas"]["TopicMention"][];
             /** Mention Count */
             mention_count: number;
+            /** Suggested Knowledge */
+            suggested_knowledge: components["schemas"]["KnowledgeRef"][];
         };
         /**
          * TopicCreate
@@ -11819,6 +12167,20 @@ export interface components {
             snoozed_until?: string | null;
             /** Parent Id */
             parent_id?: number | null;
+        };
+        /**
+         * TopicsOverview
+         * @description Every topic and every knowledge entry with a page, and how the entries are grouped.
+         */
+        TopicsOverview: {
+            /** Topics */
+            topics: components["schemas"]["OverviewTopic"][];
+            /** Knowledge */
+            knowledge: components["schemas"]["OverviewKnowledge"][];
+            /** Groups */
+            groups: components["schemas"]["KnowledgeGroupRef"][];
+            /** Group Suggestions */
+            group_suggestions: components["schemas"]["GroupSuggestion"][];
         };
         /**
          * Transcript
@@ -21693,6 +22055,362 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TopicSummary"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_topics_overview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_knowledge_api_topics_knowledge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_groups_api_topics_knowledge_groups_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupDecisions"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sort_again_api_topics_knowledge_groups_again_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortingAgain"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_api_topics_knowledge_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                group_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_group_api_topics_knowledge_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                group_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_knowledge_api_topics_knowledge__entity_id__place_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                entity_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryPlace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_knowledge_api_topics_knowledge__entity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                entity_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_knowledge_api_topics__topic_id__knowledge__entity_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                topic_id: number;
+                entity_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_knowledge_api_topics__topic_id__knowledge__entity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                topic_id: number;
+                entity_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

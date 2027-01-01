@@ -113,7 +113,7 @@ class TopicService:
         self.db.refresh(preference)
         return preference
 
-    def _refresh_expired_snoozes(self, user_id: int | None = None) -> None:
+    def refresh_expired_snoozes(self, user_id: int | None = None) -> None:
         """Unsnooze topics whose snooze window has elapsed."""
         now = time_utils.utcnow()
         query = self.db.query(models.TrackedTopic).filter(
@@ -187,7 +187,7 @@ class TopicService:
         include_groups: bool = True,
     ) -> list[dict[str, Any]]:
         """Return tracked topics for one user; ``include_groups=False`` leaves out group topics."""
-        self._refresh_expired_snoozes(user_id)
+        self.refresh_expired_snoozes(user_id)
         filters = [models.TrackedTopic.user_id == user_id, *([models.TrackedTopic.status == status] if status else [])]
         filters += [] if include_groups else [models.TrackedTopic.is_group.is_(False)]
         stmt = (
@@ -236,7 +236,7 @@ class TopicService:
         if not preference.enabled or not preference.chat_context_enabled:
             return []
 
-        self._refresh_expired_snoozes(resolved_user_id)
+        self.refresh_expired_snoozes(resolved_user_id)
         limit = max(1, min(preference.max_active_topics, settings.topic_tracking_max_context_topics))
         rows = (
             self.db.query(models.TrackedTopic, func.count(models.TopicEvidence.id).label("evidence_count"))
@@ -589,7 +589,7 @@ class TopicService:
         return topic
 
     def delete_topic(self, *, user_id: int, topic_id: int) -> bool:
-        """Delete a topic owned by one user, along with its evidence."""
+        """Delete a topic owned by one user, along with its evidence and its page; subpages and linked entries stay."""
         topic = (
             self.db.query(models.TrackedTopic)
             .filter(models.TrackedTopic.id == topic_id, models.TrackedTopic.user_id == user_id)
@@ -743,7 +743,7 @@ class TopicService:
 
     def _build_extraction_context_topics(self, user_id: int, *, limit: int) -> dict[str, list[dict[str, Any]]]:
         """Return compact active and watched topics, with the dedupe hints extraction should reuse."""
-        self._refresh_expired_snoozes(user_id)
+        self.refresh_expired_snoozes(user_id)
         # Reserve half the budget for candidates so pinned/long-running active
         # topics can never crowd every watched dedupe hint out of context --
         # losing a candidate's hint here fragments its corroborating mail into

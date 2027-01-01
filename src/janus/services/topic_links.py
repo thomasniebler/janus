@@ -65,6 +65,7 @@ def set_topic(db: Session, user_id: int, kind: LinkKind, item_id: int, topic_id:
 
 def detach_topic(db: Session, topic_id: int) -> None:
     """Before a topic is deleted: free what belongs to it or was suggested for it (no commit)."""
+    db.query(models.TopicKnowledge).filter(models.TopicKnowledge.topic_id == topic_id).delete()
     for column in (
         models.Conversation.topic_id,
         models.PlannerTask.topic_id,

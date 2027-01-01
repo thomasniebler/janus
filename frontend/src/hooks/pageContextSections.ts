@@ -212,7 +212,7 @@ const topicPageActions = (
 
 /** Memory › Topics: the listed topics, the open one, and the status filter and search. */
 export const useTopicsPageContext = (
-  topics: TopicSummary[],
+  topics: { id: number; title: string }[],
   selected: { id: number; title: string } | undefined,
   status: string,
   search: string,

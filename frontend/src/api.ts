@@ -485,9 +485,6 @@ export const wikiApi = {
   createPage: (subjectType: 'topic' | 'entity', subjectId: number) =>
     wikiPage(api.post('/api/wiki/pages', { subject_type: subjectType, subject_id: subjectId })),
   editPage: (id: number, body: string) => wikiPage(api.put(`/api/wiki/pages/${id}`, { body })),
-  /** Files a page under another page, or at the top level (`null`); a topic page moves its topic along. */
-  movePage: (id: number, parentId: number | null) =>
-    wikiPage(api.put(`/api/wiki/pages/${id}/parent`, { parent_id: parentId })),
   /** Creates a group topic with its page and files the given pages under it; mail with a marker keyword goes to it. */
   createGroup: (title: string, childIds: number[], markerKeywords: string[] = []) =>
     wikiPage(api.post('/api/wiki/groups', { title, child_ids: childIds, marker_keywords: markerKeywords })),

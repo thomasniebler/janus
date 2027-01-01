@@ -63,14 +63,20 @@ const topicFocus = (page: Page) => page.getByTestId('dashboard-widget-topic_focu
 const focusEntry = (page: Page, title: string): Locator =>
   topicFocus(page).getByRole('button').filter({ hasText: title });
 
-/** The topic's card in the "Your topics" list. */
-const topicCard = (page: Page, title: string): Locator =>
-  page.locator('[data-ui-item^="topic:"]').filter({ has: page.getByText(title, { exact: true }) });
+/** The topic's row in the list. */
+const topicRow = (page: Page, title: string): Locator =>
+  page.locator('li[data-ui-item^="topic:"]').filter({ has: page.getByText(title, { exact: true }) });
 
-const openTopics = async (page: Page, status: 'Active' | 'Watching' | 'Resolved' | 'All' = 'Active') => {
+/** Opens the list; topics that are not running wait folded under their state. */
+const openTopics = async (page: Page, fold?: 'Watching' | 'Finished') => {
   await page.goto('/memory?tab=topics');
-  await expect(page.getByRole('heading', { name: 'Your topics' })).toBeVisible();
-  await page.getByLabel('Status').selectOption({ label: status });
+  await expect(page.getByRole('textbox', { name: 'Search topics and knowledge' })).toBeVisible();
+  if (fold) await page.getByRole('button', { name: new RegExp(`^${fold}`) }).click();
+};
+
+const openTopic = async (page: Page, title: string) => {
+  await topicRow(page, title).getByRole('button', { name: title }).first().click();
+  await expect(page.getByTestId('topic-page').getByRole('heading', { name: title })).toBeVisible();
 };
 
 // Every test runs as its own throwaway user (JAN-336): the Topic Focus widget shows a user's
@@ -91,16 +97,17 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     page,
   }) => {
     const title = `Home blog ${stamp}`;
-    await page.goto('/memory?tab=topics');
+    await openTopics(page);
+    await page.getByRole('button', { name: 'New', exact: true }).click();
     await page.getByLabel('Manual topic title').fill(title);
     await page.getByLabel('Manual topic description').fill('Posts and drafts for the home blog.');
     await page.getByLabel('Manual topic marker keywords').fill(`blog-${stamp}, drafts`);
     await page.getByRole('button', { name: /save topic/i }).click();
     // Its page opens. A manual topic is confirmed and active from the start.
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await page.getByRole('button', { name: 'All topics' }).click();
-    await expect(topicCard(page, title)).toContainText('active');
-    await expect(topicCard(page, title)).not.toContainText('Watching for now');
+    const topicPage = page.getByTestId('topic-page');
+    await expect(topicPage.getByRole('heading', { name: title })).toBeVisible();
+    await expect(topicPage).toContainText('active');
+    await expect(topicPage).not.toContainText('Watching for now');
 
     await page.goto('/now');
     const entry = focusEntry(page, title);
@@ -115,32 +122,35 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
 
     // Pinned topics lead the widget.
-    await openTopics(page);
-    await topicCard(page, title).getByRole('button', { name: 'Pin', exact: true }).click();
-    await expect(topicCard(page, title)).toContainText('Pinned');
+    await topicPage.getByRole('button', { name: 'Pin', exact: true }).click();
+    await expect(topicPage.getByText('Pinned')).toBeVisible();
     await page.goto('/now');
     await expect(focusEntry(page, title)).toContainText('Pinned');
     await expect(topicFocus(page).locator('[data-ui-item^="topic:"]').first()).toContainText(title);
 
-    // Resolved topics leave the widget; reactivating brings them back.
+    // Resolved topics leave the widget and the running topics; reactivating brings them back.
     await openTopics(page);
-    await topicCard(page, title).getByRole('button', { name: 'Resolve' }).click();
-    await expect(topicCard(page, title)).toHaveCount(0);
+    await openTopic(page, title);
+    await topicPage.getByRole('button', { name: 'Mark resolved' }).click();
+    await expect(topicPage.getByRole('button', { name: 'Reactivate' })).toBeVisible();
     await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
 
-    await openTopics(page, 'Resolved');
-    await expect(topicCard(page, title)).toContainText('resolved');
-    await topicCard(page, title).getByRole('button', { name: 'Reactivate' }).click();
-    await expect(topicCard(page, title)).toHaveCount(0);
+    await openTopics(page);
+    await expect(topicRow(page, title)).toHaveCount(0);
+    await page.getByRole('button', { name: /^Finished/ }).click();
+    await openTopic(page, title);
+    await topicPage.getByRole('button', { name: 'Reactivate' }).click();
+    await expect(topicPage.getByRole('button', { name: 'Mark resolved' })).toBeVisible();
     await page.goto('/now');
     await expect(focusEntry(page, title)).toBeVisible();
 
     await openTopics(page);
+    await openTopic(page, title);
     await page.getByRole('button', { name: `Delete topic "${title}"` }).click();
     await answerConfirm(page, 'Delete topic?', 'Delete');
-    await expect(topicCard(page, title)).toHaveCount(0);
+    await expect(topicRow(page, title)).toHaveCount(0);
     await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
@@ -191,23 +201,24 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await card.getByLabel('Topic').selectOption({ label: 'No topic' });
     await expect(card.getByRole('button', { name: 'Add to a topic' })).toBeVisible();
     await page.goto(`/memory?tab=topics&topic=${id}`);
-    await expect(contents).toContainText('No automation about this yet.');
+    await expect(contents.getByRole('list', { name: 'Mentioned in' })).toBeVisible();
+    await expect(contents.getByRole('list', { name: 'Automations' })).toHaveCount(0);
   });
 
   test('a group takes the mail its keywords match, and new topics from it are filed under it', async ({ page }) => {
     const group = `House ${stamp}`;
-    await page.goto('/memory?tab=wiki');
-    await page.getByRole('button', { name: 'New group' }).click();
-    const form = page.getByRole('form', { name: 'New group' });
-    await form.getByLabel('Group title').fill(group);
-    await form.getByLabel('Marker keywords (optional)').fill('plumber');
-    await form.getByRole('button', { name: 'Create group' }).click();
-    await expect(page.getByLabel('Wiki page').getByRole('heading', { name: group })).toBeVisible();
+    await openTopics(page);
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('radio', { name: 'Group' }).check();
+    await page.getByLabel('Group title').fill(group);
+    await page.getByLabel('Group marker keywords').fill('plumber');
+    await page.getByRole('button', { name: 'Save group' }).click();
+    await expect(page.getByTestId('topic-page').getByRole('heading', { name: group })).toBeVisible();
 
     // "Roof repair" does not match yet; its keywords are changed on the group's page.
     expect((await runBackendPython(FILE_BY_MARKERS, [stamp, 1], { as: username })).trim()).toBe('');
     await openTopics(page);
-    await topicCard(page, group).getByRole('button', { name: 'Open' }).click();
+    await openTopic(page, group);
     await page.getByText('What Janus knows this topic by').click();
     const keywords = page.getByLabel('Edit manual topic marker keywords');
     await expect(keywords).toHaveValue('plumber');
@@ -222,7 +233,7 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await page.reload();
     const contents = page.getByTestId('topic-contents');
     await expect(contents.getByRole('list', { name: 'Mentioned in' }).getByRole('listitem')).toHaveCount(1);
-    await contents.getByRole('list', { name: 'Subtopics' }).getByRole('link', { name: title }).click();
+    await page.getByRole('list', { name: 'Belongs to this topic' }).getByRole('button', { name: title }).first().click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.getByRole('link', { name: group }).click();
     await expect(page.getByRole('heading', { name: group })).toBeVisible();
@@ -233,15 +244,15 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     await mention(username, stamp, title, 1);
     await api(page, 'post', '/api/wiki/groups', { title: group, marker_keywords: ['roof'] });
     await openTopics(page);
-    await topicCard(page, group).getByRole('button', { name: 'Open' }).click();
+    await openTopic(page, group);
     const contents = page.getByTestId('topic-contents');
-    await expect(contents).toContainText('No topic is filed under this one yet.');
+    await expect(contents).toContainText('No mail about this yet.');
 
     await page.getByRole('button', { name: 'Look for what fits' }).click();
     await expect(page.getByRole('list', { name: 'Topics that fit' })).toContainText('1 of 1 mail fit');
     await page.getByRole('button', { name: 'Add 2 mails and file 1 topic' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Done' })).toContainText('2 mails added, 1 topic filed here');
-    await expect(contents.getByRole('list', { name: 'Subtopics' })).toContainText(title);
+    await expect(page.getByRole('list', { name: 'Belongs to this topic' })).toContainText(title);
     await expect(contents.getByRole('list', { name: 'Mentioned in' }).getByRole('listitem')).toHaveCount(2);
 
     await page.getByRole('button', { name: 'Look for what fits' }).click();
@@ -257,13 +268,14 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
 
     // A candidate is listed under Watching, explained, and kept off the dashboard.
     await openTopics(page, 'Watching');
-    const card = topicCard(page, title);
-    await expect(card).toContainText('watching');
-    await expect(card).toContainText('1 evidence item');
-    await expect(card).toContainText('Watching for now');
-    await expect(card.getByRole('button', { name: 'Confirm' })).toBeVisible();
-    await page.getByLabel('Status').selectOption({ label: 'Active' });
-    await expect(topicCard(page, title)).toHaveCount(0);
+    await expect(page.getByText(/keeps these out of briefings and digests/)).toBeVisible();
+    await expect(page.getByRole('button', { name: `Confirm ${title}` })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Running topics' })).toHaveCount(0);
+    await openTopic(page, title);
+    const topicPage = page.getByTestId('topic-page');
+    await expect(topicPage).toContainText('Watching for now');
+    await topicPage.getByText('What Janus knows this topic by').click();
+    await expect(topicPage).toContainText('1 evidence item,');
     await page.goto('/now');
     await expect(topicFocus(page)).toBeVisible();
     await expect(focusEntry(page, title)).toHaveCount(0);
@@ -271,16 +283,18 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     // The same email again is not corroboration: still one distinct email, still watched.
     expect(await mention(username, stamp, title, 1)).toEqual({ id: first.id, status: 'candidate' });
     await openTopics(page, 'Watching');
-    await expect(topicCard(page, title)).toContainText('1 evidence item');
+    await openTopic(page, title);
+    await topicPage.getByText('What Janus knows this topic by').click();
+    await expect(topicPage).toContainText('1 evidence item,');
 
     // A second, distinct email corroborates it: it becomes active everywhere.
     expect(await mention(username, stamp, title, 2)).toEqual({ id: first.id, status: 'active' });
-    await openTopics(page, 'Watching');
-    await expect(topicCard(page, title)).toHaveCount(0);
-    await page.getByLabel('Status').selectOption({ label: 'Active' });
-    await expect(topicCard(page, title)).toContainText('active');
-    await expect(topicCard(page, title)).toContainText('2 evidence items');
-    await expect(topicCard(page, title)).not.toContainText('Watching for now');
+    await openTopics(page);
+    await expect(page.getByRole('button', { name: /^Watching/ })).toHaveCount(0);
+    await openTopic(page, title);
+    await topicPage.getByText('What Janus knows this topic by').click();
+    await expect(topicPage).toContainText('2 evidence items,');
+    await expect(topicPage).not.toContainText('Watching for now');
 
     await page.goto('/now');
     const entry = focusEntry(page, title);
@@ -294,11 +308,8 @@ test.describe('Topics and the Topic Focus widget (JAN-224)', () => {
     expect((await mention(username, stamp, title, 1)).status).toBe('candidate');
 
     await openTopics(page, 'Watching');
-    await topicCard(page, title).getByRole('button', { name: 'Confirm' }).click();
-    await expect(topicCard(page, title)).toHaveCount(0);
-    await page.getByLabel('Status').selectOption({ label: 'Active' });
-    await expect(topicCard(page, title)).toContainText('active');
-    await expect(topicCard(page, title)).toContainText('1 evidence item');
+    await page.getByRole('button', { name: `Confirm ${title}` }).click();
+    await expect(page.getByRole('list', { name: 'Running topics' })).toContainText(title);
 
     await page.goto('/now');
     await expect(focusEntry(page, title)).toContainText('active');

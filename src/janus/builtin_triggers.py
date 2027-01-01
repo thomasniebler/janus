@@ -244,7 +244,8 @@ WIKI_OBJECTIVE = (
     "to date from the passages behind them, with citations.\n\n"
     "This built-in makes direct calls to the utility model (or the model chosen here) within the monthly token "
     "budget shared with knowledge extraction; it uses no tools. Pages I edited get proposed rewrites for me to "
-    "review instead of being overwritten. With a cloud model, the passages are sent to that provider."
+    "review instead of being overwritten. It also suggests groups for the list of knowledge, which I accept or "
+    "dismiss. With a cloud model, the passages and the names of the entries are sent to that provider."
 )
 
 
