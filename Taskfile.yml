@@ -120,6 +120,11 @@ tasks:
     cmds:
       - uv run python -m evals.mail {{.CLI_ARGS}}
 
+  evals:memory:
+    desc: "Ask the golden memory questions and report recall per kind; needs no model. `-- --substring` is the ranking without FTS5."
+    cmds:
+      - uv run python -m evals.memory {{.CLI_ARGS}}
+
   typecheck:
     desc: Type-check the strict mypy scope (the `files` in [tool.mypy] of pyproject.toml).
     cmds:

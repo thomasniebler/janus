@@ -173,7 +173,7 @@ Semantic search loads the `sqlite-vec` extension, and keyword search uses SQLite
 uv run python -c "import sqlite3; print(hasattr(sqlite3.connect(':memory:'), 'enable_load_extension'))"
 ```
 
-If extension loading is missing, search falls back to keywords. Without FTS5, keyword search matches substrings. **Settings → System Status** shows the state under **Knowledge search**.
+If extension loading is missing, search falls back to keywords. Without FTS5, keyword search matches the words of a question as substrings, in any word form, and lists what holds more of them first. **Settings → System Status** shows the state under **Knowledge search**.
 
 ### Migrations
 
