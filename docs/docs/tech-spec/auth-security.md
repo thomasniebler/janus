@@ -44,7 +44,17 @@ A Web Push subscription lets the server send notifications to one browser throug
 - **Content is end-to-end encrypted.** The push service sees the endpoint, the timing and the size of a message, not its text. The VAPID token names the instance's `base_url` as contact when that is `https`, otherwise the project URL.
 - **Server key.** The VAPID private key is a P-256 key in `.janus_vapid_key` beside the Fernet key, mode `0600`, created on first use. Losing it invalidates every subscription.
 - **Lifecycle.** A subscription grants nothing on the server; it only receives. Password change and session revocation delete all of the user's subscriptions together with the device tokens (`services/device_access.py`), as does deleting the user.
-- **Service worker.** `frontend/public/sw.js` opens only same-origin paths from a notification and has no fetch handler, so it cannot serve stale or altered app code.
+- **Service worker.** `frontend/public/sw.js` opens only same-origin paths from a notification and has no fetch handler, so it cannot serve stale or altered app code. Its one request is the pressed button below, sent without cookies.
+
+### Answering from a notification
+
+A notification for one question or one waiting tool call can carry buttons. `POST /api/push/actions` applies a pressed one (`push_actions.perform`). It is the one route under `/api/push` without a session, because a notification is answered while the app is closed; the **action token** in the push payload authorizes it instead.
+
+- **What the token is.** A JWT signed with the server's secret, with `purpose: "push-action"`, the user, the push subscription it was sent to, and one question or approval request (`services/push_buttons.py`). It has no `sub`, so it is not accepted as a session, and a session token has no such purpose, so it is not accepted here.
+- **How long it holds.** 24 hours, and only while that subscription exists. Removing the device, a password change and session revocation delete subscriptions and so end their tokens.
+- **Where it travels.** Only inside the push payload, which is encrypted to the device's keys; the push service cannot read it. The worker sends it back with `credentials: "omit"`, and the route is exempt from the CSRF check because no cookie authorizes it.
+- **What it can do.** Answer or skip that one question, or deny that one request. The action is checked against the item, not trusted from the token: an unknown answer is refused, and a second press finds the item answered.
+- **What it cannot do.** Allow a tool call. A notification shows a title and not the call's arguments, and allowing stays a decision made in a signed-in session (`/api/waiting/approvals/{id}`). Whoever holds the unlocked device can therefore at most decline or answer a question with one of its own answers.
 
 ## Proxy, host, origin and cookie policy
 

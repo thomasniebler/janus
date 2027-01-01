@@ -62,6 +62,30 @@ are on at first:
 | **Due tasks** | a task reaches its due time; a task with only a date is announced in the morning |
 | **Important mail** | new mail is rated as important and passes your sender and keyword filters |
 
+### Answer from the notification
+
+Some notifications carry buttons, so you can answer without opening Janus:
+
+| Notification | Buttons |
+|---|---|
+| A question with one or two answers | The answers, and **Skip** where the device has room for a third button |
+| A tool call that waits for your approval | **Deny** |
+
+Pressing a button answers at once; Janus goes on with the thread as if you had
+answered there. A question with more answers, and everything else, opens in
+Janus as before.
+
+Three things to know:
+
+- Allowing a tool call is not offered on a notification. A notification shows
+  a title, not what exactly would be sent or changed, so you allow it in Janus,
+  where you see the request.
+- Most browsers show two buttons. On an iPhone or iPad, notifications of a web
+  app show no buttons at all; there a tap opens the item.
+- A button works for a day, and only on a device that is still in your list.
+  If the answer no longer counts, for example because you already answered on
+  another device, the item opens instead.
+
 Tapping a notification opens the item in Janus. When more than three items
 arrive at once, you get one notification with the count instead. Items that
 were already waiting when you turned notifications or a switch on are not

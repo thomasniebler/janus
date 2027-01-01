@@ -37,6 +37,8 @@ CSRF_EXEMPT_PATHS = {
     "/api/auth/logout",
     "/api/auth/setup",
     "/api/auth/google",
+    # Authorized by the notification's own action token, not by a session (``push_actions``).
+    "/api/push/actions",
 }
 #: Path prefixes authenticated by something other than the session cookie: inbound webhook deliveries
 #: carry an HMAC signature (JAN-406), so a stray Janus cookie on the sender must not turn them into 403s.
