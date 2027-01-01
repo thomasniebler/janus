@@ -22,16 +22,16 @@ describe('JanusMark', () => {
 
   it('follows the active shell', () => {
     render(
-      <UIVersionProvider initialUIVersion="v3">
+      <UIVersionProvider initialUIVersion="v5">
         <JanusMark label="Janus" />
       </UIVersionProvider>
     );
-    expect(screen.getByRole('img', { name: 'Janus' })).toHaveAttribute('src', UI_VERSION_ICONS.v3);
+    expect(screen.getByRole('img', { name: 'Janus' })).toHaveAttribute('src', UI_VERSION_ICONS.v5);
   });
 
   it('can pin a shell', () => {
     render(
-      <UIVersionProvider initialUIVersion="v3">
+      <UIVersionProvider initialUIVersion="v5">
         <JanusMark label="Janus" version="v2" />
       </UIVersionProvider>
     );

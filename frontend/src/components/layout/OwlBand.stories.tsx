@@ -24,7 +24,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Classic: Story = {};
 export const Terminal: Story = { args: { shell: 'v2' } };
-export const RustyConsole: Story = { args: { shell: 'v3' } };
 
 /** What a phone shows instead: the owl inside the header row. Needs a viewport below 768 px. */
 export const InAPhoneHeader: Story = {

@@ -19,7 +19,7 @@ const makeShell = (name: string): AppShellComponent => {
 const deferredLoaders = () => {
   const resolvers: Partial<Record<UIVersion, () => void>> = {};
   const loaders = Object.fromEntries(
-    (['v1', 'v2', 'v3'] as const).map((version) => [
+    (['v1', 'v2', 'v5'] as const).map((version) => [
       version,
       () =>
         new Promise<{ default: AppShellComponent }>((resolve) => {
@@ -100,14 +100,14 @@ describe('useAppShell (JAN-179)', () => {
     await tick();
     expect(shellName()).toBe('v1');
 
-    root.render(<Host version="v3" />);
+    root.render(<Host version="v5" />);
     await tick();
     expect(shellName()).toBe('v1');
     expect(container.textContent).not.toContain('loading');
 
-    resolvers.v3?.();
+    resolvers.v5?.();
     await tick();
-    expect(shellName()).toBe('v3');
+    expect(shellName()).toBe('v5');
     root.unmount();
   });
 });

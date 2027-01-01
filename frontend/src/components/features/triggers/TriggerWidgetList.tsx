@@ -37,7 +37,7 @@ export const TriggerWidgetList: React.FC<TriggerWidgetListProps> = ({
     return (
       <div
         className={cn(
-          'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 uiv2:rounded-none uiv2:border-v2-border uiv3:rounded-none uiv3:border-2 uiv3:border-v3-border',
+          'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 uiv2:rounded-none uiv2:border-v2-border',
           className
         )}
       >

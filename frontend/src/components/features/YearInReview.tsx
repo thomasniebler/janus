@@ -19,7 +19,7 @@ import { YearWrapped } from './YearWrapped';
 const THEMES_SHOWN = 10;
 
 /** Keeps the topic names in view while the months scroll; opaque, in each shell's card color. */
-const STICKY = 'sticky left-0 z-10 bg-[#040d28] uiv2:bg-[#0a1016] uiv3:bg-[#130a07]';
+const STICKY = 'sticky left-0 z-10 bg-[#040d28] uiv2:bg-[#0a1016]';
 
 const KINDS = {
   mail: { label: 'Mail', icon: Mail },

@@ -1,5 +1,4 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Special+Elite&display=swap");
 /* Bundled: the backend's Content-Security-Policy only allows fonts from its own origin. */
 @import "@fontsource-variable/fredoka/wght.css";
 @import "tailwindcss";
@@ -30,20 +29,6 @@
   --color-v2-border: #1b2730;
   --color-v2-border-bright: #33474f;
 
-  /* UIv3 ("rusty console") design tokens — warm near-black, oxidised rust-red accent. */
-  --color-v3-bg: #0d0605;
-  --color-v3-bg-deep: #070302;
-  --color-v3-surface: #170c09;
-  --color-v3-surface-muted: #21110c;
-  --color-v3-text: #e6d7ce;
-  --color-v3-text-muted: #a08376;
-  --color-v3-accent: #c1451f;
-  --color-v3-accent-bright: #e35c33;
-  --color-v3-accent-dim: #8e3316;
-  --color-v3-accent-soft: rgba(193, 69, 31, 0.13);
-  --color-v3-ember: #d9873f;
-  --color-v3-border: #5a2618;
-  --color-v3-border-bright: #8c3a24;
 
   /* UIv4 ("owl") design tokens — light lilac ground, plum ink, cream sheets, orange and yellow. */
   /* UIv5 "Plain": one dark ground, hairlines, one calm accent. */
@@ -73,9 +58,6 @@
   --font-owl: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
   --font-plain: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  /* Genuine typewriter faces, kept distinct from UIv2's JetBrains Mono. */
-  --font-typewriter: "Courier Prime", "Courier New", ui-monospace, monospace;
-  --font-typewriter-worn: "Special Elite", "Courier Prime", "Courier New", monospace;
 }
 
 /* Enable class-based dark mode in Tailwind v4 */
@@ -84,10 +66,6 @@
 /* UIv2 shell variant — mirrors the dark variant so shared components can opt into
    UIv2-specific styling without being forked. */
 @variant uiv2 (&:where(.ui-v2, .ui-v2 *));
-
-/* UIv3 shell variant — same mechanism as `uiv2`, so shared primitives carry a
-   `uiv3:` treatment alongside their `uiv2:` one instead of being forked. */
-@variant uiv3 (&:where(.ui-v3, .ui-v3 *));
 
 /* UIv4 shell variant. This shell is light: `<html>` has no `dark` class, so shared
    components use their light styles, retinted by the `.ui-v4` block below. */
@@ -121,14 +99,6 @@
   --janus-card-border: var(--color-v2-border);
   --janus-card-blur: none;
   --janus-card-footer-bg: rgba(198, 242, 74, 0.035);
-  color-scheme: dark;
-}
-
-.ui-v3 {
-  --janus-card-bg: linear-gradient(180deg, #170c09 0%, #0f0705 100%);
-  --janus-card-border: var(--color-v3-border);
-  --janus-card-blur: none;
-  --janus-card-footer-bg: rgba(193, 69, 31, 0.05);
   color-scheme: dark;
 }
 
@@ -195,11 +165,6 @@
     color: var(--color-v2-text);
   }
 
-  .ui-v3 body {
-    background: var(--color-v3-bg-deep);
-    color: var(--color-v3-text);
-    font-family: var(--font-typewriter);
-  }
 
   .ui-v5 body {
     background: var(--color-v5-bg);
@@ -428,297 +393,6 @@
   }
 }
 
-/* ===================================================================== *
- * UIv3 — "Rusty Console".
- *
- * Everything below is scoped to `.ui-v3`. The identity is: a warm, almost
- * black-red ground; visible oxidised rust-red rules around every panel and
- * nav slot; genuine typewriter type (Courier Prime for body, Special Elite
- * for the chrome); and old-machine texture — film grain, corrosion stains, a
- * heavy warm vignette and a slow roll band, rather than UIv2's crisp
- * scanlines. The machine is older and dirtier, not brighter.
- * ===================================================================== */
-
-/* Hard-edged geometry: a machine from before rounded corners existed. Pills
-   that rely on `rounded-full` (status dots, avatars, toggles) keep their shape. */
-.ui-v3 [class*="rounded"]:not([class*="rounded-full"]) {
-  border-radius: 0;
-}
-
-/* Retint the shared components' blue brand accent to rust. */
-.ui-v3 .text-primary {
-  color: var(--color-v3-accent-bright);
-}
-.ui-v3 .bg-primary {
-  background-color: var(--color-v3-accent);
-  color: #1a0b07;
-}
-.ui-v3 .border-primary {
-  border-color: var(--color-v3-accent);
-}
-
-/* Typewriter typography. Headings use the worn face; body copy stays on the
-   cleaner Courier Prime so long-form reading survives the character. */
-.ui-v3 h1,
-.ui-v3 h2,
-.ui-v3 h3 {
-  font-family: var(--font-typewriter-worn);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-}
-
-/* Input slots read as paper struck through a worn ribbon: inset, warm, and
-   underlined in rust. */
-.ui-v3 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-.ui-v3 select,
-.ui-v3 textarea {
-  background-color: #100705;
-  border-color: var(--color-v3-border);
-  border-bottom-color: var(--color-v3-border-bright);
-  color: var(--color-v3-text);
-  font-family: var(--font-typewriter);
-  letter-spacing: 0.02em;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75);
-}
-.ui-v3 input:focus,
-.ui-v3 select:focus,
-.ui-v3 textarea:focus {
-  border-color: var(--color-v3-accent);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(193, 69, 31, 0.35);
-}
-.ui-v3 label {
-  font-family: var(--font-typewriter);
-}
-
-.ui-v3 ::selection {
-  background: var(--color-v3-accent);
-  color: #1a0b07;
-}
-
-.ui-v3 :focus-visible {
-  outline: 2px solid var(--color-v3-accent-bright);
-  outline-offset: 2px;
-}
-
-.ui-v3 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-.ui-v3 ::-webkit-scrollbar-track {
-  background: #0b0504;
-}
-.ui-v3 ::-webkit-scrollbar-thumb {
-  background: #4a2018;
-  border: 2px solid #0b0504;
-}
-.ui-v3 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-v3-accent-dim);
-}
-
-/* --- Backdrop layers (rendered by LayoutV3) -------------------------- */
-
-.uiv3-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* Corrosion: uneven rust blooms bleeding in from the edges. */
-.uiv3-corrosion {
-  background:
-    radial-gradient(60rem 34rem at 8% -6%, rgba(193, 69, 31, 0.2), transparent 70%),
-    radial-gradient(44rem 30rem at 104% 22%, rgba(140, 58, 36, 0.16), transparent 72%),
-    radial-gradient(52rem 32rem at 46% 108%, rgba(217, 135, 63, 0.09), transparent 74%);
-}
-
-/* Film grain: a static dust layer that sells "old" without motion sickness. */
-.uiv3-grain {
-  opacity: 0.32;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-}
-
-/* A heavy warm vignette — the tube is dim and the edges have burned in. */
-.uiv3-vignette {
-  background: radial-gradient(ellipse 120% 96% at 50% 42%, transparent 38%, rgba(6, 2, 1, 0.82) 100%);
-}
-
-/* One soft band drifting down the screen: the vertical hold slipping, which is
-   a different artefact from UIv2's fixed scanline wash. It is its own short,
-   fixed element moved with `transform` (not a full-viewport
-   `background-position` animation) so the browser composites it instead of
-   repainting the whole backdrop every frame. */
-.uiv3-roll {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 22rem;
-  z-index: 0;
-  pointer-events: none;
-  will-change: transform;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(224, 150, 110, 0.05) 45%,
-    rgba(224, 150, 110, 0.07) 50%,
-    rgba(224, 150, 110, 0.05) 55%,
-    transparent 100%
-  );
-  animation: uiv3-roll 9s linear infinite;
-}
-
-/* --- Chrome helpers -------------------------------------------------- */
-
-.uiv3-stamp {
-  font-family: var(--font-typewriter-worn);
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-}
-
-/* A worn, hazy plate behind the header and footer bars. */
-.uiv3-plate {
-  background: linear-gradient(180deg, rgba(28, 14, 10, 0.96) 0%, rgba(13, 6, 5, 0.96) 100%);
-}
-
-/* The key never fully lifts — a lazier, dimmer blink than UIv2's hard caret. */
-.uiv3-strike {
-  animation: uiv3-strike 1.5s steps(1, end) infinite;
-}
-
-.uiv3-ember {
-  animation: uiv3-ember 3.6s ease-in-out infinite;
-}
-
-@keyframes uiv3-roll {
-  0% {
-    transform: translateY(-24rem);
-  }
-  100% {
-    transform: translateY(130vh);
-  }
-}
-
-@keyframes uiv3-strike {
-  0%,
-  59% {
-    opacity: 1;
-  }
-  60%,
-  100% {
-    opacity: 0.12;
-  }
-}
-
-@keyframes uiv3-ember {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 6px 0 rgba(217, 135, 63, 0.6);
-  }
-  50% {
-    opacity: 0.45;
-    box-shadow: 0 0 2px 0 rgba(217, 135, 63, 0.1);
-  }
-}
-
-/* ===================================================================== *
- * UIv4 — "Owl".
- *
- * Everything below is scoped to `.ui-v4`: big round shapes, Fredoka type and
- * a plum owl whose eyes are instruments. It is the only light shell.
- * ===================================================================== */
-
-.ui-v4 h1,
-.ui-v4 h2,
-.ui-v4 h3 {
-  letter-spacing: 0;
-}
-
-.ui-v4 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-.ui-v4 select,
-.ui-v4 textarea {
-  background-color: #fffdf8;
-  border-color: var(--color-gray-300);
-  color: var(--color-v4-ink);
-}
-
-/* Colours some shared components pick for dark grounds only. */
-.ui-v4 :is(.text-amber-300, .text-amber-400) {
-  color: #8a4b00;
-}
-.ui-v4 :is(.text-red-300, .text-red-400) {
-  color: #b3261e;
-}
-.ui-v4 :is(.text-green-300, .text-emerald-300) {
-  color: #1f6b3a;
-}
-.ui-v4 [class*="border-white/"] {
-  border-color: var(--color-gray-200);
-}
-
-.ui-v4 :is(input, select, textarea):focus-visible {
-  outline-width: 2px;
-  outline-offset: 0;
-}
-
-.ui-v4 ::selection {
-  background: var(--color-v4-yellow);
-  color: var(--color-v4-ink);
-}
-
-.ui-v4 :focus-visible {
-  outline: 3px solid var(--color-v4-ink);
-  outline-offset: 2px;
-}
-
-/* The owl blinks now and then, and looks around while Janus works. */
-.uiv4-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: uiv4-blink 7s ease-in-out infinite;
-}
-
-.uiv4-look {
-  animation: uiv4-look 3.2s ease-in-out infinite;
-}
-
-@keyframes uiv4-blink {
-  0%,
-  95%,
-  100% {
-    transform: scaleY(1);
-  }
-  97.5% {
-    transform: scaleY(0.06);
-  }
-}
-
-.facet-owl-look {
-  animation: facet-owl-look 3.2s ease-in-out infinite;
-}
-
-@keyframes facet-owl-look {
-  0%,
-  100% {
-    transform: translate(-8px, -8px);
-  }
-  50% {
-    transform: translate(8px, -8px);
-  }
-}
-
-@keyframes uiv4-look {
-  0%,
-  100% {
-    transform: translate(-16px, -20px);
-  }
-  50% {
-    transform: translate(16px, -20px);
-  }
-}
-
 /* Page actions (JAN-251): the item Janus highlighted for the user, for a few seconds. */
 .ui-action-highlight {
   outline: 2px solid var(--color-primary);
@@ -727,9 +401,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .uiv3-strike,
-  .uiv3-ember,
-  .uiv3-roll,
   .uiv4-blink,
   .uiv4-look,
   .facet-owl-look {

@@ -19,7 +19,7 @@ describe('FacetOwl', () => {
   });
 
   it.each(['alert', 'thinking', 'ruffled', 'happy', 'asleep', 'sick'] as const)('shows neither clock nor count while %s', (mood) => {
-    const { container } = render(<FacetOwl shell="v3" mood={mood} count={3} />);
+    const { container } = render(<FacetOwl shell="v2" mood={mood} count={3} />);
     expect(container.querySelector('svg')).toHaveAttribute('data-owl-mood', mood);
     expect(container.querySelector('text')).toBeNull();
     expect(container.querySelector('line')).toBeNull();

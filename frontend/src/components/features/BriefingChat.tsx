@@ -71,7 +71,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ title, tabs, hasMenu, isOutside
         <h2 className="sr-only">{title}</h2>
       ) : (
         <h2 className="flex min-w-0 items-center gap-2 text-xl font-bold">
-          <MessageSquare size={24} className="shrink-0 text-primary uiv2:text-v2-accent uiv3:text-v3-accent uiv4:text-v4-ink" aria-hidden="true" />
+          <MessageSquare size={24} className="shrink-0 text-primary uiv2:text-v2-accent uiv4:text-v4-ink" aria-hidden="true" />
           <span className="truncate">{title}</span>
         </h2>
       )}
@@ -136,7 +136,7 @@ const PhoneTabs: React.FC<{ showsList: boolean; active?: ConversationSummary; co
       onClick={() => onChange(list)}
       className={`flex-1 truncate rounded-lg px-1.5 py-2 text-sm font-medium transition-colors ${
         selected
-          ? 'bg-white text-primary shadow-sm dark:bg-gray-900 uiv2:text-v2-accent uiv3:text-v3-accent'
+          ? 'bg-white text-primary shadow-sm dark:bg-gray-900 uiv2:text-v2-accent'
           : 'text-gray-600 dark:text-gray-300'
       }`}
     >

@@ -7,7 +7,7 @@ test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true
 
 const TOOLS = ['core', 'mail', 'calendar', 'planner.local', 'reminders', 'dashboard', 'docs', 'ui_blocks', 'threads'];
 
-for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+for (const shell of ['v1', 'v2', 'v4', 'v5']) {
   test(`the chat stays readable while Janus replies (${shell})`, async ({ page }) => {
     await page.routeWebSocket(/\/ws\/chat/, (ws) => {
       resumeStubbedChat(ws);

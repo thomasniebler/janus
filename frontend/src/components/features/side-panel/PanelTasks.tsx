@@ -17,7 +17,7 @@ import { TaskDetails } from '../planner/TaskOrigin';
 import { MUTED_CLASS } from './panelStyles';
 import type { SidePanelValue } from './sidePanel';
 
-const CHANGED_CLASS = 'bg-primary/10 uiv2:bg-v2-accent-soft uiv3:bg-v3-accent-soft uiv4:bg-[#ffe7b5]';
+const CHANGED_CLASS = 'bg-primary/10 uiv2:bg-v2-accent-soft uiv4:bg-[#ffe7b5]';
 
 /** The thread that works on a task: the way there, and the question whether it should stop. */
 const LinkedThread: React.FC<{ thread: ConversationSummary }> = ({ thread }) => {
@@ -43,7 +43,7 @@ const LinkedThread: React.FC<{ thread: ConversationSummary }> = ({ thread }) => 
 /** What Janus changed about a task, and the way back. */
 const ChangeNote: React.FC<{ title: string; label: string; onUndo: () => void }> = ({ title, label, onUndo }) => (
   <p className="flex flex-wrap items-center gap-x-3 text-[13px]">
-    <span className="min-w-0 break-words font-semibold text-primary dark:text-gray-100 uiv2:text-v2-accent uiv3:text-v3-ember uiv4:text-v4-ink">
+    <span className="min-w-0 break-words font-semibold text-primary dark:text-gray-100 uiv2:text-v2-accent uiv4:text-v4-ink">
       {label}
     </span>
     <button

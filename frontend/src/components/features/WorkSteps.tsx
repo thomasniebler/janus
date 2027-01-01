@@ -7,7 +7,7 @@ type StepState = 'done' | 'working' | 'next' | 'open';
 
 const ICONS: Record<StepState, React.ReactNode> = {
   done: <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />,
-  working: <Loader2 size={13} className="animate-spin text-primary uiv2:text-v2-accent uiv3:text-v3-accent" aria-hidden="true" />,
+  working: <Loader2 size={13} className="animate-spin text-primary uiv2:text-v2-accent" aria-hidden="true" />,
   next: <CircleDot size={13} className="text-gray-500 dark:text-gray-400" aria-hidden="true" />,
   open: <Circle size={13} className="text-gray-400" aria-hidden="true" />,
 };

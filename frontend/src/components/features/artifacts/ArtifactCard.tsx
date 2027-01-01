@@ -24,7 +24,7 @@ export const ArtifactCard: React.FC<{ block: ArtifactUIBlock }> = ({ block }) =>
   return (
     <BlockFrame kind={`Artifact, ${name}`}>
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary uiv2:rounded-none uiv3:rounded-md">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary uiv2:rounded-none">
           <Icon size={22} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">

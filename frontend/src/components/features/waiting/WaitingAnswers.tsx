@@ -11,7 +11,7 @@ import { useAnswerWaiting, type WaitingAnswer } from './useAnswerWaiting';
 import { yesNo } from './waitingText';
 
 const LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded-xl px-2 text-[15px] underline-offset-4 hover:underline uiv2:rounded-none uiv3:rounded-md uiv4:rounded-full uiv4:text-v4-ink-muted uiv5:rounded-lg uiv5:text-v5-muted';
+  'inline-flex min-h-11 items-center rounded-xl px-2 text-[15px] underline-offset-4 hover:underline uiv2:rounded-none uiv4:rounded-full uiv4:text-v4-ink-muted uiv5:rounded-lg uiv5:text-v5-muted';
 const BUTTON_CLASS = 'min-h-11 px-4 py-2 text-[15px]';
 const OTHER_CLASS = `${BUTTON_CLASS} uiv4:bg-v4-surface-strong uiv4:hover:bg-v4-bg`;
 
@@ -38,7 +38,7 @@ const Answer: React.FC<AnswerProps & { answer: WaitingAnswer; look?: 'first' | '
 const FirstLink: React.FC<{ to: string; children: string }> = ({ to, children }) => (
   <Link
     to={to}
-    className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-[15px] font-bold text-white uiv2:rounded-none uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:rounded-md uiv3:bg-v3-accent uiv3:text-[#1a0b07] uiv4:rounded-full uiv4:bg-v4-ink uiv4:font-semibold uiv4:text-v4-sheet uiv5:rounded-lg"
+    className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-[15px] font-bold text-white uiv2:rounded-none uiv2:bg-v2-accent uiv2:text-v2-bg uiv4:rounded-full uiv4:bg-v4-ink uiv4:font-semibold uiv4:text-v4-sheet uiv5:rounded-lg"
   >
     {children}
   </Link>

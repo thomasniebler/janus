@@ -26,7 +26,7 @@ const ActivityMarker: React.FC<{ activity: ConversationSummary['activity'] }> = 
 };
 
 const NewBadge: React.FC = () => (
-  <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-white uiv2:bg-v2-accent uiv2:text-v2-bg uiv3:bg-v3-accent uiv3:text-[#1a0b07]">
+  <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-white uiv2:bg-v2-accent uiv2:text-v2-bg">
     New
   </span>
 );

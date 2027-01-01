@@ -95,12 +95,12 @@ const Emails: React.FC = () => {
             </HelpTip>
           </div>
         </div>
-        <div className="flex bg-white dark:bg-dark-card p-1 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm uiv2:border-v2-border uiv2:bg-v2-surface uiv2:p-0 uiv3:border-v3-border uiv3:bg-v3-surface uiv3:p-0">
+        <div className="flex bg-white dark:bg-dark-card p-1 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm uiv2:border-v2-border uiv2:bg-v2-surface uiv2:p-0">
           {PRIORITY_FILTERS.map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all uiv2:font-terminal uiv2:text-[10px] uiv2:uppercase uiv2:tracking-[0.18em] uiv3:font-typewriter uiv3:text-[10px] uiv3:uppercase uiv3:tracking-[0.16em] ${filter === f ? 'bg-primary text-white shadow-md shadow-primary/20 uiv2:bg-v2-accent uiv2:text-v2-bg uiv2:shadow-[0_0_14px_0_rgba(198,242,74,0.4)] uiv3:bg-v3-accent uiv3:text-[#1a0b07] uiv3:shadow-none' :'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 uiv2:text-v2-text-muted uiv2:hover:bg-v2-accent-soft uiv2:hover:text-v2-accent uiv3:text-v3-text-muted uiv3:hover:bg-v3-accent-soft uiv3:hover:text-v3-accent-bright'}`}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all uiv2:font-terminal uiv2:text-[10px] uiv2:uppercase uiv2:tracking-[0.18em] ${filter === f ? 'bg-primary text-white shadow-md shadow-primary/20 uiv2:bg-v2-accent uiv2:text-v2-bg uiv2:shadow-[0_0_14px_0_rgba(198,242,74,0.4)]' :'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 uiv2:text-v2-text-muted uiv2:hover:bg-v2-accent-soft uiv2:hover:text-v2-accent'}`}
             >
               {f}
             </button>

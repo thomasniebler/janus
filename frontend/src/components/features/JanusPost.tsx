@@ -74,7 +74,7 @@ export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isO
             type="button"
             onClick={onOpen}
             aria-label={`Open thread ${title}`}
-            className="flex shrink-0 items-center gap-1 rounded py-1 text-xs text-gray-500 hover:underline dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted"
+            className="flex shrink-0 items-center gap-1 rounded py-1 text-xs text-gray-500 hover:underline dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted"
           >
             <MessagesSquare size={12} aria-hidden="true" />
             Thread
@@ -89,7 +89,7 @@ export const JanusPost: React.FC<JanusPostProps> = ({ thread, report, title, isO
           </button>
         )}
         {isAskedBeside && (
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv3:text-v3-text-muted uiv4:text-v4-ink-muted">
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted">
             Janus waits for your answer in the thread beside.
           </p>
         )}

@@ -67,7 +67,7 @@ const RhythmSlide: React.FC<{ story: YearWrappedStory }> = ({ story: { stats } }
             <span className="sr-only">{`${monthName(index + 1, 'long')}: ${count}`}</span>
             <span
               aria-hidden="true"
-              className={`w-full rounded-t bg-primary uiv2:rounded-none uiv3:rounded-none ${index + 1 === stats.busiest_month ? '' : 'opacity-30'}`}
+              className={`w-full rounded-t bg-primary uiv2:rounded-none ${index + 1 === stats.busiest_month ? '' : 'opacity-30'}`}
               style={{ height: `${(count / max) * 100}%` }}
             />
             <span aria-hidden="true" className={`text-[10px] ${MUTED}`}>{monthName(index + 1, 'narrow')}</span>

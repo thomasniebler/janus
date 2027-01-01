@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 test.use({ asThrowawayUser: true, viewport: { width: 390, height: 844 }, hasTouch: true });
 
 test.describe('Phone navigation', () => {
-  for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+  for (const shell of ['v1', 'v2', 'v4', 'v5']) {
     test(`the chat has the whole screen and its menu leads to the other pages (${shell})`, async ({ page }) => {
       await page.route('**/api/suggestions/counts', (route) =>
         route.fulfill({ json: { planner: 2, skills: 0, character: 1, wiki: 0, knowledge: 0 } })
@@ -32,7 +32,7 @@ test.describe('Phone navigation', () => {
     });
   }
 
-  for (const shell of ['v1', 'v2', 'v3']) {
+  for (const shell of ['v1', 'v2']) {
     test(`shell ${shell} shows every page at once`, async ({ page }) => {
       // The optional history page is on: the longest row there is.
       await page.route('**/api/history/settings', (route) => route.fulfill({ json: { enabled: true } }));

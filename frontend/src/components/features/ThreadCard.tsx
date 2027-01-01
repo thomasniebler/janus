@@ -7,7 +7,7 @@ import { threadStateLabel } from './chatThreads';
 
 const QUIET = 'text-gray-500 dark:text-gray-400';
 const ATTENTION = 'text-amber-700 dark:text-amber-300';
-const ACCENT = 'text-primary uiv2:text-v2-accent uiv3:text-v3-accent';
+const ACCENT = 'text-primary uiv2:text-v2-accent';
 
 /** What a thread is doing, as an icon with words. */
 export const ThreadStateMarker: React.FC<{ thread: ConversationSummary; className?: string }> = ({
@@ -48,9 +48,9 @@ export const ThreadCard: React.FC<ThreadCardProps> = ({ thread, title, isOpen = 
     aria-label={`Open thread ${title}, ${threadStateLabel(thread)}`}
     aria-current={isOpen ? 'true' : undefined}
     onClick={onOpen}
-    className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors hover:border-primary/60 uiv2:hover:border-v2-accent uiv3:hover:border-v3-accent ${
+    className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors hover:border-primary/60 uiv2:hover:border-v2-accent ${
       isOpen
-        ? 'border-primary bg-primary/5 uiv2:border-v2-accent uiv3:border-v3-accent'
+        ? 'border-primary bg-primary/5 uiv2:border-v2-accent'
         : 'border-gray-200 bg-white/60 dark:border-gray-700 dark:bg-gray-900/40'
     } ${thread.state === 'done' ? 'opacity-70' : ''}`}
   >

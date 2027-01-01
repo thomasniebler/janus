@@ -22,7 +22,7 @@ Janus watches your mail, calendar, tasks and messages, briefs you in the morning
 | Integrations | Google, Google Drive, Microsoft 365, WhatsApp, Telegram, GitHub, Linear, remote MCP servers, remote agents and webhooks. | [Integrations](integrations.md) |
 | Desktop | A tray icon, a status-bar widget and the Todo Chat companion for Hyprland. | [Desktop](desktop.md) |
 
-You choose one of five looks for the web app under **Settings → Appearance**: Classic, Terminal, Rusty Console, Owl or Plain. All five show the same pages; Owl adds its own home page.
+You choose one of four looks for the web app under **Settings → Appearance**: Classic, Terminal, Owl or Plain. All four show the same pages; Owl adds its own home page.
 
 ## Ask Janus about Janus
 

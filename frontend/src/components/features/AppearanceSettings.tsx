@@ -32,13 +32,6 @@ const SHELL_OPTIONS: ShellOption[] = [
       'A high-contrast console shell: a near-black CRT backdrop with a faint grid and scanlines, hard-edged panels, monospaced uppercase chrome, acid-lime phosphor accents, and a command bar on top with a toggleable chat drawer.',
   },
   {
-    id: 'v3',
-    name: 'Rusty Console (UIv3)',
-    tagline: 'Black-red decay, typewriter type',
-    description:
-      'A weathered hacker terminal: a warm almost-black-red ground stained with corrosion and film grain, rust-red rules around every panel and nav key, typewriter lettering, and a slow roll band drifting down a tired tube.',
-  },
-  {
     id: 'v4',
     name: 'Owl (UIv4)',
     tagline: 'Light lilac, one question at a time',
@@ -99,7 +92,7 @@ export const AppearanceSettings: React.FC = () => {
   return (
     <Card className="p-4 md:p-6">
       <div className="mb-4 flex items-center gap-2">
-        <Palette size={18} className="text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright" />
+        <Palette size={18} className="text-primary uiv2:text-v2-accent" />
         <h2 className="text-lg font-semibold">Appearance</h2>
         <HelpTip label="Appearance">Every look shows the same pages and data. You can switch back at any time.</HelpTip>
       </div>
@@ -117,20 +110,20 @@ export const AppearanceSettings: React.FC = () => {
               disabled={isSelected}
               className={`flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors ${
                 isSelected
-                  ? 'border-primary bg-primary/5 uiv2:border-v2-accent uiv2:bg-v2-accent-soft uiv2:shadow-[0_0_20px_-4px_rgba(198,242,74,0.35)] uiv3:border-2 uiv3:border-v3-accent uiv3:bg-v3-accent-soft'
-                  : 'border-gray-200 hover:border-primary/50 dark:border-gray-700 uiv2:border-v2-border uiv2:bg-v2-surface uiv2:hover:border-v2-accent uiv3:border-2 uiv3:border-v3-border uiv3:bg-v3-surface uiv3:hover:border-v3-accent'
+                  ? 'border-primary bg-primary/5 uiv2:border-v2-accent uiv2:bg-v2-accent-soft uiv2:shadow-[0_0_20px_-4px_rgba(198,242,74,0.35)]'
+                  : 'border-gray-200 hover:border-primary/50 dark:border-gray-700 uiv2:border-v2-border uiv2:bg-v2-surface uiv2:hover:border-v2-accent'
               }`}
             >
               <span className="flex w-full items-center justify-between gap-2">
                 <span className="text-sm font-bold">{option.name}</span>
                 {isSelected && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-primary uiv2:text-v2-accent uiv3:text-v3-accent-bright">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-primary uiv2:text-v2-accent">
                     <Check size={13} />
                     Active
                   </span>
                 )}
               </span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 uiv2:font-terminal uiv2:tracking-[0.18em] uiv2:text-v2-accent-dim uiv3:font-typewriter uiv3:tracking-[0.16em] uiv3:text-v3-ember">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 uiv2:font-terminal uiv2:tracking-[0.18em] uiv2:text-v2-accent-dim">
                 {option.tagline}
               </span>
               <span className="text-sm text-gray-600 dark:text-gray-400">{option.description}</span>

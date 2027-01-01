@@ -88,7 +88,7 @@ test.describe('Janus-started conversations (JAN-319)', () => {
     await expect(chatNavBadge(page, '2 new messages from Janus')).toBeVisible();
   });
 
-  for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5'] as const) {
+  for (const shell of ['v1', 'v2', 'v4', 'v5'] as const) {
     test(`the ${shell} shell opens in the main chat with them`, async ({ page }) => {
       await page.goto(`/?ui=${shell}`);
       await expect(page).toHaveURL(new RegExp(`/chat\\?ui=${shell}$`));

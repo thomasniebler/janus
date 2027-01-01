@@ -8,9 +8,9 @@
 // `dark` and shell classes until React mounted (JAN-225).
 (function () {
   // The per-shell identity class is optional; a shell not listed as light is dark.
-  var SHELL_CLASSES = { v1: null, v2: 'ui-v2', v3: 'ui-v3', v4: 'ui-v4', v5: 'ui-v5' };
+  var SHELL_CLASSES = { v1: null, v2: 'ui-v2', v4: 'ui-v4', v5: 'ui-v5' };
   var LIGHT_SHELLS = ['v4'];
-  var SHELL_ICONS = { v1: '/assets/janus-v1.svg', v2: '/assets/janus-v2.svg', v3: '/assets/janus-v3.svg', v4: '/assets/janus-v4.svg', v5: '/assets/janus-v5.svg' };
+  var SHELL_ICONS = { v1: '/assets/janus-v1.svg', v2: '/assets/janus-v2.svg', v4: '/assets/janus-v4.svg', v5: '/assets/janus-v5.svg' };
   var root = document.documentElement;
 
   var known = function (value) {
