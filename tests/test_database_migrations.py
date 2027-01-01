@@ -3331,6 +3331,35 @@ def test_written_skill_suggestions_migration_keeps_skills_and_gives_users_the_de
         engine.dispose()
 
 
+def test_memory_fact_screened_at_migration_leaves_existing_facts_to_be_checked(tmp_path):
+    """Facts stored before the upgrade survive with no check recorded, so the next memory review reads them."""
+    database_url = f"sqlite:///{tmp_path / 'screened-at.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO agent_memory_facts (user_id, summary, source, status, created_at, updated_at) "
+                    "VALUES (1, 'Wants a topic created', 'AGENT', 'ACTIVE', '2026-12-01', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "a9c4e6b2d8f1")
+        with engine.connect() as connection:
+            row = connection.execute(text("SELECT summary, screened_at FROM agent_memory_facts")).one()
+        assert row == ("Wants a topic created", None)
+        assert "topic_notes" in inspect(engine).get_table_names()
+        command.downgrade(alembic_config, "f5a9c3e7d2b4")
+        columns = {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
+        assert "screened_at" not in columns and "summary" in columns
+        assert "topic_notes" not in inspect(engine).get_table_names()
+    finally:
+        engine.dispose()
+
+
 def test_knowledge_groups_migration_leaves_entries_ungrouped(tmp_path):
     """Existing entries keep their data and mentions, stand in no group and are not put away; down and up again."""
     database_url = f"sqlite:///{tmp_path / 'knowledge-groups.db'}"

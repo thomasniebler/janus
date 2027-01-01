@@ -58,6 +58,8 @@ Each fact shows how far it was checked:
 | corrected | The memory review rewrote it to match its chat |
 | unsupported | Its chat does not mention it. It is kept, but never added to the memory index on its own |
 | contradicted | Its chat says otherwise, so the memory review archived it |
+| one-off | It only mattered for one piece of work, so the memory review archived it |
+| moved | It only matters for one topic, so the memory review made it a note there and archived it here |
 
 A checked fact shows the **Evidence**: the exact words from the chat that support it.
 
@@ -65,7 +67,7 @@ A checked fact shows the **Evidence**: the exact words from the chat that suppor
 
 The **Memory review** built-in automation runs every night (03:17 UTC; change or switch it off on the Automations page). It is the "dreaming" step from Anthropic's research on agent memory:
 
-1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. A fact describes you or something else in broad strokes: who someone is, a general preference, a standing wish ("always answer in German"), a decision or plan that matters. A job ("create a topic") or a wish about one detail of one piece of work ("make that button light green") is not stored, unless you ask Janus to remember it. Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab.
+1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. A fact describes you or something else in broad strokes: who someone is, a general preference, a standing wish ("always answer in German"), a decision or plan that matters. A job ("create a topic") or a wish about one detail of one piece of work ("make that button light green") is not stored, unless you ask Janus to remember it. What matters for one subject only ("to Ruhpolding by car, not by bus") becomes a [note on its topic](#notes-on-a-topic). Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab. Entries that are already stored but are no facts in this sense are archived, never deleted, or become a note on their topic: tick **Show archived** under **All facts** to see them. What you wrote, confirmed or pinned, or asked Janus to remember in a chat, is left alone.
 2. **Check.** Up to 8 facts Janus wrote are compared with the chat they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the chat.
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
 4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
@@ -194,9 +196,18 @@ The list and every topic label in the app lead to the page of a topic. It shows 
 - **Artifacts** Janus made for it, such as a comparison or a letter.
 - **Mentioned in:** the newest mail about the topic, and events made from the topic or from that mail.
 
-The page of a group shows only what is linked to it and its mail.
+Above all that stand its [notes](#notes-on-a-topic). The page of a group shows only what is linked to it and its mail.
 
-A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic deletes its text and keeps everything else that belonged to it.
+A thread, a task, an automation or an artifact belongs to one topic at most. Choose **Add to a topic** at the top of a thread or on an automation's card, or tell Janus in chat. A task you add on the topic page belongs to it, and shows the topic on the Day page and beside the chat; Janus can file any other task when you ask in chat. Janus can also put a new thread under a topic by itself. A [run](runtime-triggers.md) shows the topic of its automation, or else of its chat. Deleting a topic deletes its text and its notes and keeps everything else that belonged to it.
+
+### Notes on a topic
+
+A note holds what matters for one topic and nowhere else, such as "to Ruhpolding by car, not by bus". Something that is true in general ("prefers the car") is a [memory fact](#agent-memory) instead.
+
+- **You** write, change and delete notes under **Notes** on the topic page.
+- **Janus** writes one when you ask it in a chat to remember something about a topic, and the nightly [Memory review](#memory-review) takes them from your chats. When the subject has no topic yet, the review creates one as a **candidate**, without asking you.
+
+A thread about the topic knows its 20 newest notes, and Janus sees them whenever it looks up the topic. When two notes disagree, the newer one counts. A topic is not a calendar event: a trip can have several events or none, and its notes stay with the topic.
 
 ### Evidence
 

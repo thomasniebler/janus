@@ -17,6 +17,7 @@ import { GroupBackfill } from './GroupBackfill';
 import { ParentTopic } from './ParentTopic';
 import { TopicBelongings } from './TopicBelongings';
 import { TopicContentsView } from './TopicContentsView';
+import { TopicNotes } from './TopicNotes';
 import { parseMarkerKeywords, statusBadgeVariant, statusLabels } from './topicWords';
 
 const ManualTopicEditor: React.FC<{
@@ -246,6 +247,7 @@ export const TopicPage: React.FC<TopicPageProps> = ({ topic, overview, onOpenTop
         <Card className="space-y-5 p-4 md:p-5">
           <TopicHead topic={topic} onUpdate={onUpdate} isSaving={isSaving} onDelete={onDelete} isDeleting={isDeleting} />
           <TopicText topic={topic} pageId={listed?.page_id ?? null} written={listed?.written ?? false} onOpenPage={onOpenPage} />
+          <TopicNotes topicId={topic.id} isGroup={topic.is_group} />
           <TopicBelongings overview={overview} topicId={topic.id} onOpenTopic={onOpenTopic} onOpenEntry={onOpenEntry} />
           <TopicContentsView topicId={topic.id} isGroup={topic.is_group} />
           <GroupBackfill topic={topic} />

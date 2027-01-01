@@ -14,6 +14,7 @@ from janus.services import (
     janus_notes,
     skill_proposer,
     telegram_service,
+    topic_notes,
     vacation_service,
     webhook_service,
 )
@@ -28,6 +29,7 @@ _OWNING_SERVICES = (
     coach_service,
     artifacts,
     chat_approvals,
+    topic_notes,
 )
 
 

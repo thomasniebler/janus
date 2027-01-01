@@ -209,7 +209,9 @@ MEMORY_GUIDANCE = (
     "- In a chat, write a memory fact only when the user asks you to remember something; the nightly memory review "
     "reads the chats and learns the rest. In a run without the user, write one when something is clearly worth "
     "remembering. Leave out what you can look up again (today's mail, calendar, tasks), and what only "
-    "matters for one piece of work: a job for you, or a wish about one detail of it, is not a fact.\n"
+    "matters for one piece of work: a job for you, or a wish about one detail of it, is not a fact. "
+    "What matters for one of the user's "
+    "topics only is a note on that topic (add_topic_note, when offered); search_topics shows a topic's notes.\n"
     "- A fact marked unverified or unsupported is a lead, not a settled truth; when it matters, check it or ask."
 )
 

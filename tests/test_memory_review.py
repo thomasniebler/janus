@@ -1,6 +1,7 @@
 """Tests for the memory review ("dreaming"), the memory index, the skill index, and the memory tools' review state."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
@@ -28,8 +29,16 @@ class _FakeLlm:
         self.prompts: list[str] = []
         self.answers: list[object] = []
         self.compactions: list[dict] = []
+        #: Fact ids the one-off check answers as one-offs; its prompts are kept apart from ``prompts``.
+        self.one_offs: list[int] = []
+        self.screened: list[str] = []
 
     def invoke(self, prompt):
+        if prompt.startswith("You clean up what Janus"):
+            self.screened.append(prompt)
+            ids = [int(found) for found in re.findall(r"^\[(\d+)\]", prompt, re.MULTILINE)]
+            labels = {str(i): "one-off" if i in self.one_offs else "fact" for i in ids}
+            return AIMessage(content=json.dumps({"labels": labels}))
         self.prompts.append(prompt)
         answer = self.answers.pop(0) if self.answers else {"fact_ids": []}
         content = answer if isinstance(answer, str) else json.dumps(answer)

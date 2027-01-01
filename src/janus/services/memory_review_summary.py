@@ -14,6 +14,8 @@ class ReviewSummary:
     chats_read: int = 0
     learned: int = 0
     chats_left: int = 0
+    one_offs: int = 0
+    moved: int = 0
     checked: int = 0
     confirmed: int = 0
     corrected: int = 0
@@ -39,6 +41,8 @@ class ReviewSummary:
         if not any(
             (
                 self.chats_read,
+                self.one_offs,
+                self.moved,
                 self.checked,
                 self.merged,
                 self.promotion_ran,
@@ -55,6 +59,8 @@ class ReviewSummary:
         )
         if self.chats_read:
             line += f" Read {self.chats_read} chats and learned {self.learned} facts."
+        line += f" Archived {self.one_offs} entries that are no facts." if self.one_offs else ""
+        line += f" Moved {self.moved} entries to the topic they are about." if self.moved else ""
         line += f" {self.unusable} answers were unusable and will be retried." if self.unusable else ""
         if self.merged:
             line += f" Merged {self.archived_by_merge} overlapping facts into {self.merged}."

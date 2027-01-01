@@ -77,6 +77,21 @@ class TopicEvidence(database.Base):
     topic = relationship("TrackedTopic")
 
 
+class TopicNote(database.Base):
+    """Something that matters for one topic only, written by the user or by Janus (``services/topic_notes.py``)."""
+
+    __tablename__ = "topic_notes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    topic_id = Column(Integer, ForeignKey("tracked_topics.id", ondelete="CASCADE"), nullable=False, index=True)
+    text = Column(Text, nullable=False)
+    #: The user wrote or changed it; else Janus did.
+    by_user = Column(Boolean, default=False, server_default="0", nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class TopicSuggestion(database.Base):
     """Reviewable suggestion related to tracked-topic management."""
 

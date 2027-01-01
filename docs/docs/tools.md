@@ -459,7 +459,8 @@ conversation as its source, and stays unverified until the
 ## Topic tools
 
 `topics` · recommended. List, search, create and update topics, and put
-threads, tasks, automations and artifacts under [the topic they are about](knowledge.md#the-topic-page).
+threads, tasks, automations and artifacts under [the topic they are about](knowledge.md#the-topic-page). Keep or delete
+[notes](knowledge.md#notes-on-a-topic) on a topic.
 
 ## Artifacts
 

@@ -90,6 +90,7 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
                     source=models.AgentMemorySource.AGENT,
                     conversation_id=context.conversation_id,
                     category=models.AgentMemoryCategory(category) if category else None,
+                    asked_for=context.conversation_id is not None,
                 )
             ),
         )

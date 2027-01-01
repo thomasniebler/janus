@@ -1079,7 +1079,7 @@ export interface AgentMemoryFact {
   category?: AgentMemoryCategory | null;
 }
 
-export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted';
+export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted' | 'one-off' | 'moved';
 export type AgentMemoryCategory = 'people' | 'habits' | 'likes' | 'ongoing' | 'other';
 export type AgentMemoryPin = 'pinned' | 'hidden';
 

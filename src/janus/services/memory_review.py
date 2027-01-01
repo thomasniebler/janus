@@ -4,7 +4,8 @@
 Anthropic's "The components of agent memory" (2026) calls dreaming. Each step is a direct call to the utility
 model (or the definition's model) within the monthly token budget shared with knowledge extraction:
 
-1. **Learn** facts from the chats that went quiet since the last run (``memory_learning``).
+1. **Learn** facts from the chats that went quiet since the last run (``memory_learning``), and archive stored entries
+   that are no facts (``memory_screening``).
 2. **Verify** up to ``FACTS_PER_RUN`` due facts Janus wrote against their source conversation, the ground truth:
    ``confirmed``, ``corrected`` (rewritten), ``contradicted`` (archived) or ``unsupported`` (never promoted).
    Evidence must be a verbatim quote of the transcript, or the verdict counts as ``unsupported``.
@@ -27,7 +28,14 @@ from sqlalchemy.orm import Session
 
 from janus import llm_service, models
 from janus.services import knowledge_extraction as budget
-from janus.services import knowledge_index, llm_messages, memory_learning, memory_sorting, skill_proposer
+from janus.services import (
+    knowledge_index,
+    llm_messages,
+    memory_learning,
+    memory_screening,
+    memory_sorting,
+    skill_proposer,
+)
 from janus.services.memory_curation import (
     INDEX_MAX_FACTS,
     PROMOTABLE,
@@ -437,6 +445,8 @@ def run_review(db: Session, user_id: int, definition: models.TriggerDefinition |
     summary.chats_read, summary.learned, summary.chats_left = memory_learning.learn(
         db, user_id, now, calls.allows, calls.json
     )
+    if not calls.budget_reached:
+        summary.one_offs, summary.moved = memory_screening.screen_facts(db, user_id, calls.allows, calls.json)
     if not calls.budget_reached:
         _verify(db, user_id, calls, summary, now)
     if not calls.budget_reached:

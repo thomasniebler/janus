@@ -189,6 +189,7 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.AgentMemoryFact: _Tracked(MEMORY),
     models.AgentMemoryCompactionRun: _Tracked(MEMORY),
     models.TrackedTopic: _Tracked(TOPICS),
+    models.TopicNote: _Tracked(TOPICS),
     models.Artifact: _Tracked(ARTIFACTS),
     models.TopicEvidence: _Tracked(TOPICS, owner_attr=None, via=_TOPIC_EVIDENCE_OWNER),
     models.TopicKnowledge: _Tracked(TOPICS),

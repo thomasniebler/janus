@@ -265,6 +265,10 @@ class AgentMemoryVerification(str, enum.Enum):
     UNSUPPORTED = "unsupported"
     #: The transcript says otherwise; the fact was archived.
     CONTRADICTED = "contradicted"
+    #: Only mattered for one piece of work, no fact about someone or something; it was archived.
+    ONE_OFF = "one-off"
+    #: Only matters for one topic; it became a note there and was archived here.
+    MOVED = "moved"
 
 
 class AgentMemoryCategory(str, enum.Enum):
