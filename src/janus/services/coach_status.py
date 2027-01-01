@@ -30,7 +30,7 @@ RECENT_CHANGES = 20
 
 def _watch_day(row: models.CoachCheckin | None, run: DayRun | None) -> schemas.WatchDay | None:
     """What the watch recorded, unless the owner has said otherwise since."""
-    if row is None or run is None or row.watch_amount is None or row.actual != row.watch_amount:
+    if row is None or run is None or row.watch_amount is None:
         return None
     return schemas.WatchDay(minutes=run.minutes, km=run.km, pulse=run.pulse, time=f"{run.started_at:%H:%M}")
 

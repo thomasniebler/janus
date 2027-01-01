@@ -131,12 +131,19 @@ def unregister(db: Session, user_id: int) -> None:
         logger.warning("Janus could not be unregistered at Polar: %s", error)
 
 
-def _delete_recordings(db: Session, user_id: int, before: date | None = None) -> None:
+def _delete_recordings(db: Session, user_id: int) -> None:
     for model in (models.WatchRun, models.WatchNight):
-        rows = db.query(model).filter(model.user_id == user_id)
-        if before is not None:
-            rows = rows.filter(model.day < before)
-        rows.delete(synchronize_session=False)
+        db.query(model).filter(model.user_id == user_id).delete(synchronize_session=False)
+
+
+def delete_old(db: Session, now: datetime) -> None:
+    """Delete recordings past :data:`KEEP_DAYS`, whether or not Polar still answers or a coach is active."""
+    oldest = now.date() - timedelta(days=KEEP_DAYS)
+    for model in (models.WatchRun, models.WatchNight):
+        rows = db.query(model).filter(model.day < oldest)
+        if rows.first() is not None:  # Asked first, so that an ordinary poll takes no write lock.
+            rows.delete(synchronize_session=False)
+    db.commit()
 
 
 def delete_all_for_user(db: Session, user_id: int) -> None:
@@ -212,7 +219,6 @@ def sync(db: Session, connection: models.WatchConnection, now: datetime) -> None
     connection.sync_due_at = now + RUNS_EVERY
     db.commit()
     _sync_nights(db, connection, token, now)
-    _delete_recordings(db, connection.user_id, before=now.date() - timedelta(days=KEEP_DAYS))
     db.commit()
 
 

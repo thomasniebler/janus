@@ -176,6 +176,16 @@ def test_what_the_owner_reported_is_never_overwritten(db, coach, fake_polar):
     assert coach_status.get_info(db, coach, at(4, "21:00")).week.days[1].watch is None
 
 
+def test_a_report_of_the_same_amount_is_the_owners_too(db, coach, fake_polar):
+    """Confirming the measured amount by hand ends the watch's say over that day."""
+    fake_polar.exercises = [exercise(2, 40)]
+    coach_rhythm.run_due(db, now=at(2, "19:30"))
+    coach_rhythm.answer(db, coach, date(2027, 3, 2), {"result": "as_planned", "actual": 40}, now=at(2, "20:00"))
+    fake_polar.exercises.append(exercise(2, 10, number=2))
+    coach_rhythm.run_due(db, now=at(2, "21:00"))
+    assert _day(db, coach, 2).actual == 40
+
+
 def test_two_runs_a_day_add_up_and_other_sports_do_not_count(db, coach, fake_polar):
     """Only the chosen sports count, also when they are changed later."""
     ride = exercise(2, 60, number=3, detailed_sport_info="ROAD_BIKING")
@@ -341,6 +351,18 @@ def test_reads_rarely_and_forgets_old_recordings(db, coach, fake_polar):
     assert db.query(models.WatchRun).count() == db.query(models.WatchNight).count() == 1
     fake_polar.exercises, fake_polar.nights = [], []
     coach_rhythm.run_due(db, now=at(2, "18:00") + timedelta(days=61))
+    assert db.query(models.WatchRun).count() == db.query(models.WatchNight).count() == 0
+
+
+@pytest.mark.parametrize("trouble", ["refused", "paused"])
+def test_old_recordings_go_without_polar_or_an_active_coach(db, coach, fake_polar, trouble):
+    """Health data does not outlive its sixty days because nothing new is read."""
+    fake_polar.exercises, fake_polar.nights = [exercise(2, 30)], [night(2)]
+    coach_rhythm.run_due(db, now=at(2, "18:30"))
+    if trouble == "paused":
+        coach_service.update(db, coach, {"status": "paused"})
+    fake_polar.status["GET /v3/exercises"] = 401
+    coach_rhythm.run_due(db, now=at(2, "18:30") + timedelta(days=61))
     assert db.query(models.WatchRun).count() == db.query(models.WatchNight).count() == 0
 
 

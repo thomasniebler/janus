@@ -88,10 +88,7 @@ def runs(db: Session, coach: models.Coach, start: date, end: date) -> dict[date,
 
 def _forget(db: Session, row: models.CoachCheckin) -> None:
     """Take a recorded amount out of a day again, so that the coach asks as if there had been none."""
-    is_corrected = row.actual != row.watch_amount
     row.watch_amount = None
-    if is_corrected:
-        return
     if row.kind == UNIT and row.status in (MEASURED, ANSWERED):
         db.delete(row)
         return
@@ -109,7 +106,7 @@ def _fill(
         return True
     if row is not None and row.watch_amount == amount:
         return False
-    if row is not None and row.actual != row.watch_amount:
+    if row is not None and row.watch_amount is None and row.actual is not None:
         return False  # The owner said themselves how much it was.
     if row is None:
         row = models.CoachCheckin(coach_id=coach.id, user_id=coach.user_id, day=day, kind=UNIT, status=MEASURED)

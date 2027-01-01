@@ -16,7 +16,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_changes, coach_rules, coach_service, coach_sheet, coach_watch, vacation_service
+from janus.services import (
+    coach_changes,
+    coach_rules,
+    coach_service,
+    coach_sheet,
+    coach_watch,
+    vacation_service,
+    watch_service,
+)
 from janus.services.coach_changes import checkins, shorten_next_week, write_reports
 from janus.services.coach_plan import PlanWeek
 from janus.services.coach_rules import DayFacts
@@ -179,13 +187,14 @@ def answer(
     unit = week.unit_on(day) if coach.source == coach_service.SHEET else None
     planned = (unit.target if unit else row.planned) if coach.source == coach_service.SHEET else coach.unit_amount
     result = values.get("result")
-    is_measured = row.watch_amount is not None and row.actual == row.watch_amount
+    is_measured = row.watch_amount is not None
     if result is None and not is_measured and not (values.get("sleep") or values.get("stress")):
         raise CoachError("Say how it went.")
     if result is not None:
         row.actual = _amount(planned, result, values.get("actual"))
         row.planned = planned
         row.result = result
+        row.watch_amount = None  # From now on this day is what the owner says.
     if result is not None or is_measured:
         row.effort = values.get("effort")
         row.complaints = bool(values.get("complaints"))
@@ -366,6 +375,7 @@ def _close_last_week(db: Session, coach: models.Coach, now: datetime) -> None:
 def run_due(db: Session, now: datetime | None = None) -> None:
     """One pass over every active coach; a coach that fails does not stop the others."""
     moment = naive(now)
+    watch_service.delete_old(db, moment)
     ids = [row.id for row in db.query(models.Coach.id).filter(models.Coach.status == coach_service.ACTIVE)]
     for coach_id in ids:
         try:

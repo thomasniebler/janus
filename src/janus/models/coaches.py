@@ -75,7 +75,7 @@ class CoachCheckin(database.Base):
     #: ``as_planned``, ``shorter`` or ``dropped``.
     result = Column(String(20), nullable=True)
     actual = Column(Float, nullable=True)
-    #: What the watch filled in; differs from ``actual`` once the owner has corrected it.
+    #: The amount the watch filled in; empty again once the owner reports an amount themselves.
     watch_amount = Column(Float, nullable=True)
     #: ``easy``, ``medium`` or ``hard``.
     effort = Column(String(20), nullable=True)
