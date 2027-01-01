@@ -219,11 +219,11 @@ A failed plan raises after its state is persisted, so the row's status follows t
 
 ## Trigger definitions
 
-`trigger_definition_service.py` owns validation, scheduling, event fan-out and enqueueing for `trigger_definitions`.
+`trigger_definition_service.py` owns validation, scheduling, event fan-out and enqueueing for `trigger_definitions`; `trigger_schedules.py` does the arithmetic on a schedule.
 
 - **Fields.** `name`, `objective`, `tool_ids` (validated against the registry), `kind` (`manual`, `schedule`, `event`), `schedule`, IANA `timezone`, `event_type`, `event_filter`, `max_runs_per_hour`, `enabled`, `origin` (`user`, `system`, `agent`), `builtin_key`, `llm_provider`/`llm_model`, `max_tool_calls`/`max_run_seconds`, `next_run_at`, `last_run_at`, and the proposal columns below.
 - **Schedules.** `{"type":"daily","time":"HH:MM","days":[0-6]}` in the definition's timezone, or `{"type":"interval","minutes":N}` with 5 ≤ N ≤ 10080. `once` exists only for Janus follow-ups.
-- **Scheduling is pull-based.** `run_due_schedules()` enqueues each enabled schedule whose `next_run_at` passed and advances it from now, so after downtime only the latest missed occurrence runs.
+- **Scheduling is pull-based.** `run_due_schedules()` enqueues each enabled schedule whose `next_run_at` passed and advances it from now, so after downtime a schedule runs once. That run records in `skipped_occurrences` how many further occurrences passed meanwhile (counted up to 500), and the run list shows the number. Occurrences that a vacation paused are not counted.
 - **Every activation is a durable run.** `enqueue_definition_run()` uses a fresh task id per occurrence (`trigger-def-<id>-<hash>`) and the occurrence key (`manual:<ts>`, `schedule:<ts>`, `event:<type>:<id>`, `inline:<ts>`) as idempotency key.
 - **Run now and inline.** `POST /api/runtime/definitions/{id}/run` queues a manual run (also for a disabled definition). `run_definition_inline()` claims and runs one in the calling thread; the Day page's briefing card, `janus brief` and `janus digest` use it, and it works with the worker off.
 - **Disable and delete.** Disabling or deleting cancels the definition's queued, waiting and retry-pending runs in the same transaction; delete also unlinks its runs (`definition_id = NULL`), because SQLite reuses ids. Built-ins cannot be deleted, only disabled or edited.

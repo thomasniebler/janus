@@ -87,7 +87,12 @@ export const triggerMatrix: RuntimeTrigger[] = RUNTIME_TRIGGER_STATUSES.flatMap(
 
 /** A shorter, more lifelike slice for the "what Settings actually looks like" stories. */
 export const triggerSample: RuntimeTrigger[] = [
-  makeTrigger('running', 'scheduled', { definition_id: 1, definition_name: 'Morning briefing', definition_origin: 'system' }),
+  makeTrigger('running', 'scheduled', {
+    definition_id: 1,
+    definition_name: 'Morning briefing',
+    definition_origin: 'system',
+    skipped_occurrences: 3,
+  }),
   makeTrigger('queued', 'scheduled', {
     source: 'agent-tool',
     definition_id: 5,

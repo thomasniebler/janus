@@ -79,6 +79,8 @@ class RuntimeTrigger(database.Base):
     chain_depth = Column(Integer, nullable=False, default=0, server_default="0")
     #: The chat a follow-up was scheduled in, also by a run that itself came from there; ``NULL`` for any other run.
     conversation_id = Column(Integer, nullable=True, index=True)
+    #: Scheduled occurrences that passed while nothing ran (downtime) and that this run stands for.
+    skipped_occurrences = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

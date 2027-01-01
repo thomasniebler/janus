@@ -10920,6 +10920,11 @@ export interface components {
             attempt_count: number;
             /** Next Attempt At */
             next_attempt_at: string | null;
+            /**
+             * Skipped Occurrences
+             * @default 0
+             */
+            skipped_occurrences: number;
             /** Result */
             result?: string | null;
             /** Step Error */

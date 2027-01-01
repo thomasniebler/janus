@@ -18,6 +18,21 @@ import {
 const STYLES: TriggerWidgetStyle[] = ['row', 'card', 'timeline'];
 
 describe('TriggerWidget', () => {
+  it.each(STYLES)('says in the %s style how many scheduled runs a run stands for', (widgetStyle) => {
+    const { rerender } = render(
+      <TriggerWidget trigger={makeTrigger('completed', 'scheduled', { skipped_occurrences: 3 })} widgetStyle={widgetStyle} />,
+    );
+    expect(screen.getByTestId('trigger-skipped-note')).toHaveTextContent(
+      '3 scheduled runs were skipped while Janus was not running.',
+    );
+    rerender(
+      <TriggerWidget trigger={makeTrigger('completed', 'scheduled', { skipped_occurrences: 1 })} widgetStyle={widgetStyle} />,
+    );
+    expect(screen.getByTestId('trigger-skipped-note')).toHaveTextContent('1 scheduled run was skipped');
+    rerender(<TriggerWidget trigger={makeTrigger('completed', 'scheduled')} widgetStyle={widgetStyle} />);
+    expect(screen.queryByTestId('trigger-skipped-note')).not.toBeInTheDocument();
+  });
+
   describe.each(STYLES)('%s style', (widgetStyle) => {
     it.each(
       RUNTIME_TRIGGER_STATUSES.flatMap((status) =>

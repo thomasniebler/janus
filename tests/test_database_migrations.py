@@ -3655,3 +3655,34 @@ def test_notification_gate_migration_keeps_stored_preferences_and_downgrades_cle
         assert not {"daily_limit", "sent_day", "sent_count"} & columns
     finally:
         engine.dispose()
+
+
+def test_skipped_occurrences_migration_keeps_stored_runs_and_downgrades_cleanly(tmp_path):
+    """Runs stored before the count was kept skipped nothing that is known."""
+    database_url = f"sqlite:///{tmp_path / 'skipped.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "c5e9a3f7d1b4")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, created_at, updated_at) VALUES ('t1', 'k1', 'briefing', 'scheduled',"
+                    " 'definition-schedule', '{}', 'completed', 1, 0, '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "d6f0b4a8c2e5")
+        with engine.connect() as conn:
+            kept = conn.execute(text("SELECT trigger_id, skipped_occurrences FROM runtime_triggers")).all()
+
+        command.downgrade(alembic_config, "c5e9a3f7d1b4")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0)]
+        assert "skipped_occurrences" not in columns
+    finally:
+        engine.dispose()

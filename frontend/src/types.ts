@@ -550,6 +550,8 @@ export interface RuntimeTrigger {
   last_error?: string | null;
   attempt_count: number;
   next_attempt_at?: string | null;
+  /** Scheduled occurrences that passed while Janus was not running; this run stands for them. */
+  skipped_occurrences?: number;
   /**
    * What the run actually produced — the automation's summary plus the trace
    * of which tools it invoked — decoded from the trigger's durable plan state.

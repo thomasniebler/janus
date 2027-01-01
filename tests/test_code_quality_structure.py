@@ -53,7 +53,7 @@ CORE_MODULE_BUDGET_EXCEPTIONS = {
     # lifecycle in trigger_proposal_service.py. Raised to 660 to thread the event filter and
     # rate limit (JAN-363) through validation, create/update and emit_event; their logic
     # lives in trigger_event_filters.py.
-    "src/janus/trigger_definition_service.py": 654,
+    "src/janus/trigger_definition_service.py": 639,
 }
 
 API_HELPER_BASELINE = {
