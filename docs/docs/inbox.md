@@ -123,6 +123,13 @@ When you change a mail's priority on the **Emails** page (with the
 correction as an active rule for similar mail, or updates the matching rule
 it already has.
 
+Janus also learns from the correction itself. Your newest 20 corrections go to
+the classifier as examples, so a similar mail from another sender is sorted the
+same way without a rule. For the sender of a new mail it also counts how often
+you marked that sender's mail important: a newsletter you keep marking
+important is read by the classifier instead of being filed as bulk mail. A
+correction you ask for in chat counts too; a relabel by an automation does not.
+
 You can also ask Janus in chat to draft or change a rule. Changing rules from an
 automation run needs the `rules.write` toolbox, which is Off for unattended runs
 by default (see [Tools](tools.md#how-permissions-work)).

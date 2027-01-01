@@ -10,6 +10,7 @@ from sqlalchemy.orm import Query
 from janus import event_logger, llm_service, models, planner_service
 from janus.services.base import BaseService
 from janus.services.topic_service import TopicService
+from janus.time_utils import utcnow
 
 
 class EmailService(BaseService):
@@ -332,6 +333,8 @@ class EmailService(BaseService):
         email_id: int,
         priority: models.Priority,
         user: models.User,
+        *,
+        by_user: bool = True,
     ) -> models.EmailRecord | None:
         """Updates the priority of an email owned by ``user`` and optionally regenerates reasoning.
 
@@ -339,6 +342,8 @@ class EmailService(BaseService):
             email_id (int): The ID of the email record.
             priority (models.Priority): The new priority.
             user (models.User): The user making the correction; must own the email's account.
+            by_user (bool): The user chose the label (in the app or in a chat), so later mail learns
+                from it. An unattended run that relabels mail passes ``False``.
 
         Returns:
             Optional[models.EmailRecord]: The updated email record, or ``None`` when the
@@ -359,6 +364,8 @@ class EmailService(BaseService):
 
         email.priority = priority
         email.classification_confidence = models.ConfidenceLevel.LOW
+        if by_user:
+            email.corrected_at = utcnow()
         persisted_rule = self._persist_rule_from_correction(email, priority, user)
         rule_reason = f"Janus saved this correction as an active {persisted_rule.field} rule for similar messages."
 
