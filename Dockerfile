@@ -1,14 +1,14 @@
 # The Janus server with the web app, the in-app docs and every server extra in one image.
 # Guide: docs/docs/docker.md. Checked by scripts/docker_smoke.sh (CI job `docker-smoke`).
 
-FROM node:22.22.2-slim AS frontend
+FROM node:26.15.1-slim AS frontend
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim AS backend
+FROM python:3.15-slim AS backend
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/janus
 WORKDIR /build
@@ -20,7 +20,7 @@ COPY . .
 COPY --from=frontend /build/frontend/dist ./frontend/dist
 RUN uv sync --frozen --no-dev --no-editable --extra whatsapp --extra documents --extra postgres
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 # Neonize (WhatsApp) recognizes media types with libmagic.
 RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 1000 --create-home janus && install -d -o janus -g janus -m 700 /data
