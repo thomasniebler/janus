@@ -4,7 +4,6 @@ import asyncio
 import json
 
 import pytest
-from langchain_classic.agents.output_parsers.tools import ToolAgentAction
 from langchain_core.messages import AIMessage, HumanMessage
 from thread_fixtures import START, main_chat, say, start, states, threads, wait_until
 from thread_fixtures import model as model
@@ -13,6 +12,7 @@ from thread_fixtures import user as user
 from janus import models
 from janus.agent_toolboxes.threads import bigger_than_quick
 from janus.services import work_steps
+from janus.services.agent_loop import ToolCallAction
 from janus.services.chat_threads import ChatThreadService
 from janus.services.work_steps import WorkStepsError
 from janus.websocket.chat_turn_control import TurnControl
@@ -119,9 +119,7 @@ def test_rewriting_the_list_keeps_what_is_left_out(user, db):
 def _round(*tools: str) -> list[tuple]:
     """One model round that calls ``tools`` together."""
     log = [AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name} for name in tools])]
-    return [
-        (ToolAgentAction(tool=name, tool_input={}, log="", message_log=log, tool_call_id=name), "ok") for name in tools
-    ]
+    return [(ToolCallAction(name, {}, name, tuple(log)), "ok") for name in tools]
 
 
 def test_only_work_of_several_rounds_counts_as_bigger():

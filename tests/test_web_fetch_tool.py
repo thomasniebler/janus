@@ -6,8 +6,10 @@ import gzip
 
 import httpx
 import pytest
+from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection, security, tool_policy
+from janus.agent_toolboxes.shared import ToolContext
 from janus.agent_toolboxes.web_fetch import build_web_fetch_tools
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY, build_tool_set
 from janus.capability_profile import user_connected_capabilities
@@ -427,7 +429,7 @@ def test_system_prompt_policy_names_the_web_page_tag():
 
 def test_tool_reports_errors_as_text(monkeypatch):
     """The tool answers the model with a message instead of raising."""
-    (tool,) = build_web_fetch_tools()
+    (tool,) = build_web_fetch_tools(ToolContext(db=Session(), user=None))
     assert tool.invoke({"url": "file:///etc/passwd"}).startswith("Web fetch failed: Only absolute http")
 
 
@@ -443,7 +445,7 @@ def test_tool_output_is_wrapped(monkeypatch):
         )
 
     monkeypatch.setattr(wf.WebFetchService, "__init__", init)
-    (tool,) = build_web_fetch_tools()
+    (tool,) = build_web_fetch_tools(ToolContext(db=Session(), user=None))
     output = tool.invoke({"url": "https://example.com/"})
     assert output.startswith(wf.UNTRUSTED_WEB_PAGE_WARNING)
     assert '<web_page url="https://example.com/" title="Janus &amp; Friends"' in output
@@ -453,7 +455,7 @@ def test_tool_output_is_wrapped(monkeypatch):
 
 def test_tool_docstring_fences_data_exfiltration():
     """The model is told not to put private data into URLs."""
-    (tool,) = build_web_fetch_tools()
+    (tool,) = build_web_fetch_tools(ToolContext(db=Session(), user=None))
     description = tool.description.lower()
     assert "personal data" in description
     assert "conversation text" in description
