@@ -3663,7 +3663,7 @@ export interface paths {
         put?: never;
         /**
          * Run Definition
-         * @description Queue an immediate run of a definition, whatever its activation kind.
+         * @description Queue an immediate run of a definition, whatever its activation kind; with ``dry_run``, a trial.
          */
         post: operations["run_definition_api_runtime_definitions__definition_id__run_post"];
         delete?: never;
@@ -10925,6 +10925,11 @@ export interface components {
              * @default 0
              */
             skipped_occurrences: number;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
             /** Result */
             result?: string | null;
             /** Step Error */
@@ -22140,7 +22145,10 @@ export interface operations {
     };
     run_definition_api_runtime_definitions__definition_id__run_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Try it: reading tools run, every other tool only records. */
+                dry_run?: boolean;
+            };
             header?: {
                 "X-CSRF-Token"?: string | null;
                 authorization?: string | null;

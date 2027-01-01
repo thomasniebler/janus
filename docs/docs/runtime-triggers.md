@@ -49,6 +49,24 @@ Click **New automation** and fill in:
 
 **Run now** works for every automation.
 
+### Try it first
+
+**Try it** runs one of your own automations once without changing anything.
+Tools that only read work as usual: mail, calendar, tasks, the web. Every
+other tool is not run. It records what it was called with instead, so nothing
+is sent, created, changed or deleted, and Janus starts no conversation with
+you. The run appears in the run list marked **Trial run**, and its result
+lists each skipped call, for example
+`Would have run: send_email {"subject": "Status", "to": ["boss@example.com"]}`.
+
+A trial is as close to a real run as it can be, with three limits:
+
+- Tools that both read and write, such as memory and topics, are recorded as
+  a whole, so a trial does not read through them.
+- The model decides again on every run. A real run can turn out differently.
+- Built-in automations cannot be tried. They do work of their own before and
+  after the model.
+
 ## Event catalog
 
 | Event | Fires when | Payload fields |
@@ -157,8 +175,8 @@ Notes:
 
 ## Running and history
 
-Each automation has an enabled toggle, **Run now**, **Edit**, **Runs**
-(its run history) and **Delete**. Switching an automation off, or deleting it,
+Each automation has an enabled toggle, **Run now**, **Try it** (your own
+automations only), **Edit**, **Runs** (its run history) and **Delete**. Switching an automation off, or deleting it,
 cancels its queued and retry-waiting runs. A run already in progress finishes.
 
 **Recent runs**, at the bottom of the page, lists every run. Filter it by

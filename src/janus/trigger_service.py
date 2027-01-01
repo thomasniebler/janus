@@ -15,6 +15,11 @@ from sqlalchemy.orm import Session
 
 from janus import models
 from janus.trigger_lease import lease_heartbeat
+
+# Re-exported: callers know these names as part of the trigger service.
+from janus.trigger_states import ACTIVE_TRIGGER_STATUSES as ACTIVE_TRIGGER_STATUSES
+from janus.trigger_states import CANCELLABLE_TRIGGER_STATUSES as CANCELLABLE_TRIGGER_STATUSES
+from janus.trigger_states import MAX_ACTIVE_TRIGGERS_PER_OWNER as MAX_ACTIVE_TRIGGERS_PER_OWNER
 from janus.triggers import (
     TerminalTriggerError,
     TriggerDispatchResult,
@@ -27,33 +32,6 @@ from janus.triggers import (
 
 SessionFactory: TypeAlias = Callable[[], Session]  # noqa: UP040
 logger = logging.getLogger(__name__)
-
-#: Lifecycle states that still consume scheduler/worker attention. A trigger in
-#: one of these states can still be claimed and executed (or retried, or
-#: resumed once what it waits for has finished), so they are the states the
-#: per-owner backlog cap counts.
-ACTIVE_TRIGGER_STATUSES: tuple[str, ...] = (
-    models.RuntimeTriggerStatus.QUEUED.value,
-    models.RuntimeTriggerStatus.RUNNING.value,
-    models.RuntimeTriggerStatus.WAITING.value,
-    models.RuntimeTriggerStatus.FAILED.value,
-)
-
-#: States a trigger may be cancelled from. A ``RUNNING`` trigger holds a live
-#: claim token owned by a worker, so cancelling it would race that worker's
-#: completion; terminal states (completed/exhausted/cancelled) are immutable.
-#: A ``WAITING`` run holds no claim; cancelling it means it is never resumed.
-CANCELLABLE_TRIGGER_STATUSES: tuple[str, ...] = (
-    models.RuntimeTriggerStatus.QUEUED.value,
-    models.RuntimeTriggerStatus.WAITING.value,
-    models.RuntimeTriggerStatus.FAILED.value,
-)
-
-#: Runaway self-scheduling safeguard (JAN-184). Agent-authored triggers are
-#: created by a model, so an unbounded backlog is a plausible failure mode even
-#: without chained automation. Any caller that lets a model create triggers must
-#: enforce this cap; the durable store itself stays policy-free.
-MAX_ACTIVE_TRIGGERS_PER_OWNER = 25
 
 
 def _database_time(value: datetime | None = None) -> datetime:
@@ -69,6 +47,7 @@ def enqueue_trigger(
     parent_trigger_id: str | None = None,
     chain_depth: int = 0,
     conversation_id: int | None = None,
+    dry_run: bool = False,
 ) -> tuple[models.RuntimeTrigger, bool]:
     """Persist a trigger or return the existing task-scoped duplicate.
 
@@ -78,6 +57,7 @@ def enqueue_trigger(
     run keeps its provenance after the definition is deleted (JAN-204).
     ``parent_trigger_id``/``chain_depth`` record the unattended run that scheduled this one (JAN-274); the
     ``triggers`` toolbox decides whether the chain may grow. ``conversation_id``: the chat it was scheduled in.
+    ``dry_run`` marks a trial in the same insert, so no worker can claim the row as a real run.
     """
     definition = db.get(models.TriggerDefinition, definition_id) if definition_id is not None else None
     record = models.RuntimeTrigger(
@@ -94,6 +74,7 @@ def enqueue_trigger(
         parent_trigger_id=parent_trigger_id,
         chain_depth=chain_depth,
         conversation_id=conversation_id,
+        dry_run=dry_run,
     )
     db.add(record)
     try:

@@ -207,11 +207,15 @@ def fast_password_hashing(request, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def notifications_at_noon(monkeypatch):
-    """The notification gate reads noon UTC unless a test passes its own time: no test depends on the hour it runs."""
-    from janus.services import notification_gate
+    """Notifications read noon UTC unless a test passes its own time: no test depends on the hour it runs.
+
+    Quiet hours start at 22:00, so a test that pushes at the real time failed when run at night.
+    """
+    from janus.services import notification_gate, push_subscription_service
 
     noon = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
     monkeypatch.setattr(notification_gate, "utcnow", lambda: noon)
+    monkeypatch.setattr(push_subscription_service, "utcnow", lambda: noon)
 
 
 @pytest.fixture(autouse=True)

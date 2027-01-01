@@ -18,6 +18,15 @@ import {
 const STYLES: TriggerWidgetStyle[] = ['row', 'card', 'timeline'];
 
 describe('TriggerWidget', () => {
+  it.each(STYLES)('marks a trial run in the %s style', (widgetStyle) => {
+    const { rerender } = render(
+      <TriggerWidget trigger={makeTrigger('completed', 'manual', { dry_run: true })} widgetStyle={widgetStyle} />,
+    );
+    expect(screen.getByTestId('trigger-trial-note')).toHaveTextContent('Trial run: nothing was changed.');
+    rerender(<TriggerWidget trigger={makeTrigger('completed', 'manual')} widgetStyle={widgetStyle} />);
+    expect(screen.queryByTestId('trigger-trial-note')).not.toBeInTheDocument();
+  });
+
   it.each(STYLES)('says in the %s style how many scheduled runs a run stands for', (widgetStyle) => {
     const { rerender } = render(
       <TriggerWidget trigger={makeTrigger('completed', 'scheduled', { skipped_occurrences: 3 })} widgetStyle={widgetStyle} />,

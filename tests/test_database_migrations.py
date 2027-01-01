@@ -3686,3 +3686,35 @@ def test_skipped_occurrences_migration_keeps_stored_runs_and_downgrades_cleanly(
         assert "skipped_occurrences" not in columns
     finally:
         engine.dispose()
+
+
+def test_trial_runs_migration_marks_stored_runs_as_real_and_downgrades_cleanly(tmp_path):
+    """Every run stored before trials existed was a real one."""
+    database_url = f"sqlite:///{tmp_path / 'trial.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "d6f0b4a8c2e5")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, created_at, updated_at) VALUES ('t1', 'k1',"
+                    " 'briefing', 'manual', 'definition-manual', '{}', 'completed', 1, 0, 0, '2027-01-01 07:00:00',"
+                    " '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "e7a1c5f9b3d6")
+        with engine.connect() as conn:
+            kept = conn.execute(text("SELECT trigger_id, dry_run FROM runtime_triggers")).all()
+
+        command.downgrade(alembic_config, "d6f0b4a8c2e5")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0)]
+        assert "dry_run" not in columns
+    finally:
+        engine.dispose()

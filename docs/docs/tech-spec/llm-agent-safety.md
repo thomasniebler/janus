@@ -131,6 +131,16 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 
 **Approval cards show the whole call.** A card shows each string argument up to 24,000 characters and all arguments up to 48,000 (`tool_call_events.APPROVAL_*_MAX_CHARS`). A call whose arguments do not fit is refused without a card (`too_long_to_show`), so the user never approves a call they cannot see in full.
 
+## Trial runs
+
+A trial (`RuntimeTrigger.dry_run`) runs an automation to show what it would do.
+
+- **Only reading toolboxes run.** `RuntimeAdapter.prepare_step(dry_run=True)` builds the real tools only for entries with `operation="read"`, the rule a delegated child is narrowed by. Every other confirmed entry (`write`, `mixed`, `admin`, `delete`) gets `guarded_tools.dry_run_stub`: the call is recorded and answers `TRIAL RUN: ... was not run`. A mixed toolbox is recorded as a whole, reads included.
+- **Nothing is lifted.** The tool switch, the locks, the recipient check and injection escalation apply as in a real run. A tool the owner switched off still answers `BLOCKED` and is listed as refused, so a trial also shows what a real run would be refused.
+- **The flag is the server's.** `dry_run` is set in the insert that queues the run (`trigger_service.enqueue_trigger`), only by `trial_runs.start()`, and read back from the run's row. A payload can neither ask for a trial nor end one.
+- **Own automations only.** A built-in prepares and delivers around the model, so a trial of one would still act: the service refuses it, and the runtime fails such a row without running it.
+- **What is stored.** The result starts with `Trial run: nothing was changed.` and lists each recorded call as `Would have run: <tool> <arguments>`: arguments the model gave, credential-like fields redacted (`tool_call_events.redact`), cut to 400 characters. A trial does not set the automation's last run.
+
 ## Recipient check
 
 A model fooled by untrusted text can still pick a recipient. `outbound_guard.py` therefore checks every recipient argument of the send tools (`RECIPIENT_ARGUMENTS`: `send_email` to/cc/bcc, `microsoft_send_mail` to/cc, `send_whatsapp_message`, `microsoft_send_teams_message`) in the trace wrapper, before the tool runs, in chat and in unattended runs, whatever the switches say.

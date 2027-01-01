@@ -8,6 +8,7 @@ import {
   STATUS_PRESENTATION,
   formatAttempts,
   formatSkipped,
+  TRIAL_NOTE,
   formatDuration,
   formatShortTimestamp,
   formatTimestamp,
@@ -349,6 +350,11 @@ export const TriggerWidget: React.FC<TriggerWidgetProps> = ({
       className={className}
     >
       <Renderer trigger={trigger} onSelectDefinition={onSelectDefinition} />
+      {trigger.dry_run && (
+        <p data-testid="trigger-trial-note" className={cn('px-3 pb-2 text-xs font-medium', STRONG)}>
+          {TRIAL_NOTE}
+        </p>
+      )}
       {skipped && (
         <p data-testid="trigger-skipped-note" className={cn('px-3 pb-2 text-xs', MUTED)}>
           {skipped}
