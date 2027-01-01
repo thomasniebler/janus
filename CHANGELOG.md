@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.45.0](https://github.com/thomasniebler/janus/compare/v1.44.0...v1.45.0) (2027-01-01)
+
+
+### Features
+
+* **chat:** chat core (own agent loop, tools on demand, threads survive a restart, paused replies) ([#269](https://github.com/thomasniebler/janus/issues/269)) ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **chat:** load tools on demand by default instead of a selector call before each reply ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **chat:** one own tool-calling loop for chat and automations, without langchain-classic ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1)), refs [#205](https://github.com/thomasniebler/janus/issues/205) [#206](https://github.com/thomasniebler/janus/issues/206) [#207](https://github.com/thomasniebler/janus/issues/207) [#208](https://github.com/thomasniebler/janus/issues/208) [#209](https://github.com/thomasniebler/janus/issues/209) [#210](https://github.com/thomasniebler/janus/issues/210) [#211](https://github.com/thomasniebler/janus/issues/211) [#212](https://github.com/thomasniebler/janus/issues/212) [#182](https://github.com/thomasniebler/janus/issues/182)
+* **chat:** say when a reply paused at its step limit and offer to continue ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **chat:** threads pick their replies up again after a restart ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **llm:** count input tokens read from the prompt cache and ask Anthropic to cache ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **ui:** add a secret owl mode ([#271](https://github.com/thomasniebler/janus/issues/271)) ([20abc5b](https://github.com/thomasniebler/janus/commit/20abc5bff2e459dd906faf659be21fed51549337))
+
+
+### Bug Fixes
+
+* **api:** keep database and password work off the event loop ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **llm:** one rule turns model content blocks into text ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+* **ops:** keep the backup check out of memory ([#270](https://github.com/thomasniebler/janus/issues/270)) ([ce4b1ad](https://github.com/thomasniebler/janus/commit/ce4b1ad56fd9eaed107a31e2dd9db3fc220124e6))
+
+
+### Documentation
+
+* **runtime:** list the state kept in the process and what a restart does to it ([02414f7](https://github.com/thomasniebler/janus/commit/02414f7a912a8df03d33ff7c0a9ddd477d2836a1))
+
 ## [1.44.0](https://github.com/thomasniebler/janus/compare/v1.43.1...v1.44.0) (2027-01-01)
 
 
