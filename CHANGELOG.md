@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.46.0](https://github.com/thomasniebler/janus/compare/v1.45.0...v1.46.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** consolidation (Classic and Rusty Console removed, typed mail, mail package, one question registry) ([#288](https://github.com/thomasniebler/janus/issues/288)) ([89f14c9](https://github.com/thomasniebler/janus/commit/89f14c90dd8576c3b97f7c2ccee50bb78729bd17))
+* **ui:** remove the Classic and Rusty Console looks, the Owl is the default ([#222](https://github.com/thomasniebler/janus/issues/222)) ([89f14c9](https://github.com/thomasniebler/janus/commit/89f14c90dd8576c3b97f7c2ccee50bb78729bd17)), refs [#220](https://github.com/thomasniebler/janus/issues/220) [#216](https://github.com/thomasniebler/janus/issues/216) [#218](https://github.com/thomasniebler/janus/issues/218) [#217](https://github.com/thomasniebler/janus/issues/217) [#219](https://github.com/thomasniebler/janus/issues/219) [#214](https://github.com/thomasniebler/janus/issues/214) [#146](https://github.com/thomasniebler/janus/issues/146) [#223](https://github.com/thomasniebler/janus/issues/223) [#213](https://github.com/thomasniebler/janus/issues/213) [#215](https://github.com/thomasniebler/janus/issues/215)
+
 ## [1.45.0](https://github.com/thomasniebler/janus/compare/v1.44.0...v1.45.0) (2027-01-01)
 
 
