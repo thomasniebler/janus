@@ -237,6 +237,9 @@ def _with_page_context(prepared: PreparedStep, user_msg: str, snapshot: dict[str
     return page_context.with_page_context(user_msg, snapshot, scan=scan)
 
 
+#: The toolboxes that see and use the open page of the web app.
+PAGE_TOOL_IDS = ("ui_actions", "ui_introspection")
+
 #: Added to the selector's view of a message sent while a Janus page is open (no page content).
 _PAGE_OPEN_NOTE = "(The user sent this from an open page of the Janus web UI.)"
 
@@ -275,7 +278,8 @@ async def _select_chat_toolset(
     previous = toolset_store.latest_for_task(db, user.id, task_id)
     selector = None
     if config.settings.tool_selection_mode == "on_demand":
-        selector = toolset_selection.core_selector  # no model call before the reply
+        # No model call before the reply. With a page of the web app open, the tools that see and use it come along.
+        selector = toolset_selection.core_selector(*(PAGE_TOOL_IDS if _PAGE_OPEN_NOTE in objective else ()))
     elif utility_llm is not None and toolset_selection.needs_selector(candidates):
         try:
             # Its own client with a hard request timeout, so a hung provider frees its slot (JAN-300).

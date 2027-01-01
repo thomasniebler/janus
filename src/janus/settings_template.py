@@ -128,10 +128,10 @@ SETTINGS_TEMPLATE = f"""\
 # offered. Set to false to always offer every authorized tool.
 # tool_selection_enabled = true
 
-# How a chat message gets its tools. "selector": the utility model picks
-# before every reply. "on_demand": no call before the reply; a fixed small set
-# is offered and Janus loads further toolboxes itself when it needs them.
-# tool_selection_mode = "selector"
+# How a chat message gets its tools. "on_demand": no call before the reply; a
+# fixed small set is offered and Janus loads further toolboxes itself when it
+# needs them. "selector": the utility model picks before every reply.
+# tool_selection_mode = "on_demand"
 
 # Seconds the tool selection may take before every authorized tool is offered.
 # tool_selection_timeout_seconds = 10
