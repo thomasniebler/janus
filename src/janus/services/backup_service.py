@@ -342,9 +342,15 @@ def latest() -> BackupInfo | None:
     return backups[0] if backups else None
 
 
+def _stored_time(moment: datetime | None) -> datetime:
+    """``moment`` (now when missing) as UTC without a zone, which is how a backup's time is kept."""
+    value = moment or utcnow()
+    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
+
+
 def status(now: datetime | None = None) -> dict[str, object]:
     """What the status page shows: sizes, the newest backup and whether it is overdue."""
-    moment = now or utcnow()
+    moment = _stored_time(now)
     database_path = runtime.sqlite_database_path(config.settings.database_url)
     database_bytes = database_path.stat().st_size if database_path and database_path.is_file() else None
     newest = latest()
@@ -367,7 +373,7 @@ def run_due(now: datetime | None = None) -> threading.Thread | None:
     """Start a backup on a daemon thread when the newest is older than :data:`INTERVAL`; ``None`` when not due."""
     if not config.settings.backup_enabled or runtime.sqlite_database_path(config.settings.database_url) is None:
         return None
-    moment = now or utcnow()
+    moment = _stored_time(now)
     newest = latest()
     if newest is not None and moment - newest.created_at < INTERVAL:
         return None
