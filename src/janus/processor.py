@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -24,7 +25,7 @@ from janus import (
     trigger_event_filters,
 )
 from janus.capability_profile import user_connected_capabilities
-from janus.incoming_mail import IncomingMail
+from janus.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
 from janus.services.character_state_service import prompt_character
 from janus.services.email_service import EmailService
@@ -62,6 +63,14 @@ def validate_regex(pattern: str) -> bool:
         return False
     return True
 
+
+#: What follows a stored mail, each with the component its failure is logged under and the wording of that entry.
+_FOLLOW_UPS = {
+    "attachments": ("KnowledgeSources", "stage attachments of"),
+    "reminders": ("ReminderService", "capture reminders for"),
+    "topics": ("TopicService", "capture topics for"),
+    "planner suggestions": ("LocalPlannerService", "capture planner suggestions for"),
+}
 
 #: Reasoning stored on an email that waits for its ``mail.received`` trigger run.
 PENDING_TRIGGER_PROCESSING_REASON = "Waiting for Janus mail processing"
@@ -264,47 +273,13 @@ class EmailProcessor:
             self.db.commit()
             self.db.refresh(new_email)
             self._stage_attachments(new_email, mail, self._resolve_user_id(mail.account_id))
-            try:
-                reminder_service.ReminderService(self.db).capture_email_reminders(new_email)
-                self.db.commit()
-            except Exception as exc:
-                self.db.rollback()
-                event_logger.log(
-                    models.EventType.WARNING,
-                    "ReminderService",
-                    f"Failed to capture reminders for email {new_email.message_id}: {exc}",
-                    {"message_id": new_email.message_id, "account_id": new_email.account_id},
-                )
-            try:
-                if planner_context is None:
-                    user_id = self._resolve_user_id(mail.account_id)
-                    planner_context = (
-                        self._get_local_planner().build_context_data(user_id)
-                        if user_id is not None
-                        else self._get_planner().get_context_data()
-                    )
-                TopicService(self.db).capture_email_topics(
-                    new_email, user_id=self._resolve_user_id(mail.account_id), planner_context=planner_context
-                )
-                self.db.commit()
-            except Exception as exc:
-                self.db.rollback()
-                event_logger.log(
-                    models.EventType.WARNING,
-                    "TopicService",
-                    f"Failed to capture topics for email {new_email.message_id}: {exc}",
-                    {"message_id": new_email.message_id, "account_id": new_email.account_id},
-                )
-            try:
-                self._get_local_planner().capture_email_suggestions(new_email)
-            except Exception as exc:
-                self.db.rollback()
-                event_logger.log(
-                    models.EventType.WARNING,
-                    "LocalPlannerService",
-                    f"Failed to capture planner suggestions for email {new_email.message_id}: {exc}",
-                    {"message_id": new_email.message_id, "account_id": new_email.account_id},
-                )
+            self._follow_up("reminders", new_email, self._capture_reminders)
+            self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
+            self._follow_up(
+                "planner suggestions",
+                new_email,
+                lambda email: self._get_local_planner().capture_email_suggestions(email),
+            )
             event_logger.log(
                 models.EventType.SUCCESS,
                 "EmailProcessor",
@@ -417,26 +392,54 @@ class EmailProcessor:
         skipped = email_record.priority in (models.Priority.SPAM, models.Priority.IGNORE)
         if not attachments or user_id is None or skipped:
             return
+        self._follow_up("attachments", email_record, lambda email: self._stage(email, attachments, user_id))
+
+    def _stage(self, email: models.EmailRecord, attachments: tuple[MailAttachment, ...], user_id: int) -> None:
+        for part, attachment in enumerate(attachments):
+            knowledge_sources.stage_document(
+                self.db,
+                user_id=user_id,
+                source_type=models.KnowledgeSourceType.EMAIL_ATTACHMENT,
+                owner_id=email.id,
+                part=part,
+                filename=attachment.filename,
+                mime_type=attachment.mime_type,
+                data=attachment.data,
+            )
+        self.db.commit()
+
+    def _capture_reminders(self, email: models.EmailRecord) -> None:
+        reminder_service.ReminderService(self.db).capture_email_reminders(email)
+        self.db.commit()
+
+    def _capture_topics(self, email: models.EmailRecord, planner_context: dict[str, Any] | None) -> None:
+        user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
+        if planner_context is None:
+            planner_context = (
+                self._get_local_planner().build_context_data(user_id)
+                if user_id is not None
+                else self._get_planner().get_context_data()
+            )
+        TopicService(self.db).capture_email_topics(email, user_id=user_id, planner_context=planner_context)
+        self.db.commit()
+
+    def _follow_up(self, step: str, email: models.EmailRecord, work: Callable[[models.EmailRecord], object]) -> None:
+        """Run one follow-up of a stored mail. A failure is recorded with its step and error type; the mail stays."""
+        component, wording = _FOLLOW_UPS[step]
         try:
-            for part, attachment in enumerate(attachments):
-                knowledge_sources.stage_document(
-                    self.db,
-                    user_id=user_id,
-                    source_type=models.KnowledgeSourceType.EMAIL_ATTACHMENT,
-                    owner_id=email_record.id,
-                    part=part,
-                    filename=attachment.filename,
-                    mime_type=attachment.mime_type,
-                    data=attachment.data,
-                )
-            self.db.commit()
-        except Exception as exc:
+            work(email)
+        except Exception as exc:  # noqa: BLE001 - the edge of mail follow-ups: no failure may lose the stored mail
             self.db.rollback()
             event_logger.log(
                 models.EventType.WARNING,
-                "KnowledgeSources",
-                f"Failed to stage attachments of email {email_record.message_id}: {exc}",
-                {"message_id": email_record.message_id, "account_id": email_record.account_id},
+                component,
+                f"Failed to {wording} email {email.message_id}: {exc}",
+                {
+                    "message_id": email.message_id,
+                    "account_id": email.account_id,
+                    "step": step,
+                    "error_type": type(exc).__name__,
+                },
             )
 
     def _store_for_trigger_processing(

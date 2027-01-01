@@ -34,6 +34,7 @@ is in docs/docs/tech-spec/architecture-overview.md#weekly-quality-report.
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import os
@@ -96,6 +97,7 @@ METRICS: dict[str, tuple[str, bool]] = {
     "complexity.over_limit": ("count", False),
     "complexity.max": ("cc", False),
     "complexity.mean": ("cc", False),
+    "complexity.broad_excepts": ("count", False),
     "size.backend_modules": ("count", True),
     "size.backend_over_budget": ("count", False),
     "size.frontend_modules": ("count", True),
@@ -122,7 +124,10 @@ METRICS: dict[str, tuple[str, bool]] = {
 SCOPE = {
     "tests": "uv run pytest over tests/ (backend suite)",
     "coverage": "src/janus, statements and branches; floors in [tool.janus.coverage]",
-    "complexity": f"src/janus, Ruff C901 with --ignore-noqa, every function; limit {COMPLEXITY_LIMIT}",
+    "complexity": (
+        f"src/janus, Ruff C901 with --ignore-noqa, every function; limit {COMPLEXITY_LIMIT}; "
+        "and the handlers that catch Exception or everything without raising again"
+    ),
     "size": (
         f"src/janus/**/*.py (budget {BACKEND_MODULE_BUDGET} lines) and frontend/src/**/*.ts(x) without tests, "
         f"stories, fixtures and generated code (budget {FRONTEND_MODULE_BUDGET})"
@@ -276,7 +281,30 @@ def parse_ruff_complexity(findings: list[dict], root: Path = ROOT) -> list[dict]
     return functions
 
 
-def check_complexity(runner: Runner) -> tuple[CheckResult, list[dict]]:
+def _swallows_everything(handler: ast.ExceptHandler) -> bool:
+    caught = handler.type
+    names = caught.elts if isinstance(caught, ast.Tuple) else [caught]
+    broad = caught is None or any(isinstance(n, ast.Name) and n.id in ("Exception", "BaseException") for n in names)
+    raises_again = any(isinstance(node, ast.Raise) for statement in handler.body for node in ast.walk(statement))
+    return broad and not raises_again
+
+
+def broad_excepts(root: Path = ROOT) -> int:
+    """How many handlers in ``src/janus`` catch ``Exception`` (or everything) and do not raise again.
+
+    Such a handler is right at an edge (a worker loop, a tool wrapper, a socket handler) and hides a bug
+    anywhere else, so the number may only fall.
+    """
+    count = 0
+    for path in sorted((root / "src" / "janus").rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        count += sum(isinstance(node, ast.ExceptHandler) and _swallows_everything(node) for node in ast.walk(tree))
+    return count
+
+
+def check_complexity(runner: Runner, root: Path = ROOT) -> tuple[CheckResult, list[dict]]:
     """Cyclomatic complexity of every backend function (``max-complexity = 0`` reports them all)."""
     result = _run(
         runner,
@@ -311,6 +339,7 @@ def check_complexity(runner: Runner) -> tuple[CheckResult, list[dict]]:
         "complexity.over_limit": over,
         "complexity.max": max(values),
         "complexity.mean": round(statistics.fmean(values), 2),
+        "complexity.broad_excepts": broad_excepts(root),
     }
     return CheckResult("measured", f"{over} of {len(values)} functions above {COMPLEXITY_LIMIT}", measured), functions
 
