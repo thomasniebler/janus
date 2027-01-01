@@ -8865,6 +8865,75 @@
         }
       }
     },
+    "/api/push/actions": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Press Notification Button",
+        "description": "Apply a button pressed on a notification. The action token in the payload authorizes it, not a session.",
+        "operationId": "press_notification_button_api_push_actions_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/push/preferences": {
       "get": {
         "tags": [
@@ -44456,6 +44525,29 @@
         ],
         "title": "Provider",
         "description": "Enumeration for planner providers."
+      },
+      "PushAction": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "action"
+        ],
+        "title": "PushAction",
+        "description": "A button pressed on a notification, with the token that notification carried."
       },
       "PushConfig": {
         "properties": {

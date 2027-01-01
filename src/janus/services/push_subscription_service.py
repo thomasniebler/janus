@@ -17,7 +17,14 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from janus import models
-from janus.services import notification_gate, push_notices, push_preferences, vacation_service, web_push
+from janus.services import (
+    notification_gate,
+    push_buttons,
+    push_notices,
+    push_preferences,
+    vacation_service,
+    web_push,
+)
 from janus.services.base import BaseService
 from janus.services.push_notices import Notice
 from janus.time_utils import to_naive_utc, utcnow
@@ -246,6 +253,9 @@ class PushSubscriptionService(BaseService):
         batches += [(True, *entry) for entry in messages_for(again, open_count, is_reminder=True)]
         sent = 0
         for index, (is_reminder, message, covered) in enumerate(batches):
+            if len(covered) == 1:
+                # One notice, so its answers fit under it (``push_buttons``); a summary has none.
+                message.update(push_buttons.for_notice(self.db, record.user_id, record.id, covered[0].key))
             result = sender(record.endpoint, record.p256dh, record.auth, message)
             self._record(record, result)
             if result.gone:

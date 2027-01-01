@@ -226,6 +226,7 @@ source_modules = [
   "janus.tool_registry",
   "janus.toolset_selection",
   "janus.trial_runs",
+  "janus.push_actions",
   "janus.retry_policy",
   "janus.run_retry",
   "janus.trigger_adapters",
@@ -394,6 +395,13 @@ expires = 2027-04-04
 line = "@router.post(\"/setup\""
 path = "src/janus/api/auth.py"
 reason = "First-run setup creates the first admin; requires the one-time setup token and is disabled once setup is done."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "@router.post(\"/actions\", status_code=status.HTTP_204_NO_CONTENT)"
+path = "src/janus/api/push.py"
+reason = "A button pressed on a notification arrives without a session; the signed, device-bound action token authorizes it (auth-security.md#answering-from-a-notification)."
 rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]

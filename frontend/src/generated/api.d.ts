@@ -1696,6 +1696,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Press Notification Button
+         * @description Apply a button pressed on a notification. The action token in the payload authorizes it, not a session.
+         */
+        post: operations["press_notification_button_api_push_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/push/preferences": {
         parameters: {
             query?: never;
@@ -10434,6 +10454,16 @@ export interface components {
          */
         Provider: "google_calendar" | "google_tasks" | "microsoft_calendar" | "microsoft_todo" | "o365" | "jira" | "ado";
         /**
+         * PushAction
+         * @description A button pressed on a notification, with the token that notification carried.
+         */
+        PushAction: {
+            /** Token */
+            token: string;
+            /** Action */
+            action: string;
+        };
+        /**
          * PushConfig
          * @description What a browser needs to subscribe.
          */
@@ -18106,6 +18136,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PushTestResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    press_notification_button_api_push_actions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

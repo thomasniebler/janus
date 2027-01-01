@@ -49,6 +49,13 @@ class PushSubscriptionInfo(BaseModel):
     _utc = field_validator("created_at", "last_success_at")(_as_utc)
 
 
+class PushAction(BaseModel):
+    """A button pressed on a notification, with the token that notification carried."""
+
+    token: str = Field(min_length=20, max_length=2000)
+    action: str = Field(min_length=1, max_length=40)
+
+
 class PushTestResult(BaseModel):
     """The outcome of a test notification."""
 
