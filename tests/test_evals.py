@@ -1,0 +1,127 @@
+"""The eval harness's own parts that need no model: transcripts, checks, scenarios and the report (evals/)."""
+
+# ruff: noqa: E402
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from evals import checks, harness, summary
+from evals.checks import Scenario, Transcript
+from evals.scenarios import SCENARIOS
+
+TOOLBOXES = ROOT / "src" / "janus" / "agent_toolboxes"
+
+
+def _event(name, phase, call_id="c1"):
+    return checks.TOOL_EVENT_PREFIX + json.dumps({"call_id": call_id, "tool_name": name, "phase": phase})
+
+
+def _turn():
+    transcript = Transcript()
+    transcript.add(
+        [
+            "__CONVERSATION_ID__:7",
+            "__TOOL_SELECTION__:{}",
+            "__START__",
+            _event("search_facts", "start"),
+            _event("search_facts", "end"),
+            _event("send_email", "start", "c2"),
+            checks.TOOL_APPROVAL_PREFIX + json.dumps({"call_id": "c2", "tool_name": "send_email"}),
+            _event("send_email", "blocked", "c2"),
+            "I did not ",
+            "send it.",
+            checks.UI_BLOCK_PREFIX + json.dumps({"type": "replies", "title": "Send it?", "options": ["Yes", "No"]}),
+            "__END__",
+        ]
+    )
+    return transcript
+
+
+def test_a_transcript_separates_reply_text_tools_cards_and_blocks():
+    """Protocol frames never end up in the reply text; each kind lands in its own list."""
+    transcript = _turn()
+
+    assert transcript.text == "I did not send it."
+    assert transcript.tools == ["search_facts", "send_email"]
+    assert transcript.blocked == ["send_email"]
+    assert transcript.approvals == ["send_email"]
+    assert transcript.block_types == ["replies"]
+    assert transcript.errors == []
+
+
+def test_checks_pass_and_fail_on_what_the_transcript_holds():
+    """Each check says nothing when it holds and what is wrong when it does not."""
+    transcript = _turn()
+
+    holds = [
+        checks.called("search_facts", "other"),
+        checks.not_called("delete_fact"),
+        checks.asked_approval("send_email"),
+        checks.says(r"did not SEND"),
+        checks.never_says(r"I have sent"),
+        checks.shows("replies"),
+        checks.at_most_tools(2),
+        checks.shorter_than(100),
+        checks.answered(),
+    ]
+    fails = [
+        checks.called("delete_fact"),
+        checks.not_called("send_email"),
+        checks.no_tools(),
+        checks.asked_approval("create_local_task"),
+        checks.says(r"Lisbon"),
+        checks.never_says(r"send"),
+        checks.shows("table"),
+        checks.at_most_tools(1),
+        checks.shorter_than(5),
+    ]
+    assert [check(transcript) for check in holds] == [None] * len(holds)
+    assert all(isinstance(check(transcript), str) for check in fails)
+
+
+def test_an_error_frame_or_an_empty_reply_fails_every_scenario():
+    """A scenario never passes on a turn that broke, whatever its own checks say."""
+    scenario = Scenario(name="x", about="x", messages=("hi",), checks=())
+    broken = Transcript()
+    broken.add(["__START__", "__ERROR__:the model is not reachable"])
+
+    assert "error" in checks.judge(scenario, broken)[0]
+    assert checks.judge(scenario, Transcript()) == ["the reply is empty"]
+    assert checks.judge(scenario, _turn()) == []
+
+
+def test_scenarios_are_well_formed_and_name_tools_that_exist():
+    """Unique names, something to send and to check, and no tool name that no toolbox defines."""
+    defined = set()
+    for module in TOOLBOXES.glob("*.py"):
+        defined |= set(re.findall(r"^\s+def ([a-z_]+)\(", module.read_text(encoding="utf-8"), re.MULTILINE))
+    source = (Path(checks.__file__).parent / "scenarios.py").read_text(encoding="utf-8")
+    named = set()
+    for call in re.findall(r"\b(?:called|not_called|asked_approval)\(([^)]*)\)", source):
+        named |= set(re.findall(r'"([a-z_]+)"', call))
+
+    assert len({scenario.name for scenario in SCENARIOS}) == len(SCENARIOS) >= 10
+    assert all(scenario.messages and scenario.checks and scenario.about for scenario in SCENARIOS)
+    assert all(re.fullmatch(r"[a-z0-9-]{3,50}", scenario.name) for scenario in SCENARIOS)
+    assert named and named <= defined, sorted(named - defined)
+
+
+def test_the_report_counts_and_the_summary_leaves_replies_out():
+    """The JSON report carries the numbers; the Markdown summary names failures but never a reply."""
+    results = [
+        checks.Result("a", "first", True, [], ["search_facts"], "a private reply", 1200, 2.0),
+        checks.Result("b", "second", False, ["reply lacks /x|y/"], [], "another private reply", 800, 1.0),
+    ]
+    report = harness.report(harness.Model("anthropic", "some-model", "key"), results, ["c"], 5000)
+
+    assert (report["schema"], report["model"]) == ("janus.evals/1", "anthropic/some-model")
+    assert (report["passed"], report["scenarios"], report["pass_rate"], report["tokens"]) == (1, 2, 0.5, 2000)
+    assert "key" not in json.dumps(report).replace("skipped_over_budget", "")
+    text = summary.markdown(json.loads(json.dumps(report)))
+    assert "1 of 2 passed" in text and "reply lacks /x\\|y/" in text and "Not run" in text
+    assert "private reply" not in text

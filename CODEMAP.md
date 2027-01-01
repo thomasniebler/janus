@@ -6,6 +6,7 @@ Start here; open the area's map and follow child maps only as far as needed.
 | --- | --- |
 | `src/` (backend) | [`src/CODEMAP.md`](src/CODEMAP.md) |
 | `frontend/` | [`frontend/CODEMAP.md`](frontend/CODEMAP.md) |
+| `evals/` (behaviour scenarios against a real model) | `scenarios.py`, then `checks.py`, `harness.py`, `run.py` |
 | `tests/` | [`tests/CODEMAP.md`](tests/CODEMAP.md) |
 | `docs/` | [`docs/CODEMAP.md`](docs/CODEMAP.md) |
 | `ios/` | [`ios/CODEMAP.md`](ios/CODEMAP.md) |

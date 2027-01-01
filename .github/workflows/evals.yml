@@ -1,0 +1,81 @@
+name: Behaviour evals
+
+# Runs the scenarios in evals/ against a real model (#204): nightly when main moved, and on dispatch.
+# Never on pull requests: it costs money and a model's answers vary. It runs only when the repository
+# has the secret JANUS_EVAL_API_KEY and the variables JANUS_EVAL_PROVIDER and JANUS_EVAL_MODEL; without
+# them the job says so and ends green. JANUS_EVAL_MAX_TOKENS (variable) caps one run.
+# Policy: docs/docs/tech-spec/architecture-overview.md#behaviour-evals.
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run only scenarios whose name contains this"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JANUS_EVAL_PROVIDER: ${{ vars.JANUS_EVAL_PROVIDER }}
+      JANUS_EVAL_MODEL: ${{ vars.JANUS_EVAL_MODEL }}
+      JANUS_EVAL_UTILITY_MODEL: ${{ vars.JANUS_EVAL_UTILITY_MODEL }}
+      JANUS_EVAL_MAX_TOKENS: ${{ vars.JANUS_EVAL_MAX_TOKENS || '600000' }}
+      JANUS_EVAL_API_KEY: ${{ secrets.JANUS_EVAL_API_KEY }}
+      EVALS_ONLY: ${{ inputs.only }}
+    steps:
+      - name: Check that a model is configured
+        id: configured
+        run: |
+          if [ -n "$JANUS_EVAL_PROVIDER" ] && [ -n "$JANUS_EVAL_MODEL" ] && [ -n "$JANUS_EVAL_API_KEY" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No model is configured (JANUS_EVAL_PROVIDER, JANUS_EVAL_MODEL, JANUS_EVAL_API_KEY); nothing ran." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.configured.outputs.run == 'true'
+      - name: Skip when main has not moved in a day
+        if: steps.configured.outputs.run == 'true' && github.event_name == 'schedule'
+        id: moved
+        run: |
+          if [ -n "$(git log -1 --since='26 hours ago' --format=%H)" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Set up Python
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Set up UV
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Set up Task
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
+        uses: go-task/setup-task@v2
+      - name: Run the scenarios
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
+        run: |
+          set -o pipefail
+          if [ -n "$EVALS_ONLY" ]; then set -- --only "$EVALS_ONLY"; fi
+          task evals -- "$@" | tee evals-output.txt
+      - name: Summarise
+        if: ${{ !cancelled() && hashFiles('evals-report.json') != '' }}
+        run: uv run python -m evals.summary evals-report.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: ${{ !cancelled() && hashFiles('evals-report.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: evals-report
+          path: evals-report.json
+          retention-days: 30
