@@ -2,7 +2,8 @@
 
 from datetime import UTC, datetime
 
-from janus import graph_mail_service, models
+from janus import models
+from janus.mail import graph_mail_service
 
 
 class _FakeClient:

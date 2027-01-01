@@ -1,0 +1,12 @@
+# CODEMAP: `src/janus/mail/`
+
+Mail ingestion: from a mailbox to a filed mail.
+
+| Need | Start here |
+| --- | --- |
+| What a fetched mail is | `incoming_mail.py` (`IncomingMail`, `MailAttachment`) |
+| Rules, classification, follow-up steps | `processor.py` (`EmailProcessor`, `validate_regex`) |
+| IMAP mailboxes | `imap_service.py` |
+| Outlook mailboxes (Microsoft Graph) | `graph_mail_service.py` |
+
+Related: the worker that runs the monitors is `../workers/email.py`; what a model reads out of a mail is `../services/mail_analysis.py`; sending is `../services/email_sender.py`.

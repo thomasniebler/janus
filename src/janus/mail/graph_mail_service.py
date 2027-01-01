@@ -18,9 +18,10 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from janus import database, event_logger, imap_service, models
+from janus import database, event_logger, models
 from janus.connectors.microsoft_graph import MicrosoftGraphClient
-from janus.incoming_mail import IncomingMail
+from janus.mail import imap_service
+from janus.mail.incoming_mail import IncomingMail
 from janus.services import microsoft_connect_service
 from janus.services.oauth_connection_service import ConnectionUnusableError
 

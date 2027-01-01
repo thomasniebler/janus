@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 
 import pytest
 
-from janus import builtin_triggers, config, models, notifications, processor
+from janus import builtin_triggers, config, models, notifications
 from janus.agent_toolboxes.mail_processing import build_mail_processing_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.capability_profile import user_connected_capabilities
-from janus.incoming_mail import IncomingMail
+from janus.mail import processor
+from janus.mail.incoming_mail import IncomingMail
 from janus.trigger_events import EVENTS, TriggerEvent
 
 
@@ -165,7 +166,7 @@ def test_set_email_priority_records_reasoning_and_notifies_once(db, monkeypatch)
 
 def test_deciding_a_provisional_digest_marks_it_read_on_the_server(db, monkeypatch):
     """Only a provisional email that Janus files as DIGEST is marked read, like the synchronous path."""
-    from janus import imap_service
+    from janus.mail import imap_service
 
     user, account = _owner_with_mailbox(db)
     pending = _email(db, account, "<pending>")
@@ -223,7 +224,7 @@ class _FakeIMAPClient:
 
 def test_mark_message_read_refuses_a_rebuilt_mailbox(db, monkeypatch):
     """A changed UIDVALIDITY means the uid names another message, so nothing is flagged."""
-    from janus import imap_service
+    from janus.mail import imap_service
 
     _, account = _owner_with_mailbox(db)
     account.uid_validity = 7

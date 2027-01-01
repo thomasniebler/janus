@@ -6,7 +6,7 @@ belongs to exactly one :class:`TriggerSubsystem`, and carries a human label, a
 description, and the payload fields its producer sends. The same catalog is:
 
 * used by producers -- they emit a :class:`TriggerEvent` member, never a free
-  string (``processor.py`` emits :attr:`TriggerEvent.MAIL_RECEIVED`);
+  string (``mail/processor.py`` emits :attr:`TriggerEvent.MAIL_RECEIVED`);
 * used to validate definitions -- the API schema types ``event_type`` as
   :class:`TriggerEvent`, so an unknown event is rejected with 422, and
   :func:`janus.trigger_definition_service.normalize_definition_fields`
@@ -16,7 +16,7 @@ description, and the payload fields its producer sends. The same catalog is:
 
 Only events that are actually emitted belong here: a catalog entry nobody
 emits would let users build definitions that never fire. Producers today:
-``processor.py`` (mail), ``whatsapp_neonize.py`` (WhatsApp, JAN-361) and
+``mail/processor.py`` (mail), ``whatsapp_neonize.py`` (WhatsApp, JAN-361) and
 ``planner_service.py`` (planner, JAN-362), ``services/webhook_service.py``
 (webhooks, JAN-406) and ``services/telegram_service.py`` (Telegram, JAN-405). Add the member, its
 :class:`EventSpec`, and the producer's ``emit_event`` call in the same change.
