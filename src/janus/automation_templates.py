@@ -60,8 +60,9 @@ TEMPLATES: tuple[Template, ...] = (
             " picked mail of for_me with get_email_detail, and check memory for what is known about the sender or"
             " the matter.\n"
             "Then start exactly one conversation titled 'Mail waiting for an answer'. For each picked mail write"
-            " one line: who, what is open, and the answer or the reminder you suggest. Give options such as"
-            " 'Draft the replies' and 'Not now'.\n"
+            " one line: who, what is open, and the answer or the reminder you suggest. Name each mail of for_me"
+            " by its id ('mail 12'), so a reply can be drafted from that chat. Give options such as 'Draft the"
+            " replies' and 'Not now'.\n"
             "Never send or draft mail in this run, and never relabel mail. If the same mail was in yesterday's"
             " conversation and nothing changed, say so in one line instead of repeating it."
         ),

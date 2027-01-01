@@ -67,8 +67,14 @@ def used_by_automation(db: Session, user_id: int, definition_id: int, now: datet
 def reason_to_skip(
     db: Session, user_id: int, definition: models.TriggerDefinition | None, now: datetime | None = None
 ) -> str | None:
-    """Why a run must not start now, or ``None``: a limit is set and today's usage has reached it."""
-    budget = get(db, user_id)
+    """Why a run must not start now, or ``None``: a limit is set and today's usage has reached it.
+
+    Only reads: the worker's session stays open for the whole run, and a row created here would hold SQLite's
+    write lock until the run ends, so every tool that writes through a session of its own would wait and fail.
+    """
+    budget = db.query(models.AutomationBudget).filter(models.AutomationBudget.user_id == user_id).first()
+    if budget is None:
+        return None
     if budget.daily_tokens and used_today(db, user_id, now) >= budget.daily_tokens:
         return f"Skipped: the daily limit of {budget.daily_tokens:,} tokens for automations is used up."
     limit = budget.per_automation_daily_tokens
