@@ -107,6 +107,8 @@ export const overviewEntry = (fields: Partial<OverviewKnowledge> & Pick<Overview
   type: 'concept',
   topic_ids: [],
   can_delete: false,
+  group_id: null,
+  put_away: false,
   updated_at: '2026-12-30T07:38:00Z',
   page_id: null,
   written: true,
@@ -130,5 +132,31 @@ export const homeOverview: TopicsOverview = {
     overviewEntry({ id: 92, title: 'Clara Peters', type: 'person', page_id: 292 }),
     overviewEntry({ id: 93, title: 'Travel insurance', topic_ids: [7], page_id: 293 }),
     overviewEntry({ id: null, title: 'Old notes', type: 'page', page_id: 294 }),
+  ],
+  groups: [],
+  group_suggestions: [],
+};
+
+/** The same, with what Janus would do about the list. */
+export const suggestedOverview: TopicsOverview = {
+  ...homeOverview,
+  knowledge: [...homeOverview.knowledge, overviewEntry({ id: 94, title: 'Newsletter team', type: 'organization', page_id: 295 })],
+  group_suggestions: [
+    { id: 1, kind: 'group', name: 'Home and building', entry_ids: [90, 91] },
+    { id: 2, kind: 'group', name: 'Insurance and money', entry_ids: [93] },
+    { id: 3, kind: 'put_away', name: null, entry_ids: [94] },
+  ],
+};
+
+/** The same, sorted. */
+export const groupedOverview: TopicsOverview = {
+  ...homeOverview,
+  groups: [
+    { id: 1, name: 'Home and building' },
+    { id: 2, name: 'Insurance and money' },
+  ],
+  knowledge: [
+    ...homeOverview.knowledge.map((entry) => ({ ...entry, group_id: entry.id === 93 ? 2 : entry.id === 90 || entry.id === 91 ? 1 : null })),
+    overviewEntry({ id: 94, title: 'Newsletter team', type: 'organization', put_away: true }),
   ],
 };

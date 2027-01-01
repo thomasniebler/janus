@@ -150,8 +150,44 @@ class KnowledgeEntity(database.Base):
     description = Column(Text, nullable=True)
     #: The user created it or linked it to a topic: it stays when no source mentions it any more.
     kept = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: The group it stands under in the list of knowledge.
+    group_id = Column(Integer, ForeignKey("knowledge_groups.id", ondelete="SET NULL"), nullable=True, index=True)
+    #: Not worth a page: out of the list, without a page, still found by the search.
+    put_away = Column(Boolean, nullable=False, default=False, server_default="0")
+    #: When Janus last thought about a group for it, so it is asked once.
+    sorted_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class KnowledgeGroup(database.Base):
+    """A lasting area of knowledge, such as "Travel": one heading in the list of knowledge."""
+
+    __tablename__ = "knowledge_groups"
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_knowledge_groups_name"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class KnowledgeGroupSuggestion(database.Base):
+    """Entities Janus would put into one group, or put away; changes nothing until the user agrees."""
+
+    __tablename__ = "knowledge_group_suggestions"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: ``group`` or ``put_away``.
+    kind = Column(String(16), nullable=False)
+    #: The group's name; a group that has it already takes the entities in.
+    name = Column(String(80), nullable=True)
+    entity_ids = Column(JSON, nullable=False, default=list)
+    #: ``pending``, ``accepted`` or ``dismissed``.
+    status = Column(String(16), nullable=False, default="pending", server_default="pending")
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    decided_at = Column(DateTime, nullable=True)
 
 
 class TopicKnowledge(database.Base):

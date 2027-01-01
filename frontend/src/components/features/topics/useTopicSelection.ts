@@ -8,7 +8,10 @@ import type { WikiPageSummary } from '../../../types';
 /** What is open beside the list. */
 export type OpenItem = { kind: 'topic'; id: number } | { kind: 'entry'; id: number } | { kind: 'page'; id: number };
 
-export type ListView = 'topics' | 'knowledge';
+/** The two lists, and the groups Janus suggests for the second one. */
+export type ListView = 'topics' | 'knowledge' | 'groups';
+
+const isListView = (value: string | null): value is ListView => value === 'topics' || value === 'knowledge' || value === 'groups';
 
 /** The listed page a `[[name]]` link means: exact title (case-insensitive) or slug, never a fuzzy match. */
 const findWikiPage = (pages: WikiPageSummary[], name: string) => {
@@ -54,8 +57,7 @@ export const useTopicSelection = (overview: TopicsOverview | undefined) => {
   })();
 
   const requested = searchParams.get('view');
-  const view: ListView =
-    requested === 'knowledge' || requested === 'topics' ? requested : open && open.kind !== 'topic' ? 'knowledge' : 'topics';
+  const view: ListView = isListView(requested) ? requested : open && open.kind !== 'topic' ? 'knowledge' : 'topics';
 
   const go = (next: { open?: OpenItem | null; view?: ListView }) => {
     const params = new URLSearchParams({ tab: 'topics' });
@@ -73,7 +75,7 @@ export const useTopicSelection = (overview: TopicsOverview | undefined) => {
     openItem: (item: OpenItem) => go({ open: item }),
     openPage: (id: number) => go({ open: subjectOfPage(overview, id) }),
     /** Back to the list the open item is in. */
-    close: () => go({ open: null, view: view === 'knowledge' ? 'knowledge' : undefined }),
+    close: () => go({ open: null, view: view === 'topics' ? undefined : 'knowledge' }),
     showList: (next: ListView) => go({ view: next }),
   };
 };

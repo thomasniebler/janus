@@ -150,17 +150,18 @@ def create_page(db: Session, user_id: int, subject_type: str, subject_id: int) -
 
 
 def ensure_pages(db: Session, user_id: int) -> int:
-    """Creates missing pages for active or pinned topics and busy entities; returns how many. Flushes."""
+    """Creates missing pages for active or pinned topics and busy entities not put away; returns how many. Flushes."""
     topic = models.TrackedTopic
     topic_ids = db.scalars(
         select(topic.id).where(
             topic.user_id == user_id, or_(topic.status == models.TopicStatus.ACTIVE, topic.pinned.is_(True))
         )
     ).all()
-    mention = models.KnowledgeMention
+    mention, entity = models.KnowledgeMention, models.KnowledgeEntity
     entity_ids = db.scalars(
         select(mention.entity_id)
-        .where(mention.user_id == user_id)
+        .join(entity, entity.id == mention.entity_id)
+        .where(mention.user_id == user_id, entity.put_away.is_(False))
         .group_by(mention.entity_id)
         .having(func.count(mention.id) >= MIN_ENTITY_MENTIONS)
     ).all()

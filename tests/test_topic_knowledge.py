@@ -1,8 +1,10 @@
 """Tests for the links between topics and lasting knowledge, and the overview both lists are built from."""
 
+from datetime import timedelta
+
 import pytest
 
-from janus import models, security
+from janus import models, security, time_utils
 from janus.services import knowledge_graph, topic_knowledge, topic_links, wiki_hierarchy, wiki_service, wiki_synthesis
 from janus.services.topic_service import TopicService
 
@@ -228,3 +230,25 @@ def test_unknown_topic_has_no_suggestions(db, user):
     """Asking about a topic that is not there is an error, not an empty list."""
     with pytest.raises(topic_links.TopicLinkError):
         topic_knowledge.suggested(db, user.id, 999)
+
+
+def test_deleting_a_topic_deletes_its_text_and_keeps_what_was_linked(client, db, user):
+    """Also a text the user wrote goes, as the question before it says; the linked entry keeps its page."""
+    move, kanban = _topic(db, user, "Office move"), _entity(db, user, "Kanban", "concept")
+    page = wiki_service.create_page(db, user.id, wiki_service.TOPIC, move.id)
+    wiki_service.publish(db, page, "My own words", author=wiki_service.AUTHOR_USER)
+    db.commit()
+    topic_knowledge.link(db, user.id, move.id, kanban.id)
+    assert client.delete(f"/api/topics/{move.id}", headers=_headers(user)).status_code in (200, 204)
+    found = client.get("/api/topics/overview", headers=_headers(user)).json()
+    assert found["topics"] == [] and [row["title"] for row in found["knowledge"]] == ["Kanban"]
+    assert db.query(models.WikiPageRevision).count() == 0
+
+
+def test_a_topic_runs_again_when_its_snooze_is_over(client, db, user):
+    """Opening the page is enough; nothing else has to look at the topic first."""
+    past = time_utils.utcnow() - timedelta(hours=1)
+    _topic(db, user, "Tax return", status=models.TopicStatus.SNOOZED, snoozed_until=past)
+    _topic(db, user, "Garden", status=models.TopicStatus.SNOOZED, snoozed_until=past + timedelta(days=2))
+    found = _by_title(client.get("/api/topics/overview", headers=_headers(user)).json()["topics"])
+    assert (found["Tax return"]["status"], found["Garden"]["status"]) == ("active", "snoozed")

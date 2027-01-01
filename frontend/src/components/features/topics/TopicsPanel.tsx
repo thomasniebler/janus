@@ -6,7 +6,9 @@ import { kindLabel, searchOverview, type OverviewTopic, type TopicsOverview } fr
 import type { TopicStatus } from '../../../types';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
-import { KnowledgeList, KnowledgeRows } from './KnowledgeList';
+import { GroupReview } from './GroupReview';
+import { KnowledgeList } from './KnowledgeList';
+import { KnowledgeRows } from './KnowledgeRows';
 import { ListRow } from './listRows';
 import { FIRST_ROWS, statusLabels } from './topicWords';
 import { TopicList } from './TopicList';
@@ -95,6 +97,13 @@ type TopicsPanelProps = SharedProps & {
 /** One search over everything, and the switch between what is going on and what lasts. */
 export const TopicsPanel: React.FC<TopicsPanelProps> = ({ overview, open, onOpen, view, onView, query, onQuery, unfolded, onUnfold, onConfirm }) => {
   const shared = { overview, open, onOpen };
+  if (view === 'groups' && query.trim() === '') {
+    return (
+      <Card className="p-3">
+        <GroupReview overview={overview} onLeave={() => onView('knowledge')} />
+      </Card>
+    );
+  }
   return (
     <Card className="space-y-3 p-3">
       <Input aria-label="Search topics and knowledge" placeholder="Search topics, people, concepts" value={query} onChange={(event) => onQuery(event.target.value)} />
@@ -119,7 +128,7 @@ export const TopicsPanel: React.FC<TopicsPanelProps> = ({ overview, open, onOpen
           {view === 'topics' ? (
             <TopicList {...shared} unfolded={unfolded} onUnfold={onUnfold} onConfirm={onConfirm} />
           ) : (
-            <KnowledgeList entries={overview.knowledge} open={open} onOpen={onOpen} />
+            <KnowledgeList {...shared} onReview={() => onView('groups')} />
           )}
         </>
       )}

@@ -104,7 +104,7 @@ export const Running: Story = { decorators: [withQueryData(seed(overview))] };
 
 export const Knowledge: Story = { decorators: [withQueryData(seed(overview))], parameters: { route: '/memory?tab=topics&view=knowledge' } };
 
-export const NothingYet: Story = { decorators: [withQueryData(seed({ topics: [], knowledge: [] }))] };
+export const NothingYet: Story = { decorators: [withQueryData(seed({ topics: [], knowledge: [], groups: [], group_suggestions: [] }))] };
 
 export const SelectedAutoTopic: Story = {
   decorators: [withQueryData(seed(overview, hiringDetail))],

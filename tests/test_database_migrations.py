@@ -3331,6 +3331,42 @@ def test_written_skill_suggestions_migration_keeps_skills_and_gives_users_the_de
         engine.dispose()
 
 
+def test_knowledge_groups_migration_leaves_entries_ungrouped(tmp_path):
+    """Existing entries keep their data and mentions, stand in no group and are not put away; down and up again."""
+    database_url = f"sqlite:///{tmp_path / 'knowledge-groups.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    state = "SELECT name, kept, group_id, put_away, sorted_at FROM knowledge_entities"
+    try:
+        command.upgrade(alembic_config, "c4e8a2f6b1d9")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO knowledge_entities (id, user_id, entity_type, name, normalized_name, aliases, kept, "
+                    "created_at, updated_at) VALUES (7, 1, 'concept', 'Kanban', 'kanban', '[]', 1, "
+                    "'2026-12-01', '2026-12-01')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO knowledge_mentions (user_id, chunk_id, entity_id, created_at) "
+                    "VALUES (1, 3, 7, '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
+        with engine.connect() as connection:
+            assert tuple(connection.execute(text(state)).one()) == ("Kanban", 1, None, 0, None)
+            assert connection.execute(text("SELECT count(*) FROM knowledge_mentions")).scalar_one() == 1
+        command.downgrade(alembic_config, "c4e8a2f6b1d9")
+        with engine.connect() as connection:
+            assert not inspect(connection).has_table("knowledge_groups")
+            assert connection.execute(text("SELECT name, kept FROM knowledge_entities")).one() == ("Kanban", 1)
+        command.upgrade(alembic_config, "f5a9c3e7d2b4")
+    finally:
+        engine.dispose()
+
+
 def test_topic_knowledge_migration_links_what_was_filed_under_a_topic(tmp_path):
     """An entity page under a topic's page becomes a link and is kept; anything else stays as it was."""
     database_url = f"sqlite:///{tmp_path / 'topic-knowledge.db'}"

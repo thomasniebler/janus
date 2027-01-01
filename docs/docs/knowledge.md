@@ -110,7 +110,7 @@ Without an embedding model, search falls back to keyword matching.
 A topic is something going on, such as a project, a deal or a trip, and it ends one day. **Knowledge** is what stays: a concept, a person, a place, an organization. The Topics tab holds both, and the switch at the top of the list changes between them. Every topic and every knowledge entry has one page.
 
 - **Topics** lists the running topics, pinned ones first, then the latest. The arrow next to a topic shows its subtopics and its knowledge. **Watching**, **Snoozed**, **Finished** and **Ignored** are folded away below.
-- **Knowledge** lists the entries by date or name, and by kind.
+- **Knowledge** lists the entries under their [groups](#group-knowledge). Without groups it is one list, by date or name and by kind.
 - **The search** covers both lists and the text of the pages.
 - **New versions to check** names the pages for which Janus [proposes a new text](#reading-and-editing).
 
@@ -126,6 +126,22 @@ Knowledge can belong to any number of topics. It stays when a topic is finished 
 - Linking a topic files it under the other one as a **subtopic**. A topic sits under one other topic at most, so it moves there.
 
 What you link or create is kept even when no source mentions it. You can delete an entry as long as no source mentions it; otherwise Janus would find it again.
+
+### Group knowledge
+
+Groups are the headings of the Knowledge list, such as "Travel" or "Home and building". An entry is in one group at most.
+
+Janus suggests groups when at least 10 entries have none. **I can sort this list** appears above the entries; **Look at it** shows every suggested group:
+
+- Change its name, or take entries out with **×**.
+- **Use this group** or **No** answers one, **Use all groups** takes them all with your changes.
+- **Put away** is for entries that only came up in passing, such as the sender of a newsletter. They lose their text and leave the list, and the search still finds them. Janus never suggests this for what you linked, created or edited.
+
+Nothing moves before you answer, and Janus asks about each entry once. **Suggest groups for these**, under **Not in a group yet**, lets it think again.
+
+You can also do it by hand. An entry's page has **Put into a group**, which makes a new group when none has the name, and **Put away** or **Bring back**. Unfold a group to **Rename** or **Dissolve** it; its entries stay. Linking an entry that is put away to a topic brings it back.
+
+The suggestions come from the automation that [writes the pages](#writing-pages), so they need **Wiki synthesis** switched on. The utility model sees the names, kinds, short descriptions and topics of the entries.
 
 Janus uses active topics to group the digest, in the dashboard's topic widget, and as context in chat.
 
@@ -308,7 +324,7 @@ The **Entities** list below can be searched and filtered by type. Select an enti
 
 ## Page texts
 
-Janus can write the text of a page: for every active or pinned topic, and for every entity mentioned in at least five passages or linked by you. These pages are your wiki. Each text is Markdown written from the passages and memory facts behind its subject. Statements cite their sources with `[n]` markers.
+Janus can write the text of a page: for every active or pinned topic, and for every entity mentioned in at least five passages or linked by you, unless it is [put away](#group-knowledge). These pages are your wiki. Each text is Markdown written from the passages and memory facts behind its subject. Statements cite their sources with `[n]` markers.
 
 ### Writing pages
 
@@ -317,6 +333,7 @@ The **Wiki synthesis** switch behind the gear on the Topics tab turns the built-
 1. It creates missing pages.
 2. It finds pages whose inputs changed.
 3. It rewrites up to five of them with the utility model.
+4. It [suggests groups](#group-knowledge) for entries that have none.
 
 The same cloud-model warning as for entity extraction applies.
 

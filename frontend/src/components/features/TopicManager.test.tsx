@@ -117,6 +117,7 @@ describe('the lists', () => {
 
   it('shows long lists in steps', async () => {
     overviewIs({
+      ...homeOverview,
       topics: Array.from({ length: 50 }, (_, index) => overviewTopic({ id: index + 1, title: `Topic ${index + 1}` })),
       knowledge: Array.from({ length: 20 }, (_, index) => overviewEntry({ id: index + 1, title: `Concept ${index + 1}` })),
     });

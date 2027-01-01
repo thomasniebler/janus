@@ -38,11 +38,11 @@ export const LongKnowledge: Story = {
   args: {
     view: 'knowledge',
     open: null,
-    overview: { topics: [], knowledge: Array.from({ length: 60 }, (_, index) => overviewEntry({ id: index + 1, title: `Concept ${index + 1}` })) },
+    overview: { ...homeOverview, topics: [], knowledge: Array.from({ length: 60 }, (_, index) => overviewEntry({ id: index + 1, title: `Concept ${index + 1}` })) },
   },
 };
 
 /** One search covers both lists. */
 export const Searching: Story = { args: { query: 'insurance' } };
 
-export const Empty: Story = { args: { overview: { topics: [], knowledge: [] }, open: null } };
+export const Empty: Story = { args: { overview: { topics: [], knowledge: [], groups: [], group_suggestions: [] }, open: null } };

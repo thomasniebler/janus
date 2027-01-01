@@ -116,7 +116,7 @@ def link_entity(db: Session, user_id: int, topic_id: int, entity: models.Knowled
     link = models.TopicKnowledge
     if db.scalar(select(link.id).where(link.topic_id == topic_id, link.entity_id == entity.id)) is None:
         db.add(link(user_id=user_id, topic_id=topic_id, entity_id=entity.id))
-    entity.kept = True
+    entity.kept, entity.put_away = True, False
     db.flush()
 
 
@@ -208,10 +208,16 @@ def topic_tree_fields(topic: models.TrackedTopic) -> dict[str, Any]:
 
 
 def detach_topic(db: Session, topic: models.TrackedTopic) -> None:
-    """Lifts a topic's subtopics to its own parent before it is deleted (SQLite does not enforce ``SET NULL``)."""
+    """Before a topic is deleted: deletes its page and lifts its subtopics to its own parent.
+
+    SQLite does not enforce ``SET NULL``. Pages under the topic's page stay.
+    """
     db.execute(
         update(models.TrackedTopic).where(models.TrackedTopic.parent_id == topic.id).values(parent_id=topic.parent_id)
     )
+    page = _topic_page(db, topic.user_id, topic.id)
+    if page is not None:
+        wiki_service.delete_page(db, page)
 
 
 def relations(db: Session, page: models.WikiPage) -> dict[str, list[models.WikiPage]]:

@@ -20,4 +20,4 @@ export const OneOpen: Story = { args: { open: { kind: 'topic', id: 1 } } };
 
 export const EverythingUnfolded: Story = { args: { unfolded: 'all' } };
 
-export const Empty: Story = { args: { overview: { topics: [], knowledge: [] } } };
+export const Empty: Story = { args: { overview: { topics: [], knowledge: [], groups: [], group_suggestions: [] } } };

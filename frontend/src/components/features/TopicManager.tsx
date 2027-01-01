@@ -19,7 +19,7 @@ import { EMPTY_DRAFT, type NewEntryDraft } from './topics/topicWords';
 import { useTopicSelection } from './topics/useTopicSelection';
 import { useTopicsOverview } from './topics/useTopicsOverview';
 
-const EMPTY_OVERVIEW: TopicsOverview = { topics: [], knowledge: [] };
+const EMPTY_OVERVIEW: TopicsOverview = { topics: [], knowledge: [], groups: [], group_suggestions: [] };
 
 /** Refreshes every view a topic edit changes: the lists, the dashboard, and the open topic. */
 const TOPIC_VIEWS = [['topics'], ['dashboard'], ['topic-detail']];

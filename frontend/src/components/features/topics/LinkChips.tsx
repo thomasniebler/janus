@@ -16,11 +16,13 @@ type PickerProps = {
   onPick: (key: string) => void;
   /** Offers to make what was typed, when nothing has that name. */
   onCreate?: (name: string) => void;
+  /** What `onCreate` makes. */
+  createLabel?: string;
   disabled?: boolean;
 };
 
 /** Finds something by name to link it. */
-const LinkPicker: React.FC<PickerProps> = ({ label, options, onPick, onCreate, disabled }) => {
+const LinkPicker: React.FC<PickerProps> = ({ label, options, onPick, onCreate, createLabel = 'New concept', disabled }) => {
   const [query, setQuery] = useState('');
   const typed = query.trim();
   const found = options.filter((option) => option.title.toLowerCase().includes(typed.toLowerCase()));
@@ -46,7 +48,7 @@ const LinkPicker: React.FC<PickerProps> = ({ label, options, onPick, onCreate, d
       {found.length === 0 && !(onCreate && isNew) && <p className={`px-2 ${MUTED}`}>Nothing has this name.</p>}
       {onCreate && isNew && (
         <button type="button" className={`${ROW} text-primary`} disabled={disabled} onClick={() => onCreate(typed)}>
-          <Plus size={14} aria-hidden /> New concept “{typed}”
+          <Plus size={14} aria-hidden /> {createLabel} “{typed}”
         </button>
       )}
     </div>
@@ -58,14 +60,15 @@ type LinkChipsProps = Omit<PickerProps, 'label'> & {
   linked: Linkable[];
   empty: string;
   addLabel: string;
-  onOpen: (key: string) => void;
+  /** Left out for something without a page. */
+  onOpen?: (key: string) => void;
   onRemove: (key: string) => void;
   error?: string | null;
   children?: React.ReactNode;
 };
 
 /** What is linked, each with a way to open it and to take it out, and a search to link more. */
-export const LinkChips: React.FC<LinkChipsProps> = ({ title, linked, empty, addLabel, onOpen, onRemove, error, children, options, onPick, onCreate, disabled }) => {
+export const LinkChips: React.FC<LinkChipsProps> = ({ title, linked, empty, addLabel, onOpen, onRemove, error, children, options, onPick, onCreate, createLabel, disabled }) => {
   const [adding, setAdding] = useState(false);
   return (
     <section aria-label={title} className="space-y-2">
@@ -74,9 +77,13 @@ export const LinkChips: React.FC<LinkChipsProps> = ({ title, linked, empty, addL
       <ul aria-label={title} className="flex flex-wrap items-center gap-2">
         {linked.map(({ key, title: name, kind }) => (
           <li key={key} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-gray-200 px-2 py-1 text-sm dark:border-gray-700">
-            <button type="button" className="min-w-0 break-words text-left hover:text-primary" onClick={() => onOpen(key)}>
-              {name} <span className={`ml-1 ${MUTED}`}>{kind}</span>
-            </button>
+            {onOpen ? (
+              <button type="button" className="min-w-0 break-words text-left hover:text-primary" onClick={() => onOpen(key)}>
+                {name} <span className={`ml-1 ${MUTED}`}>{kind}</span>
+              </button>
+            ) : (
+              <span className="min-w-0 break-words">{name}</span>
+            )}
             <button type="button" aria-label={`Take out ${name}`} disabled={disabled} className="shrink-0 p-1 text-gray-500 hover:text-red-500" onClick={() => onRemove(key)}>
               <X size={12} aria-hidden />
             </button>
@@ -93,7 +100,7 @@ export const LinkChips: React.FC<LinkChipsProps> = ({ title, linked, empty, addL
           </button>
         </li>
       </ul>
-      {adding && <LinkPicker label={addLabel} options={options} onPick={onPick} onCreate={onCreate} disabled={disabled} />}
+      {adding && <LinkPicker label={addLabel} options={options} onPick={onPick} onCreate={onCreate} createLabel={createLabel} disabled={disabled} />}
       {error && (
         <p role="alert" className="text-sm text-red-500">
           {error}

@@ -411,6 +411,8 @@ def accept_suggestion(db: Session, user_id: int, suggestion_id: int) -> models.K
     survivor.aliases = [*(survivor.aliases or []), *dict.fromkeys(names)]
     survivor.description = survivor.description or duplicate.description
     survivor.kept = bool(survivor.kept or duplicate.kept)
+    survivor.group_id = survivor.group_id or duplicate.group_id
+    survivor.put_away = bool(survivor.put_away and duplicate.put_away)
     _move_topic_links(db, duplicate.id, survivor.id)
     db.flush()
     delete_entity(db, duplicate.id)

@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from janus import builtin_triggers, llm_service, models, trigger_definition_service
 from janus.services import knowledge_extraction as budget
-from janus.services import knowledge_retrieval, llm_messages, wiki_hierarchy, wiki_service
+from janus.services import knowledge_groups, knowledge_retrieval, llm_messages, wiki_hierarchy, wiki_service
 from janus.time_utils import utcnow
 
 #: Pages rewritten per run, passages per page, and pages checked for staleness per run.
@@ -340,11 +340,14 @@ class SynthesisSummary:
     proposed: int = 0
     stale_left: int = 0
     budget_reached: bool = False
+    #: Groups and entries to put away, suggested to the user.
+    groups_suggested: int = 0
     skipped: list[str] = field(default_factory=list)
 
     def text(self) -> str:
         """One line for the trigger run's output."""
-        if not (self.created or self.removed or self.cleared or self.published or self.proposed or self.budget_reached):
+        done = (self.created, self.removed, self.cleared, self.published, self.proposed, self.groups_suggested)
+        if not (any(done) or self.budget_reached):
             return "All wiki pages are up to date."
         line = (
             f"Wiki: {self.published} pages written, {self.proposed} rewrites proposed for pages you edited, "
@@ -352,6 +355,8 @@ class SynthesisSummary:
         )
         if self.cleared:
             line += f" {self.cleared} pages cleared because their sources are gone."
+        if self.groups_suggested:
+            line += f" {self.groups_suggested} groups suggested for the knowledge list."
         if self.budget_reached:
             line += f" Stopped: {BUDGET_REACHED}."
         elif self.stale_left:
@@ -434,6 +439,9 @@ def run_synthesis(db: Session, user_id: int, definition: models.TriggerDefinitio
             summary.published += 1
         page.checked_at = utcnow()
         db.commit()
+    if not summary.budget_reached:
+        sorting = knowledge_groups.suggest(db, user_id, definition)
+        summary.groups_suggested, summary.budget_reached = sorting.suggested, sorting.budget_reached
     return summary
 
 

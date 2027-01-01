@@ -6,6 +6,7 @@ The app, the user guide and Janus itself use one word for one thing. Code, table
 | --- | --- | --- |
 | **Topic** | Something going on in the user's life that ends one day, such as a move or a trip. | `TrackedTopic`, `topics` toolbox |
 | **Knowledge** | What lasts: a **concept**, person, place or other entry with its own page. It belongs to any number of topics and outlives them. | `KnowledgeEntity`, `TopicKnowledge`, `WikiPage` |
+| **Group** | A heading in the Knowledge list, such as "Travel". An entry is in one at most; an entry not worth a page is **put away**. | `KnowledgeGroup`, `KnowledgeEntity.put_away` |
 | **Task** | Something the user has to do, kept in Janus, Google Tasks or Microsoft To Do, or read from Jira. Never Janus's work. | `TaskRecord`, `PlannerTask`, `planner.local` |
 | **Thread** | One piece of Janus's work, with its own chat below the main chat. | `Conversation` with a `parent_id` |
 | **Main chat**, **chat** | The one lasting chat with Janus; any saved chat. | `Conversation`, `/api/conversations` |

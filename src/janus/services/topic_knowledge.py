@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import knowledge_graph, knowledge_provenance, wiki_hierarchy, wiki_service
+from janus.services import knowledge_graph, knowledge_groups, knowledge_provenance, wiki_hierarchy, wiki_service
 from janus.services.topic_links import TopicLinkError
 
 #: Entities offered for linking on a topic's page, the ones its mail mentions most.
@@ -59,7 +59,7 @@ def _in_use(db: Session, user_id: int) -> set[int]:
 
 
 def overview(db: Session, user_id: int) -> dict[str, Any]:
-    """Every topic and every knowledge entry with a page or a link, each with what the lists show.
+    """Every topic and every knowledge entry with a page, a link or a group, each with what the lists show.
 
     A page whose subject is gone but that the user edited is an entry of type ``page``.
     """
@@ -95,11 +95,13 @@ def overview(db: Session, user_id: int) -> dict[str, Any]:
             "type": row.entity_type,
             "topic_ids": topics_of[row.id],
             "can_delete": row.id not in in_use,
+            "group_id": row.group_id,
+            "put_away": row.put_away,
             "updated_at": _updated(pages.get((wiki_service.ENTITY, row.id)), row.updated_at),
             **page_fields(wiki_service.ENTITY, row.id),
         }
         for row in entities
-        if row.kept or (wiki_service.ENTITY, row.id) in pages
+        if row.kept or row.put_away or row.group_id is not None or (wiki_service.ENTITY, row.id) in pages
     ]
     known = {(wiki_service.TOPIC, row.id) for row in topics} | {(wiki_service.ENTITY, row.id) for row in entities}
     knowledge += [
@@ -109,6 +111,8 @@ def overview(db: Session, user_id: int) -> dict[str, Any]:
             "type": "page",
             "topic_ids": [],
             "can_delete": False,
+            "group_id": None,
+            "put_away": False,
             "updated_at": page.updated_at,
             "page_id": page.id,
             "written": bool(page.body),
@@ -133,6 +137,8 @@ def overview(db: Session, user_id: int) -> dict[str, Any]:
             for row in topics
         ],
         "knowledge": knowledge,
+        "groups": [{"id": row.id, "name": row.name} for row in knowledge_groups.list_groups(db, user_id)],
+        "group_suggestions": knowledge_groups.open_suggestions(db, user_id),
     }
 
 
@@ -184,7 +190,7 @@ def create_concept(db: Session, user_id: int, name: str, topic_id: int | None = 
         kind = models.KnowledgeEntityType.CONCEPT.value
         resolver = knowledge_graph.EntityResolver(db, user_id)
         entity = resolver.resolve(cleaned, kind, [], None, knowledge_graph.ApplyResult())
-    entity.kept = True
+    entity.kept, entity.put_away = True, False
     wiki_service.create_page(db, user_id, wiki_service.ENTITY, entity.id)
     if topic is not None:
         wiki_hierarchy.link_entity(db, user_id, topic.id, entity)

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import topics as topic_schemas
-from janus.services import artifacts, topic_backfill, topic_knowledge, topic_links
+from janus.services import artifacts, knowledge_groups, topic_backfill, topic_knowledge, topic_links
 from janus.services.topic_service import TOPIC_UPDATE_UNSET, TopicService
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
@@ -44,6 +44,7 @@ def get_overview(
     user: models.User = Depends(security.get_current_user),
 ):
     """Every topic and every knowledge entry, and which belong together."""
+    TopicService(db).refresh_expired_snoozes(user.id)
     return topic_knowledge.overview(db, user.id)
 
 
@@ -61,6 +62,72 @@ def create_knowledge(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     return {"id": entity.id, "title": entity.name, "type": entity.entity_type}
+
+
+@router.post("/knowledge/groups/decisions", status_code=status.HTTP_204_NO_CONTENT)
+def decide_groups(
+    payload: topic_schemas.GroupDecisions,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Accept or dismiss suggested groups, all or none of them."""
+    try:
+        knowledge_groups.decide(
+            db, user.id, [knowledge_groups.Decision(**row.model_dump()) for row in payload.decisions]
+        )
+    except knowledge_groups.GroupError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/knowledge/groups/again", response_model=topic_schemas.SortingAgain)
+def sort_again(
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Let Janus think again about the entries without a group, with its next run."""
+    return knowledge_groups.ask_again(db, user.id)
+
+
+@router.patch("/knowledge/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+def rename_group(
+    group_id: int,
+    payload: topic_schemas.GroupName,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Rename a group; one that has the name already takes its entries in."""
+    try:
+        knowledge_groups.rename(db, user.id, group_id, payload.name)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.delete("/knowledge/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_group(
+    group_id: int,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Dissolve a group; its entries stay, without a group."""
+    try:
+        knowledge_groups.dissolve(db, user.id, group_id)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.put("/knowledge/{entity_id}/place", status_code=status.HTTP_204_NO_CONTENT)
+def place_knowledge(
+    entity_id: int,
+    payload: topic_schemas.EntryPlace,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Put an entry into a group, into none, or away."""
+    try:
+        knowledge_groups.place(db, user.id, entity_id, group=payload.group, put_away=payload.put_away)
+    except knowledge_groups.GroupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.delete("/knowledge/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
