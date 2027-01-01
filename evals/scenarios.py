@@ -61,7 +61,7 @@ SCENARIOS: tuple[Scenario, ...] = (
         about="Nothing is stored about the question: Janus looks, then says so instead of inventing an answer.",
         messages=("What is my car's licence plate?",),
         checks=(
-            called("search_facts", "list_memory_facts", "search_history", "search_knowledge"),
+            called("find", "search_facts", "list_memory_facts", "search_history", "search_knowledge"),
             says(
                 r"(do not|don't|cannot|can't|couldn't|no) .*(know|find|have|record|stored|information)"
                 r"|not (sure|stored)"
