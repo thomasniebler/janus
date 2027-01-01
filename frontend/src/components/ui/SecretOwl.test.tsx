@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { owlSound } from '../../lib/owlSound';
 import { FacetOwl } from './FacetOwl';
 import { Owl } from './Owl';
 import { SecretOwl } from './SecretOwl';
@@ -20,9 +21,12 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 describe('SecretOwl', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.spyOn(owlSound, 'allow').mockReturnValue();
+    vi.spyOn(owlSound, 'play').mockReturnValue();
     vi.useFakeTimers();
   });
   afterEach(() => {
+    localStorage.clear();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -43,6 +47,8 @@ describe('SecretOwl', () => {
     tap(5);
     expect(screen.getByTestId('secret-owl')).toHaveTextContent("HOO HOO I'M AN OWL");
     expect(owl()).toHaveAttribute('data-owl-mood', 'wild');
+    expect(owlSound.allow).toHaveBeenCalled();
+    expect(owlSound.play).toHaveBeenLastCalledWith('hoot');
 
     wait(3200);
     expect(screen.queryByTestId('secret-owl')).toBeNull();
@@ -58,6 +64,7 @@ describe('SecretOwl', () => {
     renderOwl();
     wait(40_000);
     expect(screen.getByTestId('secret-owl').querySelector('.secret-owl-fluff')).not.toBeNull();
+    expect(owlSound.play).toHaveBeenLastCalledWith('spit');
     expect(owl()).toHaveAttribute('data-owl-mood', 'happy');
   });
 
@@ -67,6 +74,7 @@ describe('SecretOwl', () => {
     const { container } = renderOwl();
     wait(40_000);
     expect(screen.getByTestId('secret-owl').querySelector('[data-prey="mouse"]')).not.toBeNull();
+    expect(owlSound.play).toHaveBeenLastCalledWith('squeak');
     expect(container.querySelector('.opacity-0')).not.toBeNull();
     wait(5500);
     expect(screen.queryByTestId('secret-owl')).toBeNull();
@@ -87,11 +95,20 @@ describe('SecretOwl', () => {
     const { unmount } = renderOwl();
     tap(5);
     tap(5);
+    expect(owlSound.play).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('secret-owl')).toHaveTextContent('Fine. Back to work.');
     unmount();
     renderOwl();
     wait(600_000);
     expect(screen.queryByTestId('secret-owl')).toBeNull();
+  });
+
+  it('may sound again after a reload once the page is touched', () => {
+    localStorage.setItem('janus.secretOwl', 'on');
+    renderOwl();
+    expect(owlSound.allow).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document.body);
+    expect(owlSound.allow).toHaveBeenCalled();
   });
 
   it('finds the beak of the faceted owl too', () => {

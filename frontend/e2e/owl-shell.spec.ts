@@ -104,6 +104,20 @@ test.describe('Owl shell (UIv4)', () => {
     }
   });
 
+  test('the secret owl can be heard', async ({ page }) => {
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
+    await page.addInitScript(() => {
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+        document.documentElement.dataset.owlAudio = this.context.state;
+        start.call(this, when);
+      };
+    });
+    await page.goto('/now');
+    await page.locator('svg[data-owl-mood]').first().click({ clickCount: 5 });
+    await expect(page.locator('html')).toHaveAttribute('data-owl-audio', /running|suspended/);
+  });
+
   test('in its secret mode the owl chases a word of the page', async ({ page }) => {
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.clock.install();

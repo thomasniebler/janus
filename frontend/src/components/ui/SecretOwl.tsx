@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { owlSound, type OwlSound } from '../../lib/owlSound';
 import { pickPageWord } from '../../lib/pageWord';
 import { isSecretOwlOn, rememberSecretOwl } from '../../lib/secretOwl';
 import type { OwlMood } from './Owl';
@@ -37,6 +38,12 @@ const huntScene = (owl: HTMLElement): Scene => {
 
 const MOOD_IN_ACT: Partial<Record<Scene['act'], OwlMood>> = { hoot: 'wild', hunt: 'alert' };
 
+const soundOf = (scene: Scene): OwlSound | null => {
+  if (scene.act === 'hoot') return 'hoot';
+  if (scene.act === 'fluff') return 'spit';
+  return scene.act === 'hunt' && scene.prey.kind === 'mouse' ? 'squeak' : null;
+};
+
 interface SecretOwlProps {
   /** What the owl shows when it behaves. */
   mood: OwlMood;
@@ -48,7 +55,7 @@ interface SecretOwlProps {
 
 /**
  * An easter egg around an owl: in its secret mode it hoots, spits out balls of fluff, or leaves
- * its place to chase a mouse or a word across the page. Pure decoration.
+ * its place to chase a mouse or a word across the page, each with its sound. Pure decoration.
  */
 export const SecretOwl: React.FC<SecretOwlProps> = ({ mood, className, children }) => {
   const owlRef = useRef<HTMLSpanElement>(null);
@@ -60,7 +67,10 @@ export const SecretOwl: React.FC<SecretOwlProps> = ({ mood, className, children 
     const owl = owlRef.current;
     const beak = owl?.querySelector('[data-owl-beak]')?.getBoundingClientRect();
     if (!owl || !beak) return;
-    setScene(act === 'hunt' ? huntScene(owl) : { act, beak: { x: beak.left + beak.width / 2, y: beak.bottom } });
+    const next: Scene = act === 'hunt' ? huntScene(owl) : { act, beak: { x: beak.left + beak.width / 2, y: beak.bottom } };
+    setScene(next);
+    const sound = soundOf(next);
+    if (sound) owlSound.play(sound);
   };
 
   useEffect(() => {
@@ -74,11 +84,20 @@ export const SecretOwl: React.FC<SecretOwlProps> = ({ mood, className, children 
     return () => clearTimeout(timer);
   }, [isOn, scene]);
 
+  // After a reload the browser is mute until the first tap or key press anywhere on the page.
+  useEffect(() => {
+    if (!isOn) return undefined;
+    const gestures = ['pointerup', 'keydown'] as const;
+    gestures.forEach((gesture) => document.addEventListener(gesture, owlSound.allow));
+    return () => gestures.forEach((gesture) => document.removeEventListener(gesture, owlSound.allow));
+  }, [isOn]);
+
   const handleTap = () => {
     const now = Date.now();
     tapsRef.current = [...tapsRef.current.filter((tap) => now - tap < TAP_WINDOW_MS), now];
     if (tapsRef.current.length < TAPS) return;
     tapsRef.current = [];
+    owlSound.allow();
     rememberSecretOwl(!isOn);
     setIsOn(!isOn);
     play(isOn ? 'goodbye' : 'hoot');
