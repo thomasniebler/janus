@@ -104,6 +104,20 @@ test.describe('Owl shell (UIv4)', () => {
     }
   });
 
+  test('warning and error colours of shared components stay readable on the light ground', async ({ page }) => {
+    await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
+    await page.goto('/day');
+    const colours = await page.evaluate(() =>
+      ['text-red-400', 'text-amber-400'].map((name) => {
+        const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: name }));
+        const colour = getComputedStyle(probe).color;
+        probe.remove();
+        return colour;
+      }),
+    );
+    expect(colours).toEqual(['rgb(179, 38, 30)', 'rgb(138, 75, 0)']);
+  });
+
   test('the secret owl can be heard', async ({ page }) => {
     await api(page, 'patch', '/api/auth/me/ui-preference', { ui_version: 'v4' });
     await page.addInitScript(() => {

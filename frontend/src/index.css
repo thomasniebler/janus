@@ -73,8 +73,8 @@
 @variant uiv5 (&:where(.ui-v5, .ui-v5 *));
 
 /* Surface tokens consumed by the shared `components/ui` primitives. The primitives
-   set these through inline styles (which no class can override), so the UIv1 and
-   UIv2 looks are swapped by redefining the variables rather than by forking. */
+   set these through inline styles (which no class can override), so the
+   looks are swapped by redefining the variables rather than by forking. */
 :root {
   --janus-card-bg: rgba(8, 20, 56, 0.55);
   --janus-card-border: rgba(99, 160, 255, 0.14);
@@ -390,6 +390,102 @@
   .uiv2-caret,
   .uiv2-beacon {
     animation: none;
+  }
+}
+
+/* ===================================================================== *
+ * UIv4 — "Owl".
+ *
+ * Everything below is scoped to `.ui-v4`: big round shapes, Fredoka type and
+ * a plum owl whose eyes are instruments. It is the only light shell.
+ * ===================================================================== */
+
+.ui-v4 h1,
+.ui-v4 h2,
+.ui-v4 h3 {
+  letter-spacing: 0;
+}
+
+.ui-v4 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ui-v4 select,
+.ui-v4 textarea {
+  background-color: #fffdf8;
+  border-color: var(--color-gray-300);
+  color: var(--color-v4-ink);
+}
+
+/* Colours some shared components pick for dark grounds only. */
+.ui-v4 :is(.text-amber-300, .text-amber-400) {
+  color: #8a4b00;
+}
+.ui-v4 :is(.text-red-300, .text-red-400) {
+  color: #b3261e;
+}
+.ui-v4 :is(.text-green-300, .text-emerald-300) {
+  color: #1f6b3a;
+}
+.ui-v4 [class*="border-white/"] {
+  border-color: var(--color-gray-200);
+}
+
+.ui-v4 :is(input, select, textarea):focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+.ui-v4 ::selection {
+  background: var(--color-v4-yellow);
+  color: var(--color-v4-ink);
+}
+
+.ui-v4 :focus-visible {
+  outline: 3px solid var(--color-v4-ink);
+  outline-offset: 2px;
+}
+
+/* The owl blinks now and then, and looks around while Janus works. */
+.uiv4-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uiv4-blink 7s ease-in-out infinite;
+}
+
+.uiv4-look {
+  animation: uiv4-look 3.2s ease-in-out infinite;
+}
+
+@keyframes uiv4-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+.facet-owl-look {
+  animation: facet-owl-look 3.2s ease-in-out infinite;
+}
+
+@keyframes facet-owl-look {
+  0%,
+  100% {
+    transform: translate(-8px, -8px);
+  }
+  50% {
+    transform: translate(8px, -8px);
+  }
+}
+
+@keyframes uiv4-look {
+  0%,
+  100% {
+    transform: translate(-16px, -20px);
+  }
+  50% {
+    transform: translate(16px, -20px);
   }
 }
 
