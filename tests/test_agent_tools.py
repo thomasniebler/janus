@@ -113,6 +113,7 @@ def test_build_tool_set_gates_on_real_connections(db):
         "list_artifacts",
         "read_artifact",
         "search_knowledge",
+        "find",
         "get_entity",
         "list_wiki",
         "read_wiki",

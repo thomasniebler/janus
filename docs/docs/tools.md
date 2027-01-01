@@ -195,6 +195,7 @@ never when it is off, not even on an automation that lists them.
 Janus does not offer the model every allowed toolbox.
 
 **In chat** every message gets the same small set: memory, knowledge search,
+the one search over everything,
 your tasks and reading mail, besides *Core tools*, *Janus documentation*,
 *Threads* and *UI blocks*. Janus loads any other toolbox itself with
 `request_tools` the moment it needs it, and goes on in the same reply. What it
@@ -484,6 +485,16 @@ Janus creates are kept without it. Nothing in this toolbox deletes anything.
 
 `knowledge` · never. Search everything Janus ingested, and look up extracted
 people, organizations and projects with their relations.
+
+## Search everything
+
+`find` · never. One search over what Janus has stored: mail, finished chats and
+threads, tasks, topics, WhatsApp, memory and knowledge. Janus starts here when
+it does not know where something is, and gets the best hit of every source
+first. The tool adds no access of its own: a source is only asked when its own
+toolbox is available in that run, and the answer names every source that was
+not asked or failed. Mail that Janus has not stored is found with
+[Read mail](#read-mail).
 
 ## Read Google Drive
 

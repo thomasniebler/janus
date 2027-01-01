@@ -141,6 +141,7 @@ def test_default_registry_preserves_existing_toolbox_order():
         "topics",
         "artifacts",
         "knowledge",
+        "find",
         "wiki",
         "wiki.propose",
         "triggers",

@@ -78,6 +78,7 @@ PLACEMENTS: dict[str, ToolPlacement] = {
     "topics": _P("knowledge", "Topics", "Read and write"),
     "artifacts": _P("knowledge", "Artifacts", "Read and write"),
     "knowledge": _P("knowledge", "Knowledge search", "Search"),
+    "find": _P("knowledge", "Search everything", "Search"),
     "drive": _P("knowledge", "Google Drive", "Search and read"),
     "drive.write": _P("knowledge", "Google Drive", "Change Docs and Sheets"),
     "wiki": _P("knowledge", "Wiki", "Read"),
