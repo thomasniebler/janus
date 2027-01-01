@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.43.1](https://github.com/thomasniebler/janus/compare/v1.43.0...v1.43.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **chat:** stop the server from crashing when Janus uses several tools at once ([#260](https://github.com/thomasniebler/janus/issues/260)) ([e6484c7](https://github.com/thomasniebler/janus/commit/e6484c778bb95af197ac9876a6a6c659e2a319b9))
+
 ## [1.43.0](https://github.com/thomasniebler/janus/compare/v1.42.0...v1.43.0) (2027-01-01)
 
 

@@ -1,43 +1,35 @@
-"""Web Push subscriptions and the inbox notifications sent to them.
+"""Web Push subscriptions and the notifications sent to them.
 
 A subscription belongs to one user and one browser. :meth:`PushSubscriptionService.notify_new_items`
-compares the owner's open inbox (:class:`~janus.services.inbox_service.InboxService`) with the keys the
-device was last told about and pushes one notification per new item. The inbox stays the single source of
-what waits for the user, so every source it lists is announced without knowing about push.
+compares what the user could be told now (``services/push_notices.py``) with the keys the device was last told
+about and pushes one notification per new notice. What still waits for the user is then repeated after growing
+pauses (:data:`REMIND_AFTER`), until it is settled or the reminders are used up.
 
-The payload carries the item's kind and title (untrusted plain text, already cut by the inbox). It is
-encrypted to the browser's keys (``services/web_push.py``); the push service relays it without reading it.
+The payload carries a title and a body (untrusted plain text, already cut). It is encrypted to the browser's
+keys (``services/web_push.py``); the push service relays it without reading it.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 from janus import models
-from janus.schemas.inbox import InboxItem
-from janus.services import vacation_service, web_push
+from janus.services import push_notices, push_preferences, vacation_service, web_push
 from janus.services.base import BaseService
-from janus.services.inbox_service import InboxService
-from janus.time_utils import utcnow
+from janus.services.push_notices import Notice
+from janus.time_utils import to_naive_utc, utcnow
 
 MAX_SUBSCRIPTIONS = 10
 MAX_NAME_CHARS = 80
-#: New items announced one by one in a check; more than this become one summary notification.
+#: New notices announced one by one in a check; more than this become one summary notification.
 MAX_SINGLE_NOTIFICATIONS = 3
-#: Consecutive failed checks after which the unsent items are given up (the subscription stays).
+#: Consecutive failed checks after which the unsent notices are given up (the subscription stays).
 MAX_FAILED_CHECKS = 3
-
-KIND_TITLES: dict[str, str] = {
-    "chat_approval": "Janus needs your approval",
-    "coach_question": "Your coach",
-    "conversation": "Janus wrote to you",
-    "planner_suggestion": "Planner suggestion",
-    "trigger_proposal": "Automation proposal",
-    "peer_question": "Question from a peer",
-    "vacation_proposal": "Turn on vacation mode?",
-}
+#: The pause before each reminder, counted from the notification before it. After the last one Janus gives up.
+REMIND_AFTER = (timedelta(hours=1), timedelta(hours=3), timedelta(days=1), timedelta(days=1), timedelta(days=1))
 
 Sender = Callable[[str, str, str, dict[str, Any]], web_push.PushResult]
 
@@ -46,35 +38,79 @@ class PushSubscriptionError(ValueError):
     """A subscription that cannot be stored; the message is shown to the user."""
 
 
-def item_key(item: InboxItem) -> str:
-    """Return the key an inbox item is remembered by."""
-    return f"{item.kind}:{item.id}"
-
-
-def messages_for(new_items: list[InboxItem], open_count: int) -> list[dict[str, Any]]:
-    """Return the notification payloads for ``new_items`` (newest first), as the service worker reads them."""
-    if not new_items:
+def messages_for(
+    notices: list[Notice], open_count: int, *, is_reminder: bool = False
+) -> list[tuple[dict[str, Any], list[Notice]]]:
+    """The payloads for ``notices`` (newest first) as the service worker reads them, each with what it covers."""
+    if not notices:
         return []
-    if len(new_items) > MAX_SINGLE_NOTIFICATIONS:
-        return [
-            {
-                "title": "Janus",
-                "body": f"{len(new_items)} new items are waiting for you.",
-                "url": "/",
-                "tag": "janus-inbox",
-                "badge": open_count,
-            }
-        ]
-    return [
-        {
-            "title": KIND_TITLES.get(item.kind, "Janus"),
-            "body": item.title,
-            "url": item.open_url,
-            "tag": item_key(item),
+    if len(notices) > MAX_SINGLE_NOTIFICATIONS:
+        urls = {notice.url for notice in notices}
+        what = "things still wait" if is_reminder else "new items are waiting"
+        summary = {
+            "title": "Janus",
+            "body": f"{len(notices)} {what} for you.",
+            "url": urls.pop() if len(urls) == 1 else "/",
+            "tag": "janus-reminders" if is_reminder else "janus-inbox",
             "badge": open_count,
         }
-        for item in reversed(new_items)  # oldest first, so the newest ends on top
+        return [(summary, notices)]
+    return [
+        (
+            {
+                "title": f"Reminder: {notice.title}" if is_reminder else notice.title,
+                "body": notice.body,
+                "url": notice.url,
+                "tag": notice.key,
+                "badge": open_count,
+            },
+            [notice],
+        )
+        for notice in reversed(notices)  # oldest first, so the newest ends on top
     ]
+
+
+class _DeviceMemory:
+    """What one device has been told: its baseline and its reminders, read from and written to the row."""
+
+    def __init__(self, record: models.PushSubscription) -> None:
+        self.record = record
+        self.is_new = record.seen_keys is None
+        self.seen: set[str] = set(json.loads(record.seen_keys or "[]"))
+        self.watched: set[str] = set(json.loads(record.watched_occasions or "[]"))
+        self.reminders: dict[str, dict[str, Any]] = json.loads(record.reminders or "{}")
+
+    def take_baseline(self, notices: list[Notice], occasions: set[str]) -> None:
+        """Count what already waits as known, for a new device and for an occasion that was just switched on."""
+        known = set() if self.is_new else self.watched
+        self.seen |= {notice.key for notice in notices if notice.occasion in occasions - known}
+        self.watched = occasions
+
+    def told(self, notices: list[Notice], now: datetime, *, is_reminder: bool) -> None:
+        """Remember that the device was shown ``notices``."""
+        for notice in notices:
+            self.seen.add(notice.key)
+            if notice.is_reminded:
+                count = self.reminders.get(notice.key, {}).get("count", 0) + 1 if is_reminder else 0
+                self.reminders[notice.key] = {"count": count, "at": now.isoformat()}
+
+    def to_remind(self, notices: list[Notice], now: datetime) -> list[Notice]:
+        """The open notices whose next reminder is due."""
+        due = []
+        for notice in notices:
+            state = self.reminders.get(notice.key)
+            if state is None or state["count"] >= len(REMIND_AFTER):
+                continue
+            if now - datetime.fromisoformat(state["at"]) >= REMIND_AFTER[state["count"]]:
+                due.append(notice)
+        return due
+
+    def save(self, notices: list[Notice]) -> None:
+        """Write back what is still listed; a settled notice is forgotten."""
+        keys = [notice.key for notice in notices]
+        self.record.seen_keys = json.dumps([key for key in keys if key in self.seen])
+        self.record.watched_occasions = json.dumps(sorted(self.watched))
+        self.record.reminders = json.dumps({key: self.reminders[key] for key in keys if key in self.reminders})
 
 
 class PushSubscriptionService(BaseService):
@@ -115,6 +151,7 @@ class PushSubscriptionService(BaseService):
         record.p256dh = p256dh
         record.auth = auth
         record.seen_keys = None
+        record.reminders = "{}"
         record.failure_count = 0
         record.last_error = None
         self.db.commit()
@@ -166,48 +203,60 @@ class PushSubscriptionService(BaseService):
         rows = self.db.query(models.PushSubscription.user_id).distinct().all()
         return sorted(row[0] for row in rows)
 
-    def notify_new_items(self, user: models.User, sender: Sender | None = None) -> int:
-        """Push the owner's new inbox items to each of their devices; return how many notifications went out."""
+    def notify_new_items(self, user: models.User, sender: Sender | None = None, *, now: datetime | None = None) -> int:
+        """Push what is new, and what is due again, to the owner's devices; return how many notifications went out."""
         subscriptions = self.list_subscriptions(user.id)
         if not subscriptions:
             return 0
-        items = InboxService(self.db).list_items(user)
-        keys = [item_key(item) for item in items]
+        now = to_naive_utc(now or utcnow())
+        preferences = push_preferences.get(self.db, user.id)
+        occasions = push_preferences.enabled_occasions(preferences)
+        notices = push_notices.collect(self.db, user, occasions, now)
+        # What arrives during a vacation is announced once, by the digest.
+        is_away = vacation_service.is_away(self.db, user.id)
+        is_silent = is_away or push_preferences.is_quiet(self.db, preferences, now)
         sent = 0
-        if vacation_service.is_away(self.db, user.id):
-            # What arrives during a vacation is announced once, by the digest.
-            for record in subscriptions:
-                record.seen_keys = json.dumps(keys)
-            self.db.commit()
-            return 0
         for record in subscriptions:
-            sent += self._notify_one(record, items, keys, sender or web_push.send)
+            memory = _DeviceMemory(record)
+            memory.take_baseline(notices, occasions)
+            if is_away:
+                memory.seen, memory.reminders = {notice.key for notice in notices}, {}
+            if not is_silent and not memory.is_new:
+                count, is_gone = self._notify_one(memory, notices, sender or web_push.send, now, preferences.remind)
+                sent += count
+                if is_gone:
+                    self.db.delete(record)
+                    continue
+            memory.save(notices)
         self.db.commit()
         return sent
 
     def _notify_one(
-        self, record: models.PushSubscription, items: list[InboxItem], keys: list[str], sender: Sender
-    ) -> int:
-        if record.seen_keys is None:
-            # The first check only records what was already waiting.
-            record.seen_keys = json.dumps(keys)
-            return 0
-        seen = set(json.loads(record.seen_keys))
-        new_items = [item for item in items if item_key(item) not in seen]
+        self, memory: _DeviceMemory, notices: list[Notice], sender: Sender, now: datetime, remind: bool
+    ) -> tuple[int, bool]:
+        """Push to one device; return how many notifications went out and whether the device is gone."""
+        record = memory.record
+        # Mail is not "open": nothing but reading it elsewhere would take it off the badge.
+        open_count = sum(notice.occasion != "mail" and not notice.is_held for notice in notices)
+        fresh = [notice for notice in notices if notice.key not in memory.seen and not notice.is_held]
+        again = memory.to_remind(notices, now) if remind else []
+        batches = [(False, *entry) for entry in messages_for(fresh, open_count)]
+        batches += [(True, *entry) for entry in messages_for(again, open_count, is_reminder=True)]
         sent = 0
-        for message in messages_for(new_items, len(items)):
+        for index, (is_reminder, message, covered) in enumerate(batches):
             result = sender(record.endpoint, record.p256dh, record.auth, message)
             self._record(record, result)
             if result.gone:
-                self.db.delete(record)
-                return sent
+                return sent, True
             if not result.ok:
-                if record.failure_count < MAX_FAILED_CHECKS:
-                    return sent  # keep the baseline: the next check tries these items again
-                break  # give these items up, so one broken device does not retry forever
+                if record.failure_count >= MAX_FAILED_CHECKS:
+                    # Give these up, so one broken device does not retry forever.
+                    for skipped_reminder, _message, skipped in batches[index:]:
+                        memory.told(skipped, now, is_reminder=skipped_reminder)
+                break  # otherwise the next check tries the rest again
+            memory.told(covered, now, is_reminder=is_reminder)
             sent += 1
-        record.seen_keys = json.dumps(keys)
-        return sent
+        return sent, False
 
     @staticmethod
     def _record(record: models.PushSubscription, result: web_push.PushResult) -> None:
@@ -221,10 +270,9 @@ class PushSubscriptionService(BaseService):
 
 
 __all__ = [
-    "KIND_TITLES",
     "MAX_SUBSCRIPTIONS",
+    "REMIND_AFTER",
     "PushSubscriptionError",
     "PushSubscriptionService",
-    "item_key",
     "messages_for",
 ]

@@ -1,7 +1,7 @@
 """Replies Janus still owes in threads, so a restart picks them up again.
 
 Revision ID: b3d7f1a5c9e2
-Revises: a9c4e6b2d8f1
+Revises: c3e7b1f5a9d2
 Create Date: 2027-01-01 12:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b3d7f1a5c9e2"
-down_revision: str | Sequence[str] | None = "a9c4e6b2d8f1"
+down_revision: str | Sequence[str] | None = "c3e7b1f5a9d2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

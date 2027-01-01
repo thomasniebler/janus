@@ -19,6 +19,19 @@ const pushTestResultSchema = z.looseObject({
   error: z.string().nullable().default(null),
 });
 
+const pushPreferencesSchema = z.looseObject({
+  replies: z.boolean(),
+  questions: z.boolean(),
+  tasks: z.boolean(),
+  mail: z.boolean(),
+  remind: z.boolean(),
+  quiet_start_hour: z.number(),
+  quiet_end_hour: z.number(),
+  timezone: z.string(),
+});
+
+/** What the devices are notified about besides the action inbox; `timezone` is the clock of the quiet hours. */
+export type PushPreferences = z.infer<typeof pushPreferencesSchema>;
 export type PushSubscriptionInfo = z.infer<typeof pushSubscriptionSchema>;
 export type PushTestResult = z.infer<typeof pushTestResultSchema>;
 
@@ -29,7 +42,7 @@ export interface PushSubscriptionRequest {
   keys: { p256dh: string; auth: string };
 }
 
-/** Web Push subscriptions: browsers and Home Screen web apps that get inbox notifications. */
+/** Web Push: the browsers and Home Screen web apps that get notifications, and what about. */
 export const pushApi = {
   config: (): Parsed<z.infer<typeof pushConfigSchema>> => parseResponse(pushConfigSchema)(api.get('/api/push/config')),
   list: (): Parsed<PushSubscriptionInfo[]> =>
@@ -37,6 +50,12 @@ export const pushApi = {
   subscribe: (body: PushSubscriptionRequest): Parsed<PushSubscriptionInfo> =>
     parseResponse(pushSubscriptionSchema)(api.post('/api/push/subscriptions', body)),
   remove: (id: number) => api.delete(`/api/push/subscriptions/${id}`),
+  preferences: (): Parsed<PushPreferences> =>
+    parseResponse(pushPreferencesSchema)(
+      api.get('/api/push/preferences', { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } }),
+    ),
+  updatePreferences: (body: PushPreferences): Parsed<PushPreferences> =>
+    parseResponse(pushPreferencesSchema)(api.put('/api/push/preferences', body)),
   test: (id: number): Parsed<PushTestResult> =>
     parseResponse(pushTestResultSchema)(api.post(`/api/push/subscriptions/${id}/test`)),
 };
