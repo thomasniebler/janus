@@ -238,6 +238,7 @@ def test_untrusted_content_flag_marks_the_toolboxes_that_return_outside_text():
         "topics",
         "artifacts",
         "knowledge",
+        "find",
         "wiki",
         "self_evolution",
         "ui_introspection",

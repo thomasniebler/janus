@@ -104,6 +104,7 @@ TASK_MODE_ALLOWED_TOOL_IDS: dict[str, frozenset[str]] = {
             "topics",
             "artifacts",  # What Janus made for the owner, with its versions.
             "knowledge",
+            "find",  # One search over the sources this step may read anyway.
             "wiki",
             "wiki.propose",
             "triggers",

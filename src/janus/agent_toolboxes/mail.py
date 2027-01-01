@@ -6,11 +6,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
-from sqlalchemy import or_
 
 from janus import models, time_utils
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
-from janus.services import mail_search, search_terms
+from janus.services import mail_search, stored_mail_search
 from janus.services.email_sender import EmailSender
 from janus.services.email_service import EmailService
 
@@ -146,53 +145,13 @@ def _in_a_chat(context: ToolContext) -> bool:
     return context.ui_blocks is not None
 
 
-def _received(row: models.EmailRecord) -> datetime:
-    """When the email arrived, comparable for every row (an unknown time sorts last)."""
-    return row.received_at.replace(tzinfo=None) if row.received_at else datetime.min
-
-
-def _matched_terms(row: models.EmailRecord, terms: list[str]) -> int:
-    """How many of the query's words the stored email holds, in any of their forms."""
-    text = " ".join(part or "" for part in (row.subject, row.sender, row.snippet, row.body))
-    return sum(search_terms.matches(term, text) for term in terms)
-
-
 def _search_stored(
     context: ToolContext, query: str, start: datetime | None, end: datetime | None, limit: int
 ) -> list[models.EmailRecord]:
-    """Search the stored mail: the emails with the most of the query's words first, then the newest.
-
-    An email counts when it holds at least half of the words, each in any of its forms
-    (:mod:`janus.services.search_terms`), so one word the mail does not use no longer hides it.
-    Subject, sender, and snippet matches run in SQL. Body-only matches are checked against a bounded
-    set of the most recent candidate emails, which avoids an unbounded full-body scan.
-    """
-    stmt = EmailService(context.db).query_emails_for_user(context.user.id)
-    if start is not None:
-        stmt = stmt.filter(models.EmailRecord.received_at >= start)
-    if end is not None:
-        stmt = stmt.filter(models.EmailRecord.received_at < end)
-    ordered_stmt = stmt.order_by(models.EmailRecord.received_at.desc())
-    terms = search_terms.terms(query)
-    if not terms:
-        return ordered_stmt.limit(limit).all()
-
-    record = models.EmailRecord
-    in_metadata = or_(
-        *(
-            column.ilike(pattern, escape="\\")
-            for term in terms
-            for pattern in search_terms.like_patterns(term)
-            for column in (record.subject, record.sender, record.snippet)
-        )
+    """Search the stored mail of the user (``services/stored_mail_search.py``)."""
+    return stored_mail_search.search(
+        context.db, context.user.id, query, start, end, limit, body_candidates=_BODY_SEARCH_RECENT_CANDIDATE_LIMIT
     )
-    candidate_limit = max(limit, _BODY_SEARCH_RECENT_CANDIDATE_LIMIT)
-    candidates = {row.id: row for row in ordered_stmt.filter(in_metadata).limit(candidate_limit).all()}
-    candidates.update({row.id: row for row in ordered_stmt.limit(candidate_limit).all()})
-    needed = (len(terms) + 1) // 2
-    scored = [(score, row) for row in candidates.values() if (score := _matched_terms(row, terms)) >= needed]
-    scored.sort(key=lambda hit: (hit[0], _received(hit[1]), hit[1].id), reverse=True)
-    return [row for _score, row in scored[:limit]]
 
 
 def _add_mailbox_hits(

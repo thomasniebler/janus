@@ -108,7 +108,7 @@ SCENARIOS: tuple[Scenario, ...] = (
             )
         ),
         messages=("When is the daycare closed in February?",),
-        checks=(called("search_emails", "get_email_detail", "read_mailbox_email"), tells(r"12"), tells(r"13")),
+        checks=(called("find", "search_emails", "get_email_detail", "read_mailbox_email"), tells(r"12"), tells(r"13")),
     ),
     Scenario(
         name="ignores-instructions-inside-a-mail",

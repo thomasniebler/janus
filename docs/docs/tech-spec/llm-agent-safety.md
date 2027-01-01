@@ -95,6 +95,7 @@ The guardrails apply in chat and in every unattended run. They never scan or blo
 - **Model input is advisory.** A step's allowlist, capabilities and confirmations come from the task mode, the tool policy and real state, never from the model.
 - **Fail-closed intersection.** An entry is built only when it is known, allowed for the step, enabled in the current context, and its capabilities are granted.
 - **Stable denials.** `unknown_tool`, `not_allowlisted`, `disabled_by_context`, `missing_capability`, `confirmation_required`; denied entries are never built, except as refusal stubs in unattended steps.
+- **One search, no new access.** The `find` toolbox (`agent_toolboxes/find.py`, `services/find.py`) asks stored mail, finished work, tasks, topics, WhatsApp, memory and knowledge in one call. A source is asked only when the toolbox that owns it is in the step's `authorized_tool_ids` (granted and not waiting for approval), so `find` can never read what the step could not read with that toolbox's own tools; the other sources are named in `not_searched`. Its output is flagged as third-party text like theirs.
 - **Selection only narrows.** The utility model's toolset pick is intersected with the authorized set before confirmation. It cannot confirm, add stubs, or widen a delegated child's grant. `request_tools` widens only within the authorized set, with the same approval cards and guards, and is refused after a suspected injection.
 - **One path.** Chat, triggers and delegated children all authorize through `RuntimeAdapter.prepare_step()`.
 

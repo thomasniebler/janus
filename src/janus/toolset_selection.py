@@ -63,7 +63,9 @@ ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads", "ui_bloc
 #: What a chat message is offered besides the anchors when tools load on demand (``tool_selection_mode``):
 #: memory, search in what Janus knows, the user's tasks and reading mail. Everything else is one line in
 #: ``request_tools`` until Janus asks for it.
-CORE_TOOL_IDS: frozenset[str] = frozenset({"memory", "knowledge", "planner.local", "planner.local.write", "mail"})
+CORE_TOOL_IDS: frozenset[str] = frozenset(
+    {"memory", "knowledge", "find", "planner.local", "planner.local.write", "mail"}
+)
 
 #: Steps with this many non-anchor candidates or fewer are not narrowed (no model call).
 MIN_CANDIDATES_TO_NARROW = 3
