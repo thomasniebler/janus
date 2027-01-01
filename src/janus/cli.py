@@ -10,6 +10,7 @@ import uvicorn
 
 from janus import cli_client, database, models, notifications, settings_template, status_service
 from janus.app_factory import api
+from janus.cli_db import db_app
 from janus.cli_microsoft import microsoft_app
 from janus.cli_service import service_app
 from janus.cli_update import update
@@ -18,7 +19,6 @@ from janus.desktop.tray import create_tray_icon, set_tray_dashboard_url
 from janus.processor import validate_regex
 from janus.request_origin import browser_origins
 from janus.services import auth_service, update_boot
-from janus.services.database_copy_service import DatabaseCopyError, copy_database
 from janus.services.topic_service import TopicService
 from janus.startup import ensure_runtime_initialized
 from janus.worker_manager import worker_manager
@@ -51,7 +51,6 @@ rule_app = typer.Typer(help="Manage rules for email prioritization.")
 planner_app = typer.Typer(help="Manage planner integrations (Google, Jira, etc.).")
 user_app = typer.Typer(help="Manage system users.")
 config_app = typer.Typer(help="Manage Janus user configuration.")
-db_app = typer.Typer(help="Manage the Janus database.")
 knowledge_app = typer.Typer(help="Manage semantic search over memory facts and topics.")
 app.add_typer(account_app, name="account")
 app.add_typer(rule_app, name="rule")
@@ -326,32 +325,6 @@ def create_user(username: str, password: str = typer.Option(..., prompt=True, hi
         typer.secho(f"User '{username}' created.", fg=typer.colors.GREEN)
     except Exception as e:
         typer.secho(f"Failed: {e}", fg=typer.colors.RED)
-
-
-@db_app.command("copy")
-def copy_db(
-    target: str = typer.Option(..., "--target", help="SQLAlchemy URL of the empty target database."),
-    source: str = typer.Option(
-        None, "--source", help="SQLAlchemy URL of the source database. Defaults to the configured DATABASE_URL."
-    ),
-):
-    """Copy all Janus data into an empty database, e.g. from SQLite to PostgreSQL.
-
-    Stop the Janus server first so the source does not change during the copy.
-    """
-    try:
-        result = copy_database(
-            source or settings.database_url,
-            target,
-            on_table=lambda table, rows: typer.echo(f"  {table}: {rows}"),
-        )
-    except DatabaseCopyError as exc:
-        typer.secho(f"Failed: {exc}", fg=typer.colors.RED)
-        raise typer.Exit(1) from exc
-    typer.secho(
-        f"Copied {result.total_rows} rows. Point DATABASE_URL at the target and keep the same Fernet key file.",
-        fg=typer.colors.GREEN,
-    )
 
 
 @knowledge_app.command("backfill")

@@ -170,6 +170,7 @@ source_modules = [
   "janus.capability_profile",
   "janus.character",
   "janus.cli_client",
+  "janus.cli_db",
   "janus.cli_microsoft",
   "janus.cli_service",
   "janus.cli_update",

@@ -108,6 +108,17 @@ WantedBy=default.target
 
 `scripts/browser_host_check.sh` tells whether a host can run headless Chromium. Run it on that host as the user Janus runs as. It needs no root, works in one temporary directory that it removes, and reports the system, the memory limit, missing libraries, and whether Chromium starts with and without its sandbox (exit code 0, 1 when only without, 2 when not at all).
 
+## Backups
+
+`services/backup_service.py` writes one file per backup: a gzipped tar of the data directory, taken while Janus runs. The user's side is in [Operations](../operations.md#backups).
+
+- **Content.** Every file under the data directory, under `data/`. A file that starts with the SQLite header is copied with SQLite's online backup, so the main database and any other (a messaging session) are consistent; the rest is copied as it is. `settings.toml` goes in as `_config/settings.toml`, an image directory outside the data directory as `_images/`. Left out: the backup directory itself, `-wal`, `-shm` and `-journal` files, `.log` and `.lock` files, and `janus.pre-release.db`.
+- **Encryption.** With `backup_passphrase`: the magic `JANUSBK1`, a 16-byte scrypt salt (n = 2^15), then length-prefixed Fernet tokens of 4 MiB of the tar each, so the file is never held in memory. Without it the file is a plain `.tar.gz` with mode `0600`. The archive holds the Fernet key of the stored credentials either way.
+- **Checked before it counts.** A backup is written under a dotted name, opened again (decrypted, extracted with tar's `data` filter, `PRAGMA integrity_check` on the database) and only then renamed to `janus-backup-<UTC time>.tar.gz[.enc]`. Then everything beyond `backup_keep` leaves.
+- **Schedule.** The trigger scheduler tick calls `run_due`: when the newest backup is older than 24 hours it starts one on a daemon thread, one at a time. A failure is an `ERROR` event (source `Backup`) once, shows on the status page, and is tried again after an hour.
+- **Restore.** `janus db restore` takes the instance lock, so it refuses while a server runs; checks the backup; moves the data directory aside as `<name>.before-restore-<time>`; puts the backup's `data/` in its place and moves the backup directory back into it. Files from outside the data directory land in `restored-extras/` and overwrite nothing.
+- **Status.** `status_service` adds a **Storage** service with one component (database size, newest backup, overdue after 48 hours, last failure) when the instance has a SQLite file. PostgreSQL instances get neither backups nor the component.
+
 ## Pre-release snapshot
 
 Before migrating, `scripts/pre_release_snapshot.py` (streamed over SSH into the production environment) copies the live SQLite database with SQLite's online backup API to `janus.pre-release.db` next to `janus.db`. There is one snapshot; each release replaces it. If the copy fails or free space would drop below 256 MiB, the partial file is removed and the deploy stops before `alembic upgrade`. A PostgreSQL `DATABASE_URL` is skipped. The key file is not copied.

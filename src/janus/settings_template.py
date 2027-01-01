@@ -102,6 +102,16 @@ SETTINGS_TEMPLATE = f"""\
 # Keep at 0 for immediate retries.
 # runtime_trigger_retry_backoff_seconds = 0
 
+# Nightly backup of the data directory (database, key files, images). Written to
+# backup_dir, by default "backups" inside the data directory; point it at another
+# disk or a synced folder so a lost server does not take the backups with it.
+# With backup_passphrase the file is encrypted; without it, it is readable by its
+# owner only and holds the encryption key of the stored credentials.
+# backup_enabled = true
+# backup_dir = "/path/to/backups"
+# backup_keep = 14
+# backup_passphrase = "a long passphrase"
+
 # Days the event log keeps a row, and days a finished automation run keeps its
 # details (at least 30). 0 keeps them forever. Chats, memory and mail never leave.
 # retention_event_log_days = 90
