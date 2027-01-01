@@ -302,7 +302,7 @@ def _backup_component_status(now: datetime) -> dict[str, Any] | None:
         message = f"Backups are off. {database}"
     elif state["last_error"]:
         status = STATUS_DEGRADED
-        message = f"The last backup failed: {state['last_error']} {database}"
+        message = f"The last backup failed ({state['last_error']}); the log has the details. {database}"
     elif last is None:
         message = f"The first backup has not been written yet. {database}"
     else:

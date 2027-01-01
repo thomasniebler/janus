@@ -154,7 +154,7 @@ def test_the_scheduler_writes_one_backup_a_day_and_retries_a_failure_after_an_ho
     monkeypatch.setattr(backup_service, "_report_failure", lambda: reported.append(1))
     monkeypatch.setattr(backup_service, "create", lambda moment: (_ for _ in ()).throw(OSError("disk full")))
     backup_service.run_due(NOW + timedelta(hours=25)).join()
-    assert backup_service.status(NOW + timedelta(hours=25))["last_error"] == "disk full"
+    assert backup_service.status(NOW + timedelta(hours=25))["last_error"] == "OSError"
     assert backup_service.run_due(NOW + timedelta(hours=25, minutes=30)) is None
     backup_service.run_due(NOW + timedelta(hours=27)).join()
     assert reported == [1]  # told once, not on every attempt
@@ -177,8 +177,8 @@ def test_the_status_names_the_backup_and_the_size_of_the_database(instance, monk
     late = status_service._backup_component_status(NOW + timedelta(days=3))  # noqa: SLF001
     assert late["status"] == status_service.STATUS_DEGRADED and "overdue" in late["message"]
 
-    monkeypatch.setattr(backup_service, "_last_error", "disk full")
-    assert "disk full" in status_service._backup_component_status(NOW)["message"]  # noqa: SLF001
+    monkeypatch.setattr(backup_service, "_last_error", "OSError")
+    assert "failed (OSError)" in status_service._backup_component_status(NOW)["message"]  # noqa: SLF001
     monkeypatch.setattr(config.settings, "database_url", "sqlite://")
     assert status_service._backup_component_status(NOW) is None  # noqa: SLF001
 
