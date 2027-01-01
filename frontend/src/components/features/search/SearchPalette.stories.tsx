@@ -33,7 +33,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const open = async (canvasElement: HTMLElement, text: string) => {
-  await userEvent.click(within(canvasElement).getByRole('button', { name: 'Search' }));
+  await userEvent.click(within(canvasElement).getByRole('button', { name: 'Search everything' }));
   const field = await within(document.body).findByRole('combobox', { name: 'Search Janus' });
   if (text) await userEvent.type(field, text);
   return field;
