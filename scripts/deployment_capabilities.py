@@ -13,14 +13,19 @@ Checks must be read-only: they may inspect the host but never change it.
 
 import ctypes
 import importlib
+import json
+import os
 import platform
+import re
 import shutil
 import sqlite3
 import struct
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 MIN_PYTHON = (3, 12)
@@ -52,6 +57,15 @@ CHROMIUM_LIBRARIES = (
     "libXrandr.so.2",
 )
 CGROUP_ROOT = Path("/sys/fs/cgroup")
+# What in the service's journal tells why the process ended. Only the matched text is printed, never the line:
+# Janus writes to the same journal and the workflow log can be public.
+PROCESS_END = re.compile(
+    r"Main process exited, code=\w+, status=[\w/-]+|Failed with result '[\w-]+'|killed by the OOM killer"
+    r"|Scheduled restart job|Fatal Python error: [A-Z][A-Za-z ]{0,40}|^panic: "
+    r"|\bSIG(?:SEGV|ABRT|BUS|ILL)\b|^MemoryError\b"
+)
+JOURNAL_SINCE = "-36h"
+MAX_JOURNAL_FINDINGS = 40
 
 
 @dataclass
@@ -176,6 +190,60 @@ def check_memory() -> tuple[bool, str]:
     return True, f"{current / 2**20:.0f} MiB of {limit / 2**20:.0f} MiB in use"
 
 
+def _user_unit_command(*command: str) -> str:
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False, env=env)
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} exited with {result.returncode}")
+    return result.stdout
+
+
+def check_service_process() -> tuple[bool, str]:
+    """Report how often systemd restarted Janus since its last manual start, its start time and memory."""
+    names = "NRestarts,ActiveState,ExecMainStartTimestamp,MemoryCurrent,MemoryPeak,MemorySwapCurrent"
+    output = _user_unit_command("systemctl", "--user", "show", "janus", f"--property={names}")
+    state = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    for name in ("MemoryCurrent", "MemoryPeak", "MemorySwapCurrent"):
+        if state.get(name, "").isdigit():
+            state[name] = f"{int(state[name]) / 2**20:.0f} MiB"
+    return state.get("NRestarts") == "0", ", ".join(f"{name}={value}" for name, value in state.items())
+
+
+def process_ends(journal: str) -> list[str]:
+    """What ``journalctl --output=json`` lines say about the process ending, as ``time text``; nothing else of them."""
+    found = []
+    for line in journal.splitlines():
+        entry = json.loads(line)
+        message = entry.get("MESSAGE")
+        match = PROCESS_END.search(message) if isinstance(message, str) else None  # binary messages are lists
+        if match:
+            moment = datetime.fromtimestamp(int(entry["__REALTIME_TIMESTAMP"]) / 1_000_000).astimezone()
+            found.append(f"{moment:%Y-%m-%d %H:%M:%S %z} {match.group(0).strip()}")
+    return found
+
+
+def check_service_exits() -> tuple[bool, str]:
+    """Report why the Janus process ended lately: exit codes, signals, the out-of-memory killer."""
+    journal = _user_unit_command(
+        "journalctl", "--user", "--unit=janus", f"--since={JOURNAL_SINCE}", "--output=json", "--no-pager", "--quiet"
+    )
+    found = process_ends(journal)
+    return not found, "; ".join(found[-MAX_JOURNAL_FINDINGS:]) or f"no unexpected end since {JOURNAL_SINCE}"
+
+
+def check_temporary_directory() -> tuple[bool, str]:
+    """Files in a temporary directory on tmpfs count against the memory limit."""
+    found = ("", "unknown")
+    path = str(Path(tempfile.gettempdir()).resolve())
+    for line in Path("/proc/mounts").read_text().splitlines():
+        _, mount, kind, *_ = line.split()
+        if (path == mount or path.startswith(mount.rstrip("/") + "/")) and len(mount) >= len(found[0]):
+            found = (mount, kind)
+    free = shutil.disk_usage(path).free / 2**20
+    return found[1] != "tmpfs", f"{found[1]}, {free:.0f} MiB free"
+
+
 def check_chromium_libraries() -> tuple[bool, str]:
     """The system has the shared libraries headless Chromium needs."""
     missing = missing_libraries(CHROMIUM_LIBRARIES)
@@ -222,6 +290,9 @@ CHECKS: list[tuple[str, bool, Callable[[], tuple[bool, str]]]] = [
     ("libmagic", True, check_libmagic),
     ("disk-space", False, check_disk_space),
     ("memory", False, check_memory),
+    ("service-process", False, check_service_process),
+    ("service-exits", False, check_service_exits),
+    ("temporary-directory", False, check_temporary_directory),
     ("chromium-libraries", False, check_chromium_libraries),
     ("user-namespaces", False, check_user_namespaces),
 ]

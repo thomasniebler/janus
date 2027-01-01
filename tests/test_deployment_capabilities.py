@@ -1,6 +1,7 @@
 """Tests for the deployment capability probe in scripts/deployment_capabilities.py."""
 
 import importlib.util
+import json
 from pathlib import Path
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "deployment_capabilities.py"
@@ -71,3 +72,28 @@ def test_memory_limit_comes_from_the_closest_limited_group(tmp_path):
     (account / "memory.max").write_text("1572864000\n")
     (account / "memory.current").write_text("400\n")
     assert capabilities.memory_limit(tmp_path, "/user.slice/account/session.scope") == (1572864000, 400)
+
+
+def test_process_ends_report_why_the_service_died_and_nothing_janus_printed():
+    """The workflow log can be public, so of each journal line only the known text is shown."""
+    messages = [
+        "janus.service: Main process exited, code=killed, status=9/KILL",
+        "janus.service: Failed with result 'oom-kill'.",
+        "janus.service: A process of this unit has been killed by the OOM killer.",
+        "mail from someone@example.org: private",
+        "panic: lookup of someone@example.org",
+        "Fatal Python error: Segmentation fault",
+        [1, 2, 3],
+    ]
+    journal = "\n".join(
+        json.dumps({"MESSAGE": message, "__REALTIME_TIMESTAMP": "1798806851000000"}) for message in messages
+    )
+    found = capabilities.process_ends(journal)
+    assert [entry.split(" ", 3)[3] for entry in found] == [
+        "Main process exited, code=killed, status=9/KILL",
+        "Failed with result 'oom-kill'",
+        "killed by the OOM killer",
+        "panic:",
+        "Fatal Python error: Segmentation fault",
+    ]
+    assert "example.org" not in "".join(found)
