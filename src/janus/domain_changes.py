@@ -203,6 +203,7 @@ TRACKED_MODELS: dict[type, _Tracked] = {
     models.CalendarEvent: _Tracked(PLANNER, owner_attr=None, via=_planner_account_owner(models.CalendarEvent)),
     models.ReminderMemory: _Tracked(PLANNER, owner_attr=None, via=_REMINDER_OWNER),
     models.AgentSkill: _Tracked(SKILLS, owner_attr=None, is_global=True),
+    models.SkillSuggestion: _Tracked(SKILLS),
     models.DashboardWidgetPreference: _Tracked(DASHBOARD_WIDGETS),
     models.TriggerDefinition: _Tracked(TRIGGER_DEFINITIONS),
     models.RuntimeTrigger: _Tracked(TRIGGER_RUNS),

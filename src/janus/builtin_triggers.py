@@ -260,7 +260,7 @@ MEMORY_REVIEW_OBJECTIVE = (
     "Review my memory overnight: read the chats since the last review and learn what is worth remembering, check the "
     "facts Janus remembered against the conversations they came from, fix or archive the "
     "wrong ones with the exact passage as evidence, merge duplicates, and choose the few confirmed facts every "
-    "session should know.\n\n"
+    "session should know. Then look for what I keep asking for, and suggest a skill when one is worth writing.\n\n"
     "This built-in makes direct calls to the utility model (or the model chosen here) within the monthly token "
     "budget shared with knowledge extraction and wiki synthesis; it uses no tools. Facts I wrote or edited myself "
     "are never changed, and my pins always win. With a cloud model, the source conversations are sent to that "

@@ -76,7 +76,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/.well-known/agent-card.json`, `/api/a2a/token`, `/api/a2a/rpc`, `/api/a2a/connect` | `a2a_peers.py` | public A2A server: card, secret-for-token exchange, JSON-RPC, long poll of peers that cannot be called (bearer token) |
 | `/api/chat/attachments` | `chat_attachments.py` | files for chat messages: upload before sending (`POST`, multipart), show or download (`GET /{id}`), take back an unsent one (`DELETE /{id}`) |
 | `/api/suggestions/counts` | `suggestions.py` | open suggestions by kind (planner, skills, character, wiki, knowledge) for the navigation's counts |
-| `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import, skill suggestions |
+| `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import; skill suggestions: list, dismiss, and the threshold (`/settings`) |
 | `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
 | `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model; `POST /wrapped` adds a story with texts by the chat model, not stored |
 | `/api/status` | `status.py` | `health`, `workers`, `summary`, `version` |

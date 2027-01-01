@@ -193,7 +193,7 @@ Stored credentials are copied still encrypted, so the key file must move with th
 
 Everything below is stored in the database. Instance-wide cards are editable by admins only; other users see them read-only.
 
-The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Tools & Safety), **Assistant** (Character, Skills), **Account** (Security, Appearance) and **Monitoring**. AI & Models and Connections have sub-tabs.
+The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Tools & Safety), **Assistant** (Character), **Account** (Security, Appearance) and **Monitoring**. AI & Models and Connections have sub-tabs.
 
 **Explanations are behind the question marks.** Press the question mark beside a heading or field to read what it does or how to set it up; press it again, press elsewhere or use Escape to close it. Warnings, for example about costs or data that leaves your machine, are always visible. Other pages, such as memory, mail and tasks, use the same question marks.
 
@@ -209,7 +209,6 @@ The tabs are grouped in the navigation: **Setup** (AI & Models, Connections, Too
 | Connections | Developer | GitHub and Linear credentials | Admin |
 | Tools & Safety | | Tool permissions, MCP servers, remote agents, prompt-injection check, self-evolution | Mixed |
 | Character | | Character profile and character state | Per user |
-| Skills | | The skill library | Per user |
 | Automations | | Automations, built-in automations, suggested automations | Per user |
 | Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
 | Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |

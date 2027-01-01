@@ -22,7 +22,7 @@ test.describe('Settings on a phone', () => {
   }
 
   test('leaves no settings page wider than the phone', async ({ page }) => {
-    for (const tab of ['character', 'skills', 'tools', 'runtime']) {
+    for (const tab of ['character', 'tools', 'runtime', 'skills']) {
       await page.goto(`/settings?tab=${tab}&ui=v2`);
       await expect(page.getByRole('button', { name: /^Help: / }).first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -34,6 +34,8 @@ class User(database.Base):
     ui_version = Column(String, default="v1", server_default="v1", nullable=False)
     #: A ``TaskBackend`` value; ``None`` until the owner chose where their tasks live.
     task_backend = Column(String(16), nullable=True)
+    #: In how many different chats a request must recur before Janus suggests a skill for it; 0 is never.
+    skill_suggestion_min_chats = Column(Integer, default=5, server_default="5", nullable=False)
 
     @property
     def google_linked(self) -> bool:

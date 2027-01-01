@@ -11,7 +11,7 @@ Janus keeps what it learns about you in a few layers. Each layer has a tab or a 
 | Wiki | One page per topic or busy entity, with citations | `/memory` → **Wiki** |
 | Year in Review | Your year as a timeline per topic, computed from the layers above | `/memory` → **Year in Review** |
 | Character | Who Janus is and how it talks to you | Settings → **Character** |
-| Skills | Reusable instructions Janus loads when they apply | Settings → **Skills** |
+| Skills | Reusable instructions Janus loads when they apply | Memory → **Skills** |
 
 **Mail rules** at the bottom of **About you** holds your mail rules; see [Inbox](inbox.md).
 
@@ -70,8 +70,9 @@ The **Memory review** built-in automation runs every night (03:17 UTC; change or
 3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
 4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
 5. **Sort.** Facts without a group get one for the About you tab.
+6. **Suggest skills.** What you keep asking for can become a [skill](#skill-suggestions).
 
-Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the chat it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself and new chats are not added to the knowledge search.
+Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the chat it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself, suggests no skills, and new chats are not added to the knowledge search.
 
 ### The memory index
 
@@ -389,7 +390,7 @@ Janus reads its own state with the `character` toolbox. A proposed focus that lo
 
 A skill is a named block of instructions, in the `SKILL.md` format. Janus's system prompt lists every skill in one line, its name and description, so write the description as "when to use it". Janus loads a skill's full instructions with the `read_skill` tool when it needs them. The mail classifier, which has no tools, still gets every skill's full text.
 
-Every signed-in user can read the library on Settings → Skills. Admins can also:
+Every signed-in user can read the library on Memory → Skills. Admins can also:
 
 - create, edit and delete skills;
 - describe a goal under **What should this skill do?** and let the design assistant draft the skill;
@@ -397,22 +398,27 @@ Every signed-in user can read the library on Settings → Skills. Admins can als
 
 ### Skill suggestions
 
-**Suggested skills** (shown to admins) looks at your chats from the last 30 days. When Janus handled at least three of your requests with the same run of tools, it offers that routine as a skill. Up to five suggestions are shown.
+When you keep asking for the same thing and Janus keeps handling it the same way, Janus writes a skill for it and suggests it (to admins). The nightly [Memory review](#memory-review) does this in three steps:
 
-- **One routine, one suggestion.** A shorter routine that is part of a longer one is folded into it, and routines that continue each other are joined. Steps that only sometimes belong to a routine are shown in parentheses, for example `search_mail → create_task → (notify)`.
-- **What it is for.** Each suggestion shows what you asked in those chats, and a one-line goal that your configured model writes once per routine. Without a model, or if the call fails, you see your requests only.
-- **Draft skill** hands the routine and its purpose to the design assistant. Nothing joins the library until you save the draft.
-- **Extend a skill.** If a skill in the library already covers part of the routine, the suggestion offers **Extend** followed by the skill name instead: it opens that skill with the missing steps as the designer's goal. A routine that a skill already covers completely is not suggested.
-- **How Janus knows what a skill covers.** Saving a skill you drafted or extended from a suggestion records that routine on the skill, so it keeps covering it however its text describes the steps. For other skills, Janus checks whether the text names the routine's tools in order.
-- A dismissed suggestion stays hidden for 30 days.
+1. **Find.** It compares what you asked for in the last 30 days and how Janus handled it, and groups the requests that want the same thing. A group counts when it comes from at least five different chats and most of its requests used the same tool. Repeating a request within one chat does not count again; in the main chat, which never ends, each day (UTC) counts as one chat.
+2. **Check.** It reads those requests again, with the answers and what you said next, and decides whether a skill is worth writing. If not, you see nothing.
+3. **Write.** It writes the finished skill, with the corrections you gave. If a skill in the library already covers part of it, it writes the next version of that skill.
 
-Finding suggestions uses no model call; only the goal line does, and it sends the request excerpts and chat titles of that routine to your configured model.
+The suggestion says what you asked for, in how many chats, and what Janus would do from now on. **Read the whole skill** shows the text.
+
+- **Save skill** puts it in the library.
+- **Change it** opens it in the editor first.
+- **Not useful** closes it for good. Janus looks at the same wish again only after as many new chats, and then knows that you turned it down.
+
+**Suggest a skill when I ask for the same thing in** sets how often is enough: 3, 5 or 10 chats, or never.
+
+At most three groups are checked per night, within the monthly token budget of the memory review. With a cloud utility model, the requests, the tools used and the beginnings of the answers are sent to that provider. What the tools returned is not. Everyone on the instance shares the library, so Janus is told to leave private details out of a skill; read it before you save it.
 
 ### Who can change skills
 
 The library is shared by every user on the instance, so a skill steers everyone's Janus.
 
 - In chat, only admins get the `skills` toolbox. It always asks for approval.
-- On Settings → Skills, only admins can create, edit, delete or import skills. Other users see the library read-only; the API answers their writes with 403.
+- On Memory → Skills, only admins can create, edit, delete or import skills. Other users see the library read-only; the API answers their writes with 403.
 
 See [Tools](tools.md) for how toolboxes and approvals work, and [Automations](runtime-triggers.md) for the built-in automations mentioned above.

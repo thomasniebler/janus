@@ -3292,3 +3292,39 @@ def test_whatsapp_own_sender_migration_clears_the_chat_partners_id(tmp_path):
         command.downgrade(alembic_config, "b9e4c1d7a3f2")
     finally:
         engine.dispose()
+
+
+def test_written_skill_suggestions_migration_keeps_skills_and_gives_users_the_default(tmp_path):
+    """An existing library and its users survive; the pattern tables go, and come back empty on downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'skill-suggestions.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    patterns = {"skill_suggestion_dismissals", "skill_suggestion_intents"}
+    try:
+        command.upgrade(alembic_config, "d3f7a1c9e5b2")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO agent_skills (name, description, content, source_routines, created_at, updated_at) "
+                    "VALUES ('triage', 'd', 'c', '[[\"a\", \"b\"]]', '2026-12-01', '2026-12-01')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO skill_suggestion_dismissals (user_id, pattern_key, dismissed_at) "
+                    "VALUES (1, 'k', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "e8b2d5f7a4c6")
+        tables = set(inspect(engine).get_table_names())
+        assert "skill_suggestions" in tables and not patterns & tables
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT skill_suggestion_min_chats FROM users")).scalar_one() == 5
+            assert connection.execute(text("SELECT name, content FROM agent_skills")).one() == ("triage", "c")
+        command.downgrade(alembic_config, "d3f7a1c9e5b2")
+        tables = set(inspect(engine).get_table_names())
+        assert patterns <= tables and "skill_suggestions" not in tables
+    finally:
+        engine.dispose()

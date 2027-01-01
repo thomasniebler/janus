@@ -296,16 +296,10 @@ struct SkillDetail: Decodable {
     let content: String
 }
 
-/// A repeated tool routine the user could turn into a skill (`GET /api/skills/suggestions`).
+/// A skill Janus wrote for something the user keeps asking for (`GET /api/skills/suggestions`).
 struct SkillSuggestion: Decodable, Identifiable {
-    let key: String
-    let tools: [String]
-    let turns: Int
-    let intent: String?
-
-    var id: String { key }
-}
-
-struct SkillSuggestionDismiss: Encodable {
-    let key: String
+    let id: Int
+    let goal: String
+    let summary: [String]
+    let chats: Int
 }
