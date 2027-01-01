@@ -125,6 +125,23 @@ def test_a_damaged_backup_is_not_kept_and_not_accepted(instance, monkeypatch):
         backup_service.verify(broken)
 
 
+def test_the_check_unpacks_on_the_disk_of_the_data_and_never_into_a_backup(instance, monkeypatch):
+    """Where /tmp is memory, unpacking all data there could use up the server's memory limit."""
+    leftover = instance / ".janus-verify-cut-off" / "content"
+    leftover.mkdir(parents=True)
+    (leftover / "janus.db").write_text("copy")
+    used = []
+    check = backup_service._check_database
+    monkeypatch.setattr(backup_service, "_check_database", lambda path: used.append(path) or check(path))
+
+    info = backup_service.create(NOW)
+
+    assert [path.is_relative_to(instance) for path in used] == [True]
+    assert [path.name for path in instance.glob(".janus-verify-*")] == [".janus-verify-cut-off"]
+    with tarfile.open(info.path) as archive:
+        assert not [name for name in archive.getnames() if "verify" in name]
+
+
 def test_restore_brings_the_data_back_and_keeps_what_was_there(instance):
     """After a restore the database reads as it did at the backup; the replaced directory and the backups stay."""
     info = backup_service.create(NOW)
