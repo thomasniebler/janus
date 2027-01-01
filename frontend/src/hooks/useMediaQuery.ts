@@ -3,8 +3,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 /** Tailwind's `lg` breakpoint: the width at which the shells dock chat in a sidebar. */
 export const DESKTOP_CHAT_MEDIA_QUERY = '(min-width: 1024px)';
 
-/** Tailwind's `md` breakpoint: from here the owl's band stays with the top bar of UIv2 and UIv3; below, it scrolls away. */
-export const OWL_IN_BAR_MEDIA_QUERY = '(min-width: 768px)';
+/** Tailwind's `md` breakpoint: from here the owl of UIv1 to UIv3 has a band of its own; below, it sits in the header row. */
+export const OWL_BAND_MEDIA_QUERY = '(min-width: 768px)';
 
 /** Below Tailwind's `md` breakpoint. */
 export const PHONE_MEDIA_QUERY = '(max-width: 767.98px)';

@@ -44,7 +44,7 @@ export const SubTabs: React.FC<SubTabsProps> = ({ tabs, activeId, onSelect, aria
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-gray-800"
+      className="flex flex-wrap gap-x-1 border-b max-md:gap-x-0 border-gray-200 dark:border-gray-800"
     >
       {tabs.map((tab, index) => {
         const active = tab.id === activeId;
@@ -62,7 +62,7 @@ export const SubTabs: React.FC<SubTabsProps> = ({ tabs, activeId, onSelect, aria
             tabIndex={active ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-semibold max-md:px-1.5 max-md:py-2.5 max-md:text-[13px] transition-colors ${
               active
                 ? 'border-primary text-primary'
                 : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'

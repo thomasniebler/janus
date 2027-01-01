@@ -29,6 +29,24 @@ test.describe('Settings on a phone', () => {
     }
   });
 
+  for (const shell of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+    test(`keeps the navigation above a settings page short in shell ${shell}`, async ({ page }) => {
+      await page.goto(`/settings?tab=connections&ui=${shell}`);
+      const subTabs = page.getByRole('tablist', { name: 'Connections sections' });
+      await expect(subTabs).toBeVisible();
+      // One row of sub-tabs, and the page itself starts in the upper third of the screen.
+      const box = await subTabs.boundingBox();
+      expect(box!.height).toBeLessThan(50);
+      expect(box!.y + box!.height).toBeLessThan(844 / 3);
+
+      const menu = page.getByRole('button', { name: /^Settings sections:/ });
+      await menu.tap();
+      for (const tab of await page.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab').all()) {
+        await expect(tab).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+
   test('shows the settings content without scrolling past the menu', async ({ page }) => {
     await page.goto('/settings?tab=tools&ui=v2');
     const menu = page.getByRole('button', { name: /^Settings sections:/ });

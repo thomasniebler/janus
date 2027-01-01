@@ -220,15 +220,12 @@ const Settings: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1 max-md:hidden">Configure your integrations, AI behavior, and system monitoring.</p>
-          <VersionLabel className="mt-1 inline-block text-xs text-gray-400 hover:underline dark:text-gray-500" />
-        </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
+        <VersionLabel className="text-xs text-gray-400 hover:underline dark:text-gray-500" />
       </div>
 
-      <div className="space-y-4 md:space-y-6">
+      <div className="space-y-3 md:space-y-4">
         <ShellRail
           side="left"
           fallback={

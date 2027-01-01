@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { stubMatchMedia } from '../../test/matchMedia';
-import { OwlBand } from './OwlBand';
+import { OwlBand, OwlInHeader } from './OwlBand';
 
 vi.mock('../../api', async (importOriginal) => {
   const { mockApiModule } = await import('../../test/apiMock');
@@ -17,11 +17,14 @@ vi.mock('../../lib/vacationApi', async (importOriginal) => {
   return mockApiModule(importOriginal);
 });
 
-const renderBand = (place?: 'bar' | 'page') => {
+const renderBand = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <OwlBand shell="v2" place={place} />
+      <header>
+        <OwlInHeader shell="v2" />
+      </header>
+      <OwlBand shell="v2" />
     </QueryClientProvider>
   );
 };
@@ -30,14 +33,12 @@ describe('OwlBand', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [true, 'bar', 1],
-    [true, 'page', 0],
-    [false, 'bar', 0],
-    [false, 'page', 1],
-    [false, undefined, 1],
-  ] as const)('stands in one place only (wide %s, %s)', (isWide, place, count) => {
+    [true, false],
+    [false, true],
+  ])('stands in one place only: wide %s, in the header row %s', (isWide, isInHeader) => {
     stubMatchMedia(isWide);
-    renderBand(place);
-    expect(screen.queryAllByTestId('owl-band')).toHaveLength(count);
+    renderBand();
+    const owl = screen.getByTestId('owl-band');
+    expect(screen.getByRole('banner').contains(owl)).toBe(isInHeader);
   });
 });

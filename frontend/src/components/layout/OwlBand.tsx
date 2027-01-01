@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { OWL_IN_BAR_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { OWL_BAND_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useOwlStatus } from '../features/now/useOwlStatus';
 import { OwlLine } from '../features/waiting/OwlLine';
 import { FacetOwl, type FacetShell } from '../ui/FacetOwl';
@@ -14,8 +14,6 @@ const BAND_CLASSES: Record<FacetShell, string> = {
 
 interface OwlBandProps {
   shell: FacetShell;
-  /** Where a shell put this one: `bar` shows from `md`, `page` below it. Absent: always shown. */
-  place?: 'bar' | 'page';
   className?: string;
   /** Classes of the row inside, to line it up with the shell's content. */
   rowClassName?: string;
@@ -23,18 +21,33 @@ interface OwlBandProps {
 
 /**
  * The owl of UIv1 to UIv3 looking over the edge of the page, next to a line that says what it
- * wants. Shorter on phones. UIv4 draws its own in its header.
+ * wants. From `md` up; on a phone `OwlInHeader` takes its place. UIv4 and UIv5 draw their own.
  */
-export const OwlBand: React.FC<OwlBandProps> = ({ shell, place, className = '', rowClassName = '' }) => {
+export const OwlBand: React.FC<OwlBandProps> = ({ shell, className = '', rowClassName = '' }) => {
   const owl = useOwlStatus();
-  const isInBar = useMediaQuery(OWL_IN_BAR_MEDIA_QUERY);
-  if (place && (place === 'bar') !== isInBar) return null;
+  const hasBand = useMediaQuery(OWL_BAND_MEDIA_QUERY);
+  if (!hasBand) return null;
   return (
     <div data-testid="owl-band" className={`relative ${BAND_CLASSES[shell]} ${className}`}>
-      <div className={`mx-auto flex h-14 w-full items-end justify-between gap-4 px-4 sm:px-6 md:h-[84px] lg:px-8 ${rowClassName}`}>
-        <OwlLine owl={owl} className="min-w-0 self-center truncate text-base font-semibold md:text-xl" />
-        <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-[84px] shrink-0 md:w-32" />
+      <div className={`mx-auto flex h-[84px] w-full items-end justify-between gap-4 px-6 lg:px-8 ${rowClassName}`}>
+        <OwlLine owl={owl} className="min-w-0 self-center truncate text-xl font-semibold" />
+        <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-32 shrink-0" />
       </div>
+    </div>
+  );
+};
+
+const HEADER_FONTS: Record<FacetShell, string> = { v1: '', v2: 'font-terminal', v3: 'font-typewriter', v5: '' };
+
+/** The owl and its line inside the header row of UIv1 to UIv3 on a phone, where a band of its own would cost a row. */
+export const OwlInHeader: React.FC<{ shell: FacetShell }> = ({ shell }) => {
+  const owl = useOwlStatus();
+  const hasBand = useMediaQuery(OWL_BAND_MEDIA_QUERY);
+  if (hasBand) return null;
+  return (
+    <div data-testid="owl-band" className={`flex h-full min-w-0 flex-1 items-end justify-between gap-3 ${HEADER_FONTS[shell]}`}>
+      <OwlLine owl={owl} className="min-w-0 self-center truncate text-sm font-semibold" />
+      <FacetOwl shell={shell} mood={owl.mood} time={owl.now} count={owl.count} className="block w-[72px] shrink-0" />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { CompactNav } from '../layout/CompactNav';
 import { NavBadge } from '../layout/NavBadge';
+import { JanusMark } from '../ui/JanusMark';
 import { LogOut, PanelRightClose, PanelRightOpen } from 'lucide-react';
 
 import { isNavItemActive, type NavItem } from '../layout/useNavItems';
@@ -15,6 +16,8 @@ interface AppTopNavV3Props {
   /** Omitted on the /chat page, where there is no drawer to toggle (JAN-248). */
   onToggleChat?: () => void;
   onLogout: () => void;
+  /** Takes the free room of the row on a phone. */
+  owl?: React.ReactNode;
   /** Stays under the bar with it, such as the owl's band. */
   children?: React.ReactNode;
 }
@@ -32,6 +35,7 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
   isChatOpen,
   onToggleChat,
   onLogout,
+  owl,
   children,
 }) => {
   return (
@@ -41,14 +45,15 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
         className="h-[3px] w-full bg-gradient-to-r from-v3-accent-dim via-v3-accent to-v3-ember opacity-80"
       />
 
-      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-5 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-12 w-full max-w-[1600px] items-center gap-3 md:h-16 md:gap-5 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="flex shrink-0 items-baseline gap-1.5 border border-v3-border bg-black/40 px-2.5 py-1.5"
+          className="flex shrink-0 items-baseline gap-1.5 md:border md:border-v3-border md:bg-black/40 md:px-2.5 md:py-1.5"
           aria-label="Janus home"
         >
-          <span className="uiv3-stamp text-[15px] text-v3-text">Janus</span>
-          <span aria-hidden="true" className="uiv3-strike font-typewriter text-[15px] leading-none text-v3-accent-bright">
+          <JanusMark size={24} className="md:hidden" />
+          <span className="uiv3-stamp text-[15px] text-v3-text max-md:hidden">Janus</span>
+          <span aria-hidden="true" className="uiv3-strike max-md:hidden font-typewriter text-[15px] leading-none text-v3-accent-bright">
             _
           </span>
         </Link>
@@ -77,6 +82,8 @@ export const AppTopNavV3: React.FC<AppTopNavV3Props> = ({
             );
           })}
         </nav>
+
+        {owl}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <span className="hidden items-center gap-2 border border-v3-border px-2.5 py-1.5 uiv3-stamp text-[9px] text-v3-text-muted lg:inline-flex">

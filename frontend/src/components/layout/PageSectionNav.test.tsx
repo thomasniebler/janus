@@ -6,16 +6,20 @@ import { stubMatchMedia } from '../../test/matchMedia';
 import { renderStory } from '../../test/storybookTestUtils';
 import * as stories from './PageSectionNav.stories';
 
-const { Default, MonitoringFocused } = composeStories(stories);
+const { Default, MonitoringFocused, Rail } = composeStories(stories);
 
 describe('PageSectionNav', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('renders section headings and exposes the active tab from the story', () => {
-    renderStory(MonitoringFocused);
-
+  it('titles its groups in the sidebar only, so the bar needs no row per group', () => {
+    const { unmount } = renderStory(Rail);
     expect(screen.getByText('Workspace')).toBeInTheDocument();
     expect(screen.getByText('Monitoring')).toBeInTheDocument();
+    unmount();
+
+    renderStory(MonitoringFocused);
+    expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(screen.getByRole('tab', { name: /system status/i })).toHaveAttribute('aria-selected', 'true');
   });
 
