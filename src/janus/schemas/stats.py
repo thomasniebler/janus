@@ -55,6 +55,31 @@ class TriggerDefinitionStats(BaseModel):
     last_run_at: datetime
 
 
+class FollowUpStats(BaseModel):
+    """Runs another run scheduled for itself, by how they ended."""
+
+    scheduled: int = 0
+    completed: int = 0
+    given_up: int = 0
+    cancelled: int = 0
+    pending: int = 0
+    #: completed / (completed + given up); ``None`` when none has ended by itself.
+    completion_rate: float | None = None
+
+
+class InterruptedRunStats(BaseModel):
+    """Runs that needed more than one attempt or were queued again by hand, by how they ended."""
+
+    runs: int = 0
+    recovered: int = 0
+    given_up: int = 0
+    cancelled: int = 0
+    pending: int = 0
+    retried_by_hand: int = 0
+    #: recovered / (recovered + given up); ``None`` when none has ended.
+    recovery_rate: float | None = None
+
+
 class TriggerStats(BaseModel):
     """Trigger runs in the range, per day and per definition."""
 
@@ -63,6 +88,8 @@ class TriggerStats(BaseModel):
     total: int
     success_rate: float | None
     definitions: list[TriggerDefinitionStats]
+    follow_ups: FollowUpStats = FollowUpStats()
+    interrupted: InterruptedRunStats = InterruptedRunStats()
 
 
 class MemoryDay(BaseModel):

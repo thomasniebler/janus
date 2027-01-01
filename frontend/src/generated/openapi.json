@@ -38905,6 +38905,49 @@
         "title": "EventType",
         "description": "Enumeration for event logging types."
       },
+      "FollowUpStats": {
+        "properties": {
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled",
+            "default": 0
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "given_up": {
+            "type": "integer",
+            "title": "Given Up",
+            "default": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          }
+        },
+        "type": "object",
+        "title": "FollowUpStats",
+        "description": "Runs another run scheduled for itself, by how they ended."
+      },
       "GitHubIssueCreate": {
         "properties": {
           "repo": {
@@ -39483,6 +39526,54 @@
         "type": "object",
         "title": "InjectionClassifierUpdate",
         "description": "Turns the classifier on or off and sets its monthly token budget."
+      },
+      "InterruptedRunStats": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "default": 0
+          },
+          "recovered": {
+            "type": "integer",
+            "title": "Recovered",
+            "default": 0
+          },
+          "given_up": {
+            "type": "integer",
+            "title": "Given Up",
+            "default": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "retried_by_hand": {
+            "type": "integer",
+            "title": "Retried By Hand",
+            "default": 0
+          },
+          "recovery_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Rate"
+          }
+        },
+        "type": "object",
+        "title": "InterruptedRunStats",
+        "description": "Runs that needed more than one attempt or were queued again by hand, by how they ended."
       },
       "IssueCreate": {
         "properties": {
@@ -52381,6 +52472,27 @@
             },
             "type": "array",
             "title": "Definitions"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStats",
+            "default": {
+              "scheduled": 0,
+              "completed": 0,
+              "given_up": 0,
+              "cancelled": 0,
+              "pending": 0
+            }
+          },
+          "interrupted": {
+            "$ref": "#/components/schemas/InterruptedRunStats",
+            "default": {
+              "runs": 0,
+              "recovered": 0,
+              "given_up": 0,
+              "cancelled": 0,
+              "pending": 0,
+              "retried_by_hand": 0
+            }
           }
         },
         "type": "object",

@@ -239,6 +239,13 @@ A failed plan raises after its state is persisted, so the row's status follows t
 - **Reason.** A run that ends `exhausted` stores `ended_reason`: given up after N attempts, not tried again because the failure would repeat, or skipped (`SkippedRunError`, a [daily limit](#cost-and-daily-limits)). `last_error` keeps the error itself.
 - **By hand.** `run_retry.retry_run()` (`POST /api/runtime/tasks/triggers/{id}/retry`) puts an exhausted run of the owner back to `queued` with `attempt_count` 0 and counts it in `manual_retries`. It is the same row, so the occurrence's idempotency key still holds. It is refused when the run's automation is gone, switched off or not approved, and when the owner already has the most active runs allowed. Like every retry it runs the plan from the start.
 
+### Autonomy and recovery numbers
+
+`services/run_reliability.py` reads two numbers from the run rows for `/api/stats` (`triggers.follow_ups`, `triggers.interrupted`); trials are left out.
+
+- **Follow-ups.** Runs with a `parent_trigger_id`, by how they ended: completed, given up (`exhausted`), cancelled, pending. The completion rate is completed over completed plus given up.
+- **Interrupted runs.** Runs with more than one attempt (a failed attempt or a worker that died) or with `manual_retries`: recovered (completed), given up, cancelled, pending, and how many were queued again by hand. A run given up on at its first attempt is not counted: nothing could have resumed it. The recovery rate is recovered over recovered plus given up.
+
 ### Cost and daily limits
 
 - **Per run.** `trigger_runtime` runs a step inside `llm_usage.usage_run(trigger_id)`, so every model call of the step adds to the run's `llm_calls`, `input_tokens`, `output_tokens` and `llm_model` (the model of the last call). After the step it adds `write_calls`: the step's calls to tools whose toolbox is not `operation="read"`, less the calls that were refused or that a trial recorded. Calls of a delegated child count on the `delegated` surface of the day, not on the parent run.

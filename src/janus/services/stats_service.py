@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from janus import llm_costs, models
 from janus.builtin_triggers import BUILTIN_BRIEFING as BRIEFING_BUILTIN
 from janus.models_knowledge import KnowledgeSource, WikiPage
+from janus.services import run_reliability
 from janus.services.base import BaseService
 
 #: Ranges the Stats tab offers; anything else is rejected rather than clamped.
@@ -265,6 +266,7 @@ class StatsService(BaseService):
             "total": sum(totals.values()),
             "success_rate": _rate(totals["completed"], totals["completed"] + totals["failed"]),
             "definitions": sorted(definitions, key=lambda item: (-item["runs"], item["name"] or "")),
+            **run_reliability.summary(self.db, user_id, start, end),
         }
 
     def _count(self, statement) -> int:

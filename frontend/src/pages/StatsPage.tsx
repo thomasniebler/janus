@@ -8,6 +8,7 @@ import { ApprovalStatsCard } from '../components/features/stats/ApprovalStatsCar
 import { LlmUsageCard } from '../components/features/stats/LlmUsageCard';
 import { DailyBarChart, VIZ_STYLE, type DailySeries } from '../components/features/stats/DailyBarChart';
 import { percent } from '../components/features/stats/format';
+import { RunReliabilityTiles } from '../components/features/stats/RunReliabilityTiles';
 import { StatTile } from '../components/features/stats/StatTile';
 import { Badge } from '../components/ui/Badge';
 import { Card, CardContent, CardHeader } from '../components/ui/Card';
@@ -139,6 +140,7 @@ const StatsPage: React.FC = () => {
                 series={TRIGGER_SERIES}
                 summary={`${data.triggers.total} runs in ${days} days, ${percent(data.triggers.success_rate)} of finished runs succeeded.`}
               />
+              <RunReliabilityTiles triggers={data.triggers} />
               {data.triggers.definitions.length > 0 && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs" data-testid="trigger-definition-stats">
