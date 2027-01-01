@@ -2,6 +2,7 @@
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     Column,
     DateTime,
     ForeignKey,
@@ -88,7 +89,7 @@ class DeviceToken(database.Base):
 class PushSubscription(database.Base):
     """A browser's Web Push subscription: where and with which keys to notify one device (see the spec).
 
-    ``seen_keys`` is the JSON list of inbox item keys the device has been told about; ``None`` until the
+    ``seen_keys`` is the JSON list of notice keys the device has been told about; ``None`` until the
     first check, which only records the baseline.
     """
 
@@ -105,3 +106,25 @@ class PushSubscription(database.Base):
     last_success_at = Column(DateTime, nullable=True)
     failure_count = Column(Integer, default=0, server_default="0", nullable=False)
     last_error = Column(String(200), nullable=True)
+    #: JSON list of the occasions ``seen_keys`` covers; one that is switched on later starts with its own baseline.
+    watched_occasions = Column(Text, default='["inbox"]', server_default='["inbox"]', nullable=False)
+    #: JSON object: notice key -> how many reminders went out (``count``) and when it was last shown (``at``).
+    reminders = Column(Text, default="{}", server_default="{}", nullable=False)
+
+
+class PushPreferences(database.Base):
+    """What a user's devices are notified about besides the action inbox, and when they stay quiet."""
+
+    __tablename__ = "push_preferences"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True)
+    replies = Column(Boolean, default=True, server_default="1", nullable=False)
+    questions = Column(Boolean, default=True, server_default="1", nullable=False)
+    tasks = Column(Boolean, default=True, server_default="1", nullable=False)
+    mail = Column(Boolean, default=True, server_default="1", nullable=False)
+    #: Remind of what still waits for the user.
+    remind = Column(Boolean, default=True, server_default="1", nullable=False)
+    #: Nothing is sent from the start hour to the end hour, on the user's clock; equal hours mean no quiet time.
+    quiet_start_hour = Column(Integer, default=22, server_default="22", nullable=False)
+    quiet_end_hour = Column(Integer, default=7, server_default="7", nullable=False)

@@ -95,6 +95,18 @@ test.describe('Push notifications', () => {
     await expect(devices.first()).toContainText('This device');
     await expect(page.getByRole('button', { name: 'Turn on notifications' })).toHaveCount(0);
 
+    // What the devices are notified about is saved at once and survives a reload.
+    const mail = page.getByRole('checkbox', { name: 'Important mail' });
+    await expect(mail).toBeChecked();
+    await mail.click();
+    await expect(mail).not.toBeChecked();
+    await expect(page.getByLabel('Quiet until')).toBeEnabled();
+    await page.getByLabel('Quiet until').selectOption('08:00');
+    await expect(page.getByLabel('Quiet until')).toBeEnabled();
+    await page.reload();
+    await expect(mail).not.toBeChecked();
+    await expect(page.getByLabel('Quiet until')).toHaveValue('8');
+
     await devices
       .first()
       .getByRole('button', { name: /^Remove / })

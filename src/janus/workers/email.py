@@ -11,23 +11,12 @@ from sqlalchemy.orm import Session
 from janus import database, event_logger, graph_mail_service, imap_service, models, notifications, processor
 from janus.services import oauth_connection_service, vacation_service
 from janus.services.email_service import EmailService
+from janus.services.mail_alert_filters import email_matches as _email_matches_notification_filters
 from janus.services.topic_service import TopicService
 from janus.services.topic_text import strip_candidate_topics
 from janus.worker_manager import worker_manager
 
 logger = logging.getLogger("janus")
-
-
-def _parse_notification_filter_values(raw_values: str | None) -> list[str]:
-    """Parse a comma/newline-delimited preference field into normalized tokens."""
-    if not raw_values:
-        return []
-    values = []
-    for token in raw_values.replace("\n", ",").split(","):
-        normalized = token.strip().lower()
-        if normalized:
-            values.append(normalized)
-    return values
 
 
 def _as_utc_aware(value: datetime | None) -> datetime | None:
@@ -37,32 +26,6 @@ def _as_utc_aware(value: datetime | None) -> datetime | None:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
-
-
-def _email_matches_notification_filters(
-    email_record: models.EmailRecord, preference: models.NotificationPreference | None
-) -> bool:
-    """Return whether an email passes configured sender/keyword allow/block filters."""
-    if preference is None:
-        return True
-
-    sender_text = (email_record.sender or "").lower()
-    content_text = f"{email_record.subject or ''} {email_record.snippet or ''}".lower()
-
-    sender_allowlist = _parse_notification_filter_values(preference.sender_allowlist)
-    sender_blocklist = _parse_notification_filter_values(preference.sender_blocklist)
-    keyword_allowlist = _parse_notification_filter_values(preference.keyword_allowlist)
-    keyword_blocklist = _parse_notification_filter_values(preference.keyword_blocklist)
-
-    if sender_blocklist and any(token in sender_text for token in sender_blocklist):
-        return False
-    if keyword_blocklist and any(token in content_text for token in keyword_blocklist):
-        return False
-    if sender_allowlist and not any(token in sender_text for token in sender_allowlist):
-        return False
-    if keyword_allowlist and not any(token in content_text for token in keyword_allowlist):  # noqa: SIM103
-        return False
-    return True
 
 
 def _get_background_notification_preference(db: Session, user_id: int | None) -> models.NotificationPreference | None:
