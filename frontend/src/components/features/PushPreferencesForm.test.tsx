@@ -18,6 +18,7 @@ const stored = {
   remind: true,
   quiet_start_hour: 22,
   quiet_end_hour: 7,
+  daily_limit: 30,
   timezone: 'Europe/Berlin',
 };
 
@@ -49,6 +50,13 @@ describe('PushPreferencesForm', () => {
     await userEvent.selectOptions(screen.getByLabelText('Quiet until'), '22:00');
     expect(await screen.findByText(/No quiet time/)).toBeInTheDocument();
     expect(pushApi.updatePreferences).toHaveBeenCalledWith({ ...stored, quiet_end_hour: 22 });
+  });
+
+  it('changes the most notifications of a day', async () => {
+    renderForm();
+    await userEvent.selectOptions(await screen.findByLabelText('At most per day'), 'No limit');
+    await waitFor(() => expect(pushApi.updatePreferences).toHaveBeenCalledWith({ ...stored, daily_limit: 0 }));
+    expect(screen.getByText(/also hold for Telegram and WhatsApp/)).toBeInTheDocument();
   });
 
   it('goes back to the stored value when saving fails', async () => {

@@ -27,6 +27,7 @@ const pushPreferencesSchema = z.looseObject({
   remind: z.boolean(),
   quiet_start_hour: z.number(),
   quiet_end_hour: z.number(),
+  daily_limit: z.number().default(30),
   timezone: z.string(),
 });
 

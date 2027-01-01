@@ -380,7 +380,23 @@ New events stay in Janus (`planner_events`) or go into a Google calendar that is
   - Text a model reads names the author through `WhatsAppMessage.author`: `User` for the owner's own messages, never their stored name or the chat's id, which a model would take for the other person. The read tools add `from_user` to each message and `latest_message_from_user` to each chat.
 
   A failed native import is probed once per process and never retried, because a re-import can crash the process.
-- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and commits after every update. Messages from the linked chat emit `telegram.message_received`, or go to the [Telegram chat](#telegram-chat) when it is on. `telegram.notify` sends only to that chat.
+- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and commits after every update. Messages from the linked chat emit `telegram.message_received`, or go to the [Telegram chat](#telegram-chat) when it is on. `telegram.notify` sends only to that chat, through the [notification gate](#notification-gate).
+
+### Notification gate
+
+`services/notification_gate.py` stands in front of everything Janus sends to the owner outside the app. A channel names the kind of its message, asks `verdict()` before it sends and calls `count()` after.
+
+| Channel | Where it asks | Kinds |
+|---|---|---|
+| Web Push | `PushSubscriptionService.notify_new_items` | `push` |
+| Telegram | `telegram_service.send_to_owner` (`kind` is a required argument) | `alert`, `answer`, `urgent_alert`, `conversation`, `test`, `gathered` |
+| WhatsApp alert | `notify_me_on_whatsapp` | `alert`, `answer`, `urgent_alert` |
+
+- **Levels.** `LEVELS` gives each kind a level; an unknown kind is an error. `normal` kinds wait in the quiet hours and once the day's limit is reached (both in `push_preferences`, on the owner's clock). `urgent` kinds always go out: a conversation a run marked urgent, the answer of a run the owner started with a Telegram message, the alert of the vacation's urgent check, and the owner's own test message. `kind_of_run()` derives the kind of a run's message from the run, never from a model argument.
+- **What is held.** `hold()` stores the message in `held_messages` and opens a conversation with it, so it shows in "Waiting for you"; the run is told that the message waits and must not be sent again. Web Push holds nothing itself: its notices are read from what waits, so the first check the gate lets through announces them.
+- **Gathering.** The scheduler tick calls `telegram_held.release()`: once the gate lets a `gathered` message through, everything held for Telegram goes out in one message and counts as one. A failed send stays held. WhatsApp sends nothing later; the conversation is what the owner gets.
+- **Outside the gate.** Replies in the [Telegram chat](#telegram-chat) answer the owner who is writing there. The worker's retry of an urgent-check alert that WhatsApp could not deliver is an `urgent_alert`. Desktop notifications of a local install (`notifications.py`) know no user and are not gated. `tests/test_notification_gate.py` fails when another module starts sending on one of these channels.
+- **Order of checks.** Vacation mode is asked first: while the owner is away a message goes to the vacation digest and never reaches the gate.
 
 ### Telegram chat
 

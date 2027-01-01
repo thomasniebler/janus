@@ -24,6 +24,7 @@ from janus.models.artifacts import Artifact, ArtifactVersion
 from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
     DeviceToken,
+    HeldMessage,
     OAuthConnection,
     OAuthState,
     PushPreferences,
@@ -255,6 +256,7 @@ __all__ = [
     "DashboardWidgetKey",
     "DashboardWidgetPreference",
     "DeviceToken",
+    "HeldMessage",
     "PushPreferences",
     "PushSubscription",
     "EmailAccount",

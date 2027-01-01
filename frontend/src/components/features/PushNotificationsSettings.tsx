@@ -286,7 +286,7 @@ export const PushNotificationsSettings: React.FC<Props> = ({ browser = browserPu
 
         {feedback && <Notice tone={feedback.tone}>{feedback.text}</Notice>}
 
-        {subscriptions.length > 0 && <PushPreferencesForm />}
+        <PushPreferencesForm />
       </CardContent>
     </Card>
   );

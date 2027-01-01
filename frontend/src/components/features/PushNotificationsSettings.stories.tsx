@@ -51,6 +51,7 @@ const seed =
       remind: true,
       quiet_start_hour: 22,
       quiet_end_hour: 7,
+      daily_limit: 30,
       timezone: 'Europe/Berlin',
     });
   };

@@ -3622,3 +3622,36 @@ def test_mail_conversations_migration_keeps_existing_mail_and_downgrades_cleanly
         assert not {"conversation_key", "corrected_at"} & columns
     finally:
         engine.dispose()
+
+
+def test_notification_gate_migration_keeps_stored_preferences_and_downgrades_cleanly(tmp_path):
+    """Preferences stored before the gate keep their quiet hours and get the default limit."""
+    database_url = f"sqlite:///{tmp_path / 'notification-gate.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e4a8c2f6b0d3")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('owner', 'x')"))
+            conn.execute(
+                text("INSERT INTO push_preferences (user_id, quiet_start_hour, quiet_end_hour) VALUES (1, 23, 6)")
+            )
+
+        command.upgrade(alembic_config, "c5e9a3f7d1b4")
+        with engine.connect() as conn:
+            kept = conn.execute(
+                text("SELECT quiet_start_hour, quiet_end_hour, daily_limit, sent_day, sent_count FROM push_preferences")
+            ).all()
+        held = {column["name"] for column in inspect(engine).get_columns("held_messages")}
+
+        command.downgrade(alembic_config, "e4a8c2f6b0d3")
+        columns = {column["name"] for column in inspect(engine).get_columns("push_preferences")}
+
+        assert kept == [(23, 6, 30, None, 0)]
+        assert held == set(models.HeldMessage.__table__.columns.keys())
+        assert not inspect(engine).has_table("held_messages")
+        assert not {"daily_limit", "sent_day", "sent_count"} & columns
+    finally:
+        engine.dispose()

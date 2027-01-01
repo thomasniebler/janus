@@ -33,7 +33,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from janus import config, models, security, time_utils, trigger_definition_service
-from janus.services import chat_questions
+from janus.services import chat_questions, notification_gate
 from janus.trigger_events import TriggerEvent
 
 logger = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ logger = logging.getLogger(__name__)
 POLL_TIMEOUT_SECONDS = 25
 MAX_TEXT_CHARS = 4000
 MAX_SENT_PER_DAY = 20
+#: The gate's name for this channel.
+CHANNEL = "telegram"
 MAX_BODY_CHARS = 4000
 MAX_VOICE_BYTES = 15 * 1024 * 1024
 #: How long after its last message a conversation still counts as going on.
@@ -344,14 +346,40 @@ def answer_button(bot: models.TelegramBot, callback_id: str, note: str, *, settl
         _api(token, "editMessageReplyMarkup", {"chat_id": bot.chat_id, "message_id": settled_message})
 
 
-def send_to_owner(db: Session, user_id: int, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
-    """Send ``text`` to the user's linked chat, within the daily cap. Raises :class:`TelegramError`."""
+def send_to_owner(  # noqa: PLR0913 - a message and what the gate needs to know about it
+    db: Session,
+    user_id: int,
+    text: str,
+    buttons: list[tuple[str, str]] | None = None,
+    *,
+    kind: str,
+    origin: str = "Janus",
+) -> notification_gate.Verdict:
+    """Send ``text`` to the user's linked chat if the notification gate lets a message of ``kind`` through.
+
+    Returns the gate's verdict: anything but ``send`` means the message was held back and waits in Janus (that
+    commits). Raises :class:`TelegramError` without a linked chat, for empty text, and past the daily cap.
+    """
     bot = db.query(models.TelegramBot).filter(models.TelegramBot.user_id == user_id).first()
     if bot is None or not bot.enabled or not bot.chat_id:
         raise TelegramError("no linked Telegram chat")
     message = (text or "").strip()
     if not message:
         raise TelegramError("the message is empty")
+    verdict = notification_gate.verdict(db, user_id, kind)
+    if verdict != notification_gate.SEND:
+        notification_gate.hold(
+            db, user_id, channel=CHANNEL, kind=kind, reason=verdict, text=message, origin=origin, gathers=True
+        )
+        return verdict
+    send_counted(db, bot, message, buttons)
+    return verdict
+
+
+def send_counted(
+    db: Session, bot: models.TelegramBot, message: str, buttons: list[tuple[str, str]] | None = None
+) -> None:
+    """Send what the gate let through, within the bot's own daily cap, and count it on the owner's day."""
     today = time_utils.utcnow().date()
     if bot.sent_day != today:
         bot.sent_day, bot.sent_today = today, 0
@@ -359,6 +387,7 @@ def send_to_owner(db: Session, user_id: int, text: str, buttons: list[tuple[str,
         raise TelegramError(f"the daily limit of {MAX_SENT_PER_DAY} Telegram messages is reached")
     send_text(bot, message, buttons)
     bot.sent_today += 1
+    notification_gate.count(db, bot.user_id)
     db.flush()
 
 
@@ -431,7 +460,8 @@ def announce_conversation(db: Session, user_id: int, conversation_id: int) -> bo
         buttons = [*_answer_buttons(conversation.messages[0]), ("Answer here", f"{OPEN_PREFIX}{conversation_id}")]
         text += "\n\nYour next message answers this." if joins else ""
     try:
-        send_to_owner(db, user_id, text, buttons)
+        if send_to_owner(db, user_id, text, buttons, kind="conversation") != notification_gate.SEND:
+            return False
         if joins:
             bot.conversation_id = conversation_id
     except TelegramError as exc:
