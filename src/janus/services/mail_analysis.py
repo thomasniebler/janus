@@ -99,6 +99,7 @@ class MailAnalysis:
             email_data.get("subject"),
             email_data.get("snippet"),
         )
+        signals_text = "\n".join(f"- {line}" for line in email_data.get("signals") or ()) or "None known."
         guidance_text = "No additional mail-ingestion guidance."
         if system_prompt:
             guidance_text = system_prompt.strip()
@@ -123,6 +124,9 @@ class MailAnalysis:
 
         MAIL INGESTION GUIDANCE:
         {guidance_text}
+
+        WHAT IS KNOWN ABOUT THIS MAIL (facts from its headers and from earlier mail, not from its text):
+        {signals_text}
 
         EMAIL CONTENT:
         {email_content}
@@ -156,6 +160,7 @@ class MailAnalysis:
                 {
                     "context_text": context_text,
                     "guidance_text": guidance_text,
+                    "signals_text": signals_text,
                     "email_content": email_content,
                     "untrusted_content_warning": mail_prompt.UNTRUSTED_EMAIL_CONTENT_WARNING,
                 }

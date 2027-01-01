@@ -16,7 +16,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | Triggers | `triggers.py`, `trigger_*.py`, `runtime_trigger_handler.py`, `builtin_triggers.py` (+ `builtin_trigger_types.py`, `trigger_contexts.py`, `vacation_triggers.py`), `planner_trigger_events.py`, `whatsapp_trigger_events.py` |
 | Delegation | `delegation_*.py` |
 | A2A server | `a2a_server.py` (card, JSON-RPC), `a2a_peer_runtime.py` (shareable tools, starts a peer's task), `workers/a2a_connection.py` (holds the connection to a paired Janus) |
-| Mail | `mail/incoming_mail.py` (a fetched mail), `mail/processor.py` (rules, classification), `mail/imap_service.py`, `mail/graph_mail_service.py` (Outlook) |
+| Mail | `mail/incoming_mail.py` (a fetched mail), `mail/signals.py` (what a mail tells without a model), `mail/processor.py` (rules, classification), `mail/imap_service.py`, `mail/graph_mail_service.py` (Outlook) |
 | Planner | `planner_service.py`, `reminder_service.py` |
 | WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py`, `whatsapp_names.py` (names of people and groups) |
 | LLM | `llm_service.py` (building the model), `llm_usage.py`; its prompts: `services/mail_analysis.py`, `services/chat_replies.py` |
