@@ -19,11 +19,13 @@ test.describe('Notes on a topic', () => {
     await notes.getByRole('button', { name: 'Change note: By bus.' }).click();
     await notes.getByLabel('Change note').fill('By car, not by bus.');
     await notes.getByRole('button', { name: 'Save' }).click();
-    await expect(notes.getByRole('listitem')).toContainText('By car, not by bus.');
+    // The text in the open editor would match too, so wait for the saved note before leaving the page.
+    const remove = notes.getByRole('button', { name: 'Delete note: By car, not by bus.' });
+    await expect(remove).toBeVisible();
     await page.reload();
     await expect(notes.getByRole('listitem')).toHaveCount(1);
 
-    await notes.getByRole('button', { name: 'Delete note: By car, not by bus.' }).click();
+    await remove.click();
     await expect(notes.getByRole('listitem')).toHaveCount(0);
   });
 });
