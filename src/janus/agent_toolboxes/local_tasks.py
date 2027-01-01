@@ -8,7 +8,7 @@ from langchain_core.tools import BaseTool, tool
 
 from janus import models
 from janus.agent_toolboxes.shared import ToolContext, parse_task_status, run_isolated_tool_mutation
-from janus.services import thread_todos
+from janus.services import thread_todos, tool_undo
 from janus.services.local_planner_service import LocalPlannerService
 
 
@@ -75,7 +75,7 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
         sort_order: int | None = None,
     ) -> dict[str, Any]:
         """Create a task in the place the user keeps their tasks, optionally nested under an owned parent."""
-        return run_isolated_tool_mutation(
+        task = run_isolated_tool_mutation(
             context,
             LocalPlannerService,
             lambda isolated: isolated.create_task(
@@ -91,6 +91,15 @@ def build_local_task_tools(context: ToolContext, *, include_write: bool = False)
                 },
             ),
         )
+        tool_undo.offer(
+            context.db.get_bind(),
+            context.user.id,
+            "create_local_task",
+            tool_undo.TASK_CREATED,
+            {"task_id": task["id"]},
+            conversation_id=context.conversation_id,
+        )
+        return task
 
     @tool("update_local_task")
     def update_local_task(

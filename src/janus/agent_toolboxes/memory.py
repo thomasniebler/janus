@@ -8,6 +8,7 @@ from langchain_core.tools import BaseTool, tool
 
 from janus import models
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
+from janus.services import tool_undo
 from janus.services.memory_service import MemoryService
 
 
@@ -79,7 +80,7 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
         the fact is about: ``people``, ``habits``, ``likes``, ``ongoing`` (a current plan or project)
         or ``other``.
         """
-        return run_isolated_tool_mutation(
+        fact = run_isolated_tool_mutation(
             context,
             MemoryService,
             lambda mutation_service: serialize_fact(
@@ -94,6 +95,15 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
                 )
             ),
         )
+        tool_undo.offer(
+            context.db.get_bind(),
+            user_id,
+            "add_memory_fact",
+            tool_undo.FACT_REMEMBERED,
+            {"fact_id": fact["id"]},
+            conversation_id=context.conversation_id,
+        )
+        return fact
 
     @tool("update_fact")
     def update_fact(fact_id: int, summary: str | None = None, detail: str | None = None) -> dict[str, Any]:

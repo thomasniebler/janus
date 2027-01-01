@@ -28,6 +28,7 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.tools import BaseTool
 
+from janus.services import tool_call_scope
 from janus.services.llm_messages import message_text
 
 #: The name of the loop's own closing event (``on_chain_end`` without parents).
@@ -211,9 +212,10 @@ class AgentLoop:
                 refusal = self._refusal(action)
                 try:
                     if refusal is None:
-                        observation = await self._by_name[action.tool].ainvoke(
-                            action.tool_input, config={"run_id": call_uuid}
-                        )
+                        with tool_call_scope.during_call(call_run):
+                            observation = await self._by_name[action.tool].ainvoke(
+                                action.tool_input, config={"run_id": call_uuid}
+                            )
                     else:
                         observation = refusal
                 except Exception as error:

@@ -377,6 +377,29 @@ and so are actions on your page, which you can undo. While a tool runs, a
 For multi-step requests Janus also writes a short plan first and one line after
 each round. See [Tools](tools.md).
 
+## Undo what Janus just did
+
+When Janus created a task, changed a calendar event, filed a mail under another
+label or remembered a fact in a chat, the tool call under its reply has an
+**Undo** button for ten minutes. It stays in sight even when the other tool
+calls of the reply are folded into one line.
+
+| Janus did | Undo |
+| --- | --- |
+| Created a task | deletes the task, also in Google Tasks or Microsoft To Do when your tasks live there |
+| Changed a calendar event | puts title, time, place and description back as they were |
+| Filed a mail under another label | gives the mail its old label back, and removes or restores the rule Janus learned from the correction |
+| Remembered a fact | forgets the fact |
+
+Undo works once. After ten minutes, or after you pressed it, the button is gone
+and the change stays; tell Janus in the chat to change it back instead. Janus
+hears of an Undo with your next message and does not repeat the call. If the
+calendar or the task list refuses, the button says why and you can press it
+again.
+
+Undo exists for these four changes in a chat only. Automations and other runs
+without you offer none, and a sent mail or a deleted event cannot be taken back.
+
 ## Waiting for you
 
 **Waiting for you** lists everything that needs your answer, and you answer it

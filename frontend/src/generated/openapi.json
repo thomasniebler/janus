@@ -9124,6 +9124,183 @@
         }
       }
     },
+    "/api/tool-undos": {
+      "get": {
+        "tags": [
+          "tool-undos"
+        ],
+        "summary": "List Tool Undos",
+        "description": "The owner's tool calls that can still be undone, newest first.",
+        "operationId": "list_tool_undos_api_tool_undos_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ToolUndoInfo"
+                  },
+                  "title": "Response List Tool Undos Api Tool Undos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tool-undos/{call_id}": {
+      "post": {
+        "tags": [
+          "tool-undos"
+        ],
+        "summary": "Undo Tool Call",
+        "description": "Take back what one of the owner's tool calls did; works once, for ten minutes after the call.",
+        "operationId": "undo_tool_call_api_tool_undos__call_id__post",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Call Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolUndoInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/github/settings": {
       "get": {
         "tags": [
@@ -50038,6 +50215,48 @@
         "type": "object",
         "title": "ToolPolicyUpdate",
         "description": "Change one capability's switches; an omitted field is left unchanged, ``None`` resets it.\n\n``unattended_allowed`` allows or turns off the capability in unattended\nruns. ``chat_mode`` (JAN-306) is the *In chat* switch of a\n``confirmation=\"required\"`` capability: ``\"ask\"`` (approve every call),\n``\"always\"`` (run without asking, JAN-359), or ``\"off\"`` (withheld from chat)."
+      },
+      "ToolUndoInfo": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "undone_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undone At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "tool_name",
+          "kind",
+          "expires_at"
+        ],
+        "title": "ToolUndoInfo",
+        "description": "One chat tool call the user can still take back, or has just taken back."
       },
       "TopicAutomation": {
         "properties": {

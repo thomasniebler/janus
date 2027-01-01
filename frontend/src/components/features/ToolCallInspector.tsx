@@ -6,7 +6,9 @@ import { describeUIActionCall, useUIActionLog } from '../../contexts/uiActions';
 import { formatToolArgs, isAwaitingApproval } from '../../lib/toolCallEvents';
 import type { ToolApprovalAnswer } from '../../contexts/chatSession';
 import type { ToolApprovalDecision, ToolCallPhase, ToolCallRecord } from '../../types';
+import { useToolUndos } from '../../hooks/useToolUndos';
 import { ToolApprovalCard } from './ToolApprovalCard';
+import { ToolUndoButton } from './ToolUndoButton';
 
 interface PhaseStyle {
   label: string;
@@ -165,7 +167,7 @@ interface ToolCallInspectorProps {
  * output. Tool output is untrusted and only ever shown as plain monospace text.
  *
  * Several calls fold into one quiet line that says how many there were and whether any
- * failed; a single call and live page actions, which can be undone, stay in sight.
+ * failed; a single call, live page actions and calls that can still be undone stay in sight.
  *
  * A call waiting for the user's Approve / Deny (JAN-254) is shown as an inline
  * `ToolApprovalCard` instead of a chip until its next tool event arrives.
@@ -173,18 +175,23 @@ interface ToolCallInspectorProps {
  * A page action (JAN-251) is named by its verb and target (`open_item · Invoice
  * overdue`) instead of the tool name and, while it is live in this tab, gets an
  * Undo button where undo is cheap (a client-side affordance, never a tool call).
+ *
+ * A call that created a task, changed an event, filed a mail or remembered a fact gets an Undo button for ten
+ * minutes (`ToolUndoButton`); the server keeps what its inverse needs.
  */
 export const ToolCallInspector: React.FC<ToolCallInspectorProps> = ({ calls, onAnswerApproval }) => {
   const [openCallId, setOpenCallId] = useState<string | null>(null);
   const [isUnfolded, setIsUnfolded] = useState(false);
   const uiActions = useUIActionLog();
+  const undoable = useToolUndos(calls);
   const baseId = useId();
   if (calls.length === 0) return null;
   const waiting = calls.filter(isAwaitingApproval);
   const chips = calls.filter((call) => !isAwaitingApproval(call));
-  const folded = chips.filter((call) => !uiActions?.executed[call.call_id]);
+  const inSight = (call: ToolCallRecord) => Boolean(uiActions?.executed[call.call_id]) || call.call_id in undoable;
+  const folded = chips.filter((call) => !inSight(call));
   const canFold = folded.length > 1;
-  const shown = canFold && !isUnfolded ? chips.filter((call) => uiActions?.executed[call.call_id]) : chips;
+  const shown = canFold && !isUnfolded ? chips.filter(inSight) : chips;
   const summary = summarizeCalls(folded);
   const openCall = shown.find((call) => call.call_id === openCallId) ?? null;
   const detailsId = `${baseId}-details`;
@@ -240,6 +247,7 @@ export const ToolCallInspector: React.FC<ToolCallInspectorProps> = ({ calls, onA
                   {duration && <span className="text-gray-400">{duration}</span>}
                   {isOpen ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
                 </button>
+                {call.call_id in undoable && <ToolUndoButton callId={call.call_id} name={name} />}
                 {executed && <UIActionUndo name={name} undone={executed.undone} onUndo={executed.undo && (() => uiActions?.undo(call.call_id))} />}
               </li>
             );
