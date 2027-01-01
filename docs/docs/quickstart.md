@@ -40,6 +40,10 @@ cd frontend && npm install && npm run build && cd ..
 
 `uv sync` creates `.venv` with the dependencies Janus always needs. The `npm` step builds the web app into `frontend/dist`. Without it the API works but the dashboard does not load. `task run` builds the web app and starts Janus in one step.
 
+### With Docker
+
+`docker compose up -d` in a git checkout builds and starts Janus without Python or Node.js on your machine. Follow [Docker](docker.md) instead of steps 2 to 4, then continue with [step 5](#5-connect-a-model).
+
 ## 2. Set a secret key
 
 Janus signs logins with a secret key and refuses to start without one. Create the settings file:

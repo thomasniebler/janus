@@ -1,0 +1,21 @@
+# Only what the image needs, so that no .env, key, database or checkout leftovers get in.
+*
+!CHANGELOG.md
+!LICENSE
+!README.md
+!TECH_SPEC.md
+!alembic
+!alembic.ini
+!docker
+!docs/docs
+!docs/zensical.toml
+!frontend
+!hatch_build.py
+!pyproject.toml
+!src
+!uv.lock
+frontend/.env*
+frontend/coverage
+frontend/dist
+frontend/node_modules
+**/__pycache__

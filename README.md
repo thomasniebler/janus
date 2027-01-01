@@ -30,6 +30,7 @@ WhatsApp, the tray icon, document parsing and PostgreSQL are optional extras. Se
 | [Quickstart](docs/docs/quickstart.md) | Install, first admin, model, first mailbox |
 | [Configuration](docs/docs/configuration.md) | Settings, paths, database |
 | [Operations](docs/docs/operations.md) | Service, reverse proxy, updates, backups, monitoring, CLI |
+| [Docker](docs/docs/docker.md) | Janus in a container, with a local model and HTTPS |
 | [Getting started](docs/docs/index.md) | Feature tour and the user guide |
 | [Technical specification](TECH_SPEC.md) | How Janus is built |
 
