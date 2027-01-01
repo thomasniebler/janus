@@ -3453,6 +3453,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/tasks/triggers/{trigger_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Trigger Task
+         * @description Queue a run that was given up on once more, with a fresh attempt budget; any other run is a 409.
+         */
+        post: operations["retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/triggers/": {
         parameters: {
             query?: never;
@@ -11039,6 +11059,13 @@ export interface components {
              * @default false
              */
             dry_run: boolean;
+            /** Ended Reason */
+            ended_reason?: string | null;
+            /**
+             * Manual Retries
+             * @default 0
+             */
+            manual_retries: number;
             /**
              * Llm Calls
              * @default 0
@@ -21815,6 +21842,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunTranscript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeTriggerResponse"];
                 };
             };
             /** @description Validation Error */

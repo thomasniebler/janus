@@ -193,7 +193,7 @@ Every user has one main chat (`conversations.is_main`, created on first use) tha
 - **Enqueue.** `enqueue_trigger` dedupes on `(task_id, idempotency_key)`; a cross-owner collision answers `409` without exposing the row. At most 25 claimable rows per owner (`MAX_ACTIVE_TRIGGERS_PER_OWNER`).
 - **Claim.** Atomic for `queued`, retry-due `failed`, and `running` rows whose lease (300 s) expired. A claim stores a private token; completion and failure must match it, so a stale worker cannot finalize a reclaimed run.
 - **Lease heartbeat.** While a handler runs, `trigger_lease.lease_heartbeat` renews the claim every third of the lease on its own session, so a long run is not reclaimed. A crashed worker stops renewing.
-- **Retries.** A handler failure records `failed`; the row is retried up to `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` (3) with optional exponential backoff (`JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS`, 0), then becomes `exhausted`. A `TerminalTriggerError` skips the remaining attempts.
+- **Retries.** A handler failure records `failed`; the row is retried up to `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` (3), then becomes `exhausted`. See [Retry policy](#retry-policy).
 - **Waiting.** A handler that returns a waiting plan parks the row `waiting` (not claimable, token cleared); `release_waiting_trigger` moves it back to `queued`.
 - **Scheduled rows.** A row keeps its occurrence time as `created_at`; scheduled rows are claimable only once that time has passed.
 
@@ -228,6 +228,15 @@ A failed plan raises after its state is persisted, so the row's status follows t
 - **Run now and inline.** `POST /api/runtime/definitions/{id}/run` queues a manual run (also for a disabled definition). `run_definition_inline()` claims and runs one in the calling thread; the Day page's briefing card, `janus brief` and `janus digest` use it, and it works with the worker off.
 - **Disable and delete.** Disabling or deleting cancels the definition's queued, waiting and retry-pending runs in the same transaction; delete also unlinks its runs (`definition_id = NULL`), because SQLite reuses ids. Built-ins cannot be deleted, only disabled or edited.
 - **Model choice.** A definition's model runs through `ModelChoice`; an unusable explicit choice is terminal, never a fallback. Each result starts with a `Model: <provider>/<model>` line.
+
+### Retry policy
+
+`retry_policy.py` decides what the worker does with a failed run.
+
+- **Permanent or transient.** `is_permanent()` walks the error and its causes: a `TerminalTriggerError` (policy denial, malformed payload, unavailable model), a `PermissionError`, or an HTTP status that says the request itself is wrong (400, 401, 403, 404, 405, 410, 413, 422). Everything else is transient, unknown errors included: a timeout, a lost connection, 408, 429, 5xx, a locked database. `trigger_runtime` raises `TerminalTriggerRunFailedError` when the failed step's own error is permanent, with that error as its cause.
+- **Wait.** `retry_delay()` doubles `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` (30) per failed attempt, caps it at 15 minutes and picks a point in the upper half of that span, so runs that failed together spread out. `0` retries on the next poll.
+- **Reason.** A run that ends `exhausted` stores `ended_reason`: given up after N attempts, not tried again because the failure would repeat, or skipped (`SkippedRunError`, a [daily limit](#cost-and-daily-limits)). `last_error` keeps the error itself.
+- **By hand.** `run_retry.retry_run()` (`POST /api/runtime/tasks/triggers/{id}/retry`) puts an exhausted run of the owner back to `queued` with `attempt_count` 0 and counts it in `manual_retries`. It is the same row, so the occurrence's idempotency key still holds. It is refused when the run's automation is gone, switched off or not approved, and when the owner already has the most active runs allowed. Like every retry it runs the plan from the start.
 
 ### Cost and daily limits
 

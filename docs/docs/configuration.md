@@ -97,7 +97,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 |---|---|---|---|
 | `runtime_trigger_worker_enabled` | `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED` | `true` | Runs queued, scheduled and event automations. When off, automations stay queued. See [Automations](runtime-triggers.md). |
 | `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per automation run before it is marked exhausted. |
-| `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `0` | Base retry delay, doubled each retry. `0` retries on the next poll. |
+| `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `30` | Seconds before a failed run is tried again; doubled after each further failure, at most 15 minutes, and varied a little each time. `0` retries on the next poll. See [Retries](runtime-triggers.md#retries). |
 | `backup_enabled` | `JANUS_BACKUP_ENABLED` | `true` | Writes a nightly backup of the data directory. See [Backups](operations.md#backups). |
 | `backup_dir` | `JANUS_BACKUP_DIR` | `backups` in the data directory | Where backups are written. |
 | `backup_keep` | `JANUS_BACKUP_KEEP` | `14` | How many backups are kept. |

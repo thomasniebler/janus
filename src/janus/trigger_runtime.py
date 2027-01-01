@@ -75,7 +75,15 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from janus import builtin_triggers, delegation_wait, event_logger, llm_usage, models, trigger_approval
+from janus import (
+    builtin_triggers,
+    delegation_wait,
+    event_logger,
+    llm_usage,
+    models,
+    retry_policy,
+    trigger_approval,
+)
 from janus import trigger_definition_service as definitions
 from janus.agent_runtime import PlanDrivenRuntime, PlanRunResult, StepAwait
 from janus.llm_service import ModelChoice
@@ -84,7 +92,13 @@ from janus.plan_state import PlanStateStore
 from janus.runtime_trigger_handler import DurablePlanRuntimeTriggerHandler, task_context_from_trigger
 from janus.services import automation_budget
 from janus.trigger_service import DurableTriggerDispatcher
-from janus.triggers import InvalidTriggerPayloadError, TerminalTriggerError, TriggerEnvelope, TriggerKind
+from janus.triggers import (
+    InvalidTriggerPayloadError,
+    SkippedRunError,
+    TerminalTriggerError,
+    TriggerEnvelope,
+    TriggerKind,
+)
 from janus.unattended_execution import (
     RUN_NOTES_GUIDANCE,
     UnattendedStepDeniedError,
@@ -225,7 +239,7 @@ def _execute_authorized_step(
             over = automation_budget.reason_to_skip(db, user.id, definition)
             if over is not None:
                 automation_budget.tell_once(db, user.id, over)
-                raise TerminalTriggerError(over)
+                raise SkippedRunError(over)
         # A Janus follow-up (JAN-257) has a definition only so it is visible;
         # it runs exactly as the ad-hoc trigger it used to be, with the
         # ``trigger`` mode's allowlist, plain tool policy and default model.
@@ -394,9 +408,10 @@ def build_runtime_trigger_handler(
         if result.state.node == PlanGraphNode.FAILED:
             # Raised only after the durable handler persisted the failed state,
             # so both history surfaces still show the step's own error.
-            if step_errors and isinstance(step_errors[-1], _TERMINAL_STEP_ERRORS):
-                raise TerminalTriggerRunFailedError(result)
-            raise TriggerRunFailedError(result)
+            cause = step_errors[-1] if step_errors else None
+            if cause is not None and (isinstance(cause, _TERMINAL_STEP_ERRORS) or retry_policy.is_permanent(cause)):
+                raise TerminalTriggerRunFailedError(result) from cause
+            raise TriggerRunFailedError(result) from cause
         return result
 
     return handler

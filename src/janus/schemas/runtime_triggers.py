@@ -110,6 +110,10 @@ class RuntimeTriggerResponse(BaseModel):
     skipped_occurrences: int = 0
     #: A trial: reading tools ran, every other tool only recorded what it was called with.
     dry_run: bool = False
+    #: Why an exhausted run is not tried again, in words a user can read.
+    ended_reason: str | None = None
+    #: How often the user queued the run again after it was given up on.
+    manual_retries: int = 0
     #: The run's model calls (counted since per-run accounting exists) and the model of the last one.
     llm_calls: int = 0
     input_tokens: int = 0

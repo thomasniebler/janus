@@ -3762,3 +3762,37 @@ def test_run_costs_migration_keeps_stored_runs_at_zero_and_downgrades_cleanly(tm
         assert "automation_budgets" not in inspector.get_table_names()
     finally:
         engine.dispose()
+
+
+def test_ended_reason_migration_keeps_stored_runs_and_downgrades_cleanly(tmp_path):
+    """Runs given up on before the reason existed keep their error and get no reason."""
+    database_url = f"sqlite:///{tmp_path / 'reason.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "f8b2d6a0c4e7")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, dry_run, last_error, created_at, updated_at)"
+                    " VALUES ('t1', 'k1', 'briefing', 'scheduled', 'test', '{}', 'exhausted', 3, 0, 0, 0,"
+                    " 'no answer', '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "a9c3e7b1d5f8")
+        with engine.connect() as conn:
+            kept = conn.execute(
+                text("SELECT trigger_id, status, last_error, ended_reason, manual_retries FROM runtime_triggers")
+            ).all()
+
+        command.downgrade(alembic_config, "f8b2d6a0c4e7")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", "exhausted", "no answer", None, 0)]
+        assert not columns & {"ended_reason", "manual_retries"}
+    finally:
+        engine.dispose()

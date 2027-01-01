@@ -31,6 +31,7 @@ export const runtimeTriggerSchema = z.looseObject({
   next_attempt_at: z.string().nullable().optional(),
   skipped_occurrences: z.number().int().optional(),
   dry_run: z.boolean().optional(),
+  ended_reason: z.string().nullable().optional(),
   result: z.string().nullable().optional(),
   step_error: z.string().nullable().optional(),
   definition_name: z.string().nullable().optional(),

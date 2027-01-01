@@ -3,6 +3,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import type { RuntimeTrigger } from '../../../types';
+import { RunRetryButton } from './RunRetryButton';
 import { TriggerWidget, type TriggerWidgetStyle } from './TriggerWidget';
 
 function cn(...inputs: ClassValue[]) {
@@ -18,6 +19,18 @@ export interface TriggerWidgetListProps {
   renderActions?: (trigger: RuntimeTrigger) => React.ReactNode;
   className?: string;
 }
+
+/** The caller's links for a run, and Try again for a run that was given up on; nothing when there is neither. */
+const runActions = (trigger: RuntimeTrigger, renderActions?: (trigger: RuntimeTrigger) => React.ReactNode): React.ReactNode => {
+  const own = renderActions?.(trigger);
+  if (trigger.status !== 'exhausted') return own;
+  return (
+    <span className="inline-flex flex-wrap items-center justify-end gap-3">
+      <RunRetryButton trigger={trigger} />
+      {own}
+    </span>
+  );
+};
 
 /**
  * Layout wrapper that gives each widget style the container it was designed for.
@@ -56,7 +69,7 @@ export const TriggerWidgetList: React.FC<TriggerWidgetListProps> = ({
           trigger={trigger}
           widgetStyle={widgetStyle}
           onSelectDefinition={onSelectDefinition}
-          actions={renderActions?.(trigger)}
+          actions={runActions(trigger, renderActions)}
         />
       ))}
     </div>

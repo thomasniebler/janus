@@ -270,14 +270,31 @@ Deleted runs leave the list. Choose the status **Cancelled** to see them.
 
 ## Retries
 
-A failed run is retried automatically, from scratch, up to
-`runtime_trigger_max_attempts` attempts (default 3). By default the retry
-starts on the next worker poll. A positive
-`runtime_trigger_retry_backoff_seconds` adds an exponential delay between
-attempts.
+A failed run is tried again automatically, from the start, up to
+`runtime_trigger_max_attempts` attempts (default 3). Janus waits between
+attempts: about `runtime_trigger_retry_backoff_seconds` (default 30) after the
+first failure and twice as long after each further one, at most 15 minutes.
+The exact wait varies a little, so that runs which failed together do not all
+come back at the same moment. `0` retries on the next worker poll.
 
-A failure that a retry cannot fix (a malformed request, or a one-time automation
-that named a tool it may not use) goes straight to `exhausted`.
+Only failures that another attempt can fix are tried again: a timeout, a lost
+connection, a rate limit, an error on the provider's side, and any error Janus
+does not know. A failure that would repeat goes straight to `exhausted`: a
+tool the run may not use, a malformed request, or a provider that rejects the
+key or the request.
+
+A run that ends `exhausted` says why under its error:
+
+| It says | Meaning |
+|---|---|
+| **Gave up after 3 attempts.** | Every attempt failed; the error shown is the last one. |
+| **Not tried again: another attempt would fail the same way.** | The failure would repeat. Fix the cause first. |
+| **Skipped, not failed: nothing was attempted.** | A [daily limit](#cost-and-limits) was reached. |
+
+**Try again** on such a run queues it once more with a fresh set of attempts.
+It starts from the beginning, so tools that earlier attempts already ran can
+run again; a mail that was sent before the failure is sent a second time.
+A run whose automation is switched off or deleted cannot be tried again.
 
 ## Automations Janus proposes
 
