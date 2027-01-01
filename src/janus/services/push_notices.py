@@ -102,7 +102,8 @@ def _replies(db: Session, user_id: int, now: datetime) -> list[tuple[int, Notice
             func.sum(case((message.role == models.MessageRole.USER, 1), else_=0)).label("from_user"),
         )
         .join(chat, chat.id == message.conversation_id)
-        .filter(chat.user_id == user_id, chat.unread.is_(True), chat.done_at.is_(None))
+        # A thread that Janus closed is unread until its result is seen; closing it oneself clears the mark.
+        .filter(chat.user_id == user_id, chat.unread.is_(True))
         .group_by(message.conversation_id)
         .subquery()
     )

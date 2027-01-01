@@ -124,6 +124,12 @@ def test_an_unwatched_reply_in_the_users_chat_is_announced_once_per_reply(db, us
     assert phone.check(NOON + timedelta(hours=5)) == [("Janus answered", "Trip to Rome")]
 
 
+def test_the_result_of_a_thread_janus_closed_is_announced(db, user, phone):
+    """Janus closes a finished thread with its last reply, which the user has not seen yet."""
+    _chat(db, user, done_at=NOON, done_by_janus=True)
+    assert phone.check(NOON + MINUTE) == [("Janus answered", "Trip to Rome")]
+
+
 def test_a_failed_reply_says_so(db, user, phone):
     """A failed turn marks the chat unread with the user's message as the last one."""
     _chat(db, user, last=models.MessageRole.USER)
