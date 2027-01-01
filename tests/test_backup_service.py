@@ -11,6 +11,7 @@ from janus import config, runtime, status_service
 from janus.cli_db import db_app
 from janus.services import backup_service
 from janus.services.backup_service import BackupError
+from janus.time_utils import utcnow
 
 NOW = datetime(2027, 1, 1, 3, 0, 0)
 
@@ -265,3 +266,17 @@ def test_restore_keeps_the_backups_of_a_nested_backup_directory(instance, monkey
 
     assert _notes(instance / "janus.db") == ["kept"]
     assert [kept.path for kept in backup_service.list_backups()] == [info.path]
+
+
+def test_the_scheduler_and_the_status_work_on_the_real_clock_once_a_backup_exists(instance, monkeypatch):
+    """The clock has a zone and a backup's time has none: with one backup written, every later tick failed."""
+    backup_service.run_due().join()
+    assert len(backup_service.list_backups()) == 1
+    monkeypatch.setattr(backup_service, "_last_attempt", None)
+
+    assert backup_service.run_due() is None  # not due again, and no error
+    assert backup_service.status()["overdue"] is False
+    later = utcnow() + timedelta(hours=25)
+    assert later.tzinfo is not None
+    backup_service.run_due(later).join()
+    assert len(backup_service.list_backups()) == 2
