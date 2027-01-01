@@ -142,3 +142,42 @@ def test_the_transcript_keeps_which_tool_groups_were_offered():
     transcript.add(['__TOOL_SELECTION__:{"tools": [{"id": "mail.search"}, {"id": "memory"}]}', "Hello"])
 
     assert (transcript.offered, transcript.text) == (["mail.search", "memory"], "Hello")
+
+
+def test_the_mail_set_is_labelled_and_scored(monkeypatch, tmp_path):
+    """Every mail has a label; the score counts what was surfaced, and the summary leaves mail text out."""
+    from evals import mail, mail_set  # noqa: PLC0415
+
+    assert len({m.name for m in mail_set.MAILS}) == len(mail_set.MAILS) >= 20
+    assert {m.expected for m in mail_set.MAILS} == {"important", "digest"}
+
+    outcomes = [
+        {"name": "a", "expected": "important", "got": "important", "by": "model"},
+        {"name": "b", "expected": "important", "got": "digest", "by": "model"},
+        {"name": "c", "expected": "digest", "got": "digest", "by": "signals"},
+        {"name": "d", "expected": "digest", "got": "important", "by": "model"},
+    ]
+    score = mail.score(outcomes)
+    assert (score["accuracy"], score["important_recall"], score["important_precision"]) == (0.5, 0.5, 0.5)
+    assert score["model_calls"] == 3
+    text = mail.markdown({"model": "p/m", "signals": True, **score, "results": outcomes})
+    assert "2 of 4 correct" in text and "| d | digest | IMPORTANT | model |" in text
+
+
+def test_the_mail_runner_files_bulk_mail_by_signals_and_asks_the_classifier_for_the_rest():
+    """With the stand-in classifier the run completes, and only mail the signals cannot decide reaches it."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import mail  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(bind=engine)
+    with sessionmaker(bind=engine)() as db:
+        with_signals = {o["name"]: o for o in mail.run_set(db, mail.FakeClassifier(), use_signals=True)}
+    assert with_signals["newsletter-bulk"]["by"] == "signals"
+    assert with_signals["payment-failed"]["by"] == "model"
+    assert with_signals["list-mail-that-matters"]["by"] == "model"
+    assert mail.score(list(with_signals.values()))["model_calls"] < len(with_signals)

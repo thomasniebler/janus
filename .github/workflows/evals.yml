@@ -15,6 +15,10 @@ on:
         description: "Run only scenarios whose name contains this"
         required: false
         default: ""
+      suite:
+        description: "Which evals: behaviour, mail or both"
+        required: false
+        default: "both"
       tool_selection_mode:
         description: "How chat gets its tools: selector or on_demand (empty: the instance default)"
         required: false
@@ -38,6 +42,7 @@ jobs:
       JANUS_EVAL_MAX_TOKENS: ${{ vars.JANUS_EVAL_MAX_TOKENS || '600000' }}
       JANUS_EVAL_API_KEY: ${{ secrets.JANUS_EVAL_API_KEY }}
       EVALS_ONLY: ${{ inputs.only }}
+      EVALS_SUITE: ${{ inputs.suite || 'both' }}
       EVALS_TOOL_SELECTION_MODE: ${{ inputs.tool_selection_mode }}
       # A crash prints where it happened, and what ran before it is not lost in a buffer.
       PYTHONFAULTHANDLER: "1"
@@ -72,12 +77,29 @@ jobs:
         if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
         uses: go-task/setup-task@v2
       - name: Run the scenarios
-        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'mail'
         run: |
           set -o pipefail
           if [ -n "$EVALS_ONLY" ]; then set -- --only "$EVALS_ONLY"; fi
           if [ -n "$EVALS_TOOL_SELECTION_MODE" ]; then export JANUS_TOOL_SELECTION_MODE="$EVALS_TOOL_SELECTION_MODE"; fi
           task evals -- "$@" | tee evals-output.txt
+      - name: Classify the labelled mail set
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'behaviour'
+        run: |
+          task evals:mail
+          task evals:mail -- --no-signals --report mail-evals-baseline.json
+      - name: Summarise the mail set
+        if: ${{ !cancelled() && hashFiles('mail-evals-report.json') != '' }}
+        run: |
+          uv run python -m evals.mail --summary >> "$GITHUB_STEP_SUMMARY"
+          if [ -f mail-evals-baseline.json ]; then uv run python -m evals.mail --summary --report mail-evals-baseline.json >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload the mail reports
+        if: ${{ !cancelled() && hashFiles('mail-evals-report.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mail-evals-report
+          path: mail-evals-*.json
+          retention-days: 30
       - name: Summarise
         if: ${{ !cancelled() && hashFiles('evals-report.json') != '' }}
         run: uv run python -m evals.summary evals-report.json >> "$GITHUB_STEP_SUMMARY"

@@ -95,6 +95,8 @@ The test suite replaces the model with a stand-in everywhere, so it proves that 
 - **The report** (`evals-report.json`, schema `janus.evals/1`) has the pass rate, tokens and, per scenario, the failed checks, the tools called, the tool groups offered, the seconds to the first word and the start of the reply. Exit code 1 only when the pass rate is below `--min-pass-rate` (default 0: a run reports, it does not gate).
 - **When.** `task evals` by hand, and `.github/workflows/evals.yml` nightly when `main` moved and on dispatch. The workflow does nothing without the repository secret and variables, never runs on pull requests, and its summary leaves the replies out.
 
+- **The mail set** (`evals/mail_set.py`, run by `evals/mail.py`, `task evals:mail`) is about two dozen invented, labelled mails. Each goes the way the synchronous mail path takes it: the model-free signals, then the classifier unless the signals file it as bulk. The report (`mail-evals-report.json`, schema `janus.mail-evals/1`) has the accuracy, the recall and precision of what was surfaced as important, and the number of model calls; `--no-signals` gives the baseline of the classifier alone. The workflow runs both and shows them side by side (input `suite`: `behaviour`, `mail` or `both`).
+
 A model's answers vary: a scenario that fails once is a signal to look, a scenario that flips is a scenario to tighten. Evals do not replace tests and are not a merge gate.
 
 ## Quality gates
