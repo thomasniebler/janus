@@ -25,6 +25,8 @@ class LlmUsageDay(database.Base):
     calls = Column(Integer, nullable=False, default=0, server_default="0")
     input_tokens = Column(Integer, nullable=False, default=0, server_default="0")
     output_tokens = Column(Integer, nullable=False, default=0, server_default="0")
+    #: The part of ``input_tokens`` the provider read from its prompt cache.
+    cached_input_tokens = Column(Integer, nullable=False, default=0, server_default="0")
     #: Calls whose provider reported no usage (some streamed responses); counted, with 0 tokens.
     unreported_calls = Column(Integer, nullable=False, default=0, server_default="0")
 

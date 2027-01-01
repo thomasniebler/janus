@@ -233,7 +233,7 @@ export const statsSummarySchema = z.looseObject({
     per_day: perDayOf(LLM_USAGE_KEYS),
     by_surface: z.array(countsOf(LLM_USAGE_KEYS).extend({ surface: z.string() })),
     by_model: z.array(countsOf(LLM_USAGE_KEYS).extend({ model: z.string() })),
-    totals: countsOf([...LLM_USAGE_KEYS, 'unreported_calls'] as const),
+    totals: countsOf([...LLM_USAGE_KEYS, 'unreported_calls', 'cached_input_tokens'] as const),
   }),
 });
 

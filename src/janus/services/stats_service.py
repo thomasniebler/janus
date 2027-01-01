@@ -117,17 +117,19 @@ class StatsService(BaseService):
                 table.input_tokens,
                 table.output_tokens,
                 table.unreported_calls,
+                table.cached_input_tokens,
             ).where(table.user_id == user_id, table.day >= dates[0], table.day <= dates[-1])
         )
         per_day: dict[date, Counter] = defaultdict(Counter)
         by_surface: dict[str, Counter] = defaultdict(Counter)
         by_model: dict[str, Counter] = defaultdict(Counter)
         totals: Counter = Counter()
-        for day, surface, model, calls, input_tokens, output_tokens, unreported in rows:
+        for day, surface, model, calls, input_tokens, output_tokens, unreported, cached in rows:
             values = {"calls": calls, "input_tokens": input_tokens, "output_tokens": output_tokens}
             for bucket in (per_day[day], by_surface[surface], by_model[model], totals):
                 bucket.update(values)
             totals["unreported_calls"] += unreported
+            totals["cached_input_tokens"] += cached
         keys = ("calls", "input_tokens", "output_tokens")
         return {
             "per_day": self._series(dates, per_day, keys),
@@ -138,7 +140,7 @@ class StatsService(BaseService):
                     by_model.items(), key=lambda item: -item[1]["input_tokens"] - item[1]["output_tokens"]
                 )
             ],
-            "totals": {key: totals[key] for key in (*keys, "unreported_calls")},
+            "totals": {key: totals[key] for key in (*keys, "unreported_calls", "cached_input_tokens")},
         }
 
     @staticmethod

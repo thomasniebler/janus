@@ -118,7 +118,7 @@ export const makeStatsSample = (days = 30): StatsSummary => {
           { model: 'anthropic/claude-sonnet-5-5', ...share(0.8) },
           { model: 'ollama/llama3', ...share(0.2) },
         ],
-        totals: { calls, input_tokens: input, output_tokens: output, unreported_calls: 3 },
+        totals: { calls, input_tokens: input, output_tokens: output, unreported_calls: 3, cached_input_tokens: Math.round(input * 0.6) },
       };
     })(),
   };

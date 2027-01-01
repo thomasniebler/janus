@@ -66,7 +66,7 @@ const summary: StatsSummary = {
     per_day: dates.map((date) => ({ date, calls: 1, input_tokens: 400, output_tokens: 100 })),
     by_surface: [{ surface: 'chat', calls: 4, input_tokens: 1200, output_tokens: 300 }],
     by_model: [{ model: 'ollama/llama3', calls: 4, input_tokens: 1200, output_tokens: 300 }],
-    totals: { calls: 4, input_tokens: 1200, output_tokens: 300, unreported_calls: 0 },
+    totals: { calls: 4, input_tokens: 1200, output_tokens: 300, unreported_calls: 0, cached_input_tokens: 800 },
   },
 };
 
@@ -140,6 +140,7 @@ describe('StatsPage', () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'LLM usage' })).toBeInTheDocument();
     expect(screen.getByTestId('stat-Model calls')).toHaveTextContent('4');
+    expect(screen.getByTestId('stat-Input tokens')).toHaveTextContent('800 read from the prompt cache.');
     expect(screen.getByRole('table', { name: 'Usage by surface' })).toHaveTextContent('Chat');
     expect(screen.getByRole('table', { name: 'Usage by model' })).toHaveTextContent('ollama/llama3');
   });

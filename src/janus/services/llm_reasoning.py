@@ -111,10 +111,22 @@ def claude_output_limit(model_name: str) -> dict[str, object]:
     return {"max_tokens": CLAUDE_MAX_TOKENS} if _CLAUDE_WITH_EFFORT.fullmatch(_SNAPSHOT.sub("", model)) else {}
 
 
+def claude_client_kwargs(model_name: str, base_url: str | None) -> dict[str, object]:
+    """What a Claude client gets besides its model and key: the output limit and the prompt cache.
+
+    The cache marker goes on every request of the direct API (another base URL may not know it): Anthropic then
+    caches the prompt up to its last block, so the tools, the rules and the earlier rounds of a reply are read
+    from the cache in the next round. A prompt below the provider's minimum length is simply not cached.
+    """
+    cache: dict[str, object] = {} if base_url else {"model_kwargs": {"cache_control": {"type": "ephemeral"}}}
+    return {**claude_output_limit(model_name), **cache}
+
+
 __all__ = [
     "CLAUDE_MAX_TOKENS",
     "PURPOSE_EFFORT",
     "Effort",
+    "claude_client_kwargs",
     "claude_output_limit",
     "openai_effort",
     "reasoning_kwargs",
