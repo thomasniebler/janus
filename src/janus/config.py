@@ -3,7 +3,7 @@
 import os
 import re
 from pathlib import Path
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar, Literal
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, field_validator
@@ -232,6 +232,12 @@ class Settings(BaseSettings):
         gt=0,
         validation_alias=AliasChoices("JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS", "chat_tool_approval_timeout_seconds"),
     )
+    chat_max_steps: int = Field(
+        default=15,
+        ge=1,
+        le=200,
+        validation_alias=AliasChoices("JANUS_CHAT_MAX_STEPS", "chat_max_steps"),
+    )
     chat_ui_action_timeout_seconds: float = Field(
         default=10,
         gt=0,
@@ -241,6 +247,11 @@ class Settings(BaseSettings):
     tool_selection_enabled: bool = Field(
         default=True,
         validation_alias=AliasChoices("JANUS_TOOL_SELECTION_ENABLED", "tool_selection_enabled"),
+    )
+    #: How a chat message gets its tools: ``selector`` asks the utility model, ``on_demand`` offers a fixed core.
+    tool_selection_mode: Literal["selector", "on_demand"] = Field(
+        default="on_demand",
+        validation_alias=AliasChoices("JANUS_TOOL_SELECTION_MODE", "tool_selection_mode"),
     )
     tool_selection_timeout_seconds: float = Field(
         default=10,
@@ -526,8 +537,10 @@ class Settings(BaseSettings):
             "retention_event_log_days": self.retention_event_log_days,
             "retention_run_days": self.retention_run_days,
             "chat_tool_approval_timeout_seconds": self.chat_tool_approval_timeout_seconds,
+            "chat_max_steps": self.chat_max_steps,
             "chat_ui_action_timeout_seconds": self.chat_ui_action_timeout_seconds,
             "tool_selection_enabled": self.tool_selection_enabled,
+            "tool_selection_mode": self.tool_selection_mode,
             "tool_selection_timeout_seconds": self.tool_selection_timeout_seconds,
             "shell_tool_enabled": self.shell_tool_enabled,
             "shell_tool_working_dir": str(self.shell_tool_working_dir),

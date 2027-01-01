@@ -130,3 +130,30 @@ def test_only_the_secretary_raises_the_level_of_its_runs():
     """The other built-ins that run the agent loop keep the trigger level."""
     raised = {spec.key: spec.effort for spec in builtin_triggers.BUILTINS.values() if spec.effort}
     assert raised == {builtin_triggers.BUILTIN_SECRETARY: "high"}
+
+
+def test_requests_to_the_anthropic_api_ask_for_the_prompt_cache(db):
+    """The marker makes Anthropic cache tools, rules and the earlier rounds of a reply."""
+    _settings(
+        db,
+        llm_provider=models.LLMProvider.ANTHROPIC,
+        anthropic_model="claude-sonnet-5",
+        anthropic_api_key=_secret(),
+    )
+    service = llm_service.build_llm_service(db, None, purpose="chat")
+
+    assert service.llm._get_request_payload("hi")["cache_control"] == {"type": "ephemeral"}
+
+
+def test_another_endpoint_that_speaks_the_anthropic_api_gets_no_cache_marker(db):
+    """A proxy or compatible server may refuse a field it does not know."""
+    _settings(
+        db,
+        llm_provider=models.LLMProvider.ANTHROPIC,
+        anthropic_model="claude-sonnet-5",
+        anthropic_api_key=_secret(),
+        anthropic_base_url="https://claude.example.test",
+    )
+    service = llm_service.build_llm_service(db, None, purpose="chat")
+
+    assert "cache_control" not in service.llm._get_request_payload("hi")

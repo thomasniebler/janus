@@ -168,6 +168,9 @@ def isolate_runtime_paths(monkeypatch, tmp_path):
     # worker thread for every test. Tests that exercise the worker opt in.
     monkeypatch.setattr(config.settings, "runtime_trigger_worker_enabled", False)
     monkeypatch.setattr(config.settings, "knowledge_index_worker_enabled", False)
+    # Scripted models call a tool without loading it first, so chat offers every allowed tool here (no
+    # utility model, so nothing is narrowed). Tests of loading on demand switch the mode themselves.
+    monkeypatch.setattr(config.settings, "tool_selection_mode", "selector")
     # A test run from a clean main checkout must never try to update itself.
     monkeypatch.setattr(config.settings, "auto_update_enabled", False)
     yield

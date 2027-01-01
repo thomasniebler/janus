@@ -106,8 +106,10 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `retention_run_days` | `JANUS_RETENTION_RUN_DAYS` | `180` | Days a finished automation run keeps its row and step details, at least 30. `0` keeps them forever. Chats, memory and mail never leave. |
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |
 | `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `900` | How long a reply waits for the answer to an approval card before it goes on without the result. The card itself stays open until you answer. |
+| `chat_max_steps` | `JANUS_CHAT_MAX_STEPS` | `15` | Steps (model rounds, each with its tool calls) one chat reply may take. At the limit Janus says that it paused and offers **Continue**. See [Chat](chat.md#when-a-reply-pauses). |
 | `chat_ui_action_timeout_seconds` | `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` | `10` | How long Janus waits for the page to confirm a page action or answer a page question. |
 | `tool_selection_enabled` | `JANUS_TOOL_SELECTION_ENABLED` | `true` | Lets the utility model narrow the offered tools to what a task needs. See [Tools and permissions](tools.md). |
+| `tool_selection_mode` | `JANUS_TOOL_SELECTION_MODE` | `on_demand` | How a chat message gets its tools: `on_demand` offers a fixed small set and lets Janus load the rest when it needs it, `selector` asks the utility model before every reply. See [Tools and permissions](tools.md#how-janus-picks-tools). |
 | `tool_selection_timeout_seconds` | `JANUS_TOOL_SELECTION_TIMEOUT_SECONDS` | `10` | After this, every allowed tool is offered. |
 | `image_storage_dir` | `JANUS_IMAGE_STORAGE_DIR` | `~/.local/share/janus/images` | Generated images and files attached in chat, one folder per user. |
 | `image_storage_limit_mb` | `JANUS_IMAGE_STORAGE_LIMIT_MB` | `200` | Per-user cap for generated images and files attached in chat. |

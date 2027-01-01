@@ -21,7 +21,7 @@ export const Empty: Story = {
       per_day: usage.per_day.slice(0, 7).map((day) => ({ ...day, calls: 0, input_tokens: 0, output_tokens: 0 })),
       by_surface: [],
       by_model: [],
-      totals: { calls: 0, input_tokens: 0, output_tokens: 0, unreported_calls: 0 },
+      totals: { calls: 0, input_tokens: 0, output_tokens: 0, unreported_calls: 0, cached_input_tokens: 0 },
     },
   },
 };

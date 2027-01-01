@@ -148,8 +148,10 @@ chat](#tasks-and-mail-beside-the-chat) the task leads to its thread.
 ### Limits
 
 At most four threads that Janus works on by itself run at once; others wait
-their turn. A restart of Janus ends the ones that are running: they show
-**Interrupted**, and **Continue** lets Janus pick up the open message.
+their turn. A restart of Janus, for example for an update, does not lose
+them: Janus takes up what was running or waiting again by itself. Only a reply
+that was cut off twice shows **Interrupted**; **Continue** lets Janus pick up
+the open message.
 
 You can switch the thread tools off in chat like any other tool, under
 **Settings → Tools & Safety** ([Threads](tools.md#threads)).
@@ -434,6 +436,18 @@ Threads Janus starts have the buttons too, in the main chat and in the thread.
 Pressed in the main chat, the answer goes to the thread, and what Janus says to
 it appears in the main chat again. The owl's **Now** page can skip such a thread without opening it; when it holds several questions, that
 only marks it as read.
+
+## When a reply pauses
+
+A reply takes a limited number of steps (a step is one round of thinking with its
+tool calls; 15 unless an administrator changed
+[`chat_max_steps`](configuration.md#workers-chat-and-tools)). At the limit Janus
+ends the reply with _I paused after 15 steps._ and asks **Shall I go on?**
+
+- **Continue** goes on where the reply stopped, with everything it found so far.
+- **Skip** leaves it there.
+
+In Telegram and other places without buttons, write "Continue".
 
 ## Mail in the chat
 

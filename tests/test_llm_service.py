@@ -5,6 +5,7 @@ import json
 import re
 
 import pytest
+from langchain_core.messages import AIMessageChunk
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -525,17 +526,13 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
 
     captured: dict[str, object] = {}
 
-    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
-        captured["create_args"] = (llm, tools, prompt)
-        return "fake-agent"
-
     class _Chunk:
         def __init__(self, content):
             self.content = content
 
-    class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
-            captured["executor_args"] = (agent, tools, verbose)
+    class FakeAgentLoop:
+        def __init__(self, *args, **kwargs):
+            captured["loop_args"] = (args, kwargs)
 
         async def astream_events(self, payload, version):
             captured["astream_payload"] = payload
@@ -557,7 +554,10 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
                     "data": {"input": {"query": "plans"}},
                 },
                 {"event": "on_chat_model_stream", "data": {"chunk": _Chunk("Hello ")}},
-                {"event": "on_chat_model_stream", "data": {"chunk": _Chunk([{"text": "world"}])}},
+                {
+                    "event": "on_chat_model_stream",
+                    "data": {"chunk": AIMessageChunk(content=[{"type": "text", "text": "world"}])},
+                },
                 {
                     "event": "on_tool_end",
                     "name": "list_memory_facts",
@@ -577,8 +577,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
             for event in events:
                 yield event
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", fake_create_tool_calling_agent)
-    monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
+    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
 
     async def _collect_tokens():
         tokens = []
@@ -629,7 +628,7 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
     assert history_records == [
         {"call_id": "run-1", "args": {"query": "plans", "api_key": "[redacted]"}, "output": "fact"}
     ]
-    assert captured["executor_args"] == ("fake-agent", ["tool-a"], False)
+    assert captured["loop_args"][0][1] == ["tool-a"]
     assert captured["astream_version"] == "v2"
     assert [message.content for message in captured["astream_payload"]["input"]] == ["What should I do next?"]
     assert captured["astream_payload"]["system_prompt"] == "You are Janus."
@@ -644,16 +643,15 @@ def _stream_text(monkeypatch, events) -> str:
     service = object.__new__(llm_service.LLMService)
     service.llm = object()
 
-    class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+    class FakeAgentLoop:
+        def __init__(self, *args, **kwargs):
             pass
 
         async def astream_events(self, payload, version):
             for event in events:
                 yield event
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt, **_kwargs: "fake-agent")
-    monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
+    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
 
     async def _collect():
         return [token async for token in service.stream_agent_chat("Janus", [], [], "Check my mail")]
@@ -710,13 +708,13 @@ def test_stream_agent_chat_yields_error_message_when_agent_construction_fails(mo
     service.llm = object()
     log_calls = []
 
-    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
+    def exploding_loop(*_args, **_kwargs):
         raise RuntimeError("agent build exploded")
 
     def fake_log(event_type, source, message, details=None):
         log_calls.append((event_type, source, message, details))
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", fake_create_tool_calling_agent)
+    monkeypatch.setattr(llm_service, "AgentLoop", exploding_loop)
     monkeypatch.setattr(llm_service.event_logger, "log", fake_log)
 
     async def _collect_tokens():
@@ -742,15 +740,12 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
     service.llm = object()
     log_calls = []
 
-    def fake_create_tool_calling_agent(llm, tools, prompt, **_kwargs):
-        return "fake-agent"
-
     class _Chunk:
         def __init__(self, content):
             self.content = content
 
-    class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+    class FakeAgentLoop:
+        def __init__(self, *args, **kwargs):
             pass
 
         async def astream_events(self, payload, version):
@@ -760,8 +755,7 @@ def test_stream_agent_chat_yields_error_message_when_event_stream_fails(monkeypa
     def fake_log(event_type, source, message, details=None):
         log_calls.append((event_type, source, message, details))
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", fake_create_tool_calling_agent)
-    monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
+    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
     monkeypatch.setattr(llm_service.event_logger, "log", fake_log)
 
     async def _collect_tokens():

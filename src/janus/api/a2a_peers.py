@@ -6,6 +6,7 @@ import asyncio
 import json
 import time
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
@@ -263,9 +264,11 @@ def _bearer_peer(request: Request, db: Session) -> models.A2APeer:
 
 
 @public_router.post("/api/a2a/rpc")
-async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONResponse:
+# Reads the raw body, so it stays async; every use of the session is inside run_in_threadpool.
+async def rpc(  # nosemgrep: janus-async-route-with-session
+    request: Request, db: Session = Depends(database.get_db)
+) -> JSONResponse:
     """The A2A JSON-RPC endpoint; bearer tokens come from ``/api/a2a/token``."""
-    peer = _bearer_peer(request, db)
     body = await request.body()
     if len(body) > MAX_RPC_BODY_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Request too large")
@@ -275,11 +278,18 @@ async def rpc(request: Request, db: Session = Depends(database.get_db)) -> JSONR
         return JSONResponse(
             {"jsonrpc": "2.0", "id": None, "error": {"code": a2a_server.PARSE_ERROR, "message": "invalid JSON"}}
         )
-    return JSONResponse(a2a_server.handle(db, peer, payload), headers=_NO_STORE)
+
+    def answer() -> dict[str, Any]:
+        return a2a_server.handle(db, _bearer_peer(request, db), payload)
+
+    return JSONResponse(await run_in_threadpool(answer), headers=_NO_STORE)
 
 
 @public_router.post("/api/a2a/connect")
-async def connect(request: Request, db: Session = Depends(database.get_db)) -> JSONResponse:
+# A long poll that holds no worker thread; every use of the session is inside run_in_threadpool.
+async def connect(  # nosemgrep: janus-async-route-with-session
+    request: Request, db: Session = Depends(database.get_db)
+) -> JSONResponse:
     """Where a paired Janus that nobody can call collects its questions and reports answers (long poll).
 
     The request is held for up to ``wait_seconds`` until a question waits. No database transaction or worker

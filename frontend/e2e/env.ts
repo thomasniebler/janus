@@ -64,6 +64,9 @@ export const E2E_BACKEND_ENV: Record<string, string> = {
   // whether the feature actually works. See briefing.spec.ts.
   ALLOWED_ORIGINS: E2E_BASE_URL,
   JANUS_RUNTIME_TRIGGER_WORKER_ENABLED: 'false',
+  // The scripted model calls its tools without loading them first, so the utility stub picks them as
+  // chat-tool-selection.spec.ts scripts it; a real model in the default mode loads what it needs itself.
+  JANUS_TOOL_SELECTION_MODE: 'selector',
   // The backend's own Google calls (token exchange, userinfo, Calendar, Tasks) go to the local
   // fake instead of Google; oauthlib refuses a plain-http token endpoint without the second flag.
   // The Google OAuth client now comes from the configuration, not the database (settings.toml in real installs).

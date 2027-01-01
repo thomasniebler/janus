@@ -248,11 +248,15 @@ async def get_token(
     return None
 
 
-async def get_user_or_none(
+def get_user_or_none(
     db: Session = Depends(database.get_db),
     token: AuthToken | None = Depends(get_token),
 ) -> models.User | None:
-    """Validates a JWT and returns the user or None (does NOT raise)."""
+    """Validates a JWT and returns the user or None (does NOT raise).
+
+    A plain function on purpose: it reads the database, so FastAPI runs it on its thread pool and a slow
+    database never holds the event loop.
+    """
     if not token:
         return None
 
@@ -284,7 +288,7 @@ async def get_user_or_none(
     return user
 
 
-async def get_websocket_user_or_none(
+def get_websocket_user_or_none(
     token: AuthToken | None = Depends(get_token),
 ) -> models.User | None:
     """Authenticate a WebSocket handshake with a short-lived DB session (JAN-336).
@@ -299,7 +303,7 @@ async def get_websocket_user_or_none(
     """
     db = database.SessionLocal()
     try:
-        user = await get_user_or_none(db=db, token=token)
+        user = get_user_or_none(db=db, token=token)
         if user is not None:
             db.expunge(user)
         return user

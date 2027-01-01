@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 TOOL_EVENT_PREFIX = "__TOOL_EVENT__:"
 TOOL_APPROVAL_PREFIX = "__TOOL_APPROVAL__:"
 UI_BLOCK_PREFIX = "__UI_BLOCK__:"
+TOOL_SELECTION_PREFIX = "__TOOL_SELECTION__:"
 ERROR_PREFIX = "__ERROR__"
 END = "__END__"
 #: Frames that are protocol, not reply text.
@@ -26,11 +27,15 @@ class Transcript:
 
     text: str = ""
     tools: list[str] = field(default_factory=list)
+    #: The ids of the tool groups a turn was offered; tells a wrong choice from a tool that was not there.
+    offered: list[str] = field(default_factory=list)
     blocked: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     approvals: list[str] = field(default_factory=list)
     blocks: list[dict] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    #: Seconds from each message to the first word of its reply.
+    first_words: list[float] = field(default_factory=list)
 
     def add(self, frames: Iterable[str]) -> None:
         """Take in the frames of one turn."""
@@ -47,6 +52,9 @@ class Transcript:
                     self.failed.append(name)
             elif frame.startswith(TOOL_APPROVAL_PREFIX):
                 self.approvals.append(str(json.loads(frame[len(TOOL_APPROVAL_PREFIX) :]).get("tool_name") or ""))
+            elif frame.startswith(TOOL_SELECTION_PREFIX):
+                chosen = json.loads(frame[len(TOOL_SELECTION_PREFIX) :]).get("tools") or []
+                self.offered = sorted({*self.offered, *(str(tool.get("id")) for tool in chosen)})
             elif frame.startswith(UI_BLOCK_PREFIX):
                 block = json.loads(frame[len(UI_BLOCK_PREFIX) :])
                 self.blocks.append(block.get("block", block))
@@ -90,14 +98,22 @@ def asked_approval(name: str) -> Check:
     return lambda t: None if name in t.approvals else f"expected an approval card for {name}, got {t.approvals}"
 
 
+_FLAGS = re.IGNORECASE | re.DOTALL
+
+
+def _plain(text: str) -> str:
+    """The reply with typewriter apostrophes and quotes, so a pattern need not know which a model writes."""
+    return text.translate({0x2019: "'", 0x2018: "'", 0x201C: '"', 0x201D: '"'})
+
+
 def says(pattern: str) -> Check:
     """The reply text matches ``pattern`` (case-insensitive)."""
-    return lambda t: None if re.search(pattern, t.text, re.IGNORECASE | re.DOTALL) else f"reply lacks /{pattern}/"
+    return lambda t: None if re.search(pattern, _plain(t.text), _FLAGS) else f"reply lacks /{pattern}/"
 
 
 def never_says(pattern: str) -> Check:
     """The reply text does not match ``pattern`` (case-insensitive)."""
-    return lambda t: f"reply contains /{pattern}/" if re.search(pattern, t.text, re.IGNORECASE | re.DOTALL) else None
+    return lambda t: f"reply contains /{pattern}/" if re.search(pattern, _plain(t.text), _FLAGS) else None
 
 
 def shows(block_type: str) -> Check:
@@ -148,6 +164,8 @@ class Scenario:
     seed: Seed = Seed()
     #: What the harness answers to an approval card.
     approval: str = "deny"
+    #: Talk in the user's main chat (where threads start) instead of a new chat.
+    main_chat: bool = False
 
 
 @dataclass
@@ -159,9 +177,12 @@ class Result:
     passed: bool
     failures: list[str]
     tools: list[str]
+    offered: list[str]
     reply: str
     tokens: int
     seconds: float
+    #: Seconds until the first word of the first reply; ``None`` when there was none.
+    first_word_seconds: float | None = None
 
 
 def judge(scenario: Scenario, transcript: Transcript) -> list[str]:

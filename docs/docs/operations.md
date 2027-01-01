@@ -155,7 +155,7 @@ The event log keeps 90 days, and a finished automation run keeps its row and ste
 | Page | Shows | Who |
 |---|---|---|
 | **Settings → System Status** | Each service (Mail Sync, Planner Sync, WhatsApp Sync, LLM, Knowledge search) with its state and an overall summary. The state counts every account; only your own are listed by name. | Every user; admins see all accounts |
-| **Settings → Stats** | Your mail, automation runs, memory, messaging and model token usage over 7, 30 or 90 days. | Every user, own data |
+| **Settings → Stats** | Your mail, automation runs, memory, messaging and model token usage over 7, 30 or 90 days, with the share of the input a provider read from its prompt cache. | Every user, own data |
 | **Settings → System Events** | The event log of background work, filterable by type, source and time. | Every user |
 | **Settings → Error Groups** | Repeated errors grouped by cause. | Admins |
 | **Automations → Runs** (`/automations?tab=runs`) | Every automation run and background step with its steps and tool calls. | Every user, own runs |

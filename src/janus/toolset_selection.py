@@ -60,6 +60,11 @@ logger = logging.getLogger(__name__)
 #: ``ui_blocks`` is among them because any reply may end in a question, and a question comes with buttons.
 ANCHOR_TOOL_IDS: frozenset[str] = frozenset({"core", "docs", "threads", "ui_blocks"})
 
+#: What a chat message is offered besides the anchors when tools load on demand (``tool_selection_mode``):
+#: memory, search in what Janus knows, the user's tasks and reading mail. Everything else is one line in
+#: ``request_tools`` until Janus asks for it.
+CORE_TOOL_IDS: frozenset[str] = frozenset({"memory", "knowledge", "planner.local", "planner.local.write", "mail"})
+
 #: Steps with this many non-anchor candidates or fewer are not narrowed (no model call).
 MIN_CANDIDATES_TO_NARROW = 3
 
@@ -301,6 +306,20 @@ def build_selector_messages(objective: str, candidates: Sequence[ToolRegistryEnt
     return system, "Select the toolboxes for the task above. Answer with the JSON object only."
 
 
+def core_selector(*also: str) -> ToolsetSelector:
+    """Return a selector that asks no model: the fixed core and ``also`` (what the situation calls for).
+
+    Janus loads what else it needs with ``request_tools``.
+    """
+    wanted = CORE_TOOL_IDS | frozenset(also)
+
+    def select(_objective: str, candidates: Sequence[ToolRegistryEntry]) -> tuple[tuple[str, ...], str]:
+        core = tuple(entry.id for entry in candidates if entry.id in wanted)
+        return core, "A fixed core; Janus loads further toolboxes when it needs them."
+
+    return select
+
+
 def llm_selector(llm: Any) -> ToolsetSelector:
     """Return a selector that asks a LangChain chat model (the utility model) once."""
     from langchain_core.messages import HumanMessage, SystemMessage
@@ -494,8 +513,13 @@ def build_widen_tool(
     available = choice.unselected_tool_ids()
     if not available:
         return None
-    names = {entry.id: entry.display_name for entry in entries}
-    listing = ", ".join(f"{tool_id} ({names.get(tool_id, tool_id)})" for tool_id in available)
+    known = {entry.id: entry for entry in entries}
+    listing = "\n".join(
+        f"- {tool_id}: {known[tool_id].display_name}. {_summary(known[tool_id])}"
+        if tool_id in known
+        else f"- {tool_id}"
+        for tool_id in available
+    )
     allowed = set(available)
 
     def request_tools(tool_ids: list[str], reason: str) -> str:
@@ -522,8 +546,9 @@ def build_widen_tool(
         func=request_tools,
         name=WIDEN_TOOL_NAME,
         description=(
-            "Add toolboxes that were left out of this conversation's tools because the request did not seem to "
-            f"need them. Available: {listing}. Use it when the user asks for something these would do."
+            "Add toolboxes that are not among this conversation's tools yet. Use it as soon as the user asks for "
+            "something one of these would do, before you answer that you cannot; they stay for the conversation. "
+            f"Available:\n{listing}"
         ),
         args_schema=_WidenArgs,
         infer_schema=False,
@@ -532,6 +557,7 @@ def build_widen_tool(
 
 __all__ = [
     "ANCHOR_TOOL_IDS",
+    "CORE_TOOL_IDS",
     "MIN_CANDIDATES_TO_NARROW",
     "SELECTOR_PROMPT_MARKER",
     "SOURCE_FALLBACK",
@@ -549,6 +575,7 @@ __all__ = [
     "build_widen_tool",
     "clean_reason",
     "choose_toolset",
+    "core_selector",
     "fallback",
     "llm_selector",
     "narrow",

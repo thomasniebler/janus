@@ -8661,6 +8661,8 @@ export interface components {
         /**
          * LlmUsageStats
          * @description LLM usage in the range; ``unreported_calls`` returned no token counts (some streamed responses).
+         *
+         *     ``totals.cached_input_tokens`` is the part of the input the provider read from its prompt cache.
          */
         LlmUsageStats: {
             /** Per Day */

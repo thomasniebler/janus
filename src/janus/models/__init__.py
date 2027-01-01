@@ -46,6 +46,7 @@ from janus.models.conversations import (
     ConversationUIBlock,
     JanusNote,
     MessageRole,
+    ThreadReply,
 )
 from janus.models.delegation import (
     PlanRuntimeState,
@@ -323,6 +324,7 @@ __all__ = [
     "SelfEvolutionSettings",
     "Settings",
     "TaskRecord",
+    "ThreadReply",
     "TaskBackend",
     "TaskStatus",
     "TaskUrgency",

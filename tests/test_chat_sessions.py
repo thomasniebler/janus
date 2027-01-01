@@ -16,7 +16,7 @@ import janus.llm_service as llm_mod
 from janus import models, security
 from janus.services import live_chats
 from janus.services.conversation_service import ConversationService
-from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX
+from janus.websocket.chat_frames import RESUME_PREFIX, USER_MESSAGE_PREFIX
 
 # The app's threads and the test each need a connection of their own.
 pytestmark = pytest.mark.usefixtures("file_database")

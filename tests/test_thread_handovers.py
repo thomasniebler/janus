@@ -226,7 +226,7 @@ class _Queue:
     def waiting(self, _user_id):
         return frozenset(self.queue)
 
-    def forget(self, _user_id, conversation_id):
+    def forget(self, _db, _user_id, conversation_id):
         self.queue.discard(conversation_id)
 
 

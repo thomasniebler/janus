@@ -9,8 +9,6 @@ from datetime import datetime
 from urllib.parse import urlparse, urlunparse
 
 from langchain_anthropic import ChatAnthropic
-from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
-from langchain_classic.agents.format_scratchpad.tools import format_to_tool_messages
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -20,11 +18,12 @@ from sqlalchemy.orm import Session
 
 from janus import database, event_logger, llm_usage, models, security
 from janus.services import llm_provider_clients, plan_step_events
-from janus.services.agent_events import AGENT_PROMPT, agent_events
+from janus.services.agent_events import AGENT_PROMPT, StepLimit, agent_events, steps_allowed
+from janus.services.agent_loop import AgentLoop, format_to_tool_messages
 from janus.services.llm_messages import History, MessageAttachment
 from janus.services.llm_provider_clients import is_native_openai, responses_only_model
 from janus.services.llm_provider_clients import resolved_value as _resolved_value
-from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_output_limit, reasoning_kwargs
+from janus.services.llm_reasoning import PURPOSE_EFFORT, Effort, claude_client_kwargs, reasoning_kwargs
 from janus.triggers import TerminalTriggerError
 
 logger = logging.getLogger(__name__)
@@ -535,7 +534,7 @@ class LLMService:
                     model=model_name,
                     anthropic_api_key=api_key,
                     anthropic_api_url=base_url or None,
-                    **claude_output_limit(model_name),
+                    **claude_client_kwargs(model_name, base_url),
                     **reasoning_kwargs(provider.value, model_name, effort, base_url),
                     **({"default_request_timeout": timeout, "max_retries": 0} if timeout else {}),
                 )
@@ -940,6 +939,7 @@ class LLMService:
         message_formatter=format_to_tool_messages,  # chat: TurnControl.format_scratchpad
         offered=None,  # chat: offered_tools.OfferedTools, ``tools`` plus what request_tools may add while it runs
         attachments: Sequence[MessageAttachment] = (),  # the files that came with ``user_message``
+        step_limit: StepLimit | None = None,  # chat: the rounds the reply may take; told when it stopped there
     ):
         """Streams chat text plus in-band tool protocol markers from a tool-calling agent.
 
@@ -953,8 +953,8 @@ class LLMService:
         turn = plan_step_events.TurnEventStream()
         try:
             llm, tools = (offered.model(self.llm), offered.every()) if offered else (self.llm, tools)
-            agent = create_tool_calling_agent(llm, tools, AGENT_PROMPT, message_formatter=message_formatter)
-            executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
+            steps = steps_allowed(step_limit)
+            executor = AgentLoop(llm, tools, AGENT_PROMPT, message_formatter=message_formatter, max_steps=steps)
 
             async for event in agent_events(
                 executor,
@@ -963,6 +963,7 @@ class LLMService:
                 user_message=user_message,
                 attachments=attachments,
                 replay_tool_calls=bool(tools),
+                step_limit=step_limit,
             ):
                 event_type, tool_name = event.get("event"), event.get("name")
                 for frame in turn.observe(event):

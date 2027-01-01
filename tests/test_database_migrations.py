@@ -3473,3 +3473,60 @@ def test_push_occasions_migration_keeps_devices_watching_the_inbox_only(tmp_path
         assert "push_preferences" not in inspect(engine).get_table_names()
     finally:
         engine.dispose()
+
+
+def test_thread_replies_table_is_added_and_removed(tmp_path):
+    """The table of owed thread replies comes with the upgrade and goes with the downgrade; chats are untouched."""
+    database_url = f"sqlite:///{tmp_path / 'thread-replies.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "c3e7b1f5a9d2")
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO users (username, is_admin) VALUES ('ann', 1)"))
+            connection.execute(
+                text(
+                    "INSERT INTO conversations (user_id, title, created_at, updated_at) "
+                    "VALUES (1, 'Kept', '2026-12-01', '2026-12-01')"
+                )
+            )
+        command.upgrade(alembic_config, "b3d7f1a5c9e2")
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO thread_replies (conversation_id, user_id, queued_at) VALUES (1, 1, '2027-01-01')")
+            )
+            assert connection.execute(text("SELECT attempts FROM thread_replies")).scalar_one() == 0
+        command.downgrade(alembic_config, "c3e7b1f5a9d2")
+        assert "thread_replies" not in inspect(engine).get_table_names()
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT title FROM conversations")).scalar_one() == "Kept"
+    finally:
+        engine.dispose()
+
+
+def test_cached_input_tokens_are_added_to_usage_days_and_removed(tmp_path):
+    """Days counted before the upgrade keep their numbers and count no cached tokens."""
+    database_url = f"sqlite:///{tmp_path / 'cached-tokens.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "b3d7f1a5c9e2")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO llm_usage_days (user_id, day, surface, model, calls, input_tokens, output_tokens) "
+                    "VALUES (1, '2026-12-31', 'chat', 'openai/gpt', 3, 900, 30)"
+                )
+            )
+        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        with engine.connect() as connection:
+            row = connection.execute(text("SELECT input_tokens, cached_input_tokens FROM llm_usage_days")).one()
+        assert tuple(row) == (900, 0)
+        command.downgrade(alembic_config, "b3d7f1a5c9e2")
+        assert "cached_input_tokens" not in {c["name"] for c in inspect(engine).get_columns("llm_usage_days")}
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT input_tokens FROM llm_usage_days")).scalar_one() == 900
+    finally:
+        engine.dispose()

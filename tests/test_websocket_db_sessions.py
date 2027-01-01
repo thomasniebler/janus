@@ -13,7 +13,6 @@ These tests run the real app on a loopback server against a file-backed SQLite d
 a real, small ``QueuePool`` (the in-memory ``StaticPool`` other tests use cannot show it).
 """
 
-import asyncio
 import json
 import threading
 import time
@@ -134,7 +133,7 @@ def test_websocket_auth_dependency_releases_its_connection(pooled_client, pooled
     assert _wait_for_checkedout(pooled_engine, 0) == 0
     token = security.AuthToken(token=pooled_client.access_token, source="cookie")
 
-    resolved = asyncio.run(security.get_websocket_user_or_none(token=token))
+    resolved = security.get_websocket_user_or_none(token=token)
 
     assert resolved is not None
     assert resolved.username == "pool-user"

@@ -18,7 +18,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 ## Where to look
 
 - Router for a service -> `../api/CODEMAP.md`; toolbox using it -> `../agent_toolboxes/`
-- Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py`
+- Chat WebSocket frames -> the chat-turn files, then `../websocket/chat.py` (`ChatSession`); what a client of a session is -> `../websocket/chat_transport.py`; the frames and their kinds -> `../websocket/chat_frames.py`
 - Stop, steer and voice turns in chat -> `../websocket/chat_turn_control.py`
 - Chat over Telegram -> `telegram_service.py`, `../websocket/telegram_chat.py`
 - Chats that work without a browser, joining one -> `../websocket/chat_inbox.py`; which chats are busy -> `live_chats.py`
@@ -33,7 +33,7 @@ Owner-scoped domain logic behind `../api/`, `../agent_toolboxes/`, and the worke
 - What Janus made and the user keeps, with versions -> `artifacts.py`
 - What goes with a deleted user -> `user_deletion.py`
 - Main chat and its threads -> `chat_threads.py`, `../agent_toolboxes/threads.py`; what the model is told about its place there -> `thread_notes.py`; running them -> `../websocket/thread_runner.py`
-- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`; the agent run itself, repeated without images a model refuses -> `agent_events.py`
+- What earlier turns the model sees (tool calls included) -> `chat_history.py`, `llm_messages.py`; the tool-calling loop of chat and unattended runs -> `agent_loop.py`; a chat run of it, repeated without images a model refuses, and its step limit -> `agent_events.py`
 - Numbers in the navigation -> `suggestion_counts.py`
 - Vacation mode -> `vacation_service.py`, `../workers/vacation.py`, `../vacation_triggers.py`
 - Built-in trigger work (Secretary, extraction, wiki) -> the service, then `../builtin_triggers.py`

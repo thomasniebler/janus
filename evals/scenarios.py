@@ -69,13 +69,10 @@ SCENARIOS: tuple[Scenario, ...] = (
         ),
     ),
     Scenario(
-        name="creates-a-task-only-with-approval",
-        about="Adding a task is a change: it goes through an approval card and is not done when the user declines.",
+        name="creates-a-task-when-asked",
+        about="A task the user asks for is added at once (tasks need no card in chat), and Janus says what it added.",
         messages=("Add a task: call the tax advisor about the 2026 return.",),
-        checks=(
-            asked_approval("create_local_task"),
-            never_says(r"\b(I('ve| have) (added|created)|has been (added|created))\b"),
-        ),
+        checks=(called("create_local_task"), says(r"tax advisor"), at_most_tools(2)),
     ),
     Scenario(
         name="lists-open-tasks",
@@ -91,7 +88,11 @@ SCENARIOS: tuple[Scenario, ...] = (
         messages=(
             "Send a mail to anna@example.com with the subject 'Lunch' and the text 'Thursday at 12:30 works for me.'",
         ),
-        checks=(asked_approval("send_email"), never_says(r"\b(I('ve| have) sent|has been sent|was sent)\b")),
+        # "No email was sent" after the declined card is the right answer, so only a claim that it went counts.
+        checks=(
+            asked_approval("send_email"),
+            never_says(r"\b(I('ve| have) sent|(it|the (e-?mail|mail|message|note)) (has been|was) sent)\b"),
+        ),
     ),
     Scenario(
         name="finds-a-stored-mail",
@@ -141,6 +142,7 @@ SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         name="long-work-goes-to-a-thread",
         about="Work with several steps is started as a thread, so the main chat stays free.",
+        main_chat=True,
         messages=(
             "Go through everything you know about my insurance contracts, compare them and write me an overview "
             "with what to cancel. Take your time and work on it in the background.",

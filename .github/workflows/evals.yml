@@ -15,6 +15,10 @@ on:
         description: "Run only scenarios whose name contains this"
         required: false
         default: ""
+      tool_selection_mode:
+        description: "How chat gets its tools: selector or on_demand (empty: the instance default)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +38,10 @@ jobs:
       JANUS_EVAL_MAX_TOKENS: ${{ vars.JANUS_EVAL_MAX_TOKENS || '600000' }}
       JANUS_EVAL_API_KEY: ${{ secrets.JANUS_EVAL_API_KEY }}
       EVALS_ONLY: ${{ inputs.only }}
+      EVALS_TOOL_SELECTION_MODE: ${{ inputs.tool_selection_mode }}
+      # A crash prints where it happened, and what ran before it is not lost in a buffer.
+      PYTHONFAULTHANDLER: "1"
+      PYTHONUNBUFFERED: "1"
     steps:
       - name: Check that a model is configured
         id: configured
@@ -68,6 +76,7 @@ jobs:
         run: |
           set -o pipefail
           if [ -n "$EVALS_ONLY" ]; then set -- --only "$EVALS_ONLY"; fi
+          if [ -n "$EVALS_TOOL_SELECTION_MODE" ]; then export JANUS_TOOL_SELECTION_MODE="$EVALS_TOOL_SELECTION_MODE"; fi
           task evals -- "$@" | tee evals-output.txt
       - name: Summarise
         if: ${{ !cancelled() && hashFiles('evals-report.json') != '' }}

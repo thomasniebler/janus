@@ -192,23 +192,31 @@ never when it is off, not even on an automation that lists them.
 
 ## How Janus picks tools
 
-Janus does not offer the model every allowed toolbox. Before each chat
-message, each one-off run, and each background step, a quick call to the
-utility model (Settings → AI & Models) picks the toolboxes the request needs.
+Janus does not offer the model every allowed toolbox.
 
-- **It only narrows.** The pick is limited to what your switches, an
+**In chat** every message gets the same small set: memory, knowledge search,
+your tasks and reading mail, besides *Core tools*, *Janus documentation*,
+*Threads* and *UI blocks*. Janus loads any other toolbox itself with
+`request_tools` the moment it needs it, and goes on in the same reply. What it
+loaded stays for the conversation. No extra model call delays the reply, and
+the fixed set lets the provider cache the prompt.
+
+**One-off runs and background steps** get their tools from a quick call to the
+utility model (Settings → AI & Models), which picks the toolboxes the request
+needs.
+
+- **It only narrows.** What is offered is limited to what your switches, an
   automation's tool list or a background step's grant already allow. Approval cards
   still appear.
 - **It fails safe.** Without a usable utility model, or after a timeout
   (`tool_selection_timeout_seconds`, default 10), Janus offers everything it
   is allowed to use.
-- *Core tools*, *Janus documentation* and *UI blocks* are always offered.
 - Saved automations, built-ins included, always get exactly their own tool list.
-- In chat, *Tools picked for this message*, behind the chat's **ⓘ** button, shows the choice and why. If a tool
-  is missing, ask for it ("use the calendar"). Janus also adds
-  missing ones itself with `request_tools` and goes on in the same reply.
-- An administrator can turn selection off with `tool_selection_enabled =
-  false`.
+- In chat, *Tools picked for this message*, behind the chat's **ⓘ** button, shows what was offered and why. If a tool
+  is missing, ask for it ("use the calendar").
+- An administrator can have the utility model pick for chat too
+  (`tool_selection_mode = "selector"`), or turn narrowing off altogether with
+  `tool_selection_enabled = false`.
 
 ## Toolbox reference
 

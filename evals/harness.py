@@ -190,20 +190,28 @@ class Instance:
         return int(total or 0)
 
 
-def _chat(instance: Instance, client: httpx.Client, messages: Iterable[str], approval: str) -> Transcript:
-    """Send ``messages`` in one conversation and collect what comes back."""
+def _chat(
+    instance: Instance, client: httpx.Client, messages: Iterable[str], approval: str, main_chat: bool = False
+) -> Transcript:
+    """Send ``messages`` in one conversation (a new one, or the main chat) and collect what comes back."""
     from websockets.sync.client import connect  # noqa: PLC0415
 
     cookie = "; ".join(f"{name}={value}" for name, value in client.cookies.items())
     url = instance.url.replace("http://", "ws://") + "/ws/chat?tool_events=1&page_ui=1"
+    if main_chat:
+        url += f"&conversation_id={client.get('/api/conversations/main').raise_for_status().json()['id']}"
     transcript = Transcript()
     with connect(url, additional_headers={"Cookie": cookie}, origin=instance.url, open_timeout=30) as socket_:
         for message in messages:
             socket_.send(json.dumps({"type": "message", "text": message}))
+            sent, waiting = time.monotonic(), True
             frames: list[str] = []
             while True:
                 frame = str(socket_.recv(timeout=TURN_TIMEOUT_SECONDS))
                 frames.append(frame)
+                if waiting and frame.strip() and not frame.startswith("__"):
+                    transcript.first_words.append(round(time.monotonic() - sent, 2))
+                    waiting = False
                 if frame.startswith(TOOL_APPROVAL_PREFIX):
                     call_id = json.loads(frame[len(TOOL_APPROVAL_PREFIX) :])["call_id"]
                     socket_.send(json.dumps({"type": "tool_approval", "call_id": call_id, "decision": approval}))
@@ -224,7 +232,7 @@ def run_scenario(instance: Instance, scenario: Scenario) -> Result:
         username = instance.new_user(scenario.name, scenario.seed)
         client = instance.session(username)
         try:
-            transcript = _chat(instance, client, scenario.messages, scenario.approval)
+            transcript = _chat(instance, client, scenario.messages, scenario.approval, scenario.main_chat)
         finally:
             client.close()
         failures = judge(scenario, transcript)
@@ -236,9 +244,11 @@ def run_scenario(instance: Instance, scenario: Scenario) -> Result:
         passed=not failures,
         failures=failures,
         tools=transcript.tools,
+        offered=transcript.offered,
         reply=transcript.text.strip()[:1500],
         tokens=instance.tokens_used() - before,
         seconds=round(time.monotonic() - started, 1),
+        first_word_seconds=transcript.first_words[0] if transcript.first_words else None,
     )
 
 
@@ -249,6 +259,7 @@ def report(model: Model, results: list[Result], skipped: list[str], max_tokens: 
         "schema": "janus.evals/1",
         "model": model.label,
         "utility_model": model.utility_name,
+        "tool_selection_mode": os.environ.get("JANUS_TOOL_SELECTION_MODE") or "selector",
         "scenarios": len(results),
         "passed": passed,
         "pass_rate": round(passed / len(results), 3) if results else None,

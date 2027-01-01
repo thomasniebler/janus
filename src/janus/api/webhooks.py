@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
@@ -103,7 +104,8 @@ def delete_webhook(
 
 
 @router.post("/in/{key}", response_model=schemas.WebhookDeliveryResponse, status_code=status.HTTP_202_ACCEPTED)
-async def deliver(
+# Streams the body to enforce the size cap, so it stays async; the session is only used in the thread pool.
+async def deliver(  # nosemgrep: janus-async-route-with-session
     key: str, request: Request, db: Session = Depends(database.get_db)
 ) -> schemas.WebhookDeliveryResponse:
     """Public delivery URL: authenticated by the HMAC signature, not a session (see ``webhook_service``)."""
@@ -115,10 +117,14 @@ async def deliver(
         body.extend(chunk)
         if len(body) > webhook_service.MAX_BODY_BYTES:
             raise HTTPException(status_code=413, detail="the body is too large")
-    try:
-        runs = webhook_service.receive(db, key, bytes(body), dict(request.headers))
-    except webhook_service.WebhookError as exc:
-        db.rollback()
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    db.commit()
-    return schemas.WebhookDeliveryResponse(accepted=True, runs=runs)
+
+    def receive() -> int:
+        try:
+            runs = webhook_service.receive(db, key, bytes(body), dict(request.headers))
+        except webhook_service.WebhookError as exc:
+            db.rollback()
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        db.commit()
+        return runs
+
+    return schemas.WebhookDeliveryResponse(accepted=True, runs=await run_in_threadpool(receive))

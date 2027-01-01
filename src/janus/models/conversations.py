@@ -279,3 +279,18 @@ class JanusNote(database.Base):
     conversation_id = Column(Integer, nullable=True)
     delivered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class ThreadReply(database.Base):
+    """A reply Janus still owes in a thread nobody has open; the row goes once the reply is there.
+
+    What waits and what runs outlives the process this way: after a restart the replies are picked up again.
+    """
+
+    __tablename__ = "thread_replies"
+
+    conversation_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    queued_at = Column(DateTime, default=utcnow, nullable=False)
+    #: How often a reply was begun; one that was cut off twice is left to the user.
+    attempts = Column(Integer, default=0, server_default="0", nullable=False)

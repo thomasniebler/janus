@@ -212,8 +212,8 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
     service = object.__new__(llm_service.LLMService)
     service.llm = object()
 
-    class FakeAgentExecutor:
-        def __init__(self, *, agent, tools, verbose):
+    class FakeAgentLoop:
+        def __init__(self, *args, **kwargs):
             pass
 
         async def astream_events(self, payload, version):
@@ -222,8 +222,7 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
             yield _tool("on_tool_start", "list_memory_facts", "call-1")
             raise RuntimeError("provider went away")
 
-    monkeypatch.setattr(llm_service, "create_tool_calling_agent", lambda llm, tools, prompt, **_kwargs: "agent")
-    monkeypatch.setattr(llm_service, "AgentExecutor", FakeAgentExecutor)
+    monkeypatch.setattr(llm_service, "AgentLoop", FakeAgentLoop)
 
     async def _collect():
         return [token async for token in service.stream_agent_chat("sys", [], [], "hi")]
@@ -239,7 +238,7 @@ def test_stream_agent_chat_streams_plan_events_and_fails_the_step_on_error(monke
 
 
 def test_real_agent_executor_reports_one_step_per_tool_round():
-    """Wired to LangChain's real AgentExecutor, two tool rounds stream as two steps."""
+    """Wired to the real agent loop, two tool rounds stream as two steps."""
     from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
     from langchain_core.tools import tool
 
