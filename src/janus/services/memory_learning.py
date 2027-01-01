@@ -210,7 +210,7 @@ def _note(db: Session, chat: models.Conversation, target: object, summary: str, 
     if topic is None:
         return 0
     text = f"{summary.strip()}\n{detail.strip()}" if isinstance(detail, str) and detail.strip() else summary.strip()
-    topic_notes.put(db, topic, text[: topic_notes.NOTE_CHARS], by_user=False)
+    topic_notes.put(db, topic, text[: topic_notes.NOTE_CHARS], by_user=False, said_at=chat.updated_at)
     db.commit()
     topic_notes.embed_topic(db, topic.id)
     return 1

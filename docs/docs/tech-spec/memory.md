@@ -34,7 +34,7 @@ The bound does not grow with the age of the instance: the notes hold only what i
 
 A memory fact is true everywhere; a `topic_notes` row matters for one topic only ("to Ruhpolding by car, not by bus"). `services/topic_notes.py` owns them. A topic is a subject, not a calendar event: an event belongs to a topic through the mail or topic it came from, and has no notes of its own.
 
-- **Written by** the user (topic page, `by_user`), by `add_topic_note` in a chat, and by the [memory review](background-workers-runtime.md#memory-review), which also moves stored facts there. The same text is kept once per topic.
+- **Written by** the user (topic page, `by_user`), by `add_topic_note` in a chat, and by the [memory review](background-workers-runtime.md#memory-review), which also moves stored facts there. The same text is kept once per topic. A note carries the time it was said (the chat's last change, or the moved fact's), so what the review writes at night never outranks what the user wrote since.
 - **Choosing the topic.** The review offers the model the 60 topics last heard of and takes an id or a title. An unknown title becomes a `candidate` topic (`origin=auto`), which mail can later confirm. A group, an ignored topic and a suspicious title get no note.
 - **Read by** the prompt of a thread about the topic (20 newest, escaped, in `<topic_notes>`), and by `search_topics` and `get_topic_detail`. They are in neither the memory index nor the prompt of other chats. A note that looks like a prompt injection is left out.
 - **Deleted** with their topic. After a suspected injection `add_topic_note` and `delete_topic_note` do nothing.

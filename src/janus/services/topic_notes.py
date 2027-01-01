@@ -8,6 +8,7 @@ topic, and Janus reads it only when a chat is about the topic. The user writes n
 from __future__ import annotations
 
 import html
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -80,14 +81,22 @@ def find_or_create_topic(db: Session, user_id: int, target: object) -> models.Tr
     return row
 
 
-def put(db: Session, topic: models.TrackedTopic, text: str | None, *, by_user: bool) -> models.TopicNote:
-    """Add a note to a topic, or return the one that says the same; flushes, does not commit."""
+def put(
+    db: Session, topic: models.TrackedTopic, text: str | None, *, by_user: bool, said_at: datetime | None = None
+) -> models.TopicNote:
+    """Add a note to a topic, or return the one that says the same; flushes, does not commit.
+
+    ``said_at`` is when it was true, now by default. The newer note wins, so a note the nightly review writes later
+    must not look newer than what the user said since; saying the same again makes a note newer.
+    """
     cleaned = _clean(text)
+    when = (said_at or utcnow()).replace(tzinfo=None)
     note = models.TopicNote
     for row in db.query(note).filter(note.topic_id == topic.id):
         if row.text.casefold() == cleaned.casefold():
+            row.updated_at = max(row.updated_at.replace(tzinfo=None), when)
             return row
-    created = note(user_id=topic.user_id, topic_id=topic.id, text=cleaned, by_user=by_user)
+    created = note(user_id=topic.user_id, topic_id=topic.id, text=cleaned, by_user=by_user, updated_at=when)
     db.add(created)
     db.flush()
     return created
@@ -139,6 +148,11 @@ def delete(db: Session, user_id: int, topic_id: int, note_id: int) -> None:
     """Delete a note. Commits."""
     db.delete(_owned(db, user_id, topic_id, note_id))
     db.commit()
+
+
+def delete_all_for_user(db: Session, user_id: int) -> None:
+    """Delete every note of a user who is being deleted (no commit)."""
+    db.query(models.TopicNote).filter(models.TopicNote.user_id == user_id).delete(synchronize_session="fetch")
 
 
 def notes_of(db: Session, user_id: int, topic_id: int, *, limit: int | None = None) -> list[models.TopicNote]:
