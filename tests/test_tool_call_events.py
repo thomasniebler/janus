@@ -164,8 +164,7 @@ def test_parse_marker_rejects_other_and_malformed_frames():
     assert events.parse_marker("hello") is None
     assert events.parse_marker("__TOOL_EVENT__:{not json") is None
     assert events.parse_marker('__TOOL_EVENT__:{"unexpected": 1}') is None
-    assert events.is_tool_protocol_frame("__TOOL_CALL__:x")
-    assert events.is_tool_protocol_frame("__TOOL_RESULT__:x")
+    assert not events.is_tool_protocol_frame("__TOOL_CALL__:x")
     assert events.is_tool_protocol_frame("__TOOL_EVENT__:{}")
     assert not events.is_tool_protocol_frame("Hello")
 

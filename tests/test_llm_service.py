@@ -599,16 +599,9 @@ def test_stream_agent_chat_emits_tool_and_token_events(monkeypatch):
     tool_events = [json.loads(token[len(prefix) :]) for token in tokens if token.startswith(prefix)]
     plan_events = [json.loads(token[len(plan_prefix) :]) for token in tokens if token.startswith(plan_prefix)]
     history_records = [json.loads(token[len(history_prefix) :]) for token in tokens if token.startswith(history_prefix)]
-    text_and_legacy = [token for token in tokens if not token.startswith((prefix, plan_prefix, history_prefix))]
-    # The deprecated one-word markers keep streaming unchanged for older clients.
-    assert text_and_legacy == [
-        "__TOOL_CALL__:list_memory_facts",
-        "__TOOL_CALL__:list_memory_facts",
-        "Hello ",
-        "world",
-        "__TOOL_RESULT__:list_memory_facts",
-        "__TOOL_RESULT__:list_memory_facts",
-    ]
+    text = [token for token in tokens if not token.startswith((prefix, plan_prefix, history_prefix))]
+    # Everything else is reply text: a tool call is told by its structured frames alone.
+    assert text == ["Hello ", "world"]
     # One call, reported once: the nested wrapper run is not a second call.
     assert [(event["call_id"], event["phase"]) for event in tool_events] == [("run-1", "start"), ("run-1", "end")]
     start, end = tool_events

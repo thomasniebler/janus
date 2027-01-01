@@ -6,9 +6,6 @@ export const TOOL_EVENT_PREFIX = '__TOOL_EVENT__:';
 /** Prefix of the `/ws/chat` approval request for a confirmation-required call (JAN-254). */
 export const TOOL_APPROVAL_PREFIX = '__TOOL_APPROVAL__:';
 
-/** Deprecated one-word markers the backend still streams for older clients; ignored here. */
-export const LEGACY_TOOL_MARKER_PREFIXES = ['__TOOL_CALL__:', '__TOOL_RESULT__:'] as const;
-
 const PHASES: readonly ToolCallPhase[] = ['start', 'end', 'error', 'blocked'];
 
 const isPhase = (value: unknown): value is ToolCallPhase =>

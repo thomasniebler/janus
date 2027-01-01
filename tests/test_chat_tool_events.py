@@ -29,7 +29,7 @@ def auth_client(client, db):
 
 @pytest.fixture
 def fake_chat(monkeypatch, testing_session_local):
-    """Stream a turn with one successful and one refused tool call, plus legacy markers."""
+    """Stream a turn with one successful and one refused tool call."""
     monkeypatch.setattr(db_module, "SessionLocal", testing_session_local)
     monkeypatch.setattr(llm_mod.LLMService, "__init__", lambda self, **_kw: None)
 
@@ -38,9 +38,7 @@ def fake_chat(monkeypatch, testing_session_local):
         yield tracker.start(
             {"name": "list_memory_facts", "run_id": "call-1", "data": {"input": {"query": "x", "api_key": "k"}}}
         )
-        yield "__TOOL_CALL__:list_memory_facts"
         yield tracker.end({"name": "list_memory_facts", "run_id": "call-1", "data": {"output": "<b>fact</b>"}})
-        yield "__TOOL_RESULT__:list_memory_facts"
         yield tracker.start({"name": "send_email", "run_id": "call-2", "data": {"input": {"to": "a@b.c"}}})
         yield tracker.end(
             {
@@ -88,9 +86,7 @@ def test_opted_in_client_receives_tool_events_with_tool_ids(auth_client, fake_ch
     ]
     assert events[0]["tool_id"] == "memory"
     assert events[0]["args"] == {"query": "x", "api_key": "[redacted]"}
-    # Legacy markers still stream for one release.
-    assert "__TOOL_CALL__:list_memory_facts" in frames
-    assert "__TOOL_RESULT__:list_memory_facts" in frames
+    assert not any(frame.startswith(("__TOOL_CALL__", "__TOOL_RESULT__")) for frame in frames)
 
     detail = auth_client.get(f"/api/conversations/{conversation_id}").json()
     assistant = [message for message in detail["messages"] if message["role"] == "assistant"][0]
@@ -110,12 +106,12 @@ def test_opted_in_client_receives_tool_events_with_tool_ids(auth_client, fake_ch
 
 
 def test_legacy_client_never_receives_tool_events_but_calls_are_stored(auth_client, fake_chat, db):
-    """Clients that did not opt in (the iOS scaffold) get no __TOOL_EVENT__ frame to mis-render."""
+    """A client that did not opt in hears nothing of tool calls: no frame it could show as reply text."""
     conversation_id, frames = _turn(auth_client, "/ws/chat")
 
     assert _tool_events(frames) == []
     assert not any(frame.startswith(TOOL_EVENT_PREFIX) for frame in frames)
-    assert "__TOOL_CALL__:list_memory_facts" in frames
+    assert not any(frame.startswith(("__TOOL_EVENT__", "__TOOL_CALL__", "__TOOL_RESULT__")) for frame in frames)
     assert db.query(models.ConversationToolCall).count() == 2
 
     detail = auth_client.get(f"/api/conversations/{conversation_id}").json()

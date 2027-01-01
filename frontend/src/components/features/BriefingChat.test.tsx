@@ -547,19 +547,17 @@ describe('BriefingChat', () => {
     act(() => {
       socket.emit('__START__');
       socket.emit(toolEvent('start'));
-      socket.emit('__TOOL_CALL__:search_emails');
     });
     expect(screen.getByText('Running tool search_emails.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'search_emails, running' })).toBeInTheDocument();
 
     act(() => {
       socket.emit(toolEvent('end', { result_preview: '**2** mails', duration_ms: 12 }));
-      socket.emit('__TOOL_RESULT__:search_emails');
       socket.emit('Two invoices arrived.');
       socket.emit('__END__');
     });
 
-    // Neither the structured frame nor the deprecated markers become chat text.
+    // The structured frame never becomes chat text.
     expect(screen.queryByText(/__TOOL_/)).not.toBeInTheDocument();
     expect(screen.queryByText('Running tool search_emails.')).not.toBeInTheDocument();
     expect(screen.getByText('Two invoices arrived.')).toBeInTheDocument();

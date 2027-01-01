@@ -44,9 +44,6 @@ from janus import models, prompt_injection
 TOOL_EVENT_PREFIX = "__TOOL_EVENT__:"
 #: Private frame with a finished call's full arguments and answer for the model's later turns; never sent to clients.
 TOOL_HISTORY_PREFIX = "__TOOL_HISTORY__:"
-#: Deprecated one-word markers (JAN-249): still streamed for one release so the
-#: clients without ``tool_events=1`` keep working, never part of the stored reply.
-LEGACY_TOOL_MARKER_PREFIXES = ("__TOOL_CALL__:", "__TOOL_RESULT__:")
 
 PHASE_START = "start"
 PHASE_END = "end"
@@ -286,7 +283,7 @@ def parse_marker(token: str) -> ToolCallEvent | None:
 
 def is_tool_protocol_frame(token: str) -> bool:
     """Return whether a streamed token is tool lifecycle metadata rather than reply text."""
-    return token.startswith((TOOL_EVENT_PREFIX, TOOL_HISTORY_PREFIX, *LEGACY_TOOL_MARKER_PREFIXES))
+    return token.startswith((TOOL_EVENT_PREFIX, TOOL_HISTORY_PREFIX))
 
 
 def _tool_input(raw: Any) -> Any:
@@ -455,7 +452,6 @@ __all__ = [
     "ARGS_MAX_CHARS",
     "HISTORY_ARGS_MAX_CHARS",
     "HISTORY_OUTPUT_MAX_CHARS",
-    "LEGACY_TOOL_MARKER_PREFIXES",
     "RESULT_PREVIEW_MAX_CHARS",
     "REDACTED",
     "TOOL_EVENT_HANDLERS",

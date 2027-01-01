@@ -23,8 +23,6 @@ FRAMES = [
     ('__STEERED__:{"mode": "next"}', Kind.STEERED),
     ('__TOOL_EVENT__:{"call_id": "c"}', Kind.TOOL_EVENT),
     ('__TOOL_HISTORY__:{"call_id": "c"}', Kind.TOOL_HISTORY),
-    ("__TOOL_CALL__:search", Kind.LEGACY_TOOL_MARKER),
-    ("__TOOL_RESULT__:search", Kind.LEGACY_TOOL_MARKER),
     ('__PLAN_EVENT__:{"step": 1}', Kind.PLAN_EVENT),
     ('__TOOL_APPROVAL__:{"call_id": "c"}', Kind.TOOL_APPROVAL),
     ('__UI_ACTION__:{"id": 1}', Kind.UI_ACTION),
