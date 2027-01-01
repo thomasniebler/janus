@@ -114,16 +114,16 @@ export interface RuntimeTaskQuery {
   offset?: number;
 }
 
-const taskUrl = (ref: RuntimeTaskRef): string =>
+export const runtimeTaskUrl = (ref: RuntimeTaskRef): string =>
   `/api/runtime/tasks/${ref.kind === 'trigger' ? 'triggers' : 'delegations'}/${encodeURIComponent(ref.ref_id)}`;
 
 export const runtimeTaskApi = {
   list: (params?: RuntimeTaskQuery): Parsed<RuntimeTaskPage> =>
     parseResponse(runtimeTaskPageSchema)(api.get('/api/runtime/tasks/', { params })),
   detail: (ref: RuntimeTaskRef): Parsed<RuntimeTaskDetail> =>
-    parseResponse(runtimeTaskDetailSchema)(api.get(taskUrl(ref))),
+    parseResponse(runtimeTaskDetailSchema)(api.get(runtimeTaskUrl(ref))),
   /** Takes a task that has not started out of the queue; it never runs. */
-  remove: (ref: RuntimeTaskRef) => api.delete<void>(taskUrl(ref)),
+  remove: (ref: RuntimeTaskRef) => api.delete<void>(runtimeTaskUrl(ref)),
 };
 
 /** Query keys the Runs tab components use; stories and tests seed the cache with them. */

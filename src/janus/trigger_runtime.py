@@ -84,6 +84,7 @@ from janus.runtime_trigger_handler import DurablePlanRuntimeTriggerHandler, task
 from janus.trigger_service import DurableTriggerDispatcher
 from janus.triggers import InvalidTriggerPayloadError, TerminalTriggerError, TriggerEnvelope, TriggerKind
 from janus.unattended_execution import (
+    RUN_NOTES_GUIDANCE,
     UnattendedStepDeniedError,
     UnattendedTaskExecutor,
     execute_unattended_step_detailed,
@@ -118,7 +119,7 @@ _TRIGGER_EXECUTION_GUIDANCE = (
     "it and do not pretend it worked: say so in your answer. Then reply with a short, self-contained "
     "answer covering what you found and every change you actually made. If the objective cannot be "
     "completed with the available tools, say exactly what was missing instead of guessing or claiming "
-    "work you did not do."
+    "work you did not do.\n" + RUN_NOTES_GUIDANCE
 )
 
 #: Kept as a public alias: the executor seam predates the shared

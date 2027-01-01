@@ -48,7 +48,7 @@ const renderChat = () =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ChatSessionProvider userId={currentUser.id}>
-        <BriefingChat />
+        <MemoryRouter><BriefingChat /></MemoryRouter>
       </ChatSessionProvider>
     </QueryClientProvider>
   );

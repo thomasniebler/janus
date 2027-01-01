@@ -526,6 +526,8 @@ Everything Janus ran without you watching is on **Automations → Runs** (`/auto
 automation runs and background steps, each with its steps
 and tool trace. A run that belongs to a chat links to it, and one that has not
 started can be [deleted](runtime-triggers.md#delete-a-run-that-has-not-started).
+**Read along** on a running background step opens it there, where you can
+[follow it live](runtime-triggers.md#read-along-while-a-run-works).
 
 ## Submit an idea to Linear
 

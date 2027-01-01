@@ -3530,3 +3530,21 @@ def test_cached_input_tokens_are_added_to_usage_days_and_removed(tmp_path):
             assert connection.execute(text("SELECT input_tokens FROM llm_usage_days")).scalar_one() == 900
     finally:
         engine.dispose()
+
+
+def test_run_transcripts_table_is_added_and_removed(tmp_path):
+    """Transcripts come with the upgrade and go with the downgrade; the model and the migration agree."""
+    database_url = f"sqlite:///{tmp_path / 'run-transcripts.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "c5e9a3b7d1f4")
+        assert not inspect(engine).has_table("run_transcript_entries")
+        command.upgrade(alembic_config, "f4b8d2a6c1e7")
+        columns = {column["name"] for column in inspect(engine).get_columns("run_transcript_entries")}
+        assert columns == set(models.RunTranscriptEntry.__table__.columns.keys())
+        command.downgrade(alembic_config, "c5e9a3b7d1f4")
+        assert not inspect(engine).has_table("run_transcript_entries")
+    finally:
+        engine.dispose()

@@ -22,7 +22,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.prompts import ChatPromptTemplate
@@ -87,6 +87,19 @@ class AgentResult:
     limit_reached: bool = False
 
 
+class LoopObserver(Protocol):
+    """Is told what :meth:`AgentLoop.invoke` does while it does it; it must not raise."""
+
+    def said(self, text: str) -> None:
+        """The model wrote ``text`` in one round: a note beside its tool calls, or the answer."""
+
+    def tool_started(self, action: ToolCallAction) -> None:
+        """The call is about to run."""
+
+    def tool_finished(self, action: ToolCallAction, output: Any, *, failed: bool = False) -> None:
+        """The call answered ``output``, or raised it when ``failed``."""
+
+
 def _actions(message: AIMessage) -> list[ToolCallAction]:
     actions = []
     for call in message.tool_calls:
@@ -139,20 +152,34 @@ class AgentLoop:
             return f"{action.tool} is not a valid tool, try one of [{', '.join(self._by_name)}]."
         return None
 
-    def invoke(self, inputs: dict[str, Any]) -> AgentResult:
-        """Run to the end on the calling thread."""
+    def _run_observed(self, action: ToolCallAction, observer: LoopObserver | None) -> Any:
+        if observer is not None:
+            observer.tool_started(action)
+        refusal = self._refusal(action)
+        try:
+            observation = self._by_name[action.tool].invoke(action.tool_input) if refusal is None else refusal
+        except Exception as error:
+            if observer is not None:
+                observer.tool_finished(action, str(error), failed=True)
+            raise
+        if observer is not None:
+            observer.tool_finished(action, observation)
+        return observation
+
+    def invoke(self, inputs: dict[str, Any], observer: LoopObserver | None = None) -> AgentResult:
+        """Run to the end on the calling thread, telling ``observer`` each text and tool call as it happens."""
         result, started, rounds = AgentResult(), time.monotonic(), 0
         while not self._out_of_budget(rounds, started):
             rounds += 1
             message = self._llm.bind_tools(self._tools).invoke(self._messages(inputs, result.steps))
             actions = _actions(message)
+            if observer is not None:
+                observer.said(message_text(message))
             if not actions:
                 result.output = message_text(message)
                 return result
             for action in actions:
-                refusal = self._refusal(action)
-                observation = self._by_name[action.tool].invoke(action.tool_input) if refusal is None else refusal
-                result.steps.append((action, observation))
+                result.steps.append((action, self._run_observed(action, observer)))
         result.limit_reached = True
         return result
 
@@ -207,6 +234,7 @@ __all__ = [
     "LOOP_NAME",
     "AgentLoop",
     "AgentResult",
+    "LoopObserver",
     "MessageFormatter",
     "Step",
     "ToolCallAction",

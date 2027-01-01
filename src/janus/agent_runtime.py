@@ -144,8 +144,8 @@ _JANUS_TOOL_AVAILABILITY = (
 )
 
 
-#: Chat-only (interactive) narration of multi-step turns. Unattended runs leave it out: their output
-#: is a briefing, digest, or trigger result, not a live conversation.
+#: Chat-only (interactive) narration of multi-step turns. Unattended runs have their own wording
+#: (``unattended_execution.RUN_NOTES_GUIDANCE``): their notes stay in the transcript, not in the result.
 CHAT_PROGRESS_UPDATES = (
     "--- Progress updates ---\n"
     "When a request takes more than one round of tool calls, keep the user posted as you work:\n"

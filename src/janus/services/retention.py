@@ -1,8 +1,9 @@
 """Lets old records leave: the event log and the details of finished runs.
 
 Nothing here touches what the user wrote or what Janus remembers: conversations, memory, mail, tasks and
-artifacts stay for good. What leaves is bookkeeping that only grows: ``events`` rows, and ``runtime_triggers``
-rows in a final state together with their ``plan_runtime_states``. A limit of ``0`` days keeps that kind forever.
+artifacts stay for good. What leaves is bookkeeping that only grows: ``events`` rows, ``runtime_triggers`` rows
+in a final state together with their ``plan_runtime_states``, and the lines of run transcripts. A limit of ``0``
+days keeps that kind forever.
 
 A run row also carries the idempotency key that keeps its occurrence from being queued twice. That matters for
 days, not for months, so the shortest limit a run can have is :data:`MIN_RUN_DAYS`.
@@ -22,6 +23,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from janus import config, models
+from janus.services import run_transcript
 from janus.time_utils import utcnow
 
 logger = logging.getLogger("janus")
@@ -103,7 +105,12 @@ def prune(db: Session, now: datetime | None = None) -> Pruned:
     if settings.retention_event_log_days > 0:
         events = _prune_events(db, now - timedelta(days=settings.retention_event_log_days))
     if settings.retention_run_days > 0:
-        runs = _prune_runs(db, now - timedelta(days=max(settings.retention_run_days, MIN_RUN_DAYS)))
+        before = now - timedelta(days=max(settings.retention_run_days, MIN_RUN_DAYS))
+        runs = _prune_runs(db, before)
+        # By their own age: background steps have transcripts, too, and their rows stay.
+        for _ in range(MAX_BATCHES):
+            if run_transcript.prune(db, before, BATCH) < BATCH:
+                break
     return Pruned(events=events, runs=runs)
 
 
