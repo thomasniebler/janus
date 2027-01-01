@@ -1,7 +1,7 @@
 """Chat with Janus over the user's own Telegram bot.
 
-The linked Telegram chat is one more window on ordinary conversations: :class:`TelegramSocket` stands in for a
-browser's WebSocket, so a message runs through :func:`~janus.websocket.chat.ws_chat` with the same session, tools
+The linked Telegram chat is one more window on ordinary conversations: :class:`TelegramClient` is a chat
+client of its own, so a message runs through :func:`~janus.websocket.chat.serve_chat` with the same session, tools
 and approvals as in the app, and joins the live session of a conversation that is open there.
 
 :class:`TelegramChats` is the bridge ``telegram_service`` calls from its polling thread. It only accepts what that
@@ -22,15 +22,14 @@ from collections import OrderedDict
 from dataclasses import dataclass
 
 from fastapi import WebSocketDisconnect, status
-from starlette.websockets import WebSocketState
 
 from janus import database, models, parked_approvals
 from janus.services import chat_questions, live_chats, telegram_service
 from janus.services.chat_threads import ChatThreadService
 from janus.services.conversation_service import ConversationService
 from janus.services.tool_approval import TOOL_APPROVAL_FRAME_TYPE, TOOL_APPROVAL_PREFIX
-from janus.websocket.chat import ws_chat
-from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX, ChatInbox
+from janus.websocket.chat import serve_chat
+from janus.websocket.chat_inbox import RESUME_PREFIX, USER_MESSAGE_PREFIX, ChatClient, ChatInbox
 from janus.websocket.chat_turn_control import STEER_NEXT, STEERED_PREFIX
 
 logger = logging.getLogger("janus")
@@ -89,15 +88,15 @@ class _Approval:
     call_id: str
 
 
-class TelegramSocket:
-    """The linked chat as a chat client: what ``ws_chat`` and ``ChatInbox`` use of a WebSocket."""
+class TelegramClient:
+    """The linked chat as a chat client (a :class:`~janus.websocket.chat_transport.ChatTransport`)."""
 
     def __init__(self, chats: TelegramChats, user_id: int, conversation_id: int) -> None:
         """Open for ``conversation_id``."""
         self._chats = chats
         self.user_id = user_id
         self.conversation_id = conversation_id
-        self.client_state = self.application_state = WebSocketState.CONNECTED
+        self._open = True
         #: Own messages without a reply so far.
         self.waiting = 0
         self._inbound: asyncio.Queue[str | None] = asyncio.Queue()
@@ -109,7 +108,7 @@ class TelegramSocket:
     @property
     def is_open(self) -> bool:
         """Whether it still takes messages."""
-        return self.application_state == WebSocketState.CONNECTED
+        return self._open
 
     def push(self, text: str) -> None:
         """Hand a message of the user to the session."""
@@ -123,14 +122,11 @@ class TelegramSocket:
     def leave(self) -> None:
         """Take no more messages; what is still to be sent goes out."""
         if self.is_open:
-            self.client_state = self.application_state = WebSocketState.DISCONNECTED
+            self._open = False
             self._inbound.put_nowait(None)
             self._outbox.put_nowait(None)
 
-    # -- the WebSocket the session sees -----------------------------------------
-
-    async def accept(self) -> None:
-        """Nothing to negotiate."""
+    # -- the transport the session sees -----------------------------------------
 
     async def close(self, code: int = status.WS_1000_NORMAL_CLOSURE) -> None:
         """The session ended."""
@@ -241,7 +237,7 @@ class TelegramChats:
     def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
         """Run every chat on ``loop``, the app's event loop."""
         self._loop = loop
-        self._sockets: set[TelegramSocket] = set()
+        self._sockets: set[TelegramClient] = set()
         self._approvals: OrderedDict[str, tuple[int, _Approval]] = OrderedDict()
         self._tasks: set[asyncio.Task[object]] = set()
 
@@ -303,13 +299,13 @@ class TelegramChats:
             return
         socket.push(text)
 
-    def _open(self, user_id: int, conversation_id: int) -> TelegramSocket:
-        socket = TelegramSocket(self, user_id, conversation_id)
+    def _open(self, user_id: int, conversation_id: int) -> TelegramClient:
+        socket = TelegramClient(self, user_id, conversation_id)
         self._sockets.add(socket)
         self._spawn(self._serve(socket))
         return socket
 
-    async def _serve(self, socket: TelegramSocket) -> None:
+    async def _serve(self, socket: TelegramClient) -> None:
         """Run or join the conversation's session until it needs this task no more."""
         self._spawn(self._deliver(socket))
         with database.SessionLocal() as db:
@@ -317,23 +313,25 @@ class TelegramChats:
             if user is not None:
                 db.expunge(user)
         try:
-            await ws_chat(
-                socket, conversation_id=socket.conversation_id, tool_events=True, page_ui=False, resume=True, user=user
-            )
-        except Exception:  # the user must hear about it; ws_chat reports its own failures
+            if user is None:
+                await socket.close()
+            else:
+                client = ChatClient(socket, tool_events=True, page_ui=False, resume=True)
+                await serve_chat(client, user, socket.conversation_id)
+        except Exception:  # the user must hear about it; the session reports its own failures
             logger.exception("Telegram chat of user %s failed", socket.user_id)
         if socket.is_open:
             if socket.waiting:
                 socket.say("That did not work. Please send it again.")
             socket.leave()
 
-    async def _deliver(self, socket: TelegramSocket) -> None:
+    async def _deliver(self, socket: TelegramClient) -> None:
         try:
             await socket.deliver()
         finally:
             self._forget(socket)
 
-    def _forget(self, socket: TelegramSocket) -> None:
+    def _forget(self, socket: TelegramClient) -> None:
         self._sockets.discard(socket)
 
     # -- where the linked chat is ---------------------------------------------------

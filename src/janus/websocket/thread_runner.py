@@ -1,7 +1,7 @@
 """Runs replies in conversations no browser has open: threads started from the main chat.
 
-:class:`ThreadSocket` stands in for a browser's WebSocket just long enough to hand one frame to
-:func:`~janus.websocket.chat.ws_chat`, then leaves; the session works on by itself and a browser that opens the
+:class:`ThreadClient` is a chat client that hands one frame to
+:func:`~janus.websocket.chat.serve_chat`, then leaves; the session works on by itself and a browser that opens the
 conversation joins it (``websocket/chat_inbox.py``). At most :data:`MAX_RUNNING` per user work at once, the others
 wait in order. What waits lives in this process: after a restart such a thread shows as interrupted and the user
 continues it.
@@ -19,12 +19,11 @@ from collections.abc import Coroutine
 from typing import Any
 
 from fastapi import WebSocketDisconnect, status
-from starlette.websockets import WebSocketState
 
 from janus import database, models
 from janus.services import chat_threads, live_chats
-from janus.websocket.chat import ws_chat
-from janus.websocket.chat_inbox import ChatInbox
+from janus.websocket.chat import serve_chat
+from janus.websocket.chat_inbox import ChatClient, ChatInbox
 
 logger = logging.getLogger("janus")
 
@@ -32,22 +31,19 @@ logger = logging.getLogger("janus")
 MAX_RUNNING = 4
 
 
-class ThreadSocket:
+class ThreadClient:
     """A chat client that says one thing and leaves."""
 
     def __init__(self, frame: str) -> None:
         """Hand ``frame`` to the session."""
-        self.client_state = self.application_state = WebSocketState.CONNECTED
+        self.is_open = True
         self._frame: str | None = frame
         #: Set once the session has queued the frame.
         self.delivered = asyncio.Event()
 
-    async def accept(self) -> None:
-        """Nothing to negotiate."""
-
     async def close(self, code: int = status.WS_1000_NORMAL_CLOSURE) -> None:
         """The session ended."""
-        self.client_state = self.application_state = WebSocketState.DISCONNECTED
+        self.is_open = False
 
     async def receive_text(self) -> str:
         """The frame, then the end of the connection."""
@@ -128,7 +124,7 @@ class ThreadRunner:
 
     async def _run(self, user_id: int, conversation_id: int) -> None:
         """Hold one slot until the conversation has nothing left to answer."""
-        socket = ThreadSocket(json.dumps({"type": "continue"}))
+        socket = ThreadClient(json.dumps({"type": "continue"}))
         serving = self._keep(self._serve(socket, user_id, conversation_id))
         delivered = self._loop.create_task(socket.delivered.wait())
         try:
@@ -146,7 +142,7 @@ class ThreadRunner:
             live_chats.announce(user_id)
             self._fill(user_id)
 
-    async def _serve(self, socket: ThreadSocket, user_id: int, conversation_id: int) -> None:
+    async def _serve(self, socket: ThreadClient, user_id: int, conversation_id: int) -> None:
         with database.SessionLocal() as db:
             user = db.get(models.User, user_id)
             if user is None:
@@ -154,10 +150,8 @@ class ThreadRunner:
             db.expunge(user)
         try:
             # `page_ui`: UI blocks are stored with the reply; page actions answer "disconnected" without a page.
-            await ws_chat(
-                socket, conversation_id=conversation_id, tool_events=True, page_ui=True, resume=False, user=user
-            )
-        except Exception:  # nobody awaits this; ws_chat reports its own failures
+            await serve_chat(ChatClient(socket, tool_events=True, page_ui=True, resume=False), user, conversation_id)
+        except Exception:  # nobody awaits this; the session reports its own failures
             logger.exception("Thread %s of user %s failed", conversation_id, user_id)
 
 

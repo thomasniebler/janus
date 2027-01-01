@@ -221,6 +221,7 @@ class _FakeSocket:
 
     async def close(self, code=1000):
         self.closed_with = code
+        self.is_open = False
 
 
 def test_inbox_closes_a_client_that_floods_messages_during_a_turn():

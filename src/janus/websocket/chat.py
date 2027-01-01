@@ -39,7 +39,7 @@ import contextlib
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import partial
 
@@ -101,6 +101,7 @@ from janus.time_utils import utcnow
 from janus.toolset_selection import ToolsetChoice
 from janus.websocket import chat_turn_control
 from janus.websocket.chat_inbox import ChatClient, ChatInbox
+from janus.websocket.chat_transport import WebSocketTransport
 from janus.websocket.chat_turn_control import TurnControl
 
 logger = logging.getLogger("janus")
@@ -183,7 +184,7 @@ async def _join_live_session(client: ChatClient, user_id: int, conversation_id: 
     if not isinstance(session, ChatInbox) or session.ended:
         return False
     with contextlib.suppress(WebSocketDisconnect, RuntimeError):
-        await client.websocket.send_text(f"__CONVERSATION_ID__:{conversation_id}")
+        await client.transport.send_text(f"__CONVERSATION_ID__:{conversation_id}")
         return await session.attach(client)
     return True
 
@@ -555,7 +556,419 @@ def _build_utility_llm(db: Session) -> llm_service.LLMService | None:
         return None
 
 
-async def ws_chat(  # noqa: C901
+@dataclass
+class ChatTurn:
+    """One message and its reply, from what was prepared for the model to what the model said."""
+
+    ask: _Ask
+    prepared: PreparedStep
+    offered: OfferedTools
+    block_turn: ui_blocks.UIBlockTurn
+    #: What the model is sent: the user's words with this turn's notes.
+    llm_user_msg: str
+    outcomes: chat_approvals.Outcomes
+    full_response: str = ""
+    step_ends: plan_step_events.StepTextEnds = field(default_factory=plan_step_events.StepTextEnds)
+    recorder: tool_call_events.ToolCallRecorder | None = None
+
+
+class ChatSession:
+    """One conversation's session: it takes messages from its inbox and answers them, turn by turn.
+
+    A turn has three parts, each a method: :meth:`_prepare` (store the message, choose the tools, build what the
+    model is sent), :meth:`_run` (stream the reply to the clients) and :meth:`_finish` (store the reply).
+    """
+
+    def __init__(self, client: ChatClient, user: models.User) -> None:
+        """Open a database session for ``client``'s conversation; ``user`` arrives detached."""
+        self.client = client
+        self.tool_events = client.tool_events
+        page_ui = client.page_ui
+        self.conversation: models.Conversation | None = None
+        self.conversation_id: int | None = None
+        self.history: list[HistoryTurn] = []
+        self.db = database.SessionLocal()
+        # The authenticated user arrives detached; attach it to this handler's session
+        # (without a query) so relationships load through the one session the socket uses.
+        self.user = self.db.merge(user, load=False)
+        # Everything this connection logs belongs to its user (JAN-272).
+        self.owner_token = event_logger.bind_owner(self.user.id)
+        self.surface_token = llm_usage.bind_surface("chat")  # usage accounting (JAN-408)
+        self.inbox = ChatInbox(self.client)
+        self.send = self.inbox.send
+        # What needs a web page on the client: page actions, UI blocks and introspection.
+        self.page_send = self.send if self.tool_events and page_ui else None
+
+    async def serve(self, conversation_id: int | None) -> None:
+        """Answer messages until nobody watches and none waits."""
+        self.conversation_id = conversation_id
+        try:
+            if not await self._open():
+                return
+
+            while True:
+                # End the session's transaction before waiting for the next message, so
+                # an idle socket holds no pooled connection between turns (JAN-336): the
+                # setup above only read, and every turn already committed its writes.
+                # The session checks a connection out again on its next query.
+                self.db.commit()
+                # Plain text, or the {"type": "message", "text", "page_context"}
+                # envelope with a sanitized page snapshot (JAN-250).
+                raw_frame = self.carried_over.popleft() if self.carried_over else await self.inbox.receive()
+                inbound = page_context.parse_message_frame(raw_frame)
+                self.history = chat_condense.current_history(self.db, self.conversation, self.history)
+                files = chat_attachments.owned(self.db, self.user.id, inbound.attachments)
+                ask = _next_ask(self.db, self.conversation, inbound, self.history, files)
+                if ask is None:
+                    self.inbox.rest()
+                    continue
+                turn = await self._prepare(inbound, ask, files)
+                await self._run(turn)
+                await self._finish(turn)
+
+        except WebSocketDisconnect:
+            logger.info("WebSocket chat disconnected")
+        except Exception as e:
+            await _end_on_error(self.db, self.inbox, e)
+        finally:
+            await self.inbox.stop()
+            event_logger.release_owner(self.owner_token)
+            llm_usage.release_surface(self.surface_token)
+            self.db.close()
+
+    async def _open(self) -> bool:
+        """Load the conversation and set up what every turn shares; ``False`` when it is not the user's."""
+        if self.conversation_id is not None:
+            self.conversation = ConversationService(self.db).get_conversation_for_user(
+                self.conversation_id, self.user.id
+            )
+            if not self.conversation:
+                await self.client.transport.close(code=status.WS_1008_POLICY_VIOLATION)
+                return False
+
+            # Before the first await, so a second socket joins this session instead of starting its own.
+            self.inbox.register(self.user.id, self.conversation.id)
+
+        stored_messages = []
+        if self.conversation is not None:
+            # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
+            stored_messages, self.history = chat_condense.load(self.db, self.conversation)
+
+            await self.inbox.greet(stored_messages[-1].id if stored_messages else None)
+
+        # Chat and the small per-turn helpers (title, tool selection) may
+        # each run on their own model (JAN-233). An unusable explicit choice
+        # fails loudly: the chat model ends the connection with an error, the
+        # utility model is reported in the event log and its helpers are
+        # skipped -- neither ever falls back to the default model.
+        self.chat_model_choice = llm_service.model_choice_from_settings(self.db, "chat")
+        self.llm = llm_service.build_llm_service(self.db, self.chat_model_choice, purpose="chat")
+        self.utility_llm = _build_utility_llm(self.db)
+        self.catalog_capabilities = user_connected_capabilities(self.db, self.user)
+        self.broker = ToolApprovalBroker(
+            self.send if self.tool_events else None,
+            user_id=self.user.id,
+            timeout_seconds=config.settings.chat_tool_approval_timeout_seconds,
+            on_always_allow=lambda entry: _remember_always_allow(self.user.id, entry),
+        )
+        self.ui_broker = UIActionBroker(self.page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds)
+        # Answers only on this, the user's own authenticated connection (JAN-283).
+        self.introspection_broker = UIIntrospectionBroker(
+            self.page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
+        )
+        self.turn_control = TurnControl()
+        self.turn_control.on_stop(self.broker.stop_turn)
+        self.inbox.start(self.broker, self.ui_broker, self.introspection_broker, control=self.turn_control)
+        self.is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
+        self.message_index = len(self.history)
+        self.carried_over = self.turn_control.carried_over
+
+        return True
+
+    async def _prepare(
+        self, inbound: page_context.MessageFrame, ask: _Ask, files: list[models.ChatAttachment]
+    ) -> ChatTurn:
+        """Store the message, choose this turn's tools and build what the model is sent."""
+        self.turn_control.begin_turn()
+        self.broker.begin_turn()
+
+        if self.conversation is None:
+            self.conversation = models.Conversation(user_id=self.user.id)
+            self.db.add(self.conversation)
+            # Commit, never just flush: mutating tools write through a
+            # second session (run_isolated_tool_mutation), which would
+            # otherwise block on this session's open write transaction
+            # ("database is locked" on SQLite) -- JAN-189.
+            self.db.commit()
+            self.inbox.register(self.user.id, self.conversation.id)
+            await self.send(f"__CONVERSATION_ID__:{self.conversation.id}")
+        else:
+            # Deleted while the socket was idle (another tab): end with the notice.
+            _require_conversation(self.db, self.conversation_id, self.user.id)
+        # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
+        self.conversation_id = self.broker.conversation_id = self.conversation.id
+
+        shown_files = [AttachmentResponse.model_validate(row).model_dump() for row in files]
+        user_message_id = _store_ask(self.db, self.conversation_id, self.conversation, ask, files)
+        # Durable before the turn runs, so the user finds it when they leave and come back.
+        _commit_turn(self.db, self.conversation_id, self.user.id)
+        await self.inbox.begin_turn(user_message_id, inbound, shown_files)
+
+        # Per-message plan step + authorized toolset (JAN-162/JAN-163): the
+        # toolset is never cached across messages or reconnects. Chat is a
+        # human-supervised surface: everything but the required-confirmation
+        # entries is pre-confirmed, and those ask the user per call.
+        self.message_index += 1
+        task_id = f"chat-conversation-{self.conversation_id}"
+        # Required tools the user switched Off in chat (JAN-306) are not
+        # requested at all: not offered, not stubbed. Read per message so
+        # a settings change applies from the next message on.
+        # Rebuilt per message (JAN-343): the built-ins plus the user's offered remote MCP tools, so a
+        # server or tool switched on or off in Settings applies from the next message on.
+        adapter = RuntimeAdapter(self.db, self.user, registry=build_managed_registry(self.db, self.user))
+        registry_entries = adapter.registry.entries()
+        catalog_tool_ids = tuple(entry.id for entry in registry_entries)
+        confirmation_by_tool_id = {entry.id: entry.confirmation for entry in registry_entries}
+        chat_allowed = chat_allowed_tool_ids(TASK_MODE_ALLOWED_TOOL_IDS["chat"], adapter.registry)
+        # Chat runs ``never``/``recommended`` tools freely; ``required`` ones go
+        # through the per-call approval gate (JAN-254) unless the user switched
+        # them to Always allow or chat to Allow all (JAN-359). Read per message,
+        # so a settings change (or the card's Always allow) applies from the next one.
+        preconfirmed_tool_ids = tool_policy.chat_preconfirmed_tool_ids(self.db, self.user.id, registry_entries)
+        chat_withheld = tool_policy.chat_withheld_tool_ids(self.db, self.user.id, registry_entries)
+        requested_tool_ids = tuple(tool_id for tool_id in catalog_tool_ids if tool_id not in chat_withheld)
+        block_turn = ui_blocks.UIBlockTurn(
+            available=self.page_send is not None, one_question=self.conversation.parent_id is not None
+        )
+        step_id = f"{task_id}::message-{self.message_index}"
+        toolset = await _select_chat_toolset(
+            self.db,
+            self.user,
+            adapter,
+            task_id=task_id,
+            step_id=step_id,
+            objective="\n".join(
+                part
+                for part in (
+                    toolset_selection.with_question(ask.headline, self.history[-1].assistant if self.history else ""),
+                    _PAGE_OPEN_NOTE if inbound.page_context else "",
+                )
+                if part
+            ),
+            requested_tool_ids=requested_tool_ids,
+            allowed_tool_ids=chat_allowed,
+            granted_capabilities=self.catalog_capabilities,
+            utility_llm=self.utility_llm,
+        )
+        prepared = adapter.prepare_step(
+            task_id=task_id,
+            step_id=step_id,
+            objective=ask.headline or "Continue the conversation",
+            requested_tool_ids=requested_tool_ids,
+            task_mode="chat",
+            allowed_tool_ids=chat_allowed,
+            granted_capabilities=self.catalog_capabilities,
+            confirmed_tool_ids=preconfirmed_tool_ids,
+            approval_gate=self.broker.gate,
+            turn_guard=self.turn_control.guard,
+            page_actions=self.ui_broker.turn(inbound.page_context),
+            ui_blocks=block_turn,
+            ui_introspection=self.introspection_broker,
+            conversation_id=self.conversation_id,
+            # A failing tool answers ERROR to the model instead of ending
+            # the turn, so Janus can say what went wrong (JAN-229).
+            guard_tool_errors=True,
+            # Delegated children run on the chat model.
+            model_choice=self.chat_model_choice,
+            toolset=toolset,
+            build_left_out=True,
+            # The user's own messages name whom Janus may message without a card (outbound_guard).
+            trusted_text=_trusted_text(
+                self.history,
+                ask.said,
+                self.turn_control,
+                chat_threads.words_of_parent_message(self.db, self.conversation),
+            ),
+        )
+        offered = OfferedTools(prepared.tools, prepared.left_out_tools)
+        # An ``actions`` block may only name tools this turn offers (JAN-252).
+        block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
+        offered.include(
+            self.turn_control.guard(tool, toolset_selection.WIDEN_TOOL_NAME, prepared.call_log)
+            for tool in _record_chat_toolset(
+                self.db, self.user, prepared, registry_entries, partial(_widen_reply, offered, block_turn)
+            )
+        )
+        # The snapshot is untrusted data for this turn only: never stored,
+        # never in the history or objective (JAN-250).
+        llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
+        llm_user_msg = _with_thread_overview(self.db, self.conversation, prepared, llm_user_msg, self.user.id)
+        llm_user_msg = _with_work_steps(self.conversation, prepared, llm_user_msg)
+        _keep_main_chat_quick(self.turn_control, self.conversation, prepared)
+        llm_user_msg = chat_questions.with_skipped(self.db, self.conversation_id, llm_user_msg)
+        llm_user_msg = mail_cards.with_outcomes(self.db, self.conversation_id, llm_user_msg)
+        llm_user_msg = thread_handovers.with_moved(self.db, self.conversation, llm_user_msg)
+        outcomes = _with_approval_outcomes(self.db, self.conversation_id, llm_user_msg, prepared)
+        llm_user_msg = outcomes.message
+        # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
+        for call in chat_history.replayed_untrusted_reads(self.history):
+            prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
+        _note_attached_documents(prepared, self.history, ask)
+        if inbound.voice:
+            llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
+        elif inbound.telegram:
+            llm_user_msg = f"{llm_user_msg}\n\n{_TELEGRAM_NOTE}"
+
+        await self.send(
+            "__TOOL_SELECTION__:"
+            + json.dumps(
+                {
+                    "task_id": prepared.task.task_id,
+                    "step_id": prepared.step.step_id,
+                    "tools": [
+                        {"id": entry.id, "confirmation": confirmation_by_tool_id.get(entry.id, "never")}
+                        for entry in prepared.selection.entries
+                    ],
+                    "denied": [{"tool_id": denial.tool_id, "reason": denial.reason} for denial in prepared.denials],
+                    # What the brain selected for this message and why (JAN-300).
+                    "toolset": toolset_selection.trace_payload(prepared.toolset),
+                }
+            )
+        )
+
+        return ChatTurn(ask, prepared, offered, block_turn, llm_user_msg, outcomes)
+
+    async def _run(self, turn: ChatTurn) -> None:
+        """Stream the reply to the clients and gather what is kept of it."""
+        ask, prepared, offered, block_turn, llm_user_msg = (
+            turn.ask,
+            turn.prepared,
+            turn.offered,
+            turn.block_turn,
+            turn.llm_user_msg,
+        )
+        full_response = ""
+        step_ends = plan_step_events.StepTextEnds()
+        await self.send("__START__")
+        recorder = tool_call_events.ToolCallRecorder(
+            {**prepared.tool_ids_by_name, **prepared.left_out_ids_by_name}, self.broker.decisions
+        )
+        # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
+        agent_system_prompt = _build_janus_system_prompt(
+            self.db,
+            self.user,
+            self.conversation,
+            can_start_threads=chat_threads.TOOL_ID in prepared.tool_ids_by_name.values(),
+        )
+        reply_stream = self.llm.stream_agent_chat(
+            agent_system_prompt,
+            offered.current(),
+            self.history,
+            llm_user_msg,
+            message_formatter=self.turn_control.format_scratchpad,
+            offered=offered,
+            attachments=ask.attachments,
+        )
+        async for token in chat_turn_control.stoppable(reply_stream, self.turn_control):
+            await _store_steers(self.db, self.send, self.turn_control, self.conversation_id)
+            if token.lstrip().startswith(llm_service.CHAT_STREAM_ERROR_PREFIX):
+                raise RuntimeError(token)
+            if token.startswith(plan_step_events.PLAN_EVENT_PREFIX):
+                # The turn's step timeline (JAN-316): live only, never reply text.
+                step_ends.observe(token, full_response)
+                if self.tool_events:
+                    await self.send(token)
+                continue
+            if recorder.observe_history(token):
+                # What the model saw of a finished call, kept for later turns; never sent to the client.
+                continue
+            if token.startswith(tool_call_events.TOOL_EVENT_PREFIX):
+                frame = recorder.observe(token)
+                if frame is not None and self.tool_events:
+                    await self.send(frame)
+                    started = tool_call_events.parse_marker(frame)
+                    if started is not None and started.phase == tool_call_events.PHASE_START:
+                        # An approval request or a page action for this call may now follow it.
+                        self.broker.note_started(started.call_id)
+                        self.ui_broker.note_started(started.call_id, started.tool_name, started.args)
+                    else:
+                        # A render_ui call's block follows its terminal tool event. The tool runs on a
+                        # worker thread, so its block can already be queued when the start event arrives.
+                        await _send_ui_blocks(self.send, block_turn)
+                continue
+            await self.send(token)
+            if not tool_call_events.is_tool_protocol_frame(token):
+                full_response += token
+        await _store_steers(self.db, self.send, self.turn_control, self.conversation_id)
+        if self.turn_control.stopped:
+            await self.send(chat_turn_control.STOPPED_NOTE)
+            full_response += chat_turn_control.STOPPED_NOTE
+            await self.send(chat_turn_control.STOPPED_FRAME)
+        for steer in self.turn_control.end_turn():
+            # Not reached by this turn: it runs as the next message, announced as such.
+            self.carried_over.append(json.dumps({"type": "steer", "id": steer.id, "text": steer.text}))
+        # Plain assistant text, so every client shows it and it is kept
+        # with the conversation; the user's own input is never scanned.
+        await _send_ui_blocks(self.send, block_turn)
+        notice = _safety_notice(prepared)
+        if notice:
+            await self.send(notice)
+            full_response += notice
+
+        turn.full_response, turn.step_ends, turn.recorder = full_response, step_ends, recorder
+
+    async def _finish(self, turn: ChatTurn) -> None:
+        """Store the reply with its tool calls and blocks, end the turn and name a new conversation."""
+        ask, prepared, block_turn, outcomes = turn.ask, turn.prepared, turn.block_turn, turn.outcomes
+        full_response, step_ends, recorder = turn.full_response, turn.step_ends, turn.recorder
+        assert recorder is not None  # set by _run
+        assistant_record = models.ConversationMessage(
+            conversation_id=self.conversation_id,
+            role=models.MessageRole.ASSISTANT,
+            content=full_response,
+            step_ends=step_ends.offsets or None,
+        )
+        recorder.attach_to(assistant_record)
+        block_turn.attach_to(assistant_record)
+        self.db.add(assistant_record)
+        # Images generate_image stored this turn now belong to this reply (JAN-253).
+        image_store.attach_turn_images(self.db, block_turn.blocks(), assistant_record, self.user.id)
+        _require_conversation(self.db, self.conversation_id, self.user.id)
+        is_last = not (self.turn_control.stopped or self.carried_over)
+        _note_reply(self.db, self.conversation, assistant_record, prepared, watched=self.inbox.watched, is_last=is_last)
+        chat_approvals.tell(self.db, self.conversation_id, outcomes.ids)
+        # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
+        # that reloads the conversation right after the turn sees them; the
+        # title below is best-effort and commits later.
+        _commit_turn(self.db, self.conversation_id, self.user.id)
+        await self.send("__END__")
+        self.inbox.end_turn(assistant_record.id)
+
+        if self.is_first_message and not self.conversation.title:
+            try:
+                if self.utility_llm is None:
+                    raise RuntimeError("utility model unavailable")
+                self.conversation.title = await self.utility_llm.generate_conversation_title(ask.headline)
+            except Exception:
+                self.conversation.title = (ask.said or ask.headline)[:60].strip() or "New Conversation"
+
+        _commit_turn(self.db, self.conversation_id, self.user.id)
+
+        self.is_first_message = False
+        # A thread's task is in the system prompt; the user wrote nothing that belongs in the history.
+        turn_text = "\n\n".join(filter(None, [ask.said, *(steer.text for steer in self.turn_control.placed_steers())]))
+        self.history.append(
+            HistoryTurn(
+                turn_text,
+                full_response,
+                chat_history.stored_tool_calls(assistant_record.tool_calls),
+                ask.attachments,
+            )
+        )
+        chat_condense.start(self.conversation)
+
+
+async def ws_chat(
     websocket: WebSocket,
     conversation_id: int | None = None,
     tool_events: bool = False,
@@ -592,347 +1005,21 @@ async def ws_chat(  # noqa: C901
     if not user:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
+    client = ChatClient(WebSocketTransport(websocket), tool_events=tool_events, page_ui=page_ui, resume=resume)
+    await serve_chat(client, user, conversation_id)
 
-    client = ChatClient(websocket, tool_events=tool_events, page_ui=page_ui, resume=resume)
+
+async def serve_chat(client: ChatClient, user: models.User, conversation_id: int | None) -> None:
+    """Run the conversation's session for ``client``, or let it watch the session that is already live.
+
+    Knows no WebSocket: ``client`` carries a :class:`~janus.websocket.chat_transport.ChatTransport`, so a
+    browser, a thread without a browser and the linked Telegram chat are served alike. ``user`` arrives
+    detached from any database session.
+    """
     if await _join_live_session(client, user.id, conversation_id):
         return
 
-    history: list[HistoryTurn] = []
-    db = database.SessionLocal()
-    # The authenticated user arrives detached; attach it to this handler's session
-    # (without a query) so relationships load through the one session the socket uses.
-    user = db.merge(user, load=False)
-    # Everything this connection logs belongs to its user (JAN-272).
-    owner_token = event_logger.bind_owner(user.id)
-    surface_token = llm_usage.bind_surface("chat")  # usage accounting (JAN-408)
-    inbox = ChatInbox(client)
-    send = inbox.send
-    # What needs a web page on the client: page actions, UI blocks and introspection.
-    page_send = send if tool_events and page_ui else None
-    try:
-        conversation: models.Conversation | None = None
-        if conversation_id is not None:
-            conversation = ConversationService(db).get_conversation_for_user(conversation_id, user.id)
-            if not conversation:
-                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-                return
-
-            # Before the first await, so a second socket joins this session instead of starting its own.
-            inbox.register(user.id, conversation.id)
-
-        stored_messages = []
-        if conversation is not None:
-            # Each turn keeps its reply's tool calls, so what a tool read earlier is still there.
-            stored_messages, history = chat_condense.load(db, conversation)
-
-            await inbox.greet(stored_messages[-1].id if stored_messages else None)
-
-        # Chat and the small per-turn helpers (title, tool selection) may
-        # each run on their own model (JAN-233). An unusable explicit choice
-        # fails loudly: the chat model ends the connection with an error, the
-        # utility model is reported in the event log and its helpers are
-        # skipped -- neither ever falls back to the default model.
-        chat_model_choice = llm_service.model_choice_from_settings(db, "chat")
-        llm = llm_service.build_llm_service(db, chat_model_choice, purpose="chat")
-        utility_llm = _build_utility_llm(db)
-        catalog_capabilities = user_connected_capabilities(db, user)
-        broker = ToolApprovalBroker(
-            send if tool_events else None,
-            user_id=user.id,
-            timeout_seconds=config.settings.chat_tool_approval_timeout_seconds,
-            on_always_allow=lambda entry: _remember_always_allow(user.id, entry),
-        )
-        ui_broker = UIActionBroker(page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds)
-        # Answers only on this, the user's own authenticated connection (JAN-283).
-        introspection_broker = UIIntrospectionBroker(
-            page_send, timeout_seconds=config.settings.chat_ui_action_timeout_seconds
-        )
-        turn_control = TurnControl()
-        turn_control.on_stop(broker.stop_turn)
-        inbox.start(broker, ui_broker, introspection_broker, control=turn_control)
-        is_first_message = all(message.role == models.MessageRole.USER for message in stored_messages)
-        message_index = len(history)
-        carried_over = turn_control.carried_over
-
-        while True:
-            # End the session's transaction before waiting for the next message, so
-            # an idle socket holds no pooled connection between turns (JAN-336): the
-            # setup above only read, and every turn already committed its writes.
-            # The session checks a connection out again on its next query.
-            db.commit()
-            # Plain text, or the {"type": "message", "text", "page_context"}
-            # envelope with a sanitized page snapshot (JAN-250).
-            raw_frame = carried_over.popleft() if carried_over else await inbox.receive()
-            inbound = page_context.parse_message_frame(raw_frame)
-            history = chat_condense.current_history(db, conversation, history)
-            files = chat_attachments.owned(db, user.id, inbound.attachments)
-            ask = _next_ask(db, conversation, inbound, history, files)
-            if ask is None:
-                inbox.rest()
-                continue
-            turn_control.begin_turn()
-            broker.begin_turn()
-
-            if conversation is None:
-                conversation = models.Conversation(user_id=user.id)
-                db.add(conversation)
-                # Commit, never just flush: mutating tools write through a
-                # second session (run_isolated_tool_mutation), which would
-                # otherwise block on this session's open write transaction
-                # ("database is locked" on SQLite) -- JAN-189.
-                db.commit()
-                inbox.register(user.id, conversation.id)
-                await send(f"__CONVERSATION_ID__:{conversation.id}")
-            else:
-                # Deleted while the socket was idle (another tab): end with the notice.
-                _require_conversation(db, conversation_id, user.id)
-            # Read once: after a commit the instance is expired, and refreshing a deleted row would raise.
-            conversation_id = broker.conversation_id = conversation.id
-
-            shown_files = [AttachmentResponse.model_validate(row).model_dump() for row in files]
-            user_message_id = _store_ask(db, conversation_id, conversation, ask, files)
-            # Durable before the turn runs, so the user finds it when they leave and come back.
-            _commit_turn(db, conversation_id, user.id)
-            await inbox.begin_turn(user_message_id, inbound, shown_files)
-
-            # Per-message plan step + authorized toolset (JAN-162/JAN-163): the
-            # toolset is never cached across messages or reconnects. Chat is a
-            # human-supervised surface: everything but the required-confirmation
-            # entries is pre-confirmed, and those ask the user per call.
-            message_index += 1
-            task_id = f"chat-conversation-{conversation_id}"
-            # Required tools the user switched Off in chat (JAN-306) are not
-            # requested at all: not offered, not stubbed. Read per message so
-            # a settings change applies from the next message on.
-            # Rebuilt per message (JAN-343): the built-ins plus the user's offered remote MCP tools, so a
-            # server or tool switched on or off in Settings applies from the next message on.
-            adapter = RuntimeAdapter(db, user, registry=build_managed_registry(db, user))
-            registry_entries = adapter.registry.entries()
-            catalog_tool_ids = tuple(entry.id for entry in registry_entries)
-            confirmation_by_tool_id = {entry.id: entry.confirmation for entry in registry_entries}
-            chat_allowed = chat_allowed_tool_ids(TASK_MODE_ALLOWED_TOOL_IDS["chat"], adapter.registry)
-            # Chat runs ``never``/``recommended`` tools freely; ``required`` ones go
-            # through the per-call approval gate (JAN-254) unless the user switched
-            # them to Always allow or chat to Allow all (JAN-359). Read per message,
-            # so a settings change (or the card's Always allow) applies from the next one.
-            preconfirmed_tool_ids = tool_policy.chat_preconfirmed_tool_ids(db, user.id, registry_entries)
-            chat_withheld = tool_policy.chat_withheld_tool_ids(db, user.id, registry_entries)
-            requested_tool_ids = tuple(tool_id for tool_id in catalog_tool_ids if tool_id not in chat_withheld)
-            block_turn = ui_blocks.UIBlockTurn(
-                available=page_send is not None, one_question=conversation.parent_id is not None
-            )
-            step_id = f"{task_id}::message-{message_index}"
-            toolset = await _select_chat_toolset(
-                db,
-                user,
-                adapter,
-                task_id=task_id,
-                step_id=step_id,
-                objective="\n".join(
-                    part
-                    for part in (
-                        toolset_selection.with_question(ask.headline, history[-1].assistant if history else ""),
-                        _PAGE_OPEN_NOTE if inbound.page_context else "",
-                    )
-                    if part
-                ),
-                requested_tool_ids=requested_tool_ids,
-                allowed_tool_ids=chat_allowed,
-                granted_capabilities=catalog_capabilities,
-                utility_llm=utility_llm,
-            )
-            prepared = adapter.prepare_step(
-                task_id=task_id,
-                step_id=step_id,
-                objective=ask.headline or "Continue the conversation",
-                requested_tool_ids=requested_tool_ids,
-                task_mode="chat",
-                allowed_tool_ids=chat_allowed,
-                granted_capabilities=catalog_capabilities,
-                confirmed_tool_ids=preconfirmed_tool_ids,
-                approval_gate=broker.gate,
-                turn_guard=turn_control.guard,
-                page_actions=ui_broker.turn(inbound.page_context),
-                ui_blocks=block_turn,
-                ui_introspection=introspection_broker,
-                conversation_id=conversation_id,
-                # A failing tool answers ERROR to the model instead of ending
-                # the turn, so Janus can say what went wrong (JAN-229).
-                guard_tool_errors=True,
-                # Delegated children run on the chat model.
-                model_choice=chat_model_choice,
-                toolset=toolset,
-                build_left_out=True,
-                # The user's own messages name whom Janus may message without a card (outbound_guard).
-                trusted_text=_trusted_text(
-                    history, ask.said, turn_control, chat_threads.words_of_parent_message(db, conversation)
-                ),
-            )
-            offered = OfferedTools(prepared.tools, prepared.left_out_tools)
-            # An ``actions`` block may only name tools this turn offers (JAN-252).
-            block_turn.offered_tool_names = frozenset(prepared.tool_ids_by_name)
-            offered.include(
-                turn_control.guard(tool, toolset_selection.WIDEN_TOOL_NAME, prepared.call_log)
-                for tool in _record_chat_toolset(
-                    db, user, prepared, registry_entries, partial(_widen_reply, offered, block_turn)
-                )
-            )
-            # The snapshot is untrusted data for this turn only: never stored,
-            # never in the history or objective (JAN-250).
-            llm_user_msg = _with_page_context(prepared, ask.text, inbound.page_context)
-            llm_user_msg = _with_thread_overview(db, conversation, prepared, llm_user_msg, user.id)
-            llm_user_msg = _with_work_steps(conversation, prepared, llm_user_msg)
-            _keep_main_chat_quick(turn_control, conversation, prepared)
-            llm_user_msg = chat_questions.with_skipped(db, conversation_id, llm_user_msg)
-            llm_user_msg = mail_cards.with_outcomes(db, conversation_id, llm_user_msg)
-            llm_user_msg = thread_handovers.with_moved(db, conversation, llm_user_msg)
-            outcomes = _with_approval_outcomes(db, conversation_id, llm_user_msg, prepared)
-            llm_user_msg = outcomes.message
-            # Untrusted results replayed from earlier turns count as read in this one (a draft automation's label).
-            for call in chat_history.replayed_untrusted_reads(history):
-                prepared.trace.record(TurnToolCall(call.tool_id or call.name, call.name, True))
-            _note_attached_documents(prepared, history, ask)
-            if inbound.voice:
-                llm_user_msg = f"{llm_user_msg}\n\n{_VOICE_NOTE}"
-            elif inbound.telegram:
-                llm_user_msg = f"{llm_user_msg}\n\n{_TELEGRAM_NOTE}"
-
-            await send(
-                "__TOOL_SELECTION__:"
-                + json.dumps(
-                    {
-                        "task_id": prepared.task.task_id,
-                        "step_id": prepared.step.step_id,
-                        "tools": [
-                            {"id": entry.id, "confirmation": confirmation_by_tool_id.get(entry.id, "never")}
-                            for entry in prepared.selection.entries
-                        ],
-                        "denied": [{"tool_id": denial.tool_id, "reason": denial.reason} for denial in prepared.denials],
-                        # What the brain selected for this message and why (JAN-300).
-                        "toolset": toolset_selection.trace_payload(prepared.toolset),
-                    }
-                )
-            )
-
-            full_response = ""
-            step_ends = plan_step_events.StepTextEnds()
-            await send("__START__")
-            recorder = tool_call_events.ToolCallRecorder(
-                {**prepared.tool_ids_by_name, **prepared.left_out_ids_by_name}, broker.decisions
-            )
-            # Re-rendered per message, so an approved character-state change (JAN-301) applies from the next one.
-            agent_system_prompt = _build_janus_system_prompt(
-                db, user, conversation, can_start_threads=chat_threads.TOOL_ID in prepared.tool_ids_by_name.values()
-            )
-            reply_stream = llm.stream_agent_chat(
-                agent_system_prompt,
-                offered.current(),
-                history,
-                llm_user_msg,
-                message_formatter=turn_control.format_scratchpad,
-                offered=offered,
-                attachments=ask.attachments,
-            )
-            async for token in chat_turn_control.stoppable(reply_stream, turn_control):
-                await _store_steers(db, send, turn_control, conversation_id)
-                if token.lstrip().startswith(llm_service.CHAT_STREAM_ERROR_PREFIX):
-                    raise RuntimeError(token)
-                if token.startswith(plan_step_events.PLAN_EVENT_PREFIX):
-                    # The turn's step timeline (JAN-316): live only, never reply text.
-                    step_ends.observe(token, full_response)
-                    if tool_events:
-                        await send(token)
-                    continue
-                if recorder.observe_history(token):
-                    # What the model saw of a finished call, kept for later turns; never sent to the client.
-                    continue
-                if token.startswith(tool_call_events.TOOL_EVENT_PREFIX):
-                    frame = recorder.observe(token)
-                    if frame is not None and tool_events:
-                        await send(frame)
-                        started = tool_call_events.parse_marker(frame)
-                        if started is not None and started.phase == tool_call_events.PHASE_START:
-                            # An approval request or a page action for this call may now follow it.
-                            broker.note_started(started.call_id)
-                            ui_broker.note_started(started.call_id, started.tool_name, started.args)
-                        else:
-                            # A render_ui call's block follows its terminal tool event. The tool runs on a
-                            # worker thread, so its block can already be queued when the start event arrives.
-                            await _send_ui_blocks(send, block_turn)
-                    continue
-                await send(token)
-                if not tool_call_events.is_tool_protocol_frame(token):
-                    full_response += token
-            await _store_steers(db, send, turn_control, conversation_id)
-            if turn_control.stopped:
-                await send(chat_turn_control.STOPPED_NOTE)
-                full_response += chat_turn_control.STOPPED_NOTE
-                await send(chat_turn_control.STOPPED_FRAME)
-            for steer in turn_control.end_turn():
-                # Not reached by this turn: it runs as the next message, announced as such.
-                carried_over.append(json.dumps({"type": "steer", "id": steer.id, "text": steer.text}))
-            # Plain assistant text, so every client shows it and it is kept
-            # with the conversation; the user's own input is never scanned.
-            await _send_ui_blocks(send, block_turn)
-            notice = _safety_notice(prepared)
-            if notice:
-                await send(notice)
-                full_response += notice
-
-            assistant_record = models.ConversationMessage(
-                conversation_id=conversation_id,
-                role=models.MessageRole.ASSISTANT,
-                content=full_response,
-                step_ends=step_ends.offsets or None,
-            )
-            recorder.attach_to(assistant_record)
-            block_turn.attach_to(assistant_record)
-            db.add(assistant_record)
-            # Images generate_image stored this turn now belong to this reply (JAN-253).
-            image_store.attach_turn_images(db, block_turn.blocks(), assistant_record, user.id)
-            _require_conversation(db, conversation_id, user.id)
-            is_last = not (turn_control.stopped or carried_over)
-            _note_reply(db, conversation, assistant_record, prepared, watched=inbox.watched, is_last=is_last)
-            chat_approvals.tell(db, conversation_id, outcomes.ids)
-            # The reply, its tool calls, and its UI blocks are durable before __END__, so a client
-            # that reloads the conversation right after the turn sees them; the
-            # title below is best-effort and commits later.
-            _commit_turn(db, conversation_id, user.id)
-            await send("__END__")
-            inbox.end_turn(assistant_record.id)
-
-            if is_first_message and not conversation.title:
-                try:
-                    if utility_llm is None:
-                        raise RuntimeError("utility model unavailable")
-                    conversation.title = await utility_llm.generate_conversation_title(ask.headline)
-                except Exception:
-                    conversation.title = (ask.said or ask.headline)[:60].strip() or "New Conversation"
-
-            _commit_turn(db, conversation_id, user.id)
-
-            is_first_message = False
-            # A thread's task is in the system prompt; the user wrote nothing that belongs in the history.
-            turn_text = "\n\n".join(filter(None, [ask.said, *(steer.text for steer in turn_control.placed_steers())]))
-            history.append(
-                HistoryTurn(
-                    turn_text,
-                    full_response,
-                    chat_history.stored_tool_calls(assistant_record.tool_calls),
-                    ask.attachments,
-                )
-            )
-            chat_condense.start(conversation)
-
-    except WebSocketDisconnect:
-        logger.info("WebSocket chat disconnected")
-    except Exception as e:
-        await _end_on_error(db, inbox, e)
-    finally:
-        await inbox.stop()
-        event_logger.release_owner(owner_token)
-        llm_usage.release_surface(surface_token)
-        db.close()
+    await ChatSession(client, user).serve(conversation_id)
 
 
 def register_chat_websocket(api) -> None:
