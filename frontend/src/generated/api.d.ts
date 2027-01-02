@@ -6853,6 +6853,7 @@ export interface components {
          *
          *     An omitted field is left unchanged; an empty ``detail`` clears it. Sending the
          *     summary, even unchanged, confirms the fact; a category alone does not.
+         *     ``confirmed`` alone confirms the fact and leaves its text as it is.
          */
         AgentMemoryFactUpdate: {
             /** Summary */
@@ -6860,6 +6861,11 @@ export interface components {
             /** Detail */
             detail?: string | null;
             category?: components["schemas"]["AgentMemoryCategory"] | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /**
          * AgentMemoryPin

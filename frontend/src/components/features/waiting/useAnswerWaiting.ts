@@ -8,13 +8,11 @@ import { vacationApi } from '../../../lib/vacationApi';
 import { waitingApi, waitingQueryKey, type WaitingItem, type WaitingList } from '../../../lib/waitingApi';
 import { waitingItemKey } from './waitingQueries';
 
-const MEMORY_CHECK_PREFIX = 'Is this still true? ';
-
 /** An entry Janus is unsure about is remembered or dropped; an old fact is confirmed or forgotten. */
 const answerMemory = (item: WaitingItem, isYes: boolean) => {
   if (item.kind === 'memory_question') return memoryProposalsApi.answer(item.id, isYes);
-  // Sending the summary back unchanged is how the user confirms a fact; the title carries it after the question.
-  return isYes ? memoryApi.update(item.id, { summary: item.title.replace(MEMORY_CHECK_PREFIX, '') }) : memoryApi.delete(item.id);
+  // The title is a shortened copy of the fact, so the fact is confirmed as it stands, never rewritten from it.
+  return isYes ? memoryApi.update(item.id, { confirmed: true }) : memoryApi.delete(item.id);
 };
 
 /** Yes, No (or Skip), or the position of one of the question's answers. */

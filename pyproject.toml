@@ -405,6 +405,13 @@ rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]
 expires = 2027-04-04
+line = "@router.post(\"\", response_model=None)"
+path = "src/janus/api/mcp_server.py"
+reason = "An MCP client has no web session; the route itself accepts only a device token of scope mcp and refuses foreign browser origins (backend-api.md, Janus as an MCP server)."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
 line = "@router.post(\"/actions\", status_code=status.HTTP_204_NO_CONTENT)"
 path = "src/janus/api/push.py"
 reason = "A button pressed on a notification arrives without a session; the signed, device-bound action token authorizes it (auth-security.md#answering-from-a-notification)."

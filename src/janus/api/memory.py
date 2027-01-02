@@ -79,11 +79,13 @@ class AgentMemoryFactUpdate(BaseModel):
 
     An omitted field is left unchanged; an empty ``detail`` clears it. Sending the
     summary, even unchanged, confirms the fact; a category alone does not.
+    ``confirmed`` alone confirms the fact and leaves its text as it is.
     """
 
     summary: str | None = None
     detail: str | None = None
     category: models.AgentMemoryCategory | None = None
+    confirmed: bool = False
 
     @field_validator("summary")
     @classmethod
@@ -246,6 +248,8 @@ def update_memory_fact(
     """Edit the summary, detail and/or category of a memory fact owned by the authenticated user."""
     service = MemoryService(db)
     try:
+        if payload.confirmed and payload.summary is None and payload.detail is None and payload.category is None:
+            return service.confirm_fact(user_id=user.id, fact_id=fact_id)
         return service.update_fact(
             user_id=user.id,
             fact_id=fact_id,

@@ -64,6 +64,17 @@ def test_each_due_task_gets_the_next_free_stretch_of_the_working_day(db, user): 
     ]
 
 
+def test_a_meeting_that_began_before_the_working_day_still_keeps_its_time_free(db, user):  # noqa: F811
+    """An 08:00 to 10:00 meeting is busy at 09:00 although it started before the day the plan covers."""
+    _task(db, user, "Tax papers", due_at=_at(17))
+    _event(db, user, "Early workshop", _at(8), _at(10))
+    _event(db, user, "Breakfast", _at(7), _at(7, 45))  # over before the working day
+
+    plan = day_plan.propose(db, user.id, BERLIN, now=NOW)
+
+    assert _blocks(plan) == [("Time for: Tax papers", "10:15-11:00")]
+
+
 def test_asking_again_offers_nothing_twice_and_a_skipped_block_stays_skipped(db, user):  # noqa: F811
     """The same blocks come back; an accepted one is an event, a skipped one is not offered again today."""
     for title in ("One", "Two", "Three"):
