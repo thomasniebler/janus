@@ -136,9 +136,13 @@ class _Model:
     def __init__(self):
         self.asked = []
 
-    def classify_email(self, email_data, planner_context=None, *, system_prompt=None):
+    def read_email(self, email_data, context=None, *, system_prompt=None):
         self.asked.append(email_data)
-        return models.Priority.IMPORTANT, "Like the mail the user corrected", models.ConfidenceLevel.HIGH
+        return {
+            "priority": models.Priority.IMPORTANT,
+            "reasoning": "Like the mail the user corrected",
+            "confidence": models.ConfidenceLevel.HIGH,
+        }
 
 
 @pytest.fixture

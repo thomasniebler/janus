@@ -242,7 +242,15 @@ def test_mail_no_mail_trigger_accepts_is_classified_synchronously(db, mail_owner
     )
     proc = processor.EmailProcessor(db)
     proc._get_llm = lambda: type(  # noqa: SLF001
-        "LLM", (), {"classify_email": lambda self, *a, **k: (models.Priority.IMPORTANT, "LLM said so", "high")}
+        "LLM",
+        (),
+        {
+            "read_email": lambda self, *a, **k: {
+                "priority": models.Priority.IMPORTANT,
+                "reasoning": "LLM said so",
+                "confidence": "high",
+            }
+        },
     )()
 
     handed_over = proc.process_email(_mail(account, "boss@work.example"))
@@ -300,12 +308,20 @@ def test_mail_turned_away_after_the_pre_check_is_classified_not_stranded(db, mai
     definitions.update_definition(db, builtin, max_runs_per_hour=1)
     proc = processor.EmailProcessor(db)
     proc._get_llm = lambda: type(  # noqa: SLF001
-        "LLM", (), {"classify_email": lambda self, *a, **k: (models.Priority.IMPORTANT, "LLM said so", "high")}
+        "LLM",
+        (),
+        {
+            "read_email": lambda self, *a, **k: {
+                "priority": models.Priority.IMPORTANT,
+                "reasoning": "LLM said so",
+                "confidence": "high",
+            }
+        },
     )()
     original = proc._mail_event_owner  # noqa: SLF001
 
-    def race(mail, rule_priority):
-        owner = original(mail, rule_priority)  # the pre-check still sees a free slot ...
+    def race(mail, rule_priority, *, is_bulk=False):
+        owner = original(mail, rule_priority, is_bulk=is_bulk)  # the pre-check still sees a free slot ...
         if mail.sender == "second@example.com":
             definitions.emit_event(db, user.id, "mail.received", "<concurrent>", {"from": "x"})  # ... another takes it
         return owner

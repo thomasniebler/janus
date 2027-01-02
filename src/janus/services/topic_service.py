@@ -8,8 +8,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from janus import llm_service, models, reminder_service, time_utils
-from janus.services import knowledge_index, topic_links, topic_markers, topic_text, wiki_hierarchy
+from janus import llm_service, models, time_utils
+from janus.services import knowledge_index, topic_extraction, topic_links, topic_markers, topic_text, wiki_hierarchy
 
 _CONFIDENCE_RANK = {
     models.ConfidenceLevel.LOW: 1,
@@ -741,7 +741,7 @@ class TopicService:
             .all()
         )
 
-    def _build_extraction_context_topics(self, user_id: int, *, limit: int) -> dict[str, list[dict[str, Any]]]:
+    def build_extraction_context_topics(self, user_id: int, *, limit: int) -> dict[str, list[dict[str, Any]]]:
         """Return compact active and watched topics, with the dedupe hints extraction should reuse."""
         self.refresh_expired_snoozes(user_id)
         # Reserve half the budget for candidates so pinned/long-running active
@@ -772,8 +772,9 @@ class TopicService:
         *,
         user_id: int | None = None,
         planner_context: dict[str, Any] | None = None,
+        candidates: list[dict[str, Any]] | None = None,
     ) -> list[models.TrackedTopic]:
-        """Extract and upsert tracked topics for one processed email."""
+        """Upsert tracked topics for one processed email: ``candidates`` from its reading, else extracted here."""
         resolved_user_id = self._resolve_user_id(user_id)
         if resolved_user_id is None:
             return []
@@ -781,39 +782,13 @@ class TopicService:
         if preference is None:
             return []
 
-        settings = self._ensure_settings()
         now = email_record.received_at or time_utils.utcnow()
         marked = self.file_by_markers(email_record, user_id=resolved_user_id)
         created_or_updated_by_id = {topic.id: topic for topic in marked}
         group = next((topic for topic in marked if topic.is_group), None)
 
-        reminder_context = (
-            reminder_service.ReminderService(self.db).build_email_context(resolved_user_id, email_record.received_at)
-            if preference.reminder_linking_enabled
-            else {}
-        )
-        known_topics = self._build_extraction_context_topics(
-            resolved_user_id,
-            limit=min(preference.max_active_topics, settings.topic_tracking_max_context_topics),
-        )
-        candidates = self._get_llm().extract_email_topics(
-            {
-                "account_id": email_record.account_id,
-                "message_id": email_record.message_id,
-                "sender": email_record.sender,
-                "subject": email_record.subject,
-                "snippet": email_record.snippet,
-                "body": email_record.body,
-                "received_at": email_record.received_at,
-                "priority": email_record.priority.value,
-            },
-            {
-                "active_topics": known_topics["active"],
-                "watched_topics": known_topics["candidate"],
-                "planner_context": planner_context or {},
-                "reminder_context": reminder_context,
-            },
-        )
+        if candidates is None:  # no reading of this mail exists: ask for its topics alone
+            candidates = topic_extraction.extract(self, email_record, preference, planner_context)
         if not candidates:
             self.db.flush()
             return list(created_or_updated_by_id.values())

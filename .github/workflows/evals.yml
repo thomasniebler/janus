@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       suite:
-        description: "Which evals: behaviour, mail, both, or gate (the memory write gate alone)"
+        description: "Which evals: behaviour, mail, both, gate (the memory write gate alone), or calls (one mail call against four)"
         required: false
         default: "both"
       tool_selection_mode:
@@ -77,19 +77,31 @@ jobs:
         if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true')
         uses: go-task/setup-task@v2
       - name: Run the scenarios
-        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'mail' && env.EVALS_SUITE != 'gate'
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'mail' && env.EVALS_SUITE != 'gate' && env.EVALS_SUITE != 'calls'
         run: |
           set -o pipefail
           if [ -n "$EVALS_ONLY" ]; then set -- --only "$EVALS_ONLY"; fi
           if [ -n "$EVALS_TOOL_SELECTION_MODE" ]; then export JANUS_TOOL_SELECTION_MODE="$EVALS_TOOL_SELECTION_MODE"; fi
           task evals -- "$@" | tee evals-output.txt
       - name: Classify the labelled mail set
-        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'behaviour' && env.EVALS_SUITE != 'gate'
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'behaviour' && env.EVALS_SUITE != 'gate' && env.EVALS_SUITE != 'calls'
         run: |
           task evals:mail
           task evals:mail -- --no-signals --report mail-evals-baseline.json
+      - name: Compare one mail call against four
+        if: steps.configured.outputs.run == 'true' && env.EVALS_SUITE == 'calls'
+        run: |
+          task evals:mail-calls
+          uv run python -m evals.mail_calls --summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the call comparison
+        if: ${{ !cancelled() && hashFiles('mail-evals-calls.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mail-evals-calls
+          path: mail-evals-calls.json
+          retention-days: 30
       - name: Run the memory write gate
-        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'behaviour' && env.EVALS_SUITE != 'mail'
+        if: steps.configured.outputs.run == 'true' && (github.event_name != 'schedule' || steps.moved.outputs.run == 'true') && env.EVALS_SUITE != 'behaviour' && env.EVALS_SUITE != 'mail' && env.EVALS_SUITE != 'calls'
         run: task evals:gate
       - name: Summarise the memory write gate
         if: ${{ !cancelled() && hashFiles('gate-evals-report.json') != '' }}

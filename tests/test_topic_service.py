@@ -42,7 +42,7 @@ def test_extraction_context_reserves_slots_for_candidate_topics():
         db.add(candidate)
         db.commit()
 
-        context = TopicService(db)._build_extraction_context_topics(user.id, limit=5)
+        context = TopicService(db).build_extraction_context_topics(user.id, limit=5)
 
         assert [topic["title"] for topic in context["candidate"]] == ["Candidate topic"]
         assert len(context["active"]) == 4
