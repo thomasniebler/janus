@@ -134,11 +134,12 @@ test.describe.serial('First-run setup (fresh install, public setup enabled)', ()
     await page.getByLabel('Password').fill(ownerPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await expect(page).toHaveURL(`${backend.baseURL}/chat`);
-    await expect(page.getByRole('heading', { name: 'Main chat' })).toBeVisible();
+    // The setup page's admin is taken through the first steps, not dropped into an empty chat.
+    await expect(page).toHaveURL(`${backend.baseURL}/welcome`);
+    await expect(page.getByRole('heading', { name: 'Welcome to Janus' })).toBeVisible();
     const me = await page.request.get(`${backend.baseURL}/api/auth/me`);
     expect(me.ok()).toBeTruthy();
-    expect(await me.json()).toMatchObject({ username: ownerUsername, is_admin: true });
+    expect(await me.json()).toMatchObject({ username: ownerUsername, is_admin: true, first_run_pending: true });
 
     // The earlier wrong-token attempt reached the audit log (it used to be lost to a
     // "database is locked" error after a 5 s stall).
@@ -154,6 +155,40 @@ test.describe.serial('First-run setup (fresh install, public setup enabled)', ()
     });
     expect(replay.status()).toBe(404);
     expect((await replay.json()).detail).toBe('Initial setup has already been completed.');
+  });
+
+  test('the first steps lead through model, mailbox and calendar to a first question in the chat', async ({ page }) => {
+    await page.goto(`${backend.baseURL}/login`);
+    await page.getByLabel('Username').fill(ownerUsername);
+    await page.getByLabel('Password').fill(ownerPassword);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(`${backend.baseURL}/welcome`);
+
+    const steps = page.getByRole('region', { name: 'First steps' });
+    await expect(steps.getByRole('heading', { name: 'Step 1 of 4: Choose a model' })).toBeVisible();
+    await expect(steps.getByRole('heading', { name: 'AI Configuration' })).toBeVisible();
+    await steps.getByRole('button', { name: 'Next' }).click();
+
+    await expect(steps.getByRole('heading', { name: 'Step 2 of 4: Connect a mailbox' })).toBeVisible();
+    await steps.getByRole('button', { name: 'Skip this step' }).click();
+
+    await expect(steps.getByRole('heading', { name: 'Step 3 of 4: Connect a calendar' })).toBeVisible();
+    await steps.getByRole('button', { name: 'Next' }).click();
+
+    await expect(steps.getByRole('heading', { name: 'Step 4 of 4: Your first answer' })).toBeVisible();
+    const question = 'What can you do for me now, with what I have set up so far?';
+    await expect(steps.getByText(question)).toBeVisible();
+    await steps.getByRole('button', { name: 'Ask Janus' }).click();
+
+    await expect(page).toHaveURL(`${backend.baseURL}/chat`);
+    await expect(page.getByRole('heading', { name: 'Main chat' })).toBeVisible();
+    await expect(page.getByText(question).first()).toBeVisible();
+
+    // Done once: the start address opens the chat from now on.
+    await page.goto(`${backend.baseURL}/`);
+    await expect(page).toHaveURL(`${backend.baseURL}/chat`);
+    const me = await page.request.get(`${backend.baseURL}/api/auth/me`);
+    expect(await me.json()).toMatchObject({ first_run_pending: false });
   });
 
   test('/setup redirects to the login page once the admin exists', async ({ page }) => {

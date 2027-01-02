@@ -3938,3 +3938,25 @@ def test_memory_proposals_migration_keeps_facts_and_drops_proposals_on_the_way_b
             assert conn.execute(text("SELECT summary FROM agent_memory_facts")).scalars().all() == ["known"]
     finally:
         engine.dispose()
+
+
+def test_first_run_migration_sends_nobody_with_an_account_through_the_first_steps(tmp_path):
+    """An upgrade must not put the first steps in front of people who have used Janus for months."""
+    database_url = f"sqlite:///{tmp_path / 'first_run.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e3a7c1f5b9d2")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password, is_admin) VALUES ('owner', 'x', 1)"))
+
+        command.upgrade(alembic_config, "f4b8d2a6c0e3")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT username, first_run_pending FROM users")).all() == [("owner", 0)]
+
+        command.downgrade(alembic_config, "e3a7c1f5b9d2")
+        assert "first_run_pending" not in {column["name"] for column in inspect(engine).get_columns("users")}
+    finally:
+        engine.dispose()

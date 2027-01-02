@@ -1780,6 +1780,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/first-run/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish First Run
+         * @description The first steps are over for this user, finished or skipped; they are not shown again.
+         */
+        post: operations["finish_first_run_api_first_run_done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/automation-templates": {
         parameters: {
             query?: never;
@@ -13873,6 +13893,11 @@ export interface components {
              * @enum {string}
              */
             ui_version: "v2" | "v4" | "v5";
+            /**
+             * First Run Pending
+             * @default false
+             */
+            first_run_pending: boolean;
         };
         /**
          * UserCreate
@@ -18639,6 +18664,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolUndoInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_first_run_api_first_run_done_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
                 };
             };
             /** @description Validation Error */
