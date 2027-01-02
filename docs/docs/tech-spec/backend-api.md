@@ -57,6 +57,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
 | `/api/waiting` | `waiting.py` | everything that waits for the user, and the answer to an approval |
 | `/api/capture` | `capture.py` | add tasks from a device; see [Quick capture](#quick-capture) |
+| `/api/mcp` | `mcp_server.py` | the one endpoint MCP clients post to; see [Janus as an MCP server](#janus-as-an-mcp-server) |
 | `/api/push` | `push.py` | Web Push subscriptions of the signed-in user, what they are notified about, and `POST /actions`: a button pressed on a notification (authorized by its action token, no session) |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/artifacts` | `artifacts.py` | what Janus made and the user keeps: list (`text` searches titles), one with its versions, `GET /{id}/versions/{number}` (what a version holds), `PATCH` (title), `DELETE` |
@@ -172,6 +173,17 @@ Both lists below read one registry (`services/question_sources.py`): a feature t
 ## Action inbox
 
 `services/inbox_service.py` aggregates what waits for the user: tool calls that have waited for approval in a chat for 20 seconds (`chat_approval`, read from `chat_approvals`, gone once answered), unread Janus-started conversations, pending planner suggestions, proposed trigger definitions, vacations found in the calendar, open questions of [coaches](coaches.md) and peer questions waiting for approval. `GET /api/inbox` returns at most 50 items (20 per source), newest first, with an `ETag` for cheap polling. Titles and summaries are untrusted text, cut and stripped of control and bidi characters. `POST /api/inbox/{kind}/{id}/{action}` runs `mark_read` (conversations) or `dismiss` (planner suggestions, vacation proposals, coach questions); anything else is `404`. Chat approvals, trigger proposals and peer questions are listed but can only be approved in the web app. A device token never gets items that arrived during a [vacation](background-workers-runtime.md#vacation-mode). Device tokens are covered in [auth and security](auth-security.md#device-tokens).
+
+
+## Janus as an MCP server
+
+`POST /api/mcp` (`api/mcp_server.py`, `services/mcp_server.py`, tools in `services/mcp_server_tools.py`) speaks the Model Context Protocol over Streamable HTTP, opened by a [device token](auth-security.md#device-tokens) of the `mcp` scope. Every request gets one JSON object; there is no stream, no session and no server-initiated request, so `GET` and `DELETE` answer `405`.
+
+- **Two eras on one endpoint.** A request that carries `io.modelcontextprotocol/protocolVersion` in `params._meta` is served statelessly as revision `2026-07-28`: `server/discover`, `tools/list` and `tools/call`, results with `resultType: "complete"`, and the caching hints `ttlMs` and `cacheScope: "public"` on the first two (the tool list is the same for every caller). An `initialize` request and what follows it are served as revisions `2025-03-26` to `2025-11-25` expect, including `ping`. Notifications are accepted with `202`.
+- **Header checks (2026-07-28).** `MCP-Protocol-Version`, `Mcp-Method` and, for `tools/call`, `Mcp-Name` (plain or in the Base64 sentinel form) must be present and equal the body, else `400` with JSON-RPC error `-32020`. An unsupported version answers `400` with `-32022` and the supported versions; an unknown method answers `404` with `-32601` (in the handshake era: `200` with `-32601`).
+- **Tools.** `list_tasks`, `search_memory` and `search`, all marked `readOnlyHint`. They read through `LocalPlannerService.list_tasks`, `MemoryService.list_facts` (without counting as a use of the fact) and `find.find` over mail, tasks and topics, always for the token's owner. An unknown tool is JSON-RPC error `-32602`; arguments that do not fit come back as a tool result with `isError: true`, so the calling model can correct itself.
+- **Limits.** `tools/call` is limited to 120 a minute per user and process (`429`, error `-32000`). A request whose `Origin` is not one of this install's own browser origins is refused with `403`.
+- `tests/test_mcp_server.py` pins the wire format of both eras.
 
 ## Quick capture
 

@@ -1880,6 +1880,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mcp Endpoint
+         * @description One JSON-RPC request or notification; the answer is a single JSON object (there is no stream).
+         *
+         *     A web session is not accepted. A browser page of another origin is refused whatever token it holds.
+         */
+        post: operations["mcp_endpoint_api_mcp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/automation-templates": {
         parameters: {
             query?: never;
@@ -8264,7 +8286,7 @@ export interface components {
              * @default inbox
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
         };
         /**
          * DeviceTokenCreated
@@ -8281,7 +8303,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
             /**
              * Created At
              * Format: date-time
@@ -8307,7 +8329,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
             /**
              * Created At
              * Format: date-time
@@ -18987,6 +19009,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginCodeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mcp_endpoint_api_mcp_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

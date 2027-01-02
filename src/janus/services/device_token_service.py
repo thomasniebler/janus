@@ -20,7 +20,7 @@ from janus import models
 from janus.services.base import BaseService
 
 TOKEN_PREFIX = "jdt_"
-Scope = Literal["inbox", "tasks"]
+Scope = Literal["inbox", "tasks", "mcp"]
 #: Tokens one owner may hold at the same time (revoked ones do not count).
 MAX_ACTIVE_TOKENS = 10
 MAX_NAME_CHARS = 80

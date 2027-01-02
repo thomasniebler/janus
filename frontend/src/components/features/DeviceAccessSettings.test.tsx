@@ -118,4 +118,23 @@ describe('DeviceAccessSettings', () => {
 
     expect(await screen.findByText('Could not load your device tokens.')).toBeInTheDocument();
   });
+
+  it('creates a token for an MCP client and says what that client can read', async () => {
+    vi.mocked(inboxApi.listTokens).mockResolvedValue({ data: [] } as never);
+    vi.mocked(inboxApi.createToken).mockResolvedValue({
+      data: { ...token, id: 3, name: 'Desk assistant', scope: 'mcp', token: 'jdt_secret-value' },
+    } as never);
+    const user = userEvent.setup();
+    renderComponent();
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'What it may do' }),
+      'Read as an MCP client'
+    );
+    expect(screen.getByText(/search your stored mail, tasks and topics/)).toHaveTextContent('/api/mcp');
+    await user.type(screen.getByRole('textbox', { name: 'Device name' }), 'Desk assistant');
+    await user.click(screen.getByRole('button', { name: 'Create token' }));
+
+    await waitFor(() => expect(inboxApi.createToken).toHaveBeenCalledWith('Desk assistant', 'mcp'));
+  });
 });

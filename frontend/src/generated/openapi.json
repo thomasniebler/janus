@@ -9741,6 +9741,80 @@
         }
       }
     },
+    "/api/mcp": {
+      "post": {
+        "tags": [
+          "mcp-server"
+        ],
+        "summary": "Mcp Endpoint",
+        "description": "One JSON-RPC request or notification; the answer is a single JSON object (there is no stream).\n\nA web session is not accepted. A browser page of another origin is refused whatever token it holds.",
+        "operationId": "mcp_endpoint_api_mcp_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Message"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/automation-templates": {
       "get": {
         "tags": [
@@ -39511,7 +39585,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope",
             "default": "inbox"
@@ -39542,7 +39617,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope"
           },
@@ -39598,7 +39674,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope"
           },

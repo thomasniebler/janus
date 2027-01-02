@@ -38,12 +38,13 @@ Login and setup throttle repeated failures per client IP and per submitted usern
 
 ## Device tokens
 
-Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`). Each has one `scope`, set at creation: `inbox` (the default; the [iOS app](mobile-ios.md#authentication) creates one per sign-in for its inbox poll) or `tasks` ([quick capture](backend-api.md#quick-capture), for an iPhone Shortcut).
+Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`). Each has one `scope`, set at creation: `inbox` (the default; the [iOS app](mobile-ios.md#authentication) creates one per sign-in for its inbox poll), `tasks` ([quick capture](backend-api.md#quick-capture), for an iPhone Shortcut) or `mcp` ([Janus as an MCP server](backend-api.md#janus-as-an-mcp-server): read tasks and memory, search stored mail, tasks and topics).
 
 - `POST /api/inbox/tokens` returns the plaintext `jdt_...` token once; only its SHA-256, a display prefix, the scope, `last_used_at` and `revoked_at` are stored. At most ten active tokens per user.
 - `api/inbox.get_inbox_user` accepts the `inbox` scope, and only when no valid web session is present; `POST /api/capture/tasks` accepts the `tasks` scope and no session. `authenticate` filters on the scope, so neither opens the other's routes. Every other route parses bearers as JWTs, so a device token gets `401` there.
 - An `inbox` token can read the inbox and run `mark_read` or `dismiss`. A `tasks` token can only add tasks; the answer repeats what was sent and nothing else. Approvals and token management need the web session.
 - **Residual risk of a leaked `tasks` token.** It can fill the planner with tasks whose titles later reach the model. Captured text is scanned with `prompt_injection.scan_text` and refused when suspicious, titles are one line, and captures are limited to 20 tasks each and ten a minute per user and process.
+- **Residual risk of a leaked `mcp` token.** It reads the owner's tasks and memory facts and can search stored mail, tasks and topics, 120 calls a minute. It writes nothing and opens no other route.
 - Password change and session revocation revoke all device tokens; deleting a user deletes them.
 
 ## Web Push
