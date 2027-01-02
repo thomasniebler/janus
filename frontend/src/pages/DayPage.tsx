@@ -9,6 +9,7 @@ import { DayMailCard } from '../components/features/day/DayMailCard';
 import { DayWaiting } from '../components/features/day/DayWaiting';
 import { DayWhatsAppCard } from '../components/features/day/DayWhatsAppCard';
 import { DaySources } from '../components/features/day/DaySources';
+import { PlanMyDay } from '../components/features/day/PlanMyDay';
 import { SuggestionTidy } from '../components/features/day/SuggestionTidy';
 import { SuggestionRow } from '../components/features/day/SuggestionRow';
 import { planDays, splitSuggestions } from '../components/features/day/dayPlan';
@@ -133,6 +134,7 @@ const DayPage: React.FC = () => {
     <div className="space-y-5 animate-in fade-in duration-500">
       <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Day</h1>
       <DayAddForm />
+      <PlanMyDay />
       <ReadOnlyTasksNotice />
       <VacationBanner />
       {feedback}

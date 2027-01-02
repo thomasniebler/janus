@@ -2,17 +2,35 @@
 
 Kept apart from ``planner.py`` (a baselined size hotspot); same ``/api/planner``
 prefix, next to the one-at-a-time suggestion routes. Every route is owner-scoped
-and never changes planner tasks or events.
+and never changes planner tasks or events. ``day-plan`` adds suggestions: time blocks for what is due today.
 """
 
-from fastapi import APIRouter, Depends
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
 from janus.schemas import planner as planner_schemas
+from janus.services import day_plan
 from janus.services import planner_suggestion_review as review
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
+
+
+@router.post("/suggestions/day-plan", response_model=planner_schemas.DayPlan)
+def plan_my_day(
+    payload: planner_schemas.DayPlanRequest,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Offer a time block today for each task that is due; the blocks are suggestions the user accepts or skips."""
+    try:
+        zone = ZoneInfo(payload.timezone)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown time zone") from exc
+    plan = day_plan.propose(db, user.id, zone)
+    return {"blocks": plan.blocks, "due": plan.due, "without_room": plan.without_room}
 
 
 @router.post("/suggestions/dismiss", response_model=planner_schemas.PlannerSuggestionBulkResult)

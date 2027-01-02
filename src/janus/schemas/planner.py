@@ -348,6 +348,22 @@ class PlannerSuggestionBulkDismiss(BaseModel):
         return self
 
 
+class DayPlanRequest(BaseModel):
+    """Plan my day: the time zone the user's day is read in (an IANA name, as the browser reports it)."""
+
+    timezone: str = "UTC"
+
+
+class DayPlan(BaseModel):
+    """The time blocks offered for today, and how much of what is due they cover."""
+
+    blocks: list[PlannerSuggestionItem]
+    #: Open tasks that are overdue, due or scheduled today.
+    due: int
+    #: Of those without a block, how many found no free time left today.
+    without_room: int
+
+
 class PlannerSuggestionBulkResult(BaseModel):
     """What a bulk dismissal changed."""
 
