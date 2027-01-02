@@ -4,8 +4,8 @@ Each client is keyed by its `uuid` (`setup-<id>` for a pairing session and for t
 account that pairing produced). In `$JANUS_E2E_FAKE_NEONIZE_DIR`:
 
 - `<uuid>.log.jsonl` -- the client appends one JSON line per lifecycle step
-  (`connect`, `connected`, `disconnect`, `closed`) and per dispatched command, so a spec
-  can wait for a connection and count reconnects.
+  (`connect` with the process id, `connected`, `send`, `disconnect`, `closed`) and per dispatched
+  command, so a spec can wait for a connection, count reconnects and kill the connector process.
 - `<uuid>.commands.jsonl` -- the spec appends one JSON command per line. A client only
   reads lines written after its `connect()` started, so a reconnect never replays
   earlier commands (which is also why no history is redelivered after a restart).
@@ -169,7 +169,7 @@ class NewClient:
     def connect(self) -> None:
         """Block until `disconnect()`, dispatching every command the spec appends meanwhile."""
         offset = self._commands_path.stat().st_size if self._commands_path.exists() else 0
-        self._log("connect", session=self.name)
+        self._log("connect", session=self.name, pid=os.getpid())
         if Path(self.name).exists():
             self._emit(ConnectedEv())
             self._log("connected")
@@ -190,6 +190,11 @@ class NewClient:
 
     def fetch_app_state(self, _name: str, full_sync: bool = False) -> None:
         """Accept the request for the address book; `contacts` commands fill it."""
+
+    def send_message(self, chat: str, text: str) -> SimpleNamespace:
+        """Note the message in the log and confirm it, as WhatsApp would."""
+        self._log("send", chat=chat, text=text)
+        return SimpleNamespace(ID=f"fake-{time.time_ns()}", Timestamp=int(time.time()))
 
     def disconnect(self) -> None:
         """Make `connect()` return; safe from any thread."""

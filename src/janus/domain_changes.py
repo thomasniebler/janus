@@ -18,8 +18,9 @@ background worker all emit the same events:
 * ``after_commit`` publishes what the transaction recorded, and a rollback of
   the outermost transaction drops it.
 
-All of this is skipped while no browser is subscribed. The bus is in-process,
-so it assumes the single backend process Janus runs as today. Raw ``text()``
+All of this is skipped while no browser is subscribed. The bus is in-process.
+The WhatsApp connector process, the one place that commits outside the server,
+hands its changes to the server over its own line (``whatsapp_process``). Raw ``text()``
 SQL and Core statements outside the ORM are not observed.
 
 This channel is deliberately separate from the trigger event catalog

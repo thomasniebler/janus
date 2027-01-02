@@ -205,7 +205,7 @@ Then each user presses **Connect Polar** on a coach. Janus asks Polar for new da
 
 ## WhatsApp
 
-Janus reads your WhatsApp chats through Neonize, a client for the WhatsApp multi-device protocol. Each account runs in its own supervised thread and reacts to events as they arrive.
+Janus reads your WhatsApp chats through Neonize, a client for the WhatsApp multi-device protocol. Each account runs in a supervised process of its own, beside the Janus server, and reacts to events as they arrive. If that process crashes, Janus keeps running: the account shows **degraded** with "The connection to WhatsApp was lost" in Settings and under System Status, and Janus starts the connection again by itself within about a minute. Messages that arrived in between are not fetched later.
 
 ### Install
 
@@ -217,7 +217,7 @@ uv tool install 'janus-assistant[whatsapp]'   # tool install
 ```
 
 !!! warning "glibc 2.34 or newer"
-    Neonize's native library needs glibc 2.34 or newer. On an older host it cannot load, and a failed load can crash the whole process. Janus probes the import once per process and reports the account as unavailable instead of retrying.
+    Neonize's native library needs glibc 2.34 or newer. On an older host it cannot load. Janus tries the load once, in a separate process, and reports the account as unavailable instead of retrying.
 
 ### Pair an account
 

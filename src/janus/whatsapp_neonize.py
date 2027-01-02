@@ -1,4 +1,8 @@
-"""Neonize integration: setup-time pairing and the live per-account connector."""
+"""Neonize integration: setup-time pairing and the live per-account connector.
+
+:class:`NeonizeConnector` runs in the connector process (``whatsapp_process``); the server starts and
+stops such processes through ``whatsapp_child`` and reads what they wrote from the database.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +17,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from janus import config, database, models, time_utils, whatsapp_trigger_events
+from janus import config, database, models, time_utils, whatsapp_child, whatsapp_trigger_events
 from janus.security import security_service
 from janus.whatsapp_names import AccountNames
 from janus.whatsapp_translate import (
@@ -25,34 +29,35 @@ from janus.whatsapp_translate import (
 
 logger = logging.getLogger(__name__)
 
-# One-shot, process-wide probe (JAN-172): a failed `import neonize` (e.g. host glibc too
-# old for the Go .so) is dropped from sys.modules, so re-importing re-runs the native load,
-# which can SIGSEGV the whole process. Every Neonize entry point uses this cached result.
+# One-shot, process-wide probe (JAN-172). The server never loads Neonize itself: a child process tries
+# (`whatsapp_child.probe`), so a native library that crashes while loading cannot take the server down.
+# Inside the connector process, `loaded_in_this_process()` records that the library is there.
 _PROBE_UNSET: Any = object()
 _neonize_probe_lock = threading.Lock()
 _neonize_probe_result: Any = _PROBE_UNSET
+_probe: Callable[[], str | None] = whatsapp_child.probe
 
 
 class NeonizeUnavailableError(RuntimeError):
-    """Permanent failure: the Neonize native library cannot be loaded in this process."""
+    """Permanent failure: the Neonize native library cannot be loaded on this host."""
 
 
 def neonize_import_error() -> str | None:
-    """Return a user-facing message if Neonize cannot be imported, probing only once per process."""
+    """Return a user-facing message if Neonize cannot be loaded, probing only once per process."""
     global _neonize_probe_result
     with _neonize_probe_lock:
         if _neonize_probe_result is _PROBE_UNSET:
-            try:
-                __import__("neonize")
-                _neonize_probe_result = None
-            except Exception as exc:  # ModuleNotFoundError: the optional `whatsapp` extra is not installed
-                logger.warning("Neonize is unavailable; WhatsApp is disabled: %s", exc)
-                _neonize_probe_result = (
-                    f"WhatsApp support is not installed: {exc}. Install the optional 'whatsapp' extra (`uv sync --extra whatsapp`) and restart Janus."  # noqa: E501
-                    if isinstance(exc, ModuleNotFoundError)
-                    else f"WhatsApp is not supported on this host: the Neonize native library could not be loaded ({exc}). Fix the host runtime and restart Janus."  # noqa: E501
-                )
+            _neonize_probe_result = _probe()
+            if _neonize_probe_result is not None:
+                logger.warning("Neonize is unavailable; WhatsApp is disabled: %s", _neonize_probe_result)
         return _neonize_probe_result
+
+
+def loaded_in_this_process() -> None:
+    """Called by the connector process once it has loaded Neonize itself."""
+    global _neonize_probe_result
+    with _neonize_probe_lock:
+        _neonize_probe_result = None
 
 
 def _require_neonize() -> None:
@@ -162,7 +167,7 @@ def _update_setup_session_pairing(
             session.pairing_qr_payload = pairing_qr_payload
         if session_database_path is not None:
             session.session_database_path = session_database_path
-        session.expires_at = time_utils.utcnow() + _PairingRegistry.KEEPALIVE_EXTENSION
+        session.expires_at = time_utils.utcnow() + _PAIRING_KEEPALIVE
         db.commit()
     finally:
         db.close()
@@ -401,57 +406,28 @@ class NeonizeConnector:
             db.close()
 
 
-class _PairingRegistry:
-    """Tracks live, transient pairing-mode connectors so they can be cancelled/replaced."""
-
-    KEEPALIVE_EXTENSION = timedelta(minutes=15)
-
-    def __init__(self) -> None:
-        """Initialize an empty registry guarded by a lock."""
-        self._lock = threading.Lock()
-        self._connectors: dict[int, NeonizeConnector] = {}
-
-    def start(self, setup_session_id: int, session_database_path: str) -> None:
-        """Start (or restart) a pairing-mode connector for one setup session."""
-        self.stop(setup_session_id)
-        connector = NeonizeConnector(
-            session_database_path=session_database_path,
-            client_uuid=f"setup-{setup_session_id}",
-            setup_session_id=setup_session_id,
-        )
-        with self._lock:
-            self._connectors[setup_session_id] = connector
-
-        def _run() -> None:
-            try:
-                connector.connect_and_run()
-            except Exception:
-                logger.warning(
-                    "Pairing connector for setup session %s exited with an error.",
-                    setup_session_id,
-                    exc_info=True,
-                )
-            finally:
-                with self._lock:
-                    if self._connectors.get(setup_session_id) is connector:
-                        self._connectors.pop(setup_session_id, None)
-
-        thread = threading.Thread(
-            target=_run,
-            daemon=True,
-            name=f"whatsapp-pairing-{setup_session_id}",
-        )
-        thread.start()
-
-    def stop(self, setup_session_id: int) -> None:
-        """Stop and forget a pairing-mode connector, if one is running."""
-        with self._lock:
-            connector = self._connectors.pop(setup_session_id, None)
-        if connector is not None:
-            connector.stop()
+#: A pairing session stays open this long after the last sign of life from its connector.
+_PAIRING_KEEPALIVE = timedelta(minutes=15)
 
 
-_pairing_registry = _PairingRegistry()
+def _pairing_process_lost(setup_session_id: int, reason: str) -> None:
+    """Tell the wizard that the pairing process is gone, unless the pairing had already ended."""
+    db = database.SessionLocal()
+    try:
+        session = db.get(models.WhatsAppSetupSession, setup_session_id)
+        ended = (models.WhatsAppPairingState.PAIRED, models.WhatsAppPairingState.FAILED)
+        if session is None or session.pairing_state in ended:
+            return
+    finally:
+        db.close()
+    _update_setup_session_pairing(
+        setup_session_id,
+        state=models.WhatsAppPairingState.FAILED,
+        message=f"Pairing stopped: {reason}. Start again.",
+    )
+
+
+_pairing_registry = whatsapp_child.PairingProcesses(_pairing_process_lost)
 
 
 class NeonizeAdapter:

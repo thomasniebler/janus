@@ -400,7 +400,13 @@ New events stay in Janus (`planner_events`) or go into a Google calendar that is
 
 ## Messaging connectors
 
-- **WhatsApp** (`whatsapp_neonize.py`, optional `whatsapp` extra). One supervised thread per enabled account holds a Neonize connection. Messages arrive as live events or a one-time history push after pairing; there is no pull API. Each event handler uses its own session. Pairing runs a separate short-lived, unsupervised connector per setup session:
+- **WhatsApp** (`whatsapp_neonize.py`, optional `whatsapp` extra). Neonize is a native library, and a fault in it ends the process it runs in. It therefore never runs in the server: every connection lives in a connector process of its own, `python -m janus.whatsapp_process`, one per enabled account and one per open pairing session.
+  - **Two sides.** `whatsapp_process.py` is the child: it loads Neonize, holds one `NeonizeConnector` and writes messages, names, connection state and trigger events into the database itself. `whatsapp_child.ConnectorProcess` is the server's side: it starts the child, reads what it says and reports how it ended. The account's supervised worker thread (`workers/whatsapp.py`) only starts the process and waits for it.
+  - **Protocol.** Lines of JSON over the child's standard input and output. The server sends `send` (a text to a chat, answered by a `reply` with the same id) and `stop`. The child sends `started`, `unavailable` (Neonize cannot be loaded), `failed` (with the reason) and `changed` (owner and domains of each commit, which the server publishes on its own [change bus](#live-ui-refresh), as that bus is in-process). The child keeps a private copy of its standard output for the protocol and points the descriptor itself at standard error, so what the native library prints ends in the log and never in the protocol.
+  - **Ending.** The child ends when it is told to, when its input closes (the server is gone, so no orphan stays behind) or when the connection ends. Exit code 0 is a plain end, 3 means Neonize cannot be loaded, anything else is a lost connection. `stop()` asks first, then terminates, then kills.
+  - **Connection lost.** When the child dies, whatever the reason, the worker marks the account `DEGRADED` with "The connection to WhatsApp was lost: its connector process stopped unexpectedly (killed by SIGSEGV). Janus starts it again." and raises; `worker_manager` starts a new process with its usual backoff. A send meanwhile is refused as not connected, and a send that was waiting for its answer is released at once. A pairing process that dies marks its setup session `FAILED` with the reason. Exit code 3 is permanent: the worker is not restarted.
+  - **Probe.** Whether Neonize loads is tried once per server process, in a child (`whatsapp_child.probe`), so a library that crashes while loading is a message in the settings and not a dead server.
+  - Messages arrive as live events or a one-time history push after pairing; there is no pull API. Each event handler uses its own session. Pairing runs a separate short-lived, unsupervised connector process per setup session:
   - Every pairing attempt opens a new session store, `whatsapp_sessions/setup-<id>-<random>.db`. Neonize logs in as the first device stored in an existing file instead of offering a QR code, so a reused file would resume a stale, possibly unlinked device.
   - A `LoggedOutEv` or `ConnectFailureEv` during pairing marks the setup session `FAILED` with the reason and stops the client, so the wizard reports the failure instead of waiting for a QR code. In account mode `ConnectFailureEv` marks the account `DEGRADED`.
   - A setup connector ends with the client's `stop()`, not `disconnect()`: in Neonize `disconnect()` leaves the blocking `connect()` running, so the pairing thread would never end. Account connectors are supervised and keep their own shutdown path.
@@ -479,7 +485,7 @@ With `telegram_bots.chat_enabled` (off by default, `PUT /api/telegram/chat`) the
 
 ## State in the process
 
-Janus runs as one backend process. What a restart must not lose is in the database; the rest is listed here, with what a restart does to it. State that is new and must outlive a restart gets a table, not a module-level dictionary.
+Janus runs as one backend process, beside which only the WhatsApp connector processes exist; they keep no state the server needs. What a restart must not lose is in the database; the rest is listed here, with what a restart does to it. State that is new and must outlive a restart gets a table, not a module-level dictionary.
 
 | State | Where | A restart |
 | --- | --- | --- |
@@ -494,7 +500,8 @@ Janus runs as one backend process. What a restart must not lose is in the databa
 | When something was last asked or searched (task refresh, vacation detection), what was last reported about task sync | `task_refresh._asked`, `workers/vacation._last_detection`, `task_sync._refusals` | Asks, searches and reports once more. |
 | Caches (model lists, Azure deployments, release notes, schema checks) | `llm_model_catalog`, `azure_deployment_models`, `changelog_service`, `database._schema_ready_urls` | Fills them again on first use. |
 | Connections and worker threads (mail, WhatsApp, Telegram, supervised workers) | `workers/`, `worker_manager` | Starts and connects them again at startup. |
+| WhatsApp connector processes and the sends that wait for their answer | `workers/whatsapp._live_connectors`, `whatsapp_child.ConnectorProcess` | The processes end with the server (their input closes) and are started again; a send in flight may or may not have gone out. |
 
 ## Live UI refresh
 
-Every background writer (trigger runs, delegations, mail ingestion, planner sync, connectors, knowledge workers) commits through ORM sessions, so `domain_changes.py` publishes the owner's changed domains to `/ws/changes` without any extra code. See [Backend and API](backend-api.md#wschanges).
+Every background writer (trigger runs, delegations, mail ingestion, planner sync, connectors, knowledge workers) commits through ORM sessions, so `domain_changes.py` publishes the owner's changed domains to `/ws/changes` without any extra code. The WhatsApp connector process commits outside the server, so it sends each commit's owner and domains to the server, which publishes them. See [Backend and API](backend-api.md#wschanges).
