@@ -182,6 +182,14 @@ You can also ask Janus in chat to draft or change a rule. Changing rules from an
 automation run needs the `rules.write` toolbox, which is Off for unattended runs
 by default (see [Tools](tools.md#how-permissions-work)).
 
+### How well the sorting works
+
+**Settings → Stats** shows two figures under **Mail**, read from your
+corrections: how much of the mail Janus marked important you left there, and how
+much of the mail that turned out important Janus had marked so. Mail you did not
+correct counts as sorted right, so both are the best case. A correction made
+before Janus kept the first label is not counted.
+
 ## The action inbox
 
 The action inbox is one list of what is waiting for you, for a desktop popup or

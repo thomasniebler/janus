@@ -9678,6 +9678,36 @@ export interface components {
             reply: string | null;
         };
         /**
+         * MailCorrectionStats
+         * @description How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``).
+         */
+        MailCorrectionStats: {
+            /**
+             * Corrected
+             * @default 0
+             */
+            corrected: number;
+            /**
+             * Shown As Important
+             * @default 0
+             */
+            shown_as_important: number;
+            /**
+             * Wrongly Shown
+             * @default 0
+             */
+            wrongly_shown: number;
+            /**
+             * Missed
+             * @default 0
+             */
+            missed: number;
+            /** Shown Rightly Rate */
+            shown_rightly_rate?: number | null;
+            /** Found Rate */
+            found_rate?: number | null;
+        };
+        /**
          * MailDay
          * @description New mail received on one local calendar day, by priority.
          */
@@ -9722,6 +9752,15 @@ export interface components {
             };
             /** Total */
             total: number;
+            /**
+             * @default {
+             *       "corrected": 0,
+             *       "shown_as_important": 0,
+             *       "wrongly_shown": 0,
+             *       "missed": 0
+             *     }
+             */
+            corrections: components["schemas"]["MailCorrectionStats"];
         };
         /**
          * MailboxCreate

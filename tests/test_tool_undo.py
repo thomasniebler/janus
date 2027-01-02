@@ -95,7 +95,7 @@ def test_a_filed_mail_gets_its_old_label_back_and_the_learned_rule_goes(client, 
     assert mail.priority == models.Priority.DIGEST
     assert mail.reasoning == "Looks like a newsletter."
     assert mail.classification_confidence == models.ConfidenceLevel.HIGH
-    assert mail.is_read is False and mail.corrected_at is None
+    assert mail.is_read is False and mail.corrected_at is None and mail.corrected_from is None
     assert db.query(models.Rule).filter_by(user_id=user.id).count() == 0
 
 

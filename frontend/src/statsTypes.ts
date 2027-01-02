@@ -39,6 +39,8 @@ export interface StatsSummary {
     per_day: { date: string; important: number; digest: number; ignore: number; spam: number }[];
     totals: Record<'important' | 'digest' | 'ignore' | 'spam', number>;
     total: number;
+    /** How well mail was sorted, read from the user's corrections (best case: uncorrected mail counts as right). */
+    corrections?: { corrected: number; shown_as_important: number; wrongly_shown: number; missed: number; shown_rightly_rate: number | null; found_rate: number | null };
   };
   triggers: {
     per_day: { date: string; completed: number; failed: number; cancelled: number; pending: number }[];

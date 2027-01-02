@@ -42,6 +42,7 @@ export const makeStatsSample = (days = 30): StatsSummary => {
       per_day: mail,
       totals: { important: total(mail, 'important'), digest: total(mail, 'digest'), ignore: total(mail, 'ignore'), spam: total(mail, 'spam') },
       total: mail.reduce((sum, row) => sum + row.important + row.digest + row.ignore + row.spam, 0),
+      corrections: { corrected: 5, shown_as_important: 40, wrongly_shown: 4, missed: 1, shown_rightly_rate: 0.9, found_rate: 0.973 },
     },
     triggers: {
       per_day: triggers,

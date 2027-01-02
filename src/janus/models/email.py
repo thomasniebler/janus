@@ -74,6 +74,8 @@ class EmailRecord(database.Base):
     needs_reply: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     #: When the user last chose the label themselves; such mail teaches the classifier (``mail/corrections.py``).
     corrected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    #: Where Janus had put the mail before the user's first correction (``mail/correction_stats.py``).
+    corrected_from: Mapped[Priority | None] = mapped_column(Enum(Priority), nullable=True)
     #: The conversation this mail belongs to (``mail/conversations.py``); mail stored before it was kept has none.
     conversation_key: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
 

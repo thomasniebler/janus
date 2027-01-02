@@ -7,6 +7,7 @@ Mail ingestion: from a mailbox to a filed mail.
 | What a fetched mail is | `incoming_mail.py` (`IncomingMail`, `MailAttachment`) |
 | Addressed to whom, list or automatic mail, sender history | `signals.py` (`MailSignals`) |
 | What the user's own corrections say about a new mail | `corrections.py` (`Corrections`) |
+| How well mail was sorted, from those corrections (Stats) | `correction_stats.py` |
 | Which conversation a mail belongs to, whether a text asks something | `conversations.py` |
 | Sent mail, what it answers, what the user waits for | `sent.py` (`SentFolderReader`, `waiting_for_them`), `imap_sent.py` |
 | A draft into the mailbox's Drafts folder | `imap_drafts.py` (called by `../services/email_sender.py`) |

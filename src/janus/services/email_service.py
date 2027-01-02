@@ -366,6 +366,7 @@ class EmailService(BaseService):
         email.classification_confidence = models.ConfidenceLevel.LOW
         if by_user:
             email.corrected_at = utcnow()
+            email.corrected_from = email.corrected_from or old_priority
         persisted_rule = self._persist_rule_from_correction(email, priority, user)
         rule_reason = f"Janus saved this correction as an active {persisted_rule.field} rule for similar messages."
 

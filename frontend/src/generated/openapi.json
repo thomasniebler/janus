@@ -42496,6 +42496,55 @@
         "title": "MailCardAnswer",
         "description": "What the user pressed on a mail card: the reply to send, as the card shows it, or ``None`` for Skip."
       },
+      "MailCorrectionStats": {
+        "properties": {
+          "corrected": {
+            "type": "integer",
+            "title": "Corrected",
+            "default": 0
+          },
+          "shown_as_important": {
+            "type": "integer",
+            "title": "Shown As Important",
+            "default": 0
+          },
+          "wrongly_shown": {
+            "type": "integer",
+            "title": "Wrongly Shown",
+            "default": 0
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed",
+            "default": 0
+          },
+          "shown_rightly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown Rightly Rate"
+          },
+          "found_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Rate"
+          }
+        },
+        "type": "object",
+        "title": "MailCorrectionStats",
+        "description": "How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``)."
+      },
       "MailDay": {
         "properties": {
           "date": {
@@ -42582,6 +42631,15 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "corrections": {
+            "$ref": "#/components/schemas/MailCorrectionStats",
+            "default": {
+              "corrected": 0,
+              "shown_as_important": 0,
+              "wrongly_shown": 0,
+              "missed": 0
+            }
           }
         },
         "type": "object",

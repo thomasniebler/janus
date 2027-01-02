@@ -3829,3 +3829,30 @@ def test_tool_undos_migration_adds_the_table_and_downgrades_cleanly(tmp_path):
             assert conn.execute(text("SELECT username FROM users")).all() == [("u",)]
     finally:
         engine.dispose()
+
+
+def test_corrected_from_migration_adds_the_column_and_keeps_existing_mail(tmp_path):
+    """Mail of an existing database has no first label; the column takes one and goes again on downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'corrected-from.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "b0d4f8c2e6a9")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO emails (message_id, subject, priority) VALUES ('m1', 'Old', 'DIGEST')"))
+
+        command.upgrade(alembic_config, "c1e5a9d3f7b0")
+        with engine.begin() as conn:
+            before = conn.execute(text("SELECT subject, corrected_from FROM emails")).all()
+            conn.execute(text("UPDATE emails SET corrected_from = 'IMPORTANT' WHERE message_id = 'm1'"))
+
+        command.downgrade(alembic_config, "b0d4f8c2e6a9")
+
+        assert before == [("Old", None)]
+        assert "corrected_from" not in {column["name"] for column in inspect(engine).get_columns("emails")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT subject, priority FROM emails")).all() == [("Old", "DIGEST")]
+    finally:
+        engine.dispose()
