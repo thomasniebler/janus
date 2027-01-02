@@ -430,7 +430,9 @@ def test_the_probe_reads_the_childs_verdict(tmp_path):
     assert whatsapp_child.probe([sys.executable, str(script), "refuses"]) == "glibc is too old"
     crashed = whatsapp_child.probe([sys.executable, str(script), "crashes"])
     assert "crashed while loading (killed by SIGSEGV)" in crashed
-    assert "could not be started" in whatsapp_child.probe(["/nonexistent/python"])
+    text = whatsapp_child.probe(["/nonexistent/python"])
+    assert "could not be started (FileNotFoundError)" in text
+    assert "/nonexistent" not in text
 
 
 def test_a_pairing_process_that_dies_fails_the_setup_session(db, monkeypatch, testing_session_local):

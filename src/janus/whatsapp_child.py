@@ -59,7 +59,11 @@ def probe(command: Sequence[str] = _COMMAND, timeout: float = PROBE_TIMEOUT_SECO
     except subprocess.TimeoutExpired:
         return "WhatsApp is not supported on this host: the Neonize native library did not load in time."
     except OSError as exc:
-        return f"WhatsApp is not available: the connector process could not be started ({exc})."
+        logger.warning("The WhatsApp connector process could not be started: %s", exc)
+        return (
+            "WhatsApp is not available: the connector process could not be started "
+            f"({type(exc).__name__}). The server log has the details."
+        )
     if done.returncode == whatsapp_process.EXIT_ENDED:
         return None
     for line in done.stdout.splitlines():
