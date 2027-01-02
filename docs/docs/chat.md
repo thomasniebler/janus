@@ -359,6 +359,10 @@ to close it. It shows:
   message, which tools it kept and why.
 - **Tools unavailable this turn**: tools withheld for this message, with the
   reason.
+- **Facts I looked up in my memory** and **Finished work I looked up**: what
+  Janus read about you for this reply, each with a link to the chat it comes
+  from, or to the Memory page. The few facts Janus always has at hand (the
+  ones marked on the Memory page) are in every reply and are not listed.
 
 In the Terminal shell the wide Chat page shows the timeline in the right sidebar
 instead. The timeline is live only: a reloaded chat shows no steps.

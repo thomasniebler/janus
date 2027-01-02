@@ -92,6 +92,14 @@ const Answers: React.FC<AnswerProps> = (props) => {
           <Answer {...props} answer="no" look="quiet">Skip</Answer>
         </>
       );
+    case 'memory_check':
+      return (
+        <>
+          <Answer {...props} answer="yes" look="first">Still true</Answer>
+          <Answer {...props} answer="no">Forget it</Answer>
+          <Link to={item.open_url} className={LINK_CLASS}>Change it</Link>
+        </>
+      );
     case 'mail':
       return <MailAnswers {...props} />;
     case 'coach_question':

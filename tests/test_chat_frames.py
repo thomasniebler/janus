@@ -21,6 +21,7 @@ FRAMES = [
     ('__RESUME__:{"running": false}', Kind.RESUME),
     ('__USER_MESSAGE__:{"id": 1}', Kind.USER_MESSAGE),
     ('__STEERED__:{"mode": "next"}', Kind.STEERED),
+    ('__TURN_SOURCES__:[{"kind": "fact", "id": 1}]', Kind.TURN_SOURCES),
     ('__TOOL_EVENT__:{"call_id": "c"}', Kind.TOOL_EVENT),
     ('__TOOL_HISTORY__:{"call_id": "c"}', Kind.TOOL_HISTORY),
     ('__PLAN_EVENT__:{"step": 1}', Kind.PLAN_EVENT),

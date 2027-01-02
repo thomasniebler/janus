@@ -20,6 +20,7 @@ WaitingKind = Literal[
     "conversation",
     "trigger_proposal",
     "vacation_proposal",
+    "memory_check",
 ]
 
 

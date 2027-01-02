@@ -31,6 +31,7 @@ class Kind(StrEnum):
     TEXT = "text"
     CONVERSATION = "conversation"
     TOOL_SELECTION = "tool_selection"
+    TURN_SOURCES = "turn_sources"
     START = "start"
     END = "end"
     STOPPED = "stopped"
@@ -56,6 +57,7 @@ _WORDS = {Kind.START: "__START__", Kind.END: "__END__", Kind.STOPPED: STOPPED_FR
 _PREFIXES = {
     Kind.CONVERSATION: "__CONVERSATION_ID__:",
     Kind.TOOL_SELECTION: "__TOOL_SELECTION__:",
+    Kind.TURN_SOURCES: "__TURN_SOURCES__:",
     Kind.ERROR: "__ERROR__:",
     Kind.RESUME: RESUME_PREFIX,
     Kind.USER_MESSAGE: USER_MESSAGE_PREFIX,
@@ -71,7 +73,7 @@ _PREFIXES = {
 _KIND_OF_WORD = {word: kind for kind, word in _WORDS.items()}
 
 #: Only a client that opted in to tool events understands these.
-TOOL_EVENT_KINDS = frozenset({Kind.TOOL_EVENT, Kind.PLAN_EVENT, Kind.TOOL_APPROVAL})
+TOOL_EVENT_KINDS = frozenset({Kind.TOOL_EVENT, Kind.PLAN_EVENT, Kind.TOOL_APPROVAL, Kind.TURN_SOURCES})
 #: Requests that only an attached web page can answer.
 PAGE_REQUEST_KINDS = frozenset({Kind.UI_ACTION, Kind.UI_INTROSPECT})
 
@@ -125,6 +127,11 @@ def conversation(conversation_id: int) -> ChatEvent:
 def tool_selection(payload: dict[str, Any]) -> ChatEvent:
     """The tools this turn may use."""
     return ChatEvent(Kind.TOOL_SELECTION, json.dumps(payload))
+
+
+def turn_sources(sources: list[dict[str, Any]]) -> ChatEvent:
+    """The memory facts and history lines the reply looked up."""
+    return ChatEvent(Kind.TURN_SOURCES, json.dumps(sources))
 
 
 def start() -> ChatEvent:

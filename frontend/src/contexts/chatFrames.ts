@@ -9,7 +9,7 @@ import {
 } from '../lib/toolCallEvents';
 import { noteStepEnd } from '../lib/stepText';
 import { parseUIBlockFrame, toQuestionAnswers, toUIBlockPayloads, UI_BLOCK_PREFIX } from '../lib/uiBlocks';
-import type { ChatMessage, ToolSelectionEvent } from './chatSession';
+import type { ChatMessage, ToolSelectionEvent, TurnSource } from './chatSession';
 
 /** Keeps long sessions bounded (see the tech spec's "Resilient chat UI"); the API loads as many. */
 export const MAX_RETAINED_MESSAGES = 50;
@@ -130,6 +130,24 @@ export const parseToolSelectionEvent = (raw: string): ToolSelectionEvent | null 
     // Malformed/unexpected payload: ignore rather than surface as chat text.
   }
   return null;
+};
+
+/** The body of `__TURN_SOURCES__`; entries that are not a fact or a history line are left out. */
+export const parseTurnSources = (raw: string): TurnSource[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is TurnSource =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        (entry.kind === 'fact' || entry.kind === 'history') &&
+        typeof entry.id === 'number' &&
+        typeof entry.text === 'string'
+    );
+  } catch {
+    return [];
+  }
 };
 
 /** Messages of `GET /api/conversations/{id}` with their stored tool calls (JAN-249) and UI blocks (JAN-252). */

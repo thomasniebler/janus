@@ -930,6 +930,10 @@ export interface AgentMemoryFact {
   in_memory_index?: boolean;
   /** What the fact is about; `null` until the nightly memory review sorts it. */
   category?: AgentMemoryCategory | null;
+  /** When the user last wrote, edited or confirmed the fact themselves. */
+  user_confirmed_at?: string | null;
+  /** Since when Janus asks whether the fact is still true. */
+  confirm_asked_at?: string | null;
 }
 
 export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted' | 'one-off' | 'moved';

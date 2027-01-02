@@ -123,6 +123,7 @@ Each browser tab watches one conversation at a time (`websocket/chat.py`; socket
 | `__CONVERSATION_ID__:<id>` | the conversation this socket is bound to |
 | `__TOOL_SELECTION__:<json>` | the step's authorized tools, denials and toolset choice |
 | `__START__` / `__END__` | a reply begins / is committed |
+| `__TURN_SOURCES__:<json>` | before `__END__`, only to clients with tool events: the memory facts and history lines the turn's tools returned (`kind`, `id`, `text`, `conversation_id`), from `TurnTrace.sources`; not stored |
 | plain text | reply text, streamed |
 | `__TOOL_EVENT__:<json>` | one phase of a tool call (`start`, then `end`, `error` or `blocked`) |
 | `__PLAN_EVENT__:<json>` | a turn step (one model round that called tools) changed status |
@@ -162,7 +163,7 @@ Both lists below read one registry (`services/question_sources.py`): a feature t
 
 `GET /api/waiting` (`services/waiting_list.py`) is the one list behind the owl's number, its question and the `/waiting` page. It stores nothing: each item belongs to the feature that asks and is answered through that feature's route.
 
-- `items`, blocking ones first (`is_blocking`), newest first in both parts. Blocking: `approval` and `question` (an open `replies` block with answers under the newest message of an open thread, at most 14 days old; the main chat's own questions are left out). Others: `mail`, `planner_suggestion`, `coach_question`, `peer_question`, `conversation` (unread, started by Janus, and not listed as a question), `trigger_proposal`, `vacation_proposal`.
+- `items`, blocking ones first (`is_blocking`), newest first in both parts. Blocking: `approval` and `question` (an open `replies` block with answers under the newest message of an open thread, at most 14 days old; the main chat's own questions are left out). Others: `mail`, `planner_suggestion`, `coach_question`, `peer_question`, `conversation` (unread, started by Janus, and not listed as a question), `trigger_proposal`, `vacation_proposal`, `memory_check` (an old fact Janus asks about, see `services/memory_aging.py`; answered by the fact's own `PATCH` or `DELETE`).
 - `tidying`: counts of `knowledge`, `wiki`, `skills` and `character` suggestions, not part of the owl's number.
 - `POST /api/waiting/approvals/{id}` with `{"decision": "approve" | "deny" | "always"}` answers a [parked approval](background-workers-runtime.md#chat); `404` once it is answered. It needs a web session.
 

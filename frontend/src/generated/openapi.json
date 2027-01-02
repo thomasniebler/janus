@@ -34965,6 +34965,30 @@
               }
             ],
             "title": "Category"
+          },
+          "user_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Confirmed At"
+          },
+          "confirm_asked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Asked At"
           }
         },
         "type": "object",
@@ -53745,7 +53769,8 @@
               "peer_question",
               "conversation",
               "trigger_proposal",
-              "vacation_proposal"
+              "vacation_proposal",
+              "memory_check"
             ],
             "title": "Kind"
           },

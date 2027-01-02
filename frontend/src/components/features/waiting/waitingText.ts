@@ -25,6 +25,7 @@ const KINDS: Record<WaitingItem['kind'], string> = {
   conversation: 'I have something for you',
   trigger_proposal: 'Suggested automation',
   vacation_proposal: 'Vacation mode',
+  memory_check: 'From my memory',
 };
 
 /** What it is, and since when a thread stands still for it. */

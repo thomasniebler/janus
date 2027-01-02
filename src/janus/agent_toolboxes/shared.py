@@ -48,6 +48,17 @@ class TurnToolCall:
     injection_rules: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class TurnSource:
+    """Something of the user's own that a tool handed to the model in this step: a memory fact or a history line."""
+
+    kind: str  # "fact" or "history"
+    id: int
+    text: str
+    #: The conversation it comes from, when there is one to open.
+    conversation_id: int | None = None
+
+
 @dataclass
 class TurnTrace:
     """Per-step record of the tool calls that actually ran (JAN-127).
@@ -61,6 +72,12 @@ class TurnTrace:
     """
 
     calls: list[TurnToolCall] = field(default_factory=list)
+    #: What the memory and history tools returned, once each, in the order it was first returned.
+    sources: dict[tuple[str, int], TurnSource] = field(default_factory=dict)
+
+    def looked_up(self, source: TurnSource) -> None:
+        """Note one fact or history line a tool returned."""
+        self.sources.setdefault((source.kind, source.id), source)
 
     def record(self, call: TurnToolCall) -> None:
         """Append one successful call."""

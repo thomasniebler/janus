@@ -571,7 +571,7 @@ def test_search_facts_tool_accepts_a_source(db, fake_embeddings):
     service = MemoryService(db)
     service.create_fact(user_id=user.id, summary="Prefers green tea")
     service.create_fact(user_id=user.id, summary="Drinks coffee daily", source=models.AgentMemorySource.AGENT)
-    tools = {tool.name: tool for tool in build_memory_tools(SimpleNamespace(db=db, user=user))}
+    tools = {tool.name: tool for tool in build_memory_tools(SimpleNamespace(db=db, user=user, turn_trace=None))}
 
     results = tools["search_facts"].invoke({"query": "beverage", "source": "user"})
     assert [row["summary"] for row in results] == ["Prefers green tea"]
