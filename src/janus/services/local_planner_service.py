@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from janus import llm_service, models, time_utils
+from janus import models, time_utils
 from janus.services import event_calendars, task_backends, thread_todos
 from janus.services import planner_suggestion_review as review
 from janus.services.base import BaseService
@@ -785,12 +785,6 @@ class LocalPlannerService(BaseService):
             .first()
         )
 
-    def _default_user_for_email(self, email: models.EmailRecord) -> models.User | None:
-        account = self.db.get(models.EmailAccount, email.account_id)
-        if account is not None and account.user_id is not None:
-            return self.db.get(models.User, account.user_id)
-        return TopicService(self.db).get_default_user()
-
     def _upsert_suggestion(self, payload: dict[str, Any]) -> models.PlannerSuggestion:
         """Merge ``payload`` into the matching pending suggestion, or record a new one.
 
@@ -914,26 +908,6 @@ class LocalPlannerService(BaseService):
             "target_task_id": suggestion.get("target_task_id"),
             "target_event_id": suggestion.get("target_event_id"),
         }
-
-    def capture_email_suggestions(self, email: models.EmailRecord) -> list[dict[str, Any]]:
-        """Extract and upsert pending planner suggestions from one email."""
-        user = self._default_user_for_email(email)
-        if user is None:
-            return []
-
-        planner_context = self.build_context_data(user.id)
-        extracted = llm_service.small_job_service(self.db).extract_planner_suggestions(
-            {
-                "message_id": email.message_id,
-                "sender": email.sender,
-                "subject": email.subject,
-                "snippet": email.snippet,
-                "body": email.body,
-                "priority": email.priority.value if email.priority else None,
-            },
-            planner_context=planner_context,
-        )
-        return self.record_email_suggestions(email, extracted, user_id=user.id)
 
     def record_email_suggestions(
         self, email: models.EmailRecord, suggestions: list[dict[str, Any]], *, user_id: int

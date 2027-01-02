@@ -322,3 +322,61 @@ def test_the_memory_score_counts_rank_and_recall():
     )
     assert (score["found"], score["recall"], score["mrr"]) == (2, 0.667, 0.5)
     assert score["kinds"]["entity"] == {"questions": 1, "recall": 0.0, "mrr": 0.0}
+
+
+def test_every_follow_up_label_names_a_mail_of_the_set():
+    """A label for a mail that was renamed or removed would silently score nothing."""
+    from evals import mail_set  # noqa: PLC0415
+
+    assert set(mail_set.FOLLOWS) <= {mail.name for mail in mail_set.MAILS}
+    assert {kind for kinds in mail_set.FOLLOWS.values() for kind in kinds} == {"reply", "reminder", "task"}
+
+
+def test_the_call_comparison_reads_the_set_both_ways_and_counts_what_each_cost():
+    """Four calls a mail the old way (three for bulk mail), one the new way and none for bulk mail."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import mail_calls, mail_set  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(bind=engine)
+    with sessionmaker(bind=engine)() as db:
+        report = mail_calls.run_ways(db, "fake", "fake")
+
+    mails = len(mail_set.MAILS)
+    bulk = mails - report["one"]["model_calls"]
+    assert 0 < bulk < mails
+    assert report["separate"]["model_calls"] == 4 * mails - bulk
+    assert report["one"]["input_tokens"] == 10 * report["one"]["model_calls"]
+    text = mail_calls.markdown({"model": "p/m", "mails": mails, **report})
+    assert f"| one | {report['one']['model_calls']} |" in text
+    assert not any(mail.body in text for mail in mail_set.MAILS)
+
+
+def test_the_call_comparison_scores_what_was_found_and_what_was_noise():
+    """A reply counts only for the way that answers it; something on a quiet digest mail is noise."""
+    from evals import mail_calls  # noqa: PLC0415
+
+    def outcome(name, expected, **parts):
+        return {"name": name, "expected": expected, "got": expected, "needs_reply": False} | {
+            "reminders": [],
+            "topics": [],
+            "suggestions": [],
+            **parts,
+        }
+
+    outcomes = [
+        outcome("boss-asks-today", "important", needs_reply=True, suggestions=[{"title": "Send numbers"}]),
+        outcome("payment-failed", "important", reminders=[{"title": "Pay"}]),
+        outcome("receipt", "digest", suggestions=[{"title": "Track the parcel"}]),
+        outcome("survey", "digest"),
+    ]
+    one = mail_calls.score(outcomes, mail_calls.Spent(), answers_reply=True)
+    separate = mail_calls.score(outcomes, mail_calls.Spent(), answers_reply=False)
+
+    assert (one["follows_expected"], one["follows_found"], one["quiet_mails_with_something"]) == (4, 3, 1)
+    assert (separate["follows_expected"], separate["follows_found"]) == (3, 2)
+    assert one["priority_correct"] == 4

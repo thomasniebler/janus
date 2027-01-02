@@ -33,13 +33,13 @@ API_MODULE_BUDGET_EXCEPTIONS = {
 SERVICE_MODULE_BUDGET_EXCEPTIONS = {
     # Raised from the 500 default for revoking device tokens on password change and session revoke (action inbox).
     "src/janus/services/auth_service.py": 503,
-    "src/janus/services/local_planner_service.py": 960,
+    "src/janus/services/local_planner_service.py": 934,
     # Raised from 638 for the bearer token hooks (JAN-342; see mcp_static_token.py and mcp_status.py),
     # then to 652 for storing discovered tool annotations (JAN-343; see mcp_metadata.py).
     "src/janus/services/mcp_service.py": 651,
     # JAN-232 record_email_topic for the mail.received tools, plus manual topic
     # deletion (delete_topic) from main.
-    "src/janus/services/topic_service.py": 962,
+    "src/janus/services/topic_service.py": 936,
     # Raised from 500 for install kinds, release wheels (named after the janus-assistant
     # distribution) and the update state directory of uv tool / pipx installs (JAN-398, JAN-400);
     # their install and rollback live in update_tool_install.py. 544 for downloads that land

@@ -19,7 +19,6 @@ from janus import (
     llm_service,
     models,
     planner_service,
-    reminder_service,
     time_utils,
     trigger_definition_service,
     trigger_event_filters,
@@ -27,6 +26,7 @@ from janus import (
 from janus.capability_profile import user_connected_capabilities
 from janus.mail import conversations
 from janus.mail import corrections as mail_corrections
+from janus.mail import reading as mail_reading
 from janus.mail import signals as mail_signals
 from janus.mail.incoming_mail import IncomingMail, MailAttachment
 from janus.services import knowledge_sources
@@ -195,70 +195,31 @@ class EmailProcessor:
         if existing:
             return existing
 
-        # Determine priority: Rules -> LLM (with Planner context) -> Default (DIGEST)
+        # Determine priority: rules -> signals -> one reading by the model -> default (DIGEST)
         priority = self._evaluate_rules(mail)
-        handed_over = self._hand_over_to_triggers(mail, priority)
-        if handed_over is not None:
-            return handed_over
-        reasoning = "Matched user rule"
-        confidence = models.ConfidenceLevel.HIGH
-        planner_context = None
-
-        signals = None
-        filed_by_signals = False
+        signals = corrections = None
         if priority is None:
             account = self.db.get(models.EmailAccount, mail.account_id)
             signals = mail_signals.of(self.db, mail, account)
             corrections = mail_corrections.of(self.db, mail, account)
-            # A sender the user keeps marking important is looked at, list headers or not.
-            if signals.digest_reason and not corrections.wants_sender:
-                filed_by_signals = True
-                priority, reasoning = models.Priority.DIGEST, signals.digest_reason
-                confidence = models.ConfidenceLevel.MEDIUM
-
-        if priority is None and signals is not None:
-            event_logger.log(
-                models.EventType.INFO,
-                "EmailProcessor",
-                f"No rules matched for {mail.subject}. Evaluating with LLM...",
-                {"email_subject": mail.subject, "email_sender": mail.sender},
-            )
-            try:
-                user_id = self._resolve_user_id(mail.account_id)
-                planner_context = (
-                    self._get_local_planner().build_context_data(user_id)
-                    if user_id is not None
-                    else self._get_planner().get_context_data()
-                )
-                prepared_step = self._prepare_ingestion_runtime_step(mail, user_id)
-                if prepared_step is not None and prepared_step.denials:
-                    event_logger.log(
-                        models.EventType.INFO,
-                        "EmailProcessor",
-                        "Ingestion runtime step denied some tools for this classification.",
-                        {
-                            "task_id": prepared_step.task.task_id,
-                            "denied": [
-                                {"tool_id": denial.tool_id, "reason": denial.reason} for denial in prepared_step.denials
-                            ],
-                        },
-                    )
-                priority, reasoning, confidence = self._get_llm().classify_email(
-                    {
-                        **mail.summary(),
-                        "signals": [*signals.lines(), *corrections.lines()],
-                        "corrections": corrections.examples_text(),
-                    },
-                    planner_context,
-                    system_prompt=self._get_mail_ingestion_guidance(user_id),
-                )
-            except Exception as exc:
-                event_logger.log(
-                    models.EventType.ERROR,
-                    "EmailProcessor",
-                    f"LLM-backed classification unavailable: {exc}",
-                    {"email_subject": mail.subject, "email_sender": mail.sender},
-                )
+        # A sender the user keeps marking important is looked at, list headers or not.
+        wanted = corrections is not None and corrections.wants_sender
+        bulk_reason = (signals.digest_reason if signals is not None and not wanted else None) or None
+        handed_over = self._hand_over_to_triggers(mail, priority, is_bulk=bulk_reason is not None)
+        if handed_over is not None:
+            return handed_over
+        reasoning = "Matched user rule"
+        confidence = models.ConfidenceLevel.HIGH
+        reading: mail_reading.Reading | None = None
+        around: dict[str, Any] = {}
+        if bulk_reason is not None:
+            priority, reasoning = models.Priority.DIGEST, bulk_reason
+            confidence = models.ConfidenceLevel.MEDIUM
+        elif priority not in {models.Priority.SPAM, models.Priority.IGNORE}:
+            # One call says everything a model has to say about this mail; a rule's priority stays.
+            reading, around = self._read(mail, signals, corrections)
+            if priority is None and reading is not None:
+                priority, reasoning, confidence = reading.priority, reading.reasoning, reading.confidence
 
         # Final fallback
         if priority is None:
@@ -286,6 +247,7 @@ class EmailProcessor:
             classification_confidence=confidence,
             received_at=self._resolve_received_at(mail),
             conversation_key=conversations.key(mail.message_id, mail.headers, mail.provider_conversation),
+            needs_reply=reading is not None and reading.needs_reply,
         )
 
         try:
@@ -293,16 +255,15 @@ class EmailProcessor:
             self.db.commit()
             self.db.refresh(new_email)
             self._stage_attachments(new_email, mail, self._resolve_user_id(mail.account_id))
-            if filed_by_signals:
-                # Mail nobody has to read gets no model at all: only its place under topics that name it.
+            if reading is None:
+                # Mail no model read (bulk, unwanted, or the model failed): only its place under topics that name it.
                 self._follow_up("topics", new_email, self._file_by_topic_markers)
             else:
-                self._follow_up("reminders", new_email, self._capture_reminders)
-                self._follow_up("topics", new_email, lambda email: self._capture_topics(email, planner_context))
+                found, db = reading, self.db
+                self._follow_up("reminders", new_email, lambda email: mail_reading.store_reminders(db, email, found))
+                self._follow_up("topics", new_email, lambda email: mail_reading.store_topics(db, email, found, around))
                 self._follow_up(
-                    "planner suggestions",
-                    new_email,
-                    lambda email: self._get_local_planner().capture_email_suggestions(email),
+                    "planner suggestions", new_email, lambda email: mail_reading.store_suggestions(db, email, found)
                 )
             event_logger.log(
                 models.EventType.SUCCESS,
@@ -354,21 +315,26 @@ class EmailProcessor:
         return mail.stable_key
 
     def _hand_over_to_triggers(
-        self, mail: IncomingMail, rule_priority: models.Priority | None
+        self, mail: IncomingMail, rule_priority: models.Priority | None, *, is_bulk: bool = False
     ) -> models.EmailRecord | None:
         """Store the email for ``mail.received`` trigger runs, or ``None`` to classify it synchronously."""
-        owner_id = self._mail_event_owner(mail, rule_priority)
+        owner_id = self._mail_event_owner(mail, rule_priority, is_bulk=is_bulk)
         if owner_id is None:
             return None
         return self._store_for_trigger_processing(mail, rule_priority, owner_id)
 
-    def _mail_event_owner(self, mail: IncomingMail, rule_priority: models.Priority | None) -> int | None:
+    def _mail_event_owner(
+        self, mail: IncomingMail, rule_priority: models.Priority | None, *, is_bulk: bool = False
+    ) -> int | None:
         """Return the owner whose ``mail.received`` triggers should process this email, if any (JAN-232).
 
         Event-driven processing needs the durable trigger worker and at least
         one enabled event definition for ``mail.received``; otherwise (and for
         emails a rule already filed as SPAM/IGNORE) the synchronous classifier
         below stays in charge, so mail is never left unprocessed.
+
+        Bulk mail (``is_bulk``: the signals would file it without a model) starts no run of a
+        definition that takes every mail; a definition whose own filter names it still gets it.
         """
         if rule_priority in {models.Priority.SPAM, models.Priority.IGNORE}:
             return None
@@ -390,7 +356,8 @@ class EmailProcessor:
         # Only hand mail over when a definition will take it (JAN-363): mail every definition's
         # filter or rate limit turns away is classified here instead of waiting forever.
         data = self._mail_event_data(mail, rule_priority)
-        accepted = any(trigger_event_filters.admit(self.db, d, data, record=False) for d in subscribed)
+        takers = [d for d in subscribed if d.event_filter or not is_bulk]
+        accepted = any(trigger_event_filters.admit(self.db, d, data, record=False) for d in takers)
         return user_id if accepted else None
 
     def _mail_event_data(
@@ -432,26 +399,60 @@ class EmailProcessor:
             )
         self.db.commit()
 
-    def _capture_reminders(self, email: models.EmailRecord) -> None:
-        reminder_service.ReminderService(self.db).capture_email_reminders(email)
-        self.db.commit()
-
     def _file_by_topic_markers(self, email: models.EmailRecord) -> None:
         user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
         if user_id is not None:
             TopicService(self.db).file_by_markers(email, user_id=user_id)
             self.db.commit()
 
-    def _capture_topics(self, email: models.EmailRecord, planner_context: dict[str, Any] | None) -> None:
-        user_id = self._resolve_user_id(email.account_id) if email.account_id is not None else None
-        if planner_context is None:
+    def _read(
+        self,
+        mail: IncomingMail,
+        signals: mail_signals.MailSignals | None,
+        corrections: mail_corrections.Corrections | None,
+    ) -> tuple[mail_reading.Reading | None, dict[str, Any]]:
+        """The model's one reading of a mail, with what it was shown; ``None`` when the model is unavailable."""
+        event_logger.log(
+            models.EventType.INFO,
+            "EmailProcessor",
+            f"Reading {mail.subject} with the model...",
+            {"email_subject": mail.subject, "email_sender": mail.sender},
+        )
+        try:
+            user_id = self._resolve_user_id(mail.account_id)
             planner_context = (
                 self._get_local_planner().build_context_data(user_id)
                 if user_id is not None
                 else self._get_planner().get_context_data()
             )
-        TopicService(self.db).capture_email_topics(email, user_id=user_id, planner_context=planner_context)
-        self.db.commit()
+            prepared_step = self._prepare_ingestion_runtime_step(mail, user_id)
+            if prepared_step is not None and prepared_step.denials:
+                event_logger.log(
+                    models.EventType.INFO,
+                    "EmailProcessor",
+                    "Ingestion runtime step denied some tools for this classification.",
+                    {
+                        "task_id": prepared_step.task.task_id,
+                        "denied": [
+                            {"tool_id": denial.tool_id, "reason": denial.reason} for denial in prepared_step.denials
+                        ],
+                    },
+                )
+            around = mail_reading.context(self.db, user_id, mail, planner_context)
+            guidance = self._get_mail_ingestion_guidance(user_id)
+            reading = mail_reading.read(
+                self._get_llm(), mail, around, signals=signals, corrections=corrections, guidance=guidance
+            )
+            return reading, around
+        except Exception as exc:
+            self.db.rollback()
+            event_logger.log(
+                models.EventType.ERROR,
+                "EmailProcessor",
+                f"LLM-backed classification unavailable: {exc}",
+                {"email_subject": mail.subject, "email_sender": mail.sender, "error_type": type(exc).__name__},
+            )
+            return None, {}
 
     def _follow_up(self, step: str, email: models.EmailRecord, work: Callable[[models.EmailRecord], object]) -> None:
         """Run one follow-up of a stored mail. A failure is recorded with its step and error type; the mail stays."""

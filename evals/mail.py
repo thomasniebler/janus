@@ -1,8 +1,9 @@
 """``python -m evals.mail``: classify the labelled mail set and report how well important mail is surfaced.
 
 Each mail goes the way the synchronous mail path takes it: the model-free signals first, then, unless they
-file it as bulk, the classifier. ``--no-signals`` runs the classifier alone on every mail, which is the
-baseline the signals are measured against. The model is named like in ``evals.run``; ``--provider fake``
+file it as bulk, the one reading of the mail, of which this run scores the priority (``evals.mail_calls``
+scores what else the reading finds). ``--no-signals`` has the model read every mail, which is the baseline the
+signals are measured against. The model is named like in ``evals.run``; ``--provider fake``
 files everything as digest and checks that the runner works.
 
 Exit code: 0 when the accuracy reaches ``--min-accuracy``, 1 when it does not, 2 when nothing could run.
@@ -75,11 +76,11 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 class FakeClassifier:
     """Files everything as digest: checks the runner, not Janus."""
 
-    def classify_email(self, _email_data: dict[str, Any], _context: dict[str, Any] | None = None) -> tuple[Any, ...]:
+    def read_email(self, _email_data: dict[str, Any], _context: dict[str, Any] | None = None) -> dict[str, Any]:
         """Digest, whatever the mail."""
-        from janus import models  # noqa: PLC0415 - after prepare_environment
+        from janus.services import mail_reading  # noqa: PLC0415 - after prepare_environment
 
-        return models.Priority.DIGEST, "Harness check", models.ConfidenceLevel.LOW
+        return mail_reading.parse(None)
 
 
 def _classifier(provider: str, model: str, db: Any) -> Any:
@@ -118,8 +119,8 @@ def classify(db: Any, account: Any, classifier: Any, labelled: LabelledMail, *, 
     if found is not None and found.digest_reason:
         return {"name": labelled.name, "expected": labelled.expected, "got": "digest", "by": "signals"}
     data = mail.summary() | ({"signals": found.lines()} if found is not None else {})
-    priority, _reason, _confidence = classifier.classify_email(data, CONTEXT)
-    got = "important" if priority == models.Priority.IMPORTANT else "digest"
+    reading = classifier.read_email(data, {"planner": CONTEXT})
+    got = "important" if reading["priority"] == models.Priority.IMPORTANT else "digest"
     return {"name": labelled.name, "expected": labelled.expected, "got": got, "by": "model"}
 
 

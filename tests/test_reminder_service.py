@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from janus import database, llm_service, models, planner_service, reminder_service
+from janus import database, models, planner_service, reminder_service
 from janus.agent_toolboxes.reminders import build_reminder_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.time_utils import normalize_timestamp
@@ -37,8 +37,8 @@ def _owned_source_email(db, user: models.User) -> models.EmailRecord:
     return email
 
 
-def test_capture_email_reminders_upserts_active_memory(monkeypatch):
-    """Repeated reminder extraction should refresh one active reminder instead of duplicating it."""
+def test_reminders_of_repeated_mails_upsert_one_active_memory():
+    """Repeated reminders of the same thing should refresh one active reminder instead of duplicating it."""
     testing_session_local = _make_test_session()
     db = testing_session_local()
     owner = models.User(username="owner", hashed_password="hash", is_admin=True)
@@ -72,28 +72,21 @@ def test_capture_email_reminders_upserts_active_memory(monkeypatch):
     db.refresh(first_email)
     db.refresh(second_email)
 
-    class FakeLLMService:
-        def __init__(self, settings_override=None, db=None):
-            self.db = db
-
-        def extract_email_reminders(self, email_data, reminder_context):
-            return [
-                {
-                    "title": "Prepare quarterly review slides",
-                    "kind": "preparation",
-                    "notes": "Slides should be ready before the review meeting.",
-                    "due_at": "2026-04-30T10:00:00+00:00",
-                    "prepare_for_at": "2026-05-01T10:00:00+00:00",
-                    "confidence": "high",
-                    "dedupe_hint": "quarterly-review-slides",
-                }
-            ]
-
-    monkeypatch.setattr(llm_service, "LLMService", FakeLLMService)
+    found = [
+        {
+            "title": "Prepare quarterly review slides",
+            "kind": "preparation",
+            "notes": "Slides should be ready before the review meeting.",
+            "due_at": "2026-04-30T10:00:00+00:00",
+            "prepare_for_at": "2026-05-01T10:00:00+00:00",
+            "confidence": "high",
+            "dedupe_hint": "quarterly-review-slides",
+        }
+    ]
 
     service = reminder_service.ReminderService(db)
-    service.capture_email_reminders(first_email)
-    service.capture_email_reminders(second_email)
+    service.persist_email_reminders(first_email, found, first_email.received_at)
+    service.persist_email_reminders(second_email, found, second_email.received_at)
 
     reminders = db.query(models.ReminderMemory).all()
     calendar_entries = (

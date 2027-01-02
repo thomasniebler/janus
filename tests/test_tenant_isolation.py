@@ -775,6 +775,10 @@ class _RecordingLLM:
     def __init__(self, *args, **kwargs):
         pass
 
+    def read_email(self, email_data, context=None, **kwargs):
+        type(self).calls.append(("read_email", context))
+        return {"priority": models.Priority.DIGEST, "reasoning": "recorded", "confidence": models.ConfidenceLevel.LOW}
+
     def classify_email(self, email_data, planner_context=None, **kwargs):
         type(self).calls.append(("classify_email", planner_context))
         return models.Priority.DIGEST, "recorded", models.ConfidenceLevel.LOW
@@ -902,9 +906,9 @@ def test_bs_email_extraction_context_never_contains_a_reminders_or_planner_event
     processor.EmailProcessor(db).process_email(_incoming(account_b, "Bob update"))
 
     contexts = {name: json.dumps(context, default=str) for name, context in recording_llm.calls}
-    # Reminder capture, plus topic extraction with reminder linking, which now
-    # runs for B (the mail's owner) rather than the first user.
-    assert set(contexts) == {"extract_email_reminders", "extract_email_topics"}
+    # The one reading of the mail is shown the reminders and the planner of B (the mail's owner),
+    # not those of the first user.
+    assert set(contexts) == {"read_email"}
     for context in contexts.values():
         assert "Reminder of bob" in context
         assert "Offsite of bob" in context

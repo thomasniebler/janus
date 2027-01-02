@@ -11,7 +11,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from janus import event_logger, models
-from janus.services import mail_prompt
+from janus.services import mail_prompt, mail_reading
 
 _TOPIC_CONTEXT_MAX_CHARS = 48_000
 _PLANNER_CONTEXT_MAX_CHARS = 60_000
@@ -70,6 +70,12 @@ class MailAnalysis:
     """The mail prompts of a model service; ``self.llm`` is the chat model they run on."""
 
     llm: Any
+
+    def read_email(
+        self, email_data: dict, context: dict | None = None, *, system_prompt: str | None = None
+    ) -> dict[str, Any]:
+        """Everything about one mail in a single call; see ``mail_reading``."""
+        return mail_reading.read(self.llm, email_data, context, system_prompt=system_prompt)
 
     def classify_email(
         self,
