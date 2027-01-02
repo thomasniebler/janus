@@ -103,9 +103,12 @@ test.describe('Push notifications', () => {
     await expect(page.getByLabel('Quiet until')).toBeEnabled();
     await page.getByLabel('Quiet until').selectOption('08:00');
     await expect(page.getByLabel('Quiet until')).toBeEnabled();
+    await page.getByLabel('At most per day').selectOption('No limit');
+    await expect(page.getByLabel('At most per day')).toBeEnabled();
     await page.reload();
     await expect(mail).not.toBeChecked();
     await expect(page.getByLabel('Quiet until')).toHaveValue('8');
+    await expect(page.getByLabel('At most per day')).toHaveValue('0');
 
     await devices
       .first()
@@ -147,5 +150,19 @@ test.describe('Push notifications', () => {
     expect(worker.status()).toBe(200);
     expect(worker.headers()['content-type']).toContain('javascript');
     expect(await worker.text()).toContain("addEventListener('push'");
+    expect(await worker.text()).toContain('/api/push/actions');
+  });
+
+  test('a button pressed on a notification needs its own token, not the session', async ({ page }) => {
+    await page.goto('/settings?tab=security');
+    // The signed-in session's cookie goes along here, without a CSRF header: the route must neither take the
+    // session for an answer nor reject the request for the missing header. Only the token counts, and this is none.
+    const answer = await page.request.post('/api/push/actions', {
+      data: { token: 'not-a-token-of-this-server-0000', action: 'answer-0' },
+    });
+    expect(answer.status()).toBe(409);
+    expect((await answer.json()).detail).toBe('this notification can no longer be answered');
+    // Too short to be a token at all.
+    expect((await page.request.post('/api/push/actions', { data: { token: 'x', action: 'deny' } })).status()).toBe(422);
   });
 });

@@ -20,7 +20,7 @@ from janus.agent_toolboxes.shared import human_approved_call
 from janus.agent_tools import build_managed_registry
 from janus.capability_profile import user_connected_capabilities
 from janus.runtime_adapter import TASK_MODE_ALLOWED_TOOL_IDS, RuntimeAdapter
-from janus.services import chat_approvals, chat_threads, live_chats
+from janus.services import chat_approvals, chat_threads, live_chats, tool_call_scope
 from janus.services.tool_call_events import history_output, render_output
 
 logger = logging.getLogger("janus")
@@ -144,7 +144,7 @@ def _call(db: Session, row: models.ChatApproval, *, always: bool) -> str:
     if tool is None:
         return f"{refused} it is not available any more. Nothing was changed."
     db.commit()  # tools write through sessions of their own
-    with human_approved_call():
+    with human_approved_call(), tool_call_scope.during_call(str(row.call_id)):
         return render_output(tool.invoke(args))
 
 

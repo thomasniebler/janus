@@ -8865,6 +8865,75 @@
         }
       }
     },
+    "/api/push/actions": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Press Notification Button",
+        "description": "Apply a button pressed on a notification. The action token in the payload authorizes it, not a session.",
+        "operationId": "press_notification_button_api_push_actions_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/push/preferences": {
       "get": {
         "tags": [
@@ -9038,6 +9107,377 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PushPreferencesInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tool-undos": {
+      "get": {
+        "tags": [
+          "tool-undos"
+        ],
+        "summary": "List Tool Undos",
+        "description": "The owner's tool calls that can still be undone, newest first.",
+        "operationId": "list_tool_undos_api_tool_undos_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ToolUndoInfo"
+                  },
+                  "title": "Response List Tool Undos Api Tool Undos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tool-undos/{call_id}": {
+      "post": {
+        "tags": [
+          "tool-undos"
+        ],
+        "summary": "Undo Tool Call",
+        "description": "Take back what one of the owner's tool calls did; works once, for ten minutes after the call.",
+        "operationId": "undo_tool_call_api_tool_undos__call_id__post",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Call Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolUndoInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runtime/automation-templates": {
+      "get": {
+        "tags": [
+          "runtime"
+        ],
+        "summary": "List Automation Templates",
+        "description": "The templates whose services the owner has connected, with their tools.",
+        "operationId": "list_automation_templates_api_runtime_automation_templates_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationTemplate"
+                  },
+                  "title": "Response List Automation Templates Api Runtime Automation Templates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runtime/automation-templates/{template_id}": {
+      "post": {
+        "tags": [
+          "runtime"
+        ],
+        "summary": "Use Automation Template",
+        "description": "Save the template as a suggested automation: it runs only after the owner approved it on its card.",
+        "operationId": "use_automation_template_api_runtime_automation_templates__template_id__post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Template Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AutomationTemplateUse"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriggerDefinitionResponse"
                 }
               }
             }
@@ -18571,6 +19011,97 @@
         }
       }
     },
+    "/api/runtime/tasks/triggers/{trigger_id}/retry": {
+      "post": {
+        "tags": [
+          "runtime-tasks"
+        ],
+        "summary": "Retry Trigger Task",
+        "description": "Queue a run that was given up on once more, with a fresh attempt budget; any other run is a 409.",
+        "operationId": "retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post",
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trigger Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeTriggerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/triggers/": {
       "post": {
         "tags": [
@@ -19219,6 +19750,276 @@
         }
       }
     },
+    "/api/runtime/definitions/usage": {
+      "get": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Get Usage",
+        "description": "Runs, tokens, estimated cost and runs that changed something, per automation, over the last ``days`` days.",
+        "operationId": "get_usage_api_runtime_definitions_usage_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationUsage"
+                  },
+                  "title": "Response Get Usage Api Runtime Definitions Usage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runtime/definitions/budget": {
+      "get": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Get Budget",
+        "description": "The user's daily limits for unattended work, and what it used today.",
+        "operationId": "get_budget_api_runtime_definitions_budget_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationBudgetInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "runtime-triggers"
+        ],
+        "summary": "Update Budget",
+        "description": "Set the daily limits; a run that would start over a limit is skipped and the user is told once a day.",
+        "operationId": "update_budget_api_runtime_definitions_budget_put",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationBudgetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationBudgetInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/definitions/{definition_id}/approve": {
       "post": {
         "tags": [
@@ -19811,7 +20612,7 @@
           "runtime-triggers"
         ],
         "summary": "Run Definition",
-        "description": "Queue an immediate run of a definition, whatever its activation kind.",
+        "description": "Queue an immediate run of a definition, whatever its activation kind; with ``dry_run``, a trial.",
         "operationId": "run_definition_api_runtime_definitions__definition_id__run_post",
         "parameters": [
           {
@@ -19822,6 +20623,18 @@
               "type": "integer",
               "title": "Definition Id"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try it: reading tools run, every other tool only records.",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try it: reading tools run, every other tool only records."
           },
           {
             "name": "X-CSRF-Token",
@@ -34662,6 +35475,213 @@
         "title": "AttachmentResponse",
         "description": "A file the user attached to a chat message; its content is at ``/api/chat/attachments/<id>``."
       },
+      "AutomationBudgetInfo": {
+        "properties": {
+          "daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Daily Tokens"
+          },
+          "per_automation_daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Per Automation Daily Tokens"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_tokens",
+          "per_automation_daily_tokens",
+          "used_today"
+        ],
+        "title": "AutomationBudgetInfo",
+        "description": "The limits with what unattended work has used today."
+      },
+      "AutomationBudgetUpdate": {
+        "properties": {
+          "daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Daily Tokens"
+          },
+          "per_automation_daily_tokens": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Per Automation Daily Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_tokens",
+          "per_automation_daily_tokens"
+        ],
+        "title": "AutomationBudgetUpdate",
+        "description": "The user's daily limits for unattended work, in tokens per UTC day; ``0`` means no limit."
+      },
+      "AutomationTemplate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "objective": {
+            "type": "string",
+            "title": "Objective"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateTool"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "definition_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "objective",
+          "kind",
+          "tools"
+        ],
+        "title": "AutomationTemplate",
+        "description": "One ready-made automation the user can start from."
+      },
+      "AutomationTemplateUse": {
+        "properties": {
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "title": "AutomationTemplateUse",
+        "description": "Start from a template."
+      },
+      "AutomationUsage": {
+        "properties": {
+          "definition_id": {
+            "type": "integer",
+            "title": "Definition Id"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "changed_runs": {
+            "type": "integer",
+            "title": "Changed Runs"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition_id",
+          "runs",
+          "llm_calls",
+          "input_tokens",
+          "output_tokens",
+          "changed_runs",
+          "estimated_cost"
+        ],
+        "title": "AutomationUsage",
+        "description": "What one automation's runs used over a range; trials are left out."
+      },
       "BackfillPreview": {
         "properties": {
           "mail_count": {
@@ -34808,6 +35828,36 @@
           "file"
         ],
         "title": "Body_upload_document_api_knowledge_uploads_post"
+      },
+      "BriefingCost": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "average_tokens": {
+            "type": "integer",
+            "title": "Average Tokens"
+          },
+          "average_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "average_tokens"
+        ],
+        "title": "BriefingCost",
+        "description": "What one morning briefing costs on average in the range; runs before per-run accounting are not counted."
       },
       "BriefingEmailWindow": {
         "type": "string",
@@ -38400,6 +39450,49 @@
         "title": "EventType",
         "description": "Enumeration for event logging types."
       },
+      "FollowUpStats": {
+        "properties": {
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled",
+            "default": 0
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "given_up": {
+            "type": "integer",
+            "title": "Given Up",
+            "default": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          }
+        },
+        "type": "object",
+        "title": "FollowUpStats",
+        "description": "Runs another run scheduled for itself, by how they ended."
+      },
       "GitHubIssueCreate": {
         "properties": {
           "repo": {
@@ -38978,6 +40071,54 @@
         "type": "object",
         "title": "InjectionClassifierUpdate",
         "description": "Turns the classifier on or off and sets its monthly token budget."
+      },
+      "InterruptedRunStats": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "default": 0
+          },
+          "recovered": {
+            "type": "integer",
+            "title": "Recovered",
+            "default": 0
+          },
+          "given_up": {
+            "type": "integer",
+            "title": "Given Up",
+            "default": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "retried_by_hand": {
+            "type": "integer",
+            "title": "Retried By Hand",
+            "default": 0
+          },
+          "recovery_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Rate"
+          }
+        },
+        "type": "object",
+        "title": "InterruptedRunStats",
+        "description": "Runs that needed more than one attempt or were queued again by hand, by how they ended."
       },
       "IssueCreate": {
         "properties": {
@@ -40111,6 +41252,17 @@
           "output_tokens": {
             "type": "integer",
             "title": "Output Tokens"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
           }
         },
         "type": "object",
@@ -40154,6 +41306,24 @@
       },
       "LlmUsageStats": {
         "properties": {
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          },
+          "briefing": {
+            "$ref": "#/components/schemas/BriefingCost",
+            "default": {
+              "runs": 0,
+              "average_tokens": 0
+            }
+          },
           "per_day": {
             "items": {
               "$ref": "#/components/schemas/LlmUsageDay"
@@ -41326,6 +42496,55 @@
         "title": "MailCardAnswer",
         "description": "What the user pressed on a mail card: the reply to send, as the card shows it, or ``None`` for Skip."
       },
+      "MailCorrectionStats": {
+        "properties": {
+          "corrected": {
+            "type": "integer",
+            "title": "Corrected",
+            "default": 0
+          },
+          "shown_as_important": {
+            "type": "integer",
+            "title": "Shown As Important",
+            "default": 0
+          },
+          "wrongly_shown": {
+            "type": "integer",
+            "title": "Wrongly Shown",
+            "default": 0
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed",
+            "default": 0
+          },
+          "shown_rightly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown Rightly Rate"
+          },
+          "found_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Rate"
+          }
+        },
+        "type": "object",
+        "title": "MailCorrectionStats",
+        "description": "How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``)."
+      },
       "MailDay": {
         "properties": {
           "date": {
@@ -41412,6 +42631,15 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "corrections": {
+            "$ref": "#/components/schemas/MailCorrectionStats",
+            "default": {
+              "corrected": 0,
+              "shown_as_important": 0,
+              "wrongly_shown": 0,
+              "missed": 0
+            }
           }
         },
         "type": "object",
@@ -43832,6 +45060,29 @@
         "title": "Provider",
         "description": "Enumeration for planner providers."
       },
+      "PushAction": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "action"
+        ],
+        "title": "PushAction",
+        "description": "A button pressed on a notification, with the token that notification carried."
+      },
       "PushConfig": {
         "properties": {
           "public_key": {
@@ -43879,6 +45130,13 @@
             "maximum": 23.0,
             "minimum": 0.0,
             "title": "Quiet End Hour"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Daily Limit",
+            "default": 30
           }
         },
         "type": "object",
@@ -43927,6 +45185,13 @@
             "maximum": 23.0,
             "minimum": 0.0,
             "title": "Quiet End Hour"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Daily Limit",
+            "default": 30
           },
           "timezone": {
             "type": "string",
@@ -45503,6 +46768,63 @@
             ],
             "title": "Next Attempt At"
           },
+          "skipped_occurrences": {
+            "type": "integer",
+            "title": "Skipped Occurrences",
+            "default": 0
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          },
+          "ended_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Reason"
+          },
+          "manual_retries": {
+            "type": "integer",
+            "title": "Manual Retries",
+            "default": 0
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls",
+            "default": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          },
+          "write_calls": {
+            "type": "integer",
+            "title": "Write Calls",
+            "default": 0
+          },
           "result": {
             "anyOf": [
               {
@@ -45567,6 +46889,19 @@
                 "type": "null"
               }
             ]
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost",
+            "description": "US dollars the run's tokens cost at the configured prices; ``None`` without a price for its model.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -45582,7 +46917,8 @@
           "completed_at",
           "last_error",
           "attempt_count",
-          "next_attempt_at"
+          "next_attempt_at",
+          "estimated_cost"
         ],
         "title": "RuntimeTriggerResponse",
         "description": "Safe user-scoped view of a durable trigger lifecycle record."
@@ -48535,6 +49871,30 @@
         "title": "TelegramStatus",
         "description": "The user's bot; ``pairing_code`` is shown only until the user's chat is linked."
       },
+      "TemplateTool": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "allowed"
+        ],
+        "title": "TemplateTool",
+        "description": "One toolbox a template uses."
+      },
       "ThreadClose": {
         "properties": {
           "close": {
@@ -49236,6 +50596,48 @@
         "type": "object",
         "title": "ToolPolicyUpdate",
         "description": "Change one capability's switches; an omitted field is left unchanged, ``None`` resets it.\n\n``unattended_allowed`` allows or turns off the capability in unattended\nruns. ``chat_mode`` (JAN-306) is the *In chat* switch of a\n``confirmation=\"required\"`` capability: ``\"ask\"`` (approve every call),\n``\"always\"`` (run without asking, JAN-359), or ``\"off\"`` (withheld from chat)."
+      },
+      "ToolUndoInfo": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "undone_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undone At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "tool_name",
+          "kind",
+          "expires_at"
+        ],
+        "title": "ToolUndoInfo",
+        "description": "One chat tool call the user can still take back, or has just taken back."
       },
       "TopicAutomation": {
         "properties": {
@@ -51550,6 +52952,17 @@
             "title": "Injection Suspected",
             "default": false
           },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
           "next_occurrence": {
             "anyOf": [
               {
@@ -51762,6 +53175,27 @@
             },
             "type": "array",
             "title": "Definitions"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStats",
+            "default": {
+              "scheduled": 0,
+              "completed": 0,
+              "given_up": 0,
+              "cancelled": 0,
+              "pending": 0
+            }
+          },
+          "interrupted": {
+            "$ref": "#/components/schemas/InterruptedRunStats",
+            "default": {
+              "runs": 0,
+              "recovered": 0,
+              "given_up": 0,
+              "cancelled": 0,
+              "pending": 0,
+              "retried_by_hand": 0
+            }
           }
         },
         "type": "object",

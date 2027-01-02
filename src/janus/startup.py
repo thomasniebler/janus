@@ -68,7 +68,7 @@ def _run_trigger_scheduler_tick(now=None) -> None:
     """
     # Imported lazily for the same reason as the handler factory below.
     from janus import builtin_triggers, delegation_runtime, trigger_definition_service
-    from janus.services import backup_service, janus_notes, retention
+    from janus.services import backup_service, janus_notes, retention, telegram_held
 
     db = database.SessionLocal()
     try:
@@ -88,6 +88,11 @@ def _run_trigger_scheduler_tick(now=None) -> None:
             janus_notes.deliver_due(db, now=now)
     except Exception:  # noqa: BLE001 - retried on the next poll
         logger.exception("Delivering the Secretary's notes failed")
+    try:
+        with database.SessionLocal() as db:
+            telegram_held.release(db)  # by the real clock, like the gate that held them
+    except Exception:  # noqa: BLE001 - retried on the next poll
+        logger.exception("Sending the held Telegram messages failed")
     try:
         retention.prune_due(database.SessionLocal)  # by the real clock, whatever `now` a caller passes
     except Exception:  # noqa: BLE001 - retried on the next pass

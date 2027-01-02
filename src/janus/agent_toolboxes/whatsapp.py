@@ -406,7 +406,7 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
     """Build ``notify_me_on_whatsapp`` for one unattended step of the run ``run_trigger_id``."""
     # Imported lazily: the service imports the Neonize adapter module.
     from janus import event_logger
-    from janus.services import secretary_service, vacation_service
+    from janus.services import notification_gate, secretary_service, vacation_service
     from janus.services.whatsapp_service import WhatsAppService
     from janus.workers.whatsapp import WhatsAppNotConnectedError
 
@@ -452,6 +452,20 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
         text = _checked_alert_text(message)
         if vacation_service.hold_alert(context.db, user_id, text, trigger_id=run_trigger_id, channel="WhatsApp"):
             return {"sent": False, "held": vacation_service.HELD_NOTE}
+        kind = notification_gate.kind_of_run(context.db, user_id, run_trigger_id)
+        verdict = notification_gate.verdict(context.db, user_id, kind)
+        if verdict != notification_gate.SEND:
+            notification_gate.hold(
+                context.db,
+                user_id,
+                channel="whatsapp",
+                kind=kind,
+                reason=verdict,
+                text=text,
+                origin=notification_gate.origin_of_run(context.db, user_id, run_trigger_id),
+                gathers=False,
+            )
+            return {"sent": False, "held": notification_gate.note(verdict)}
         used = secretary_service.whatsapp_alerts_of_run(context.db, user_id, run_trigger_id)
         used += vacation_service.has_queued_alert(context.db, user_id, run_trigger_id)
         if used >= secretary_service.MAX_WHATSAPP_ALERTS_PER_RUN:
@@ -478,6 +492,7 @@ def build_whatsapp_notify_tools(context: ToolContext, *, run_trigger_id: str | N
                 return {"sent": False, "queued": "WhatsApp is not connected; it is sent once it is"}
             raise ValueError("WhatsApp is not connected right now; use start_conversation instead") from error
         sent.origin_trigger_id = run_trigger_id
+        notification_gate.count(context.db, user_id)
         context.db.commit()
         if vacation_service.is_watch_run(context.db, run_trigger_id):
             vacation_service.record_alert(context.db, user_id, text, trigger_id=run_trigger_id, sent=True)

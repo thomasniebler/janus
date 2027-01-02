@@ -17,8 +17,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select
 
-from janus import models
+from janus import llm_costs, models
+from janus.builtin_triggers import BUILTIN_BRIEFING as BRIEFING_BUILTIN
+from janus.mail import correction_stats
 from janus.models_knowledge import KnowledgeSource, WikiPage
+from janus.services import run_reliability
 from janus.services.base import BaseService
 
 #: Ranges the Stats tab offers; anything else is rejected rather than clamped.
@@ -124,15 +127,22 @@ class StatsService(BaseService):
         by_surface: dict[str, Counter] = defaultdict(Counter)
         by_model: dict[str, Counter] = defaultdict(Counter)
         totals: Counter = Counter()
+        usages: dict[date, list[tuple[str | None, int, int]]] = defaultdict(list)
         for day, surface, model, calls, input_tokens, output_tokens, unreported, cached in rows:
             values = {"calls": calls, "input_tokens": input_tokens, "output_tokens": output_tokens}
             for bucket in (per_day[day], by_surface[surface], by_model[model], totals):
                 bucket.update(values)
             totals["unreported_calls"] += unreported
             totals["cached_input_tokens"] += cached
+            usages[day].append((model, input_tokens, output_tokens))
         keys = ("calls", "input_tokens", "output_tokens")
+        series = self._series(dates, per_day, keys)
+        for entry, day in zip(series, dates, strict=True):
+            entry["estimated_cost"] = llm_costs.total(usages[day])
         return {
-            "per_day": self._series(dates, per_day, keys),
+            "estimated_cost": llm_costs.total(usage for day in dates for usage in usages[day]),
+            "briefing": self._briefing_cost(user_id, dates[0]),
+            "per_day": series,
             "by_surface": [{"surface": name, **{k: c[k] for k in keys}} for name, c in sorted(by_surface.items())],
             "by_model": [
                 {"model": name, **{k: c[k] for k in keys}}
@@ -141,6 +151,27 @@ class StatsService(BaseService):
                 )
             ],
             "totals": {key: totals[key] for key in (*keys, "unreported_calls", "cached_input_tokens")},
+        }
+
+    def _briefing_cost(self, user_id: int, first_day: date) -> dict[str, Any]:
+        """What one morning briefing costs on average: its runs since ``first_day`` that called a model."""
+        runs, definition = models.RuntimeTrigger, models.TriggerDefinition
+        rows = self.db.execute(
+            select(runs.llm_model, runs.input_tokens, runs.output_tokens)
+            .join(definition, definition.id == runs.definition_id)
+            .where(
+                runs.user_id == user_id,
+                definition.builtin_key == BRIEFING_BUILTIN,
+                runs.llm_calls > 0,
+                runs.created_at >= datetime(first_day.year, first_day.month, first_day.day),
+            )
+        ).all()
+        tokens = sum(input_tokens + output_tokens for _model, input_tokens, output_tokens in rows)
+        cost = llm_costs.total(rows) if rows else None
+        return {
+            "runs": len(rows),
+            "average_tokens": round(tokens / len(rows)) if rows else 0,
+            "average_cost": round(cost / len(rows), 6) if cost is not None and rows else None,
         }
 
     @staticmethod
@@ -167,6 +198,7 @@ class StatsService(BaseService):
             "per_day": self._series(dates, counts, _MAIL_BUCKETS),
             "totals": {key: totals[key] for key in _MAIL_BUCKETS},
             "total": sum(totals.values()),
+            "corrections": correction_stats.summary(self.db, user_id, start, end),
         }
 
     def _triggers(self, user_id, start, end, dates, day_of) -> dict[str, Any]:
@@ -236,6 +268,7 @@ class StatsService(BaseService):
             "total": sum(totals.values()),
             "success_rate": _rate(totals["completed"], totals["completed"] + totals["failed"]),
             "definitions": sorted(definitions, key=lambda item: (-item["runs"], item["name"] or "")),
+            **run_reliability.summary(self.db, user_id, start, end),
         }
 
     def _count(self, statement) -> int:

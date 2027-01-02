@@ -307,7 +307,9 @@ def test_alerts_of_other_triggers_are_held(db, user, monkeypatch):
     """The Secretary's WhatsApp alert and an automation's Telegram message wait for the digest."""
     sent = _whatsapp_ready(db, user, monkeypatch)
     telegram: list[str] = []
-    monkeypatch.setattr(telegram_service, "send_to_owner", lambda _db, _user, text: telegram.append(text))
+    monkeypatch.setattr(
+        telegram_service, "send_to_owner", lambda _db, _user, text, **_gate: telegram.append(text) or "send"
+    )
     _period(db, user)
     context = ToolContext(db=db, user=user)
 

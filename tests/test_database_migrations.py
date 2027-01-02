@@ -3622,3 +3622,237 @@ def test_mail_conversations_migration_keeps_existing_mail_and_downgrades_cleanly
         assert not {"conversation_key", "corrected_at"} & columns
     finally:
         engine.dispose()
+
+
+def test_notification_gate_migration_keeps_stored_preferences_and_downgrades_cleanly(tmp_path):
+    """Preferences stored before the gate keep their quiet hours and get the default limit."""
+    database_url = f"sqlite:///{tmp_path / 'notification-gate.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e4a8c2f6b0d3")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('owner', 'x')"))
+            conn.execute(
+                text("INSERT INTO push_preferences (user_id, quiet_start_hour, quiet_end_hour) VALUES (1, 23, 6)")
+            )
+
+        command.upgrade(alembic_config, "c5e9a3f7d1b4")
+        with engine.connect() as conn:
+            kept = conn.execute(
+                text("SELECT quiet_start_hour, quiet_end_hour, daily_limit, sent_day, sent_count FROM push_preferences")
+            ).all()
+        held = {column["name"] for column in inspect(engine).get_columns("held_messages")}
+
+        command.downgrade(alembic_config, "e4a8c2f6b0d3")
+        columns = {column["name"] for column in inspect(engine).get_columns("push_preferences")}
+
+        assert kept == [(23, 6, 30, None, 0)]
+        assert held == set(models.HeldMessage.__table__.columns.keys())
+        assert not inspect(engine).has_table("held_messages")
+        assert not {"daily_limit", "sent_day", "sent_count"} & columns
+    finally:
+        engine.dispose()
+
+
+def test_skipped_occurrences_migration_keeps_stored_runs_and_downgrades_cleanly(tmp_path):
+    """Runs stored before the count was kept skipped nothing that is known."""
+    database_url = f"sqlite:///{tmp_path / 'skipped.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "c5e9a3f7d1b4")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, created_at, updated_at) VALUES ('t1', 'k1', 'briefing', 'scheduled',"
+                    " 'definition-schedule', '{}', 'completed', 1, 0, '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "d6f0b4a8c2e5")
+        with engine.connect() as conn:
+            kept = conn.execute(text("SELECT trigger_id, skipped_occurrences FROM runtime_triggers")).all()
+
+        command.downgrade(alembic_config, "c5e9a3f7d1b4")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0)]
+        assert "skipped_occurrences" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_trial_runs_migration_marks_stored_runs_as_real_and_downgrades_cleanly(tmp_path):
+    """Every run stored before trials existed was a real one."""
+    database_url = f"sqlite:///{tmp_path / 'trial.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "d6f0b4a8c2e5")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, created_at, updated_at) VALUES ('t1', 'k1',"
+                    " 'briefing', 'manual', 'definition-manual', '{}', 'completed', 1, 0, 0, '2027-01-01 07:00:00',"
+                    " '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "e7a1c5f9b3d6")
+        with engine.connect() as conn:
+            kept = conn.execute(text("SELECT trigger_id, dry_run FROM runtime_triggers")).all()
+
+        command.downgrade(alembic_config, "d6f0b4a8c2e5")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0)]
+        assert "dry_run" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_run_costs_migration_keeps_stored_runs_at_zero_and_downgrades_cleanly(tmp_path):
+    """What a run used before per-run accounting is unknown: it stays at zero, and the limits table comes and goes."""
+    database_url = f"sqlite:///{tmp_path / 'costs.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "e7a1c5f9b3d6")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, dry_run, created_at, updated_at) VALUES ('t1',"
+                    " 'k1', 'briefing', 'manual', 'definition-manual', '{}', 'completed', 1, 0, 0, 0,"
+                    " '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "f8b2d6a0c4e7")
+        with engine.begin() as conn:
+            kept = conn.execute(
+                text(
+                    "SELECT trigger_id, llm_calls, input_tokens, output_tokens, write_calls, llm_model"
+                    " FROM runtime_triggers"
+                )
+            ).all()
+            conn.execute(text("INSERT INTO automation_budgets (user_id) VALUES (1)"))
+            limits = conn.execute(
+                text("SELECT daily_tokens, per_automation_daily_tokens, notified_day FROM automation_budgets")
+            ).all()
+
+        command.downgrade(alembic_config, "e7a1c5f9b3d6")
+        inspector = inspect(engine)
+        columns = {column["name"] for column in inspector.get_columns("runtime_triggers")}
+
+        assert kept == [("t1", 0, 0, 0, 0, None)]
+        assert limits == [(0, 0, None)]
+        assert not columns & {"llm_calls", "input_tokens", "output_tokens", "write_calls", "llm_model"}
+        assert "automation_budgets" not in inspector.get_table_names()
+    finally:
+        engine.dispose()
+
+
+def test_ended_reason_migration_keeps_stored_runs_and_downgrades_cleanly(tmp_path):
+    """Runs given up on before the reason existed keep their error and get no reason."""
+    database_url = f"sqlite:///{tmp_path / 'reason.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "f8b2d6a0c4e7")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO runtime_triggers (trigger_id, idempotency_key, task_id, kind, source, payload, status,"
+                    " attempt_count, chain_depth, skipped_occurrences, dry_run, last_error, created_at, updated_at)"
+                    " VALUES ('t1', 'k1', 'briefing', 'scheduled', 'test', '{}', 'exhausted', 3, 0, 0, 0,"
+                    " 'no answer', '2027-01-01 07:00:00', '2027-01-01 07:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "a9c3e7b1d5f8")
+        with engine.connect() as conn:
+            kept = conn.execute(
+                text("SELECT trigger_id, status, last_error, ended_reason, manual_retries FROM runtime_triggers")
+            ).all()
+
+        command.downgrade(alembic_config, "f8b2d6a0c4e7")
+        columns = {column["name"] for column in inspect(engine).get_columns("runtime_triggers")}
+
+        assert kept == [("t1", "exhausted", "no answer", None, 0)]
+        assert not columns & {"ended_reason", "manual_retries"}
+    finally:
+        engine.dispose()
+
+
+def test_tool_undos_migration_adds_the_table_and_downgrades_cleanly(tmp_path):
+    """An existing database gets the undo table; one call id names one offer."""
+    database_url = f"sqlite:///{tmp_path / 'undo.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    offer = (
+        "INSERT INTO tool_undos (user_id, call_id, tool_name, kind, payload, expires_at)"
+        " VALUES (1, 'c1', 'create_local_task', 'task_created', '{}', '2027-01-01 07:10:00')"
+    )
+
+    try:
+        command.upgrade(alembic_config, "a9c3e7b1d5f8")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('u', 'x')"))
+
+        command.upgrade(alembic_config, "b0d4f8c2e6a9")
+        with engine.begin() as conn:
+            conn.execute(text(offer))
+            kept = conn.execute(text("SELECT call_id, undone_at, told, conversation_id FROM tool_undos")).all()
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(text(offer))
+
+        command.downgrade(alembic_config, "a9c3e7b1d5f8")
+
+        assert kept == [("c1", None, 0, None)]
+        assert "tool_undos" not in inspect(engine).get_table_names()
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT username FROM users")).all() == [("u",)]
+    finally:
+        engine.dispose()
+
+
+def test_corrected_from_migration_adds_the_column_and_keeps_existing_mail(tmp_path):
+    """Mail of an existing database has no first label; the column takes one and goes again on downgrade."""
+    database_url = f"sqlite:///{tmp_path / 'corrected-from.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "b0d4f8c2e6a9")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO emails (message_id, subject, priority) VALUES ('m1', 'Old', 'DIGEST')"))
+
+        command.upgrade(alembic_config, "c1e5a9d3f7b0")
+        with engine.begin() as conn:
+            before = conn.execute(text("SELECT subject, corrected_from FROM emails")).all()
+            conn.execute(text("UPDATE emails SET corrected_from = 'IMPORTANT' WHERE message_id = 'm1'"))
+
+        command.downgrade(alembic_config, "b0d4f8c2e6a9")
+
+        assert before == [("Old", None)]
+        assert "corrected_from" not in {column["name"] for column in inspect(engine).get_columns("emails")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT subject, priority FROM emails")).all() == [("Old", "DIGEST")]
+    finally:
+        engine.dispose()

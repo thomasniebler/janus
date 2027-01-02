@@ -49,6 +49,13 @@ class PushSubscriptionInfo(BaseModel):
     _utc = field_validator("created_at", "last_success_at")(_as_utc)
 
 
+class PushAction(BaseModel):
+    """A button pressed on a notification, with the token that notification carried."""
+
+    token: str = Field(min_length=20, max_length=2000)
+    action: str = Field(min_length=1, max_length=40)
+
+
 class PushTestResult(BaseModel):
     """The outcome of a test notification."""
 
@@ -68,6 +75,8 @@ class PushPreferences(BaseModel):
     #: Full hours on the user's clock; equal hours mean no quiet time.
     quiet_start_hour: int = Field(ge=0, le=23)
     quiet_end_hour: int = Field(ge=0, le=23)
+    #: The most notifications of a day, on all channels together; ``0`` means no limit.
+    daily_limit: int = Field(default=30, ge=0, le=200)
 
     model_config = {"from_attributes": True}
 

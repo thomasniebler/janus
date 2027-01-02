@@ -17,12 +17,28 @@ class MailDay(BaseModel):
     spam: int
 
 
+class MailCorrectionStats(BaseModel):
+    """How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``)."""
+
+    #: Mail the user moved to another label than the one Janus chose.
+    corrected: int = 0
+    shown_as_important: int = 0
+    #: Shown as important, moved away by the user.
+    wrongly_shown: int = 0
+    #: Not shown as important, moved there by the user.
+    missed: int = 0
+    #: Best case, ``None`` without such mail: uncorrected mail counts as sorted right.
+    shown_rightly_rate: float | None = None
+    found_rate: float | None = None
+
+
 class MailStats(BaseModel):
     """Mail received in the range."""
 
     per_day: list[MailDay]
     totals: dict[str, int]
     total: int
+    corrections: MailCorrectionStats = MailCorrectionStats()
 
 
 class TriggerDay(BaseModel):
@@ -55,6 +71,31 @@ class TriggerDefinitionStats(BaseModel):
     last_run_at: datetime
 
 
+class FollowUpStats(BaseModel):
+    """Runs another run scheduled for itself, by how they ended."""
+
+    scheduled: int = 0
+    completed: int = 0
+    given_up: int = 0
+    cancelled: int = 0
+    pending: int = 0
+    #: completed / (completed + given up); ``None`` when none has ended by itself.
+    completion_rate: float | None = None
+
+
+class InterruptedRunStats(BaseModel):
+    """Runs that needed more than one attempt or were queued again by hand, by how they ended."""
+
+    runs: int = 0
+    recovered: int = 0
+    given_up: int = 0
+    cancelled: int = 0
+    pending: int = 0
+    retried_by_hand: int = 0
+    #: recovered / (recovered + given up); ``None`` when none has ended.
+    recovery_rate: float | None = None
+
+
 class TriggerStats(BaseModel):
     """Trigger runs in the range, per day and per definition."""
 
@@ -63,6 +104,8 @@ class TriggerStats(BaseModel):
     total: int
     success_rate: float | None
     definitions: list[TriggerDefinitionStats]
+    follow_ups: FollowUpStats = FollowUpStats()
+    interrupted: InterruptedRunStats = InterruptedRunStats()
 
 
 class MemoryDay(BaseModel):
@@ -136,6 +179,16 @@ class LlmUsageDay(BaseModel):
     calls: int
     input_tokens: int
     output_tokens: int
+    #: US dollars at the configured prices; ``None`` when a model used that day has no price.
+    estimated_cost: float | None = None
+
+
+class BriefingCost(BaseModel):
+    """What one morning briefing costs on average in the range; runs before per-run accounting are not counted."""
+
+    runs: int
+    average_tokens: int
+    average_cost: float | None = None
 
 
 class LlmUsageSurface(BaseModel):
@@ -162,6 +215,9 @@ class LlmUsageStats(BaseModel):
     ``totals.cached_input_tokens`` is the part of the input the provider read from its prompt cache.
     """
 
+    #: US dollars for the whole range; ``None`` when a model that was used has no configured price.
+    estimated_cost: float | None = None
+    briefing: BriefingCost = BriefingCost(runs=0, average_tokens=0)
     per_day: list[LlmUsageDay]
     by_surface: list[LlmUsageSurface]
     by_model: list[LlmUsageModel]

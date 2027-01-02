@@ -32,7 +32,7 @@ from __future__ import annotations
 import html
 import re
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -46,6 +46,13 @@ from janus.time_utils import to_naive_utc
 from janus.trigger_approval import approval_fingerprint, proposal_conflict, runnable_filter
 from janus.trigger_events import TriggerEvent, parse_event
 from janus.trigger_run_settings import RUN_LIMIT_FIELDS, validate_model_choice, validate_run_limits
+from janus.trigger_schedules import (
+    SCHEDULE_DAILY,
+    SCHEDULE_INTERVAL,
+    SCHEDULE_ONCE,
+    compute_next_run,
+    occurrences_between,
+)
 from janus.trigger_service import CANCELLABLE_TRIGGER_STATUSES, enqueue_trigger
 from janus.triggers import TriggerEnvelope, TriggerKind
 
@@ -53,12 +60,6 @@ from janus.triggers import TriggerEnvelope, TriggerKind
 #: definition's own ``tool_ids`` and the owner's tool policy are the fence.
 AUTOMATION_TASK_MODE = "automation"
 
-SCHEDULE_DAILY = "daily"
-SCHEDULE_INTERVAL = "interval"
-#: A single occurrence at ``schedule["at"]`` (UTC ISO-8601). Only Janus's own
-#: chat follow-ups (``origin == "agent"``) use it (JAN-257); the scheduler never
-#: enqueues it, because its one run is enqueued when the follow-up is created.
-SCHEDULE_ONCE = "once"
 MIN_INTERVAL_MINUTES = 5
 MAX_INTERVAL_MINUTES = 7 * 24 * 60
 _TIME_PATTERN = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
@@ -131,27 +132,6 @@ def validate_tool_ids(tool_ids: Iterable[str], known_tool_ids: Iterable[str]) ->
     if unknown:
         raise TriggerDefinitionError(f"unknown tool ids: {', '.join(unknown)}")
     return cleaned
-
-
-def compute_next_run(kind: str, schedule: Mapping[str, Any] | None, tz_name: str, after: datetime) -> datetime | None:
-    """Return the first occurrence strictly after ``after`` (naive UTC), or ``None`` if not scheduled."""
-    if kind != models.TriggerDefinitionKind.SCHEDULE.value or not schedule or schedule["type"] == SCHEDULE_ONCE:
-        return None
-    after_utc = _utc_aware(after)
-    if schedule["type"] == SCHEDULE_INTERVAL:
-        return to_naive_utc(after_utc + timedelta(minutes=int(schedule["minutes"])))
-    zone = ZoneInfo(tz_name)
-    hour, minute = (int(part) for part in schedule["time"].split(":"))
-    local_after = after_utc.astimezone(zone)
-    days = set(schedule.get("days") or range(7))
-    for offset in range(0, 8):
-        day = (local_after + timedelta(days=offset)).date()
-        if day.weekday() not in days:
-            continue
-        candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone)
-        if candidate > local_after:
-            return to_naive_utc(candidate)
-    return None
 
 
 def _default_known_tool_ids() -> list[str]:
@@ -536,9 +516,10 @@ def run_definition_now(
 def run_due_schedules(db: Session, *, now: datetime | None = None) -> list[models.RuntimeTrigger]:
     """Enqueue every enabled schedule definition whose ``next_run_at`` has passed.
 
-    Only the most recent missed occurrence is run after downtime: a daily
-    briefing missed for three days fires once, not three times. While the owner
-    is on vacation, the briefing, digest and secretary skip their occurrences.
+    After downtime a schedule runs once: a daily briefing missed for three days
+    fires once, not three times, and the run records how many occurrences it
+    stands for (``skipped_occurrences``). While the owner is on vacation, the
+    briefing, digest and secretary skip their occurrences.
     """
     moment = _utc_aware(now or datetime.now(UTC))
     due = list(
@@ -568,6 +549,10 @@ def run_due_schedules(db: Session, *, now: datetime | None = None) -> list[model
             source="definition-schedule",
             created_at=occurrence,
         )
+        if not duplicate:
+            record.skipped_occurrences = occurrences_between(
+                definition.kind, definition.schedule, definition.timezone, occurrence, moment
+            )
         definition.next_run_at = compute_next_run(definition.kind, definition.schedule, definition.timezone, moment)
         db.commit()
         if not duplicate:

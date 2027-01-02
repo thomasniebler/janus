@@ -197,6 +197,50 @@ export const formatDuration = (from?: string | null, to?: string | null): string
 export const formatAttempts = (count: number): string =>
   `${count} attempt${count === 1 ? '' : 's'}`;
 
+/** What a trial run says about itself. */
+export const TRIAL_NOTE = 'Trial run: nothing was changed. Tools that would change something were only recorded.';
+
+/** Tokens in short form: 950, 12k, 1.4M. */
+export const formatTokens = (value: number): string => {
+  if (value >= 1_000_000) return (value / 1_000_000).toFixed(1) + 'M';
+  return value >= 10_000 ? Math.round(value / 1000) + 'k' : String(value);
+};
+
+/** An estimated cost in US dollars; small amounts keep enough digits to say something. */
+export const formatCost = (value: number | null | undefined): string | null => {
+  if (value === null || value === undefined) return null;
+  if (value === 0) return '$0';
+  return 'about $' + value.toFixed(value < 0.01 ? 4 : 2);
+};
+
+type RunUsage = { llm_calls?: number; input_tokens?: number; output_tokens?: number; write_calls?: number; estimated_cost?: number | null };
+
+const counted = (count: number, word: string): string => count + ' ' + word + (count === 1 ? '' : 's');
+
+/** What a run used and whether it called tools that can change something; `null` for a run that called no model. */
+export const formatRunUsage = (run: RunUsage): string | null => {
+  const calls = run.llm_calls ?? 0;
+  if (!calls) return null;
+  const writes = run.write_calls ?? 0;
+  const parts = [
+    counted(calls, 'model call'),
+    formatTokens((run.input_tokens ?? 0) + (run.output_tokens ?? 0)) + ' tokens',
+    formatCost(run.estimated_cost),
+    writes ? counted(writes, 'writing tool call') : 'only read',
+  ];
+  return parts.filter(Boolean).join(' · ');
+};
+
+/** The most skipped occurrences the server counts. */
+const MAX_COUNTED_SKIPS = 500;
+
+/** What a run says about the scheduled occurrences it stands for; `null` when it skipped none. */
+export const formatSkipped = (count: number | null | undefined): string | null => {
+  if (!count) return null;
+  if (count >= MAX_COUNTED_SKIPS) return `More than ${MAX_COUNTED_SKIPS} scheduled runs were skipped while Janus was not running.`;
+  return `${count} scheduled run${count === 1 ? ' was' : 's were'} skipped while Janus was not running.`;
+};
+
 export interface LifecycleStep {
   key: 'created' | 'claimed' | 'completed' | 'retry';
   label: string;

@@ -62,6 +62,30 @@ are on at first:
 | **Due tasks** | a task reaches its due time; a task with only a date is announced in the morning |
 | **Important mail** | new mail is rated as important and passes your sender and keyword filters |
 
+### Answer from the notification
+
+Some notifications carry buttons, so you can answer without opening Janus:
+
+| Notification | Buttons |
+|---|---|
+| A question with one or two answers | The answers, and **Skip** where the device has room for a third button |
+| A tool call that waits for your approval | **Deny** |
+
+Pressing a button answers at once; Janus goes on with the thread as if you had
+answered there. A question with more answers, and everything else, opens in
+Janus as before.
+
+Three things to know:
+
+- Allowing a tool call is not offered on a notification. A notification shows
+  a title, not what exactly would be sent or changed, so you allow it in Janus,
+  where you see the request.
+- Most browsers show two buttons. On an iPhone or iPad, notifications of a web
+  app show no buttons at all; there a tap opens the item.
+- A button works for a day, and only on a device that is still in your list.
+  If the answer no longer counts, for example because you already answered on
+  another device, the item opens instead.
+
 Tapping a notification opens the item in Janus. When more than three items
 arrive at once, you get one notification with the count instead. Items that
 were already waiting when you turned notifications or a switch on are not
@@ -82,6 +106,22 @@ first). Janus catches up in the first minute afterwards. The line below the two
 fields names the time zone in use. It is the one of your coach or, without a
 coach, of your morning briefing. The same hour in both fields means no quiet
 time.
+
+The quiet hours also hold for the Telegram and WhatsApp messages your
+automations send you. A message from that time is not lost. It opens a
+conversation, so it shows under **Waiting for you**, and Telegram brings
+everything that was held in one message once the quiet hours are over. Three
+things come through at any hour: a conversation an automation marked as urgent,
+the answer to a Telegram message you just wrote yourself, and the alert of the
+urgent check during a vacation.
+
+### At most per day
+
+**At most per day** limits how many notifications reach you in one day, on all
+channels together (30 at first; **No limit** switches it off). One notification
+counts once, however many of your devices show it. What goes over the limit
+waits like a message in the quiet hours and arrives the next day. Urgent
+messages are not held back by the limit.
 
 During a [vacation](planner.md#vacation-mode) nothing is sent either. Items from
 that time are not announced afterwards; the vacation digest is.

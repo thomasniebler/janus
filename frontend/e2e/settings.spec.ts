@@ -165,6 +165,11 @@ test.describe('Settings page', () => {
     // JAN-408: LLM token usage by surface and model.
     await expect(page.getByRole('heading', { name: 'LLM usage' })).toBeVisible();
     await expect(page.getByTestId('stat-Model calls')).toBeVisible();
+    // What the model calls cost, and how well unattended runs carry themselves.
+    await expect(page.getByTestId('stat-Estimated cost')).toBeVisible();
+    await expect(page.getByTestId('stat-Per morning briefing')).toBeVisible();
+    await expect(page.getByTestId('stat-Follow-ups completed')).toBeVisible();
+    await expect(page.getByTestId('stat-Interrupted runs recovered')).toBeVisible();
 
     const statsRequest = page.waitForRequest((request) => request.url().includes('/api/stats') && request.url().includes('days=7'));
     await page.getByRole('button', { name: '7 days' }).click();
@@ -908,18 +913,24 @@ test.describe('Automations (JAN-224)', () => {
     await expect(run).toHaveAttribute('data-kind', 'manual');
     await expect(run.getByTestId('trigger-status-badge')).toHaveText('Queued');
 
-    // Recent runs lists it too, and filtering by the definition keeps only it.
+    // A trial is queued as a run of its own and says so.
+    await card.getByRole('button', { name: 'Try it' }).click();
+    await expect(run).toHaveCount(2);
+    await expect(card.getByTestId('trigger-trial-note')).toHaveCount(1);
+    await expect(card.getByTestId('trigger-trial-note')).toContainText('Trial run: nothing was changed.');
+
+    // Recent runs lists them too, and filtering by the definition keeps only them.
     const history = page.locator('[data-ui-section="trigger_runs"]');
     await history.getByRole('combobox', { name: 'Filter runs by automation' }).selectOption({ label: name });
-    await expect(history.getByTestId('trigger-widget')).toHaveCount(1);
-    await expect(history.getByTestId('trigger-widget')).toHaveAttribute('data-status', 'queued');
-    await expect(history.getByTestId('trigger-widget').getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(history.getByTestId('trigger-widget')).toHaveCount(2);
+    await expect(history.locator('[data-testid="trigger-widget"][data-status="queued"]')).toHaveCount(2);
+    await expect(history.getByTestId('trigger-widget').getByRole('button', { name, exact: true })).toHaveCount(2);
 
-    // Disabling the definition cancels its pending run.
+    // Disabling the definition cancels its pending runs.
     await card.getByRole('checkbox', { name: `Enable ${name}` }).click();
     await expect(card.getByText('Disabled', { exact: true })).toBeVisible();
-    await expect(history.getByTestId('trigger-widget')).toHaveAttribute('data-status', 'cancelled');
-    await expect(history.getByTestId('trigger-status-badge')).toHaveText('Cancelled');
+    await expect(history.locator('[data-testid="trigger-widget"][data-status="cancelled"]')).toHaveCount(2);
+    await expect(history.getByTestId('trigger-status-badge')).toHaveText(['Cancelled', 'Cancelled']);
 
     // Deleting asks first; Cancel keeps the trigger.
     await card.getByRole('button', { name: `Delete ${name}` }).click();
@@ -942,6 +953,23 @@ test.describe('Automations (JAN-224)', () => {
     const runs = await (await page.request.get(`/api/runtime/definitions/${successorId}/runs`)).json();
     expect(runs).toEqual([]);
     await api(page, 'delete', `/api/runtime/definitions/${successorId}`);
+  });
+
+  test('sets a daily limit for automations and keeps it', async ({ page }) => {
+    await page.goto('/automations');
+    const costs = page.getByTestId('automation-costs');
+    await expect(costs.getByTestId('automation-used-today')).toHaveText('Used today: 0 tokens. Days follow UTC.');
+    await expect(costs).toContainText('No automation ran in the last 30 days.');
+    const save = costs.getByRole('button', { name: 'Save limits' });
+    await expect(save).toBeDisabled();
+
+    await costs.getByLabel('All automations, tokens per day').fill('200000');
+    await save.click();
+    await expect(costs.getByTestId('automation-used-today')).toHaveText('Used today: 0 tokens of 200k. Days follow UTC.');
+
+    await page.reload();
+    await expect(page.getByTestId('automation-costs').getByLabel('All automations, tokens per day')).toHaveValue('200000');
+    await expect(page.getByTestId('automation-costs').getByLabel('Each automation, tokens per day')).toHaveValue('0');
   });
 
   test('creates a recurring schedule trigger with its next run, which disabling clears', async ({ page }) => {

@@ -365,6 +365,9 @@ export const triggerDefinitionApi = {
     parseResponse(rt.triggerDefinitionSchema)(api.patch(`${DEFINITIONS}/${id}`, data)),
   delete: (id: number) => api.delete(`${DEFINITIONS}/${id}`),
   run: (id: number): Parsed<RuntimeTrigger> => parseResponse(rt.runtimeTriggerSchema)(api.post(`${DEFINITIONS}/${id}/run`)),
+  /** A trial: reading tools run, every other tool only records what it was called with. */
+  tryOut: (id: number): Parsed<RuntimeTrigger> =>
+    parseResponse(rt.runtimeTriggerSchema)(api.post(`${DEFINITIONS}/${id}/run`, undefined, { params: { dry_run: true } })),
   runs: (id: number, limit: number = 10): Parsed<RuntimeTrigger[]> =>
     parseResponse(rt.runtimeTriggerListSchema)(api.get(`${DEFINITIONS}/${id}/runs`, { params: { limit } })),
   /** Automations Janus suggested (JAN-235), newest first; omit `status` for all of them. */

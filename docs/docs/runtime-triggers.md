@@ -41,13 +41,67 @@ Click **New automation** and fill in:
     - **Daily at a time**, optionally on selected weekdays, in a timezone you choose.
     - **Every N minutes**, from 5 minutes to 7 days.
 
-    If Janus was down when a run was due, only the most recent missed
-    occurrence runs once it is back. A briefing missed for three days fires
-    once.
+    If Janus was down when runs were due, the automation runs once when it
+    is back. A briefing missed for three days fires once. That run says in the
+    run list how many scheduled runs were skipped.
 - **Event**: one run per event. Pick a **Subsystem**, then one of its events.
   The editor lists the payload fields each run receives.
 
 **Run now** works for every automation.
+
+### Try it first
+
+**Try it** runs one of your own automations once without changing anything.
+Tools that only read work as usual: mail, calendar, tasks, the web. Every
+other tool is not run. It records what it was called with instead, so nothing
+is sent, created, changed or deleted, and Janus starts no conversation with
+you. The run appears in the run list marked **Trial run**, and its result
+lists each skipped call, for example
+`Would have run: send_email {"subject": "Status", "to": ["boss@example.com"]}`.
+
+A trial is as close to a real run as it can be, with three limits:
+
+- Tools that both read and write, such as memory and topics, are recorded as
+  a whole, so a trial does not read through them.
+- The model decides again on every run. A real run can turn out differently.
+- Built-in automations cannot be tried. They do work of their own before and
+  after the model.
+
+### Cost and limits
+
+Every run shows what it used under its result: how many times it called the
+model, how many tokens that took, and how many of its tool calls went to tools
+that can send, create, change or delete something. A run without such a call
+says **only read**. Tools that both read and write, such as memory and topics,
+count as writing even when a call only read.
+
+The **Cost and limits** card on the Automations page sums this up per
+automation for the last 7, 30 or 90 days: runs, runs with writing tools,
+tokens, and the estimated cost. Trial runs are not counted. Runs from before
+this counting existed count as runs with no tokens.
+
+A cost in dollars appears only when the person who runs your Janus has set the
+prices of the models in use
+([`llm_prices`](configuration.md#workers-chat-and-tools)). Without a price
+Janus shows tokens and no cost, rather than a cost that is too low.
+**Settings → Stats** shows the estimated cost per day and what one morning
+briefing costs on average.
+
+The same card sets two daily limits, in tokens, both off at first (`0`):
+
+- **All automations** together: once the day's unattended work has used this
+  many tokens, further runs of that day are skipped.
+- **Each automation** on its own.
+
+A skipped run appears in the run list with the reason, and Janus tells you
+once per day under **Waiting for you**. The next day the automations run
+again. Three things to know:
+
+- The limit is checked before a run starts. The run that crosses the limit
+  finishes, so a day can end somewhat above it.
+- Runs you start yourself with **Run now** or **Try it** always run.
+- A day is a UTC day. The limit counts for built-in automations too,
+  including the morning briefing and the checks of vacation mode.
 
 ## Event catalog
 
@@ -157,8 +211,8 @@ Notes:
 
 ## Running and history
 
-Each automation has an enabled toggle, **Run now**, **Edit**, **Runs**
-(its run history) and **Delete**. Switching an automation off, or deleting it,
+Each automation has an enabled toggle, **Run now**, **Try it** (your own
+automations only), **Edit**, **Runs** (its run history) and **Delete**. Switching an automation off, or deleting it,
 cancels its queued and retry-waiting runs. A run already in progress finishes.
 
 **Recent runs**, at the bottom of the page, lists every run. Filter it by
@@ -216,14 +270,64 @@ Deleted runs leave the list. Choose the status **Cancelled** to see them.
 
 ## Retries
 
-A failed run is retried automatically, from scratch, up to
-`runtime_trigger_max_attempts` attempts (default 3). By default the retry
-starts on the next worker poll. A positive
-`runtime_trigger_retry_backoff_seconds` adds an exponential delay between
-attempts.
+A failed run is tried again automatically, from the start, up to
+`runtime_trigger_max_attempts` attempts (default 3). Janus waits between
+attempts: about `runtime_trigger_retry_backoff_seconds` (default 30) after the
+first failure and twice as long after each further one, at most 15 minutes.
+The exact wait varies a little, so that runs which failed together do not all
+come back at the same moment. `0` retries on the next worker poll.
 
-A failure that a retry cannot fix (a malformed request, or a one-time automation
-that named a tool it may not use) goes straight to `exhausted`.
+Only failures that another attempt can fix are tried again: a timeout, a lost
+connection, a rate limit, an error on the provider's side, and any error Janus
+does not know. A failure that would repeat goes straight to `exhausted`: a
+tool the run may not use, a malformed request, or a provider that rejects the
+key or the request.
+
+A run that ends `exhausted` says why under its error:
+
+| It says | Meaning |
+|---|---|
+| **Gave up after 3 attempts.** | Every attempt failed; the error shown is the last one. |
+| **Not tried again: another attempt would fail the same way.** | The failure would repeat. Fix the cause first. |
+| **Skipped, not failed: nothing was attempted.** | A [daily limit](#cost-and-limits) was reached. |
+
+**Try again** on such a run queues it once more with a fresh set of attempts.
+It starts from the beginning, so tools that earlier attempts already ran can
+run again; a mail that was sent before the failure is sent a second time.
+A run whose automation is switched off or deleted cannot be tried again.
+
+If Janus itself stops while a run is in progress, for example on a restart,
+the run is not lost. It shows as running for up to five minutes and is then
+taken up again as a further attempt. The same limit applies: a step that was
+interrupted starts over.
+
+## Start from a template
+
+**Start from a template** on the Automations page lists ready-made
+automations. Only templates whose services you have connected are shown: the
+mail template needs a mailbox, the calendar ones a calendar.
+
+| Template | Runs | What it does | Tools |
+| --- | --- | --- | --- |
+| Follow up on unanswered mail | weekdays at 08:00 | Finds important mail you still owe an answer and your own questions nobody answered, and opens one chat with what to do next | Core, Read mail, Memory, Start conversations |
+| Prepare tomorrow's meetings | weekdays at 18:00 | Reads tomorrow's calendar, recent mail and memory, and writes a briefing per meeting as the run's result | Core, Calendar, Read mail, Memory |
+| The week ahead | Mondays at 07:30 | Lists overdue tasks, tasks due this week, crowded days and one suggestion | Core, Read your tasks, Calendar |
+| Warn me about calendar clashes | when a new calendar event appears, at most 10 times an hour | Opens a chat only when the new event overlaps another one | Core, Calendar, Start conversations |
+
+**Use this template** does not start anything. It adds the automation to
+**Suggested automations**, marked *From a template*, where you read the whole
+objective, see every tool and approve, edit or reject it like an automation
+Janus drafted (see below). A tool you switched off for automations has its
+own **Allow** checkbox there, unticked. The times are in your browser's
+timezone; change them with **Edit then approve**.
+
+No template sends mail, changes the calendar or changes a task. The mail
+template proposes answers in a chat; a reply leaves only when you press
+**Send reply** on its card there.
+
+While a template waits for your review or is approved, its row says so and
+cannot be added a second time. After you rejected or deleted it, you can use
+it again.
 
 ## Automations Janus proposes
 

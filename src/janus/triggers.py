@@ -50,6 +50,10 @@ class TerminalTriggerError(Exception):
     """
 
 
+class SkippedRunError(TerminalTriggerError):
+    """The run was not attempted at all (a daily limit was reached); it is skipped, not failed."""
+
+
 class InvalidTriggerPayloadError(TerminalTriggerError, ValueError):
     """The trigger's (user- or model-authored) payload cannot be executed as given."""
 
@@ -140,6 +144,7 @@ class TriggerDispatcher:
 
 __all__ = [
     "InvalidTriggerPayloadError",
+    "SkippedRunError",
     "TerminalTriggerError",
     "TriggerDispatchResult",
     "TriggerDispatchStatus",

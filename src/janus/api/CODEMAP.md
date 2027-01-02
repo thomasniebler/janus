@@ -5,7 +5,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 
 | Routers | Look next |
 | --- | --- |
-| `auth.py`, `character.py`, `chat_questions.py`, `conversations.py`, `dashboard.py`, `desktop.py`, `inbox.py`, `waiting.py`, `push.py`, `emails.py`, `errors.py`, `events.py`, `memory.py`, `topics.py`, `topic_notes.py` (notes on a topic), `artifacts.py`, `stats.py`, `year_review.py`, `docs.py`, `github.py`, `linear.py`, `web_search.py`, `speech.py`, `self_evolution.py`, `telegram.py`, `whatsapp.py`, `webhooks.py`, `wiki.py`, `a2a.py`, `runtime_tasks.py` | like-named service; auth also `../security.py` |
+| `auth.py`, `character.py`, `chat_questions.py`, `conversations.py`, `dashboard.py`, `desktop.py`, `inbox.py`, `waiting.py`, `push.py`, `tool_undos.py`, `emails.py`, `errors.py`, `events.py`, `memory.py`, `topics.py`, `topic_notes.py` (notes on a topic), `artifacts.py`, `stats.py`, `year_review.py`, `docs.py`, `github.py`, `linear.py`, `web_search.py`, `speech.py`, `self_evolution.py`, `telegram.py`, `whatsapp.py`, `webhooks.py`, `wiki.py`, `a2a.py`, `runtime_tasks.py` | like-named service; auth also `../security.py` |
 | `chat_attachments.py` | `../services/chat_attachments.py` (files attached to chat messages) |
 | `suggestions.py` | `../services/suggestion_counts.py` (counts in the navigation) |
 | `chat_episodes.py` | `../services/chat_episodes.py` |
@@ -17,7 +17,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `coaches.py` | `../services/coach_service.py`, `../services/coach_rhythm.py` |
 | `polar.py` | `../services/watch_service.py`, `../services/coach_watch.py` (a coach's Polar watch) |
 | `connections.py` | `../services/connect_providers.py` (OAuth connect) |
-| `runtime_triggers.py`, `trigger_definitions.py` | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
+| `runtime_triggers.py`, `trigger_definitions.py`, `automation_templates.py` (`../automation_templates.py`) | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
 | `tools.py` | `../services/mcp_service.py`, `../tool_policy.py` |
 | `knowledge.py` | `../services/knowledge_*.py` |
 | `search.py` (the web app's search field) | `../services/find.py` |

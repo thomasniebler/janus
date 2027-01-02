@@ -23,7 +23,7 @@ This page specifies what the model may see and do, and the fences that hold when
 - **Model listing.** `POST /api/planner/llm-models` and `POST /api/planner/test-llm` are admin-only, take draft keys in the body, use short timeouts without redirects, never send a stored key to a different draft base URL, and never echo key material.
 - **Embeddings** (`ollama`, `openai`, `gemini`) reuse the matching chat provider's credentials. Every embedding call has a 30 s hard deadline enforced by Janus (`DeadlineEmbeddings`), because not every provider SDK honours a timeout option, and at most 8 calls run at once process-wide (an abandoned call keeps its slot until the provider answers, so a persistent outage fails fast instead of piling up threads); a slow call fails and callers fall back (keyword search, retry on the next index pass). Embeddings are stored unencrypted, because search needs them.
 - **Images** stay off until an admin sets `image_provider` (`openai`, `gemini`, `openrouter`).
-- **Usage.** `llm_usage.py` counts calls and tokens per user, UTC day, surface (`chat`, `trigger`, `delegated`, `other`) and model in `llm_usage_days`, and of the input tokens how many the provider read from its prompt cache (`cached_input_tokens`). There is no cost tracking.
+- **Usage.** `llm_usage.py` counts calls and tokens per user, UTC day, surface (`chat`, `trigger`, `delegated`, `other`) and model in `llm_usage_days`, and of the input tokens how many the provider read from its prompt cache (`cached_input_tokens`). While a trigger run works (`llm_usage.usage_run`), each call is also added to that run's row. Cost is an estimate from configured prices, see [Cost and daily limits](background-workers-runtime.md#cost-and-daily-limits).
 - **Prompt cache.** The fixed part of a chat prompt (tools, rules, character, memory index, skill index) is the same from message to message; what changes per message (time, page, skipped questions) rides the user message. OpenAI-style providers cache such a prefix by themselves. Requests to the Anthropic API carry a cache marker (`claude_client_kwargs` in `services/llm_reasoning.py`), so the tools, the rules and the earlier rounds of a reply are read from the cache; another Anthropic-compatible base URL gets no marker. Tools chosen per message still change the prefix when the choice changes.
 
 ### Reasoning level
@@ -130,6 +130,16 @@ Every unattended run (ad-hoc `trigger`, definition `automation`, `delegated` chi
 **Approvals wait, and cover one call.** A request is stored in `chat_approvals` with the call's exact arguments (encrypted). When the user approves it after its reply ended, `parked_approvals.py` runs that tool with those stored arguments, once, and the model cannot change them. The tool is rebuilt through `RuntimeAdapter`, so a toolbox switched *Off* in the meantime is refused. Only the web session of the owner can answer; device tokens and text in a chat cannot. The result reaches the model as untrusted content if the tool's output is.
 
 **Approval cards show the whole call.** A card shows each string argument up to 24,000 characters and all arguments up to 48,000 (`tool_call_events.APPROVAL_*_MAX_CHARS`). A call whose arguments do not fit is refused without a card (`too_long_to_show`), so the user never approves a call they cannot see in full.
+
+## Trial runs
+
+A trial (`RuntimeTrigger.dry_run`) runs an automation to show what it would do.
+
+- **Only reading toolboxes run.** `RuntimeAdapter.prepare_step(dry_run=True)` builds the real tools only for entries with `operation="read"`, the rule a delegated child is narrowed by. Every other confirmed entry (`write`, `mixed`, `admin`, `delete`) gets `guarded_tools.dry_run_stub`: the call is recorded and answers `TRIAL RUN: ... was not run`. A mixed toolbox is recorded as a whole, reads included.
+- **Nothing is lifted.** The tool switch, the locks, the recipient check and injection escalation apply as in a real run. A tool the owner switched off still answers `BLOCKED` and is listed as refused, so a trial also shows what a real run would be refused.
+- **The flag is the server's.** `dry_run` is set in the insert that queues the run (`trigger_service.enqueue_trigger`), only by `trial_runs.start()`, and read back from the run's row. A payload can neither ask for a trial nor end one.
+- **Own automations only.** A built-in prepares and delivers around the model, so a trial of one would still act: the service refuses it, and the runtime fails such a row without running it.
+- **What is stored.** The result starts with `Trial run: nothing was changed.` and lists each recorded call as `Would have run: <tool> <arguments>`: arguments the model gave, credential-like fields redacted (`tool_call_events.redact`), cut to 400 characters. A trial does not set the automation's last run.
 
 ## Recipient check
 

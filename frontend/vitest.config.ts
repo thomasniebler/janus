@@ -9,7 +9,10 @@ export default mergeConfig(
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       css: true,
-      isolate: false,
+      // Every test file gets its own modules. Shared modules ran the suite in a quarter of the time, but a
+      // component one file loaded with the real API stayed bound to it for the files after it, so tests
+      // failed depending on which files shared a worker.
+      isolate: true,
       // Coverage (JAN-261): every production source file counts, imported by a test or
       // not; tests, stories, fixtures, test helpers and generated types do not.
       coverage: {

@@ -205,7 +205,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS", "runtime_trigger_max_attempts"),
     )
     runtime_trigger_retry_backoff_seconds: float = Field(
-        default=0,
+        default=30,
         ge=0,
         validation_alias=AliasChoices(
             "JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS", "runtime_trigger_retry_backoff_seconds"
@@ -323,6 +323,11 @@ class Settings(BaseSettings):
     coding_agents_env_passthrough: list[str] = Field(
         default_factory=list,
         validation_alias=AliasChoices("JANUS_CODING_AGENTS_ENV_PASSTHROUGH", "coding_agents_env_passthrough"),
+    )
+    #: Prices for the cost estimate, per ``provider/model`` label: US dollars for a million input and a million
+    #: output tokens, e.g. ``{"openai/gpt-x": [1.25, 10]}``. A model without a price shows tokens only.
+    llm_prices: dict[str, list[float]] = Field(
+        default_factory=dict, validation_alias=AliasChoices("JANUS_LLM_PRICES", "llm_prices")
     )
     coding_agents_commands: dict[str, list[str]] = Field(
         default_factory=dict,

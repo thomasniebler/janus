@@ -24,6 +24,7 @@ from janus.models.artifacts import Artifact, ArtifactVersion
 from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
     DeviceToken,
+    HeldMessage,
     OAuthConnection,
     OAuthState,
     PushPreferences,
@@ -144,6 +145,7 @@ from janus.models.topics import (
     TrackedTopic,
 )
 from janus.models.triggers import (
+    AutomationBudget,
     RuntimeTrigger,
     RuntimeTriggerKind,
     RuntimeTriggerStatus,
@@ -155,6 +157,7 @@ from janus.models.triggers import (
     TriggerDefinitionOrigin,
     TriggerProposalStatus,
 )
+from janus.models.undo import ToolUndo
 from janus.models.users import (
     DashboardWidgetPreference,
     NotificationPreference,
@@ -213,6 +216,7 @@ from janus.models_self_evolution import SelfEvolutionAction, SelfEvolutionSettin
 from janus.models_toolsets import RuntimeToolSelection  # noqa: E402  (JAN-300)
 
 __all__ = [
+    "AutomationBudget",
     "RunTranscriptEntry",
     "Artifact",
     "ArtifactVersion",
@@ -245,6 +249,7 @@ __all__ = [
     "ConversationToolCall",
     "ConversationUIBlock",
     "ChatApproval",
+    "ToolUndo",
     "ChatAttachment",
     "ChatEpisode",
     "HistoryDecision",
@@ -255,6 +260,7 @@ __all__ = [
     "DashboardWidgetKey",
     "DashboardWidgetPreference",
     "DeviceToken",
+    "HeldMessage",
     "PushPreferences",
     "PushSubscription",
     "EmailAccount",

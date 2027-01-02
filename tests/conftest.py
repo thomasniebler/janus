@@ -7,6 +7,7 @@ import os
 import socket
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock
@@ -202,6 +203,19 @@ def fast_password_hashing(request, monkeypatch):
     """Hash passwords at bcrypt cost 4 unless the test asks for the production cost."""
     if request.node.get_closest_marker("production_password_cost") is None:
         monkeypatch.setattr(security, "_BCRYPT_ROUNDS", TEST_BCRYPT_ROUNDS)
+
+
+@pytest.fixture(autouse=True)
+def notifications_at_noon(monkeypatch):
+    """Notifications read noon UTC unless a test passes its own time: no test depends on the hour it runs.
+
+    Quiet hours start at 22:00, so a test that pushes at the real time failed when run at night.
+    """
+    from janus.services import notification_gate, push_subscription_service
+
+    noon = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(notification_gate, "utcnow", lambda: noon)
+    monkeypatch.setattr(push_subscription_service, "utcnow", lambda: noon)
 
 
 @pytest.fixture(autouse=True)

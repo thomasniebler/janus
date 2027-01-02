@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from janus import builtin_triggers, database, models, security
+from janus import builtin_triggers, database, models, push_actions, security
 from janus.schemas import push as push_schemas
 from janus.services import push_preferences, web_push
 from janus.services.push_subscription_service import PushSubscriptionError, PushSubscriptionService
@@ -70,6 +70,15 @@ def send_test_notification(
     if result.gone:
         service.unsubscribe(user.id, subscription_id)
     return push_schemas.PushTestResult(ok=result.ok, error=result.error)
+
+
+@router.post("/actions", status_code=status.HTTP_204_NO_CONTENT)
+def press_notification_button(payload: push_schemas.PushAction, db: Session = Depends(database.get_db)):
+    """Apply a button pressed on a notification. The action token in the payload authorizes it, not a session."""
+    try:
+        push_actions.perform(db, payload.token, payload.action)
+    except push_actions.PushActionError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
 
 
 @router.get("/preferences", response_model=push_schemas.PushPreferencesInfo)

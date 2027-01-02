@@ -97,7 +97,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 |---|---|---|---|
 | `runtime_trigger_worker_enabled` | `JANUS_RUNTIME_TRIGGER_WORKER_ENABLED` | `true` | Runs queued, scheduled and event automations. When off, automations stay queued. See [Automations](runtime-triggers.md). |
 | `runtime_trigger_max_attempts` | `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` | `3` | Attempts per automation run before it is marked exhausted. |
-| `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `0` | Base retry delay, doubled each retry. `0` retries on the next poll. |
+| `runtime_trigger_retry_backoff_seconds` | `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` | `30` | Seconds before a failed run is tried again; doubled after each further failure, at most 15 minutes, and varied a little each time. `0` retries on the next poll. See [Retries](runtime-triggers.md#retries). |
 | `backup_enabled` | `JANUS_BACKUP_ENABLED` | `true` | Writes a nightly backup of the data directory. See [Backups](operations.md#backups). |
 | `backup_dir` | `JANUS_BACKUP_DIR` | `backups` in the data directory | Where backups are written. |
 | `backup_keep` | `JANUS_BACKUP_KEEP` | `14` | How many backups are kept. |
@@ -107,6 +107,7 @@ Janus follows the XDG base directories. Each one honours its `XDG_*_HOME` variab
 | `knowledge_index_worker_enabled` | `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED` | `true` | Ingests sources and embeds memory facts and topics. See [Knowledge](knowledge.md). |
 | `chat_tool_approval_timeout_seconds` | `JANUS_CHAT_TOOL_APPROVAL_TIMEOUT_SECONDS` | `900` | How long a reply waits for the answer to an approval card before it goes on without the result. The card itself stays open until you answer. |
 | `chat_max_steps` | `JANUS_CHAT_MAX_STEPS` | `15` | Steps (model rounds, each with its tool calls) one chat reply may take. At the limit Janus says that it paused and offers **Continue**. See [Chat](chat.md#when-a-reply-pauses). |
+| `llm_prices` | `JANUS_LLM_PRICES` | `{}` | Prices for the cost estimates, as JSON: for each `provider/model` the US dollars per million input and per million output tokens, for example `{"openai/gpt-6-luna": [0.25, 2.0]}`. Use the names the **Stats** page lists under usage by model. A model without a price has no estimate. See [Cost and limits](runtime-triggers.md#cost-and-limits). |
 | `chat_ui_action_timeout_seconds` | `JANUS_CHAT_UI_ACTION_TIMEOUT_SECONDS` | `10` | How long Janus waits for the page to confirm a page action or answer a page question. |
 | `tool_selection_enabled` | `JANUS_TOOL_SELECTION_ENABLED` | `true` | Lets the utility model narrow the offered tools to what a task needs. See [Tools and permissions](tools.md). |
 | `tool_selection_mode` | `JANUS_TOOL_SELECTION_MODE` | `on_demand` | How a chat message gets its tools: `on_demand` offers a fixed small set and lets Janus load the rest when it needs it, `selector` asks the utility model before every reply. See [Tools and permissions](tools.md#how-janus-picks-tools). |

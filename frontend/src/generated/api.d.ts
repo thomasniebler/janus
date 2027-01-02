@@ -1696,6 +1696,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Press Notification Button
+         * @description Apply a button pressed on a notification. The action token in the payload authorizes it, not a session.
+         */
+        post: operations["press_notification_button_api_push_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/push/preferences": {
         parameters: {
             query?: never;
@@ -1714,6 +1734,86 @@ export interface paths {
          */
         put: operations["update_push_preferences_api_push_preferences_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tool-undos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tool Undos
+         * @description The owner's tool calls that can still be undone, newest first.
+         */
+        get: operations["list_tool_undos_api_tool_undos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tool-undos/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Tool Call
+         * @description Take back what one of the owner's tool calls did; works once, for ten minutes after the call.
+         */
+        post: operations["undo_tool_call_api_tool_undos__call_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/automation-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Automation Templates
+         * @description The templates whose services the owner has connected, with their tools.
+         */
+        get: operations["list_automation_templates_api_runtime_automation_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/automation-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Automation Template
+         * @description Save the template as a suggested automation: it runs only after the owner approved it on its card.
+         */
+        post: operations["use_automation_template_api_runtime_automation_templates__template_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3453,6 +3553,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runtime/tasks/triggers/{trigger_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Trigger Task
+         * @description Queue a run that was given up on once more, with a fresh attempt budget; any other run is a 409.
+         */
+        post: operations["retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/triggers/": {
         parameters: {
             query?: never;
@@ -3552,6 +3672,50 @@ export interface paths {
          */
         get: operations["count_proposals_api_runtime_definitions_proposals_count_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/definitions/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description Runs, tokens, estimated cost and runs that changed something, per automation, over the last ``days`` days.
+         */
+        get: operations["get_usage_api_runtime_definitions_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runtime/definitions/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Budget
+         * @description The user's daily limits for unattended work, and what it used today.
+         */
+        get: operations["get_budget_api_runtime_definitions_budget_get"];
+        /**
+         * Update Budget
+         * @description Set the daily limits; a run that would start over a limit is skipped and the user is told once a day.
+         */
+        put: operations["update_budget_api_runtime_definitions_budget_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3663,7 +3827,7 @@ export interface paths {
         put?: never;
         /**
          * Run Definition
-         * @description Queue an immediate run of a definition, whatever its activation kind.
+         * @description Queue an immediate run of a definition, whatever its activation kind; with ``dry_run``, a trial.
          */
         post: operations["run_definition_api_runtime_definitions__definition_id__run_post"];
         delete?: never;
@@ -6701,6 +6865,84 @@ export interface components {
             size_bytes: number;
         };
         /**
+         * AutomationBudgetInfo
+         * @description The limits with what unattended work has used today.
+         */
+        AutomationBudgetInfo: {
+            /** Daily Tokens */
+            daily_tokens: number;
+            /** Per Automation Daily Tokens */
+            per_automation_daily_tokens: number;
+            /** Used Today */
+            used_today: number;
+        };
+        /**
+         * AutomationBudgetUpdate
+         * @description The user's daily limits for unattended work, in tokens per UTC day; ``0`` means no limit.
+         */
+        AutomationBudgetUpdate: {
+            /** Daily Tokens */
+            daily_tokens: number;
+            /** Per Automation Daily Tokens */
+            per_automation_daily_tokens: number;
+        };
+        /**
+         * AutomationTemplate
+         * @description One ready-made automation the user can start from.
+         */
+        AutomationTemplate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Objective */
+            objective: string;
+            /** Kind */
+            kind: string;
+            /** Schedule */
+            schedule?: {
+                [key: string]: unknown;
+            } | null;
+            /** Event Type */
+            event_type?: string | null;
+            /** Tools */
+            tools: components["schemas"]["TemplateTool"][];
+            /** Definition Id */
+            definition_id?: number | null;
+            /** Status */
+            status?: string | null;
+        };
+        /**
+         * AutomationTemplateUse
+         * @description Start from a template.
+         */
+        AutomationTemplateUse: {
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /**
+         * AutomationUsage
+         * @description What one automation's runs used over a range; trials are left out.
+         */
+        AutomationUsage: {
+            /** Definition Id */
+            definition_id: number;
+            /** Runs */
+            runs: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Changed Runs */
+            changed_runs: number;
+            /** Estimated Cost */
+            estimated_cost: number | null;
+        };
+        /**
          * BackfillPreview
          * @description What older mail and which topics would go to a group.
          */
@@ -6768,6 +7010,18 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /**
+         * BriefingCost
+         * @description What one morning briefing costs on average in the range; runs before per-run accounting are not counted.
+         */
+        BriefingCost: {
+            /** Runs */
+            runs: number;
+            /** Average Tokens */
+            average_tokens: number;
+            /** Average Cost */
+            average_cost?: number | null;
         };
         /**
          * BriefingEmailWindow
@@ -8130,6 +8384,39 @@ export interface components {
          */
         EventType: "INFO" | "WARNING" | "ERROR" | "SUCCESS";
         /**
+         * FollowUpStats
+         * @description Runs another run scheduled for itself, by how they ended.
+         */
+        FollowUpStats: {
+            /**
+             * Scheduled
+             * @default 0
+             */
+            scheduled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Given Up
+             * @default 0
+             */
+            given_up: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /** Completion Rate */
+            completion_rate?: number | null;
+        };
+        /**
          * GitHubIssueCreate
          * @description Payload for creating a GitHub issue.
          */
@@ -8378,6 +8665,44 @@ export interface components {
             enabled?: boolean | null;
             /** Monthly Token Budget */
             monthly_token_budget?: number | null;
+        };
+        /**
+         * InterruptedRunStats
+         * @description Runs that needed more than one attempt or were queued again by hand, by how they ended.
+         */
+        InterruptedRunStats: {
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Recovered
+             * @default 0
+             */
+            recovered: number;
+            /**
+             * Given Up
+             * @default 0
+             */
+            given_up: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Retried By Hand
+             * @default 0
+             */
+            retried_by_hand: number;
+            /** Recovery Rate */
+            recovery_rate?: number | null;
         };
         /**
          * IssueCreate
@@ -8859,6 +9184,8 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Estimated Cost */
+            estimated_cost?: number | null;
         };
         /**
          * LlmUsageModel
@@ -8881,6 +9208,15 @@ export interface components {
          *     ``totals.cached_input_tokens`` is the part of the input the provider read from its prompt cache.
          */
         LlmUsageStats: {
+            /** Estimated Cost */
+            estimated_cost?: number | null;
+            /**
+             * @default {
+             *       "runs": 0,
+             *       "average_tokens": 0
+             *     }
+             */
+            briefing: components["schemas"]["BriefingCost"];
             /** Per Day */
             per_day: components["schemas"]["LlmUsageDay"][];
             /** By Surface */
@@ -9342,6 +9678,36 @@ export interface components {
             reply: string | null;
         };
         /**
+         * MailCorrectionStats
+         * @description How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``).
+         */
+        MailCorrectionStats: {
+            /**
+             * Corrected
+             * @default 0
+             */
+            corrected: number;
+            /**
+             * Shown As Important
+             * @default 0
+             */
+            shown_as_important: number;
+            /**
+             * Wrongly Shown
+             * @default 0
+             */
+            wrongly_shown: number;
+            /**
+             * Missed
+             * @default 0
+             */
+            missed: number;
+            /** Shown Rightly Rate */
+            shown_rightly_rate?: number | null;
+            /** Found Rate */
+            found_rate?: number | null;
+        };
+        /**
          * MailDay
          * @description New mail received on one local calendar day, by priority.
          */
@@ -9386,6 +9752,15 @@ export interface components {
             };
             /** Total */
             total: number;
+            /**
+             * @default {
+             *       "corrected": 0,
+             *       "shown_as_important": 0,
+             *       "wrongly_shown": 0,
+             *       "missed": 0
+             *     }
+             */
+            corrections: components["schemas"]["MailCorrectionStats"];
         };
         /**
          * MailboxCreate
@@ -10234,6 +10609,16 @@ export interface components {
          */
         Provider: "google_calendar" | "google_tasks" | "microsoft_calendar" | "microsoft_todo" | "o365" | "jira" | "ado";
         /**
+         * PushAction
+         * @description A button pressed on a notification, with the token that notification carried.
+         */
+        PushAction: {
+            /** Token */
+            token: string;
+            /** Action */
+            action: string;
+        };
+        /**
          * PushConfig
          * @description What a browser needs to subscribe.
          */
@@ -10260,6 +10645,11 @@ export interface components {
             quiet_start_hour: number;
             /** Quiet End Hour */
             quiet_end_hour: number;
+            /**
+             * Daily Limit
+             * @default 30
+             */
+            daily_limit: number;
         };
         /**
          * PushPreferencesInfo
@@ -10280,6 +10670,11 @@ export interface components {
             quiet_start_hour: number;
             /** Quiet End Hour */
             quiet_end_hour: number;
+            /**
+             * Daily Limit
+             * @default 30
+             */
+            daily_limit: number;
             /** Timezone */
             timezone: string;
         };
@@ -10910,6 +11305,45 @@ export interface components {
             attempt_count: number;
             /** Next Attempt At */
             next_attempt_at: string | null;
+            /**
+             * Skipped Occurrences
+             * @default 0
+             */
+            skipped_occurrences: number;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Ended Reason */
+            ended_reason?: string | null;
+            /**
+             * Manual Retries
+             * @default 0
+             */
+            manual_retries: number;
+            /**
+             * Llm Calls
+             * @default 0
+             */
+            llm_calls: number;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /** Llm Model */
+            llm_model?: string | null;
+            /**
+             * Write Calls
+             * @default 0
+             */
+            write_calls: number;
             /** Result */
             result?: string | null;
             /** Step Error */
@@ -10921,6 +11355,11 @@ export interface components {
             /** Definition Name */
             definition_name?: string | null;
             definition_origin?: components["schemas"]["TriggerDefinitionOrigin"] | null;
+            /**
+             * Estimated Cost
+             * @description US dollars the run's tokens cost at the configured prices; ``None`` without a price for its model.
+             */
+            readonly estimated_cost: number | null;
         };
         /**
          * RuntimeTriggerStatus
@@ -11989,6 +12428,18 @@ export interface components {
             chat_enabled: boolean;
         };
         /**
+         * TemplateTool
+         * @description One toolbox a template uses.
+         */
+        TemplateTool: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Allowed */
+            allowed: boolean;
+        };
+        /**
          * ThreadClose
          * @description The answer to "the task is ticked off, stop its thread?".
          */
@@ -12304,6 +12755,25 @@ export interface components {
             unattended_allowed?: boolean | null;
             /** Chat Mode */
             chat_mode?: ("ask" | "always" | "off") | null;
+        };
+        /**
+         * ToolUndoInfo
+         * @description One chat tool call the user can still take back, or has just taken back.
+         */
+        ToolUndoInfo: {
+            /** Call Id */
+            call_id: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Undone At */
+            undone_at?: string | null;
         };
         /**
          * TopicAutomation
@@ -13087,6 +13557,8 @@ export interface components {
              * @default false
              */
             injection_suspected: boolean;
+            /** Template */
+            template?: string | null;
             /** Next Occurrence */
             next_occurrence?: string | null;
             supersedes?: components["schemas"]["TriggerProposalSupersedes"] | null;
@@ -13162,6 +13634,27 @@ export interface components {
             success_rate: number | null;
             /** Definitions */
             definitions: components["schemas"]["TriggerDefinitionStats"][];
+            /**
+             * @default {
+             *       "scheduled": 0,
+             *       "completed": 0,
+             *       "given_up": 0,
+             *       "cancelled": 0,
+             *       "pending": 0
+             *     }
+             */
+            follow_ups: components["schemas"]["FollowUpStats"];
+            /**
+             * @default {
+             *       "runs": 0,
+             *       "recovered": 0,
+             *       "given_up": 0,
+             *       "cancelled": 0,
+             *       "pending": 0,
+             *       "retried_by_hand": 0
+             *     }
+             */
+            interrupted: components["schemas"]["InterruptedRunStats"];
         };
         /**
          * TriggerSubsystem
@@ -17843,6 +18336,41 @@ export interface operations {
             };
         };
     };
+    press_notification_button_api_push_actions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_push_preferences_api_push_preferences_get: {
         parameters: {
             query?: {
@@ -17905,6 +18433,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushPreferencesInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tool_undos_api_tool_undos_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolUndoInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_tool_call_api_tool_undos__call_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                call_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolUndoInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_automation_templates_api_runtime_automation_templates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationTemplate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_automation_template_api_runtime_automation_templates__template_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AutomationTemplateUse"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggerDefinitionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -21672,6 +22344,42 @@ export interface operations {
             };
         };
     };
+    retry_trigger_task_api_runtime_tasks_triggers__trigger_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                trigger_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeTriggerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runtime_triggers_api_runtime_triggers__get: {
         parameters: {
             query?: {
@@ -21881,6 +22589,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TriggerProposalCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_api_runtime_definitions_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationUsage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_api_runtime_definitions_budget_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationBudgetInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_budget_api_runtime_definitions_budget_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationBudgetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationBudgetInfo"];
                 };
             };
             /** @description Validation Error */
@@ -22125,7 +22941,10 @@ export interface operations {
     };
     run_definition_api_runtime_definitions__definition_id__run_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Try it: reading tools run, every other tool only records. */
+                dry_run?: boolean;
+            };
             header?: {
                 "X-CSRF-Token"?: string | null;
                 authorization?: string | null;

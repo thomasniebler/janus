@@ -49,12 +49,12 @@ Rule for background code: open a session per unit of work and close it in `final
 | Data | `models/`, `models_*.py`, `database.py`, `schemas/`, `alembic/` |
 | Agent runtime | `runtime_adapter.py`, `plan_graph.py`, `plan_state.py`, `agent_runtime.py`, `agent_task_runner.py`, `unattended_execution.py`, `toolset_selection.py` |
 | Tools | `tool_registry.py`, `agent_tools.py`, `agent_toolboxes/`, `capability_profile.py`, `tool_policy.py`, `prompt_injection.py`, `injection_guard.py` |
-| Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py`, `builtin_trigger_types.py`, `vacation_triggers.py` |
+| Triggers | `trigger_service.py`, `trigger_runtime.py`, `runtime_trigger_handler.py`, `triggers.py`, `trigger_adapters.py`, `trigger_lease.py`, `trigger_definition_service.py`, `trigger_schedules.py` (next occurrence, skipped occurrences), `trigger_states.py` (which run states count as active or cancellable), `trial_runs.py` (queue a trial of an automation), `automation_templates.py` (ready-made automations that start as suggestions), `push_actions.py` (apply a button pressed on a notification), `retry_policy.py` (which failures are tried again, the wait, the reason a run was given up on), `run_retry.py` (try an exhausted run again by hand), `trigger_events.py`, `trigger_event_filters.py`, `trigger_run_settings.py`, `trigger_approval.py`, `trigger_proposal_service.py`, `builtin_triggers.py`, `builtin_trigger_types.py`, `vacation_triggers.py` |
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
 | Mail | `mail/incoming_mail.py`, `mail/imap_service.py`, `mail/graph_mail_service.py`, `mail/processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |
 | Messaging | `whatsapp_neonize.py`, `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
-| LLM | `llm_service.py`, `llm_usage.py`, `services/llm_*.py`, `services/mail_analysis.py`, `services/mail_prompt.py`, `services/chat_replies.py` |
+| LLM | `llm_service.py`, `llm_usage.py`, `llm_costs.py` (cost estimate from configured prices), `services/llm_*.py`, `services/mail_analysis.py`, `services/mail_prompt.py`, `services/chat_replies.py` |
 | Domain services | `services/` (one module per domain; see its `CODEMAP.md`) |
 | Status and events | `status_service.py`, `event_logger.py`, `domain_changes.py` |
 

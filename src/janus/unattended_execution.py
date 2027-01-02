@@ -49,6 +49,17 @@ UNATTENDED_RESULT_MAX_CHARS = 4_000
 _TRUNCATION_MARKER = "\n[result truncated]"
 
 
+#: First line of a trial run's header in the stored result.
+DRY_RUN_HEADER = "Trial run: nothing was changed."
+#: Added to a trial run's guidance.
+DRY_RUN_GUIDANCE = (
+    "This run is a trial the user started to see what the automation would do. Tools that read work as usual. "
+    "Every tool that would change, send or create something answers TRIAL RUN: it is not run, and its call is "
+    "recorded for the user. Call such tools exactly as you would in a real run, once each, then go on as if they "
+    "had worked. Begin your answer by saying that this was a trial and nothing was changed."
+)
+
+
 class UnattendedStepDeniedError(RuntimeError):
     """A step explicitly requested a tool that policy immutably denies (JAN-194).
 
@@ -154,6 +165,7 @@ def format_step_result(
     skipped: Sequence[ToolSelectionDenial],
     refused: Sequence[ToolCallRecord] = (),
     failed: Sequence[ToolCallRecord] = (),
+    recorded: Sequence[ToolCallRecord] | None = None,
     model: str | None = None,
     injections: Sequence[TurnToolCall] = (),
     toolset: ToolsetChoice | None = None,
@@ -169,6 +181,10 @@ def format_step_result(
     only the objective, which those surfaces already expose.
     """
     lines = [f"Model: {model}"] if model else []
+    if recorded is not None:
+        # A trial (``dry_run``): every call that would have changed something, in the order it was made.
+        lines.append(f"{DRY_RUN_HEADER} {len(recorded)} call(s) were recorded instead of run.")
+        lines += [f"Would have run: {record.tool_name} {record.detail}" for record in recorded]
     lines += [
         f"Authorized tools: {', '.join(authorized_tool_ids) or 'none'}",
         f"Tools invoked: {', '.join(invoked_tools) or 'none'}",
@@ -249,6 +265,8 @@ class UnattendedOutcome:
     result: str
     #: The model's final answer alone, for built-in definitions to deliver.
     output: str
+    #: Calls to tools that can change something and were let through: not refused and not recorded by a trial.
+    write_calls: int = 0
 
 
 def execute_unattended_step(
@@ -297,6 +315,7 @@ def execute_unattended_step_detailed(
     trigger_id: str | None = None,
     private_context: bool = True,
     result_max_chars: int = UNATTENDED_RESULT_MAX_CHARS,
+    dry_run: bool = False,
 ) -> UnattendedOutcome:
     """Authorize and execute one human-absent plan step, returning its recorded result.
 
@@ -327,6 +346,9 @@ def execute_unattended_step_detailed(
     ``private_context=False`` keeps the owner's pinned memory index, skill index and adaptive character state out of
     the system prompt, for a step whose answer leaves the instance (an A2A peer's question): the tool allowlist alone
     would not stop the model from drawing on facts the prompt itself carries.
+
+    ``dry_run`` makes the step a trial: only reading toolboxes run, every other offered tool records its call
+    and changes nothing, and the result lists those calls (see ``llm-agent-safety.md#trial-runs``).
 
     ``trigger_id`` is the durable trigger run executing this step (``None``
     for a delegated child); the ``triggers`` toolbox records it as the parent
@@ -412,6 +434,7 @@ def execute_unattended_step_detailed(
         # Only what the user wrote names whom this run may message (outbound_guard): their own
         # definition's stored objective, never the step's (event data, child results) or a follow-up's.
         trusted_text=_users_own_objective(definition),
+        dry_run=dry_run,
     )
     if prepared.toolset is not None:
         toolset_store.save(db, user.id, task.task_id, step.step_id, task.task_mode, prepared.toolset)
@@ -450,7 +473,7 @@ def execute_unattended_step_detailed(
         load_skill_library(db) if private_context else (),
         character_state=character_state if private_context else None,
         memory_index=memory_curation.index_facts(db, user.id) if private_context else (),
-        situation=guidance,
+        situation=f"{guidance}\n{DRY_RUN_GUIDANCE}" if dry_run else guidance,
     )
     token = _CURRENT_MODEL_CHOICE.set(model_choice)
     limits_token = _CURRENT_RUN_LIMITS.set(run_limits_for(definition))
@@ -475,15 +498,21 @@ def execute_unattended_step_detailed(
         skipped=prepared.denials,
         refused=prepared.call_log.refused(),
         failed=prepared.call_log.failed(),
+        recorded=prepared.call_log.recorded() if dry_run else None,
         model=llm_service.describe_model(db, model_choice),
         injections=prepared.trace.detections(),
         toolset=prepared.toolset,
         max_chars=result_max_chars,
     )
-    return UnattendedOutcome(result=result, output=run.output.strip())
+    writing = {entry.id for entry in registry_entries if entry.operation != "read"}
+    attempted = sum(prepared.tool_ids_by_name.get(call.tool) in writing for call in run.tool_calls)
+    stopped = sum(record.tool_id in writing for record in prepared.call_log.records if record.outcome != "failed")
+    return UnattendedOutcome(result=result, output=run.output.strip(), write_calls=max(attempted - stopped, 0))
 
 
 __all__ = [
+    "DRY_RUN_GUIDANCE",
+    "DRY_RUN_HEADER",
     "RUN_NOTES_GUIDANCE",
     "UNATTENDED_RESULT_MAX_CHARS",
     "RunLimits",

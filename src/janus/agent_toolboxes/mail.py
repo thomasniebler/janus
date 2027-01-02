@@ -8,8 +8,9 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from janus import models, time_utils
+from janus.agent_toolboxes.mail_waiting import build_waiting_mail_tool
 from janus.agent_toolboxes.shared import ToolContext, iso, parse_priority
-from janus.services import mail_search, stored_mail_search
+from janus.services import mail_search, stored_mail_search, tool_undo, tool_undo_inverses
 from janus.services.email_sender import EmailSender
 from janus.services.email_service import EmailService
 
@@ -143,6 +144,25 @@ def _resolve_email_time_bounds(
 def _in_a_chat(context: ToolContext) -> bool:
     """Whether the user is there and asked for this: only a live chat turn collects UI blocks."""
     return context.ui_blocks is not None
+
+
+def _before(context: ToolContext, service: EmailService, email_ids: list[int]) -> dict[str, Any] | None:
+    """The labels and rules before a relabel, where the call can be undone."""
+    return tool_undo_inverses.mail_before(service.db, context.user, email_ids) if tool_undo.wanted() else None
+
+
+def _offer_undo(context: ToolContext, service: EmailService, tool_name: str, before: dict[str, Any] | None) -> None:
+    """Offer to take a relabel back: the old labels, and the rule the correction taught."""
+    filed = tool_undo_inverses.mail_filed(service.db, context.user, before) if before else None
+    if filed is not None:
+        tool_undo.offer(
+            context.db.get_bind(),
+            context.user.id,
+            tool_name,
+            tool_undo.MAIL_FILED,
+            filed,
+            conversation_id=context.conversation_id,
+        )
 
 
 def _search_stored(
@@ -313,11 +333,13 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
     @tool("relabel_email")
     def relabel_email(email_id: int, priority: str) -> dict[str, Any]:
         """Updates EmailRecord.priority (IMPORTANT/DIGEST/IGNORE/SPAM)."""
+        before = _before(context, service, [email_id])
         row = service.update_email_priority_for_user(
             email_id, parse_priority(priority), context.user, by_user=_in_a_chat(context)
         )
         if row is None:
             raise ValueError(f"email {email_id} not found")
+        _offer_undo(context, service, "relabel_email", before)
         return {
             "id": row.id,
             "priority": row.priority.value,
@@ -330,6 +352,7 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         parsed_priority = parse_priority(priority)
         updated: list[dict[str, Any]] = []
         missing_ids: list[int] = []
+        before = _before(context, service, normalized_ids)
         for email_id in normalized_ids:
             row = service.update_email_priority_for_user(
                 email_id, parsed_priority, context.user, by_user=_in_a_chat(context)
@@ -338,6 +361,7 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
                 missing_ids.append(email_id)
                 continue
             updated.append({"id": row.id, "priority": row.priority.value})
+        _offer_undo(context, service, "relabel_emails_batch", before)
         return {
             "priority": parsed_priority.value,
             "updated": updated,
@@ -387,6 +411,7 @@ def build_mail_tools(context: ToolContext, *, search_mailboxes: bool = True) -> 
         get_email_detail,
         get_email_details_batch,
         _build_list_accounts_tool(context),
+        build_waiting_mail_tool(context),
         relabel_email,
         relabel_emails_batch,
         send_email,

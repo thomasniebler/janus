@@ -185,6 +185,7 @@ source_modules = [
   "janus.guarded_tools",
   "janus.injection_guard",
   "janus.llm_service",
+  "janus.llm_costs",
   "janus.llm_usage",
   "janus.mail",
   "janus.models",
@@ -224,6 +225,11 @@ source_modules = [
   "janus.tool_policy",
   "janus.tool_registry",
   "janus.toolset_selection",
+  "janus.trial_runs",
+  "janus.automation_templates",
+  "janus.push_actions",
+  "janus.retry_policy",
+  "janus.run_retry",
   "janus.trigger_adapters",
   "janus.trigger_approval",
   "janus.trigger_cancellation",
@@ -234,8 +240,10 @@ source_modules = [
   "janus.trigger_lease",
   "janus.trigger_proposal_service",
   "janus.trigger_run_settings",
+  "janus.trigger_schedules",
   "janus.trigger_runtime",
   "janus.trigger_service",
+  "janus.trigger_states",
   "janus.triggers",
   "janus.unattended_execution",
   "janus.vacation_triggers",
@@ -388,6 +396,13 @@ expires = 2027-04-04
 line = "@router.post(\"/setup\""
 path = "src/janus/api/auth.py"
 reason = "First-run setup creates the first admin; requires the one-time setup token and is disabled once setup is done."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "@router.post(\"/actions\", status_code=status.HTTP_204_NO_CONTENT)"
+path = "src/janus/api/push.py"
+reason = "A button pressed on a notification arrives without a session; the signed, device-bound action token authorizes it (auth-security.md#answering-from-a-notification)."
 rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]

@@ -17,7 +17,14 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from janus import models
-from janus.services import push_notices, push_preferences, vacation_service, web_push
+from janus.services import (
+    notification_gate,
+    push_buttons,
+    push_notices,
+    push_preferences,
+    vacation_service,
+    web_push,
+)
 from janus.services.base import BaseService
 from janus.services.push_notices import Notice
 from janus.time_utils import to_naive_utc, utcnow
@@ -214,27 +221,42 @@ class PushSubscriptionService(BaseService):
         notices = push_notices.collect(self.db, user, occasions, now)
         # What arrives during a vacation is announced once, by the digest.
         is_away = vacation_service.is_away(self.db, user.id)
-        is_silent = is_away or push_preferences.is_quiet(self.db, preferences, now)
-        sent = 0
+        is_silent = is_away or notification_gate.verdict(self.db, user.id, "push", now) != notification_gate.SEND
+        room = notification_gate.left_today(self.db, user.id, now)
+        sent = most = 0
         for record in subscriptions:
             memory = _DeviceMemory(record)
             memory.take_baseline(notices, occasions)
             if is_away:
                 memory.seen, memory.reminders = {notice.key for notice in notices}, {}
             if not is_silent and not memory.is_new:
-                count, is_gone = self._notify_one(memory, notices, sender or web_push.send, now, preferences.remind)
-                sent += count
+                count, is_gone = self._notify_one(
+                    memory, notices, sender or web_push.send, now, preferences.remind, room
+                )
+                sent, most = sent + count, max(most, count)
                 if is_gone:
                     self.db.delete(record)
                     continue
             memory.save(notices)
+        # One notification on three devices is one on the owner's day.
+        notification_gate.count(self.db, user.id, most, now)
         self.db.commit()
         return sent
 
-    def _notify_one(
-        self, memory: _DeviceMemory, notices: list[Notice], sender: Sender, now: datetime, remind: bool
+    def _notify_one(  # noqa: PLR0913 - what one device's check needs
+        self,
+        memory: _DeviceMemory,
+        notices: list[Notice],
+        sender: Sender,
+        now: datetime,
+        remind: bool,
+        room: int | None = None,
     ) -> tuple[int, bool]:
-        """Push to one device; return how many notifications went out and whether the device is gone."""
+        """Push to one device; return how many notifications went out and whether the device is gone.
+
+        At most ``room`` go out (what is left of the day's limit, the same on every device); the rest stays
+        untold and waits for the next check.
+        """
         record = memory.record
         # Mail is not "open": nothing but reading it elsewhere would take it off the badge.
         open_count = sum(notice.occasion != "mail" and not notice.is_held for notice in notices)
@@ -244,6 +266,11 @@ class PushSubscriptionService(BaseService):
         batches += [(True, *entry) for entry in messages_for(again, open_count, is_reminder=True)]
         sent = 0
         for index, (is_reminder, message, covered) in enumerate(batches):
+            if room is not None and sent >= room:
+                break
+            if len(covered) == 1:
+                # One notice, so its answers fit under it (``push_buttons``); a summary has none.
+                message.update(push_buttons.for_notice(self.db, record.user_id, record.id, covered[0].key))
             result = sender(record.endpoint, record.p256dh, record.auth, message)
             self._record(record, result)
             if result.gone:

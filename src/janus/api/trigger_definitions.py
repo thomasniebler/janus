@@ -9,11 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from janus import builtin_triggers, database, models, security, trigger_events
+from janus import builtin_triggers, database, models, security, trial_runs, trigger_events
 from janus import trigger_definition_service as definitions
 from janus import trigger_proposal_service as proposals
 from janus.plan_state import load_plan_outcomes
 from janus.schemas.runtime_triggers import (
+    AutomationBudgetInfo,
+    AutomationBudgetUpdate,
+    AutomationUsage,
     RuntimeTriggerResponse,
     TriggerDefinitionCreate,
     TriggerDefinitionResponse,
@@ -24,6 +27,7 @@ from janus.schemas.runtime_triggers import (
     TriggerProposalResponse,
     TriggerSubsystemResponse,
 )
+from janus.services import automation_budget
 
 router = APIRouter(prefix="/api/runtime/definitions", tags=["runtime-triggers"])
 
@@ -111,6 +115,38 @@ def count_proposals(
 ):
     """Return how many suggested automations await review (navigation badge)."""
     return {"open": proposals.count_open_proposals(db, user.id)}
+
+
+@router.get("/usage", response_model=list[AutomationUsage])
+def get_usage(
+    days: int = Query(default=30, ge=1, le=90),
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Runs, tokens, estimated cost and runs that changed something, per automation, over the last ``days`` days."""
+    return automation_budget.usage_by_automation(db, user.id, days)
+
+
+@router.get("/budget", response_model=AutomationBudgetInfo)
+def get_budget(db: Session = Depends(database.get_db), user: models.User = Depends(security.get_current_user)):
+    """The user's daily limits for unattended work, and what it used today."""
+    info = automation_budget.info(db, user.id)
+    db.commit()
+    return info
+
+
+@router.put("/budget", response_model=AutomationBudgetInfo)
+def update_budget(
+    payload: AutomationBudgetUpdate,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Set the daily limits; a run that would start over a limit is skipped and the user is told once a day."""
+    budget = automation_budget.get(db, user.id)
+    budget.daily_tokens = payload.daily_tokens
+    budget.per_automation_daily_tokens = payload.per_automation_daily_tokens
+    db.commit()
+    return automation_budget.info(db, user.id)
 
 
 @router.post("/{definition_id}/approve", response_model=TriggerDefinitionResponse)
@@ -236,13 +272,14 @@ def delete_definition(
 @router.post("/{definition_id}/run", response_model=RuntimeTriggerResponse, status_code=status.HTTP_202_ACCEPTED)
 def run_definition(
     definition_id: int,
+    dry_run: bool = Query(default=False, description="Try it: reading tools run, every other tool only records."),
     db: Session = Depends(database.get_db),
     user: models.User = Depends(security.get_current_user),
 ):
-    """Queue an immediate run of a definition, whatever its activation kind."""
+    """Queue an immediate run of a definition, whatever its activation kind; with ``dry_run``, a trial."""
     definition = _get_or_404(db, user, definition_id)
     try:
-        return definitions.run_definition_now(db, definition)
+        return trial_runs.start(db, definition) if dry_run else definitions.run_definition_now(db, definition)
     except definitions.TriggerDefinitionError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
 

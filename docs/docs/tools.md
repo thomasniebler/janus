@@ -258,6 +258,11 @@ stored opens with `read_mailbox_email`, straight from the mailbox. Questions
 from a [peer](integrations.md#letting-another-janus-ask-this-one) without
 **Full answers** see only stored mail.
 
+`list_waiting_mail` lists what waits for an answer in both directions: mail
+of the last two weeks that needs your reply, and mail you sent with a question
+that nobody answered for two days or more, as the
+[Day page](inbox.md) shows them.
+
 ## Relabel mail
 
 `mail.label` · recommended. Change a message's label (IMPORTANT, DIGEST,
@@ -314,7 +319,8 @@ number: at most one per run and three a day, 600 characters, no links.
 Unattended runs only. Needs a connected WhatsApp account and *WhatsApp alerts*
 with your number on Automations → Daily briefing. During a
 [vacation](planner.md#vacation-mode) only really urgent alerts are sent; the
-rest waits for the digest.
+rest waits for the digest. In your [quiet hours](mobile.md#quiet-hours), and
+past the day's limit, an alert is not sent and waits under **Waiting for you**.
 
 ## Telegram alerts
 
@@ -322,7 +328,10 @@ rest waits for the digest.
 message to the Telegram chat you linked: 600 characters, no links, at most 20
 a day. Unattended runs only. Needs a linked bot (see
 [Integrations](integrations.md)). During a [vacation](planner.md#vacation-mode)
-alerts wait for the digest. To chat with Janus there, see
+alerts wait for the digest. In your
+[quiet hours](mobile.md#quiet-hours), and past the day's limit, an alert waits
+under **Waiting for you** and arrives afterwards with the others in one message.
+To chat with Janus there, see
 [Chat with Janus in Telegram](integrations.md#chat-with-janus-in-telegram).
 
 ## Calendar tools

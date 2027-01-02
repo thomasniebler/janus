@@ -70,19 +70,35 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from janus import builtin_triggers, delegation_wait, event_logger, models, trigger_approval
+from janus import (
+    builtin_triggers,
+    delegation_wait,
+    event_logger,
+    llm_usage,
+    models,
+    retry_policy,
+    trigger_approval,
+)
 from janus import trigger_definition_service as definitions
 from janus.agent_runtime import PlanDrivenRuntime, PlanRunResult, StepAwait
 from janus.llm_service import ModelChoice
 from janus.plan_graph import Plan, PlanGraphNode, PlanStep, TaskContext
 from janus.plan_state import PlanStateStore
 from janus.runtime_trigger_handler import DurablePlanRuntimeTriggerHandler, task_context_from_trigger
+from janus.services import automation_budget
 from janus.trigger_service import DurableTriggerDispatcher
-from janus.triggers import InvalidTriggerPayloadError, TerminalTriggerError, TriggerEnvelope, TriggerKind
+from janus.triggers import (
+    InvalidTriggerPayloadError,
+    SkippedRunError,
+    TerminalTriggerError,
+    TriggerEnvelope,
+    TriggerKind,
+)
 from janus.unattended_execution import (
     RUN_NOTES_GUIDANCE,
     UnattendedStepDeniedError,
@@ -210,6 +226,20 @@ def _execute_authorized_step(
                 f"trigger definition {definition.id} is a suggested automation that is {definition.proposal_status}"
             )
         builtin = builtin_triggers.builtin_for(definition)
+        # Read from the run's own row, never from its payload: a trial cannot be asked for, or lifted, from outside.
+        runs = models.RuntimeTrigger
+        row = db.execute(select(runs.dry_run, runs.llm_calls).where(_this_run(trigger))).first()
+        dry_run, begun = bool(row and row[0]), bool(row and row[1])
+        if dry_run and (definition is None or definition.builtin_key):
+            raise TerminalTriggerError("only a saved automation of the user's own can be tried")
+        # A run the user started by hand, and a trial, are the user's own request; everything else keeps to the
+        # daily limits (``automation_budget``). A run that already called a model (it waited for delegated work)
+        # finishes what it began.
+        if not dry_run and not begun and trigger.kind is not TriggerKind.MANUAL:
+            over = automation_budget.reason_to_skip(db, user.id, definition)
+            if over is not None:
+                automation_budget.tell_once(db, user.id, over)
+                raise SkippedRunError(over)
         # A Janus follow-up (JAN-257) has a definition only so it is visible;
         # it runs exactly as the ad-hoc trigger it used to be, with the
         # ``trigger`` mode's allowlist, plain tool policy and default model.
@@ -228,7 +258,8 @@ def _execute_authorized_step(
                 task = replace(task, objective=objective)
                 step = replace(step, objective=objective)
             may_wait = builtin is None and not step.depends_on
-            with delegation_wait.accepting_waits(task.task_id, step.step_id) if may_wait else nullcontext() as sink:
+            waits = delegation_wait.accepting_waits(task.task_id, step.step_id) if may_wait else nullcontext()
+            with waits as sink, llm_usage.usage_run(trigger.trigger_id):
                 outcome = execute_unattended_step_detailed(
                     db,
                     user,
@@ -248,8 +279,10 @@ def _execute_authorized_step(
                         else None
                     ),
                     trigger_id=trigger.trigger_id,
+                    dry_run=dry_run,
                 )
             result, output = outcome.result, outcome.output
+            _record_writes(db, trigger, outcome.write_calls)
             if sink is not None and sink.delegation_ids:
                 _record_output(db, trigger.trigger_id, output)
                 return StepAwait(
@@ -272,6 +305,18 @@ def _execute_authorized_step(
         return result
     finally:
         db.close()
+
+
+def _record_writes(db: Session, trigger: TriggerEnvelope, write_calls: int) -> None:
+    """Add the step's calls that changed something to the run (a run that waited has two steps)."""
+    if write_calls:
+        runs = models.RuntimeTrigger
+        db.execute(update(runs).where(_this_run(trigger)).values(write_calls=runs.write_calls + write_calls))
+        db.commit()
+
+
+def _this_run(trigger: TriggerEnvelope) -> Any:
+    return models.RuntimeTrigger.trigger_id == trigger.trigger_id
 
 
 def _record_output(db: Session, trigger_id: str, output: str) -> None:
@@ -363,9 +408,10 @@ def build_runtime_trigger_handler(
         if result.state.node == PlanGraphNode.FAILED:
             # Raised only after the durable handler persisted the failed state,
             # so both history surfaces still show the step's own error.
-            if step_errors and isinstance(step_errors[-1], _TERMINAL_STEP_ERRORS):
-                raise TerminalTriggerRunFailedError(result)
-            raise TriggerRunFailedError(result)
+            cause = step_errors[-1] if step_errors else None
+            if cause is not None and (isinstance(cause, _TERMINAL_STEP_ERRORS) or retry_policy.is_permanent(cause)):
+                raise TerminalTriggerRunFailedError(result) from cause
+            raise TriggerRunFailedError(result) from cause
         return result
 
     return handler

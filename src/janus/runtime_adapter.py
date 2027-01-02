@@ -43,6 +43,7 @@ from janus.guarded_tools import (
     ToolCallLog,
     ToolCallRecord,
     ToolWrapper,
+    dry_run_stub,
     refusal_stub,
 )
 from janus.plan_graph import PlanStep, TaskContext
@@ -243,6 +244,7 @@ class RuntimeAdapter:
         build_left_out: bool = False,
         unattended_allow_all: bool = False,
         trusted_text: str | Callable[[], str] = "",
+        dry_run: bool = False,
     ) -> PreparedStep:
         """Turn one inbound task/message into an authorized, gated plan step.
 
@@ -414,6 +416,13 @@ class RuntimeAdapter:
         tools: list[BaseTool] = []
         tool_ids_by_name: dict[str, str] = {}
         for entry in confirmed_entries:
+            if dry_run and entry.operation != "read":
+                # A trial (``dry_run``): only reading toolboxes run; the rest record their calls.
+                for tool in entry.builder(build_context):
+                    if tool.name not in withheld_names:
+                        tool_ids_by_name[tool.name] = entry.id
+                        tools.append(dry_run_stub(tool, entry.id, call_log))
+                continue
             for tool in wrap.build(entry, gated=entry.id in gated_ids):
                 tool_ids_by_name[tool.name] = entry.id
                 tools.append(tool)

@@ -55,7 +55,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/inbox` | `inbox.py` | action inbox and device tokens |
 | `/api/waiting` | `waiting.py` | everything that waits for the user, and the answer to an approval |
 | `/api/capture` | `capture.py` | add tasks from a device; see [Quick capture](#quick-capture) |
-| `/api/push` | `push.py` | Web Push subscriptions of the signed-in user, and what they are notified about |
+| `/api/push` | `push.py` | Web Push subscriptions of the signed-in user, what they are notified about, and `POST /actions`: a button pressed on a notification (authorized by its action token, no session) |
 | `/api/github`, `/api/linear` | `github.py`, `linear.py` | instance-wide integration settings |
 | `/api/artifacts` | `artifacts.py` | what Janus made and the user keeps: list (`text` searches titles), one with its versions, `GET /{id}/versions/{number}` (what a version holds), `PATCH` (title), `DELETE` |
 | `/api/images` | `images.py` | generated images, owner-scoped, `no-store` |
@@ -69,7 +69,8 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/polar` | `polar.py` | connect a Polar watch for a coach: `auth-url`, `callback`; see [Coaches](coaches.md#watch) |
 | `/api/connections` | `connections.py` | Google and Microsoft OAuth connections (`files=true` also asks for Google Drive, `tasks=true` for changing tasks), mailbox creation; `sign-in-options` (public: which sign-in buttons the login page shows) |
 | `/api/runtime/triggers` | `runtime_triggers.py` | queue an ad-hoc trigger, run history, worker status |
-| `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now, runs per definition, proposals (approve, reject) |
+| `/api/runtime/definitions` | `trigger_definitions.py` | trigger definitions, event catalog, run now (`?dry_run=true` for a [trial](llm-agent-safety.md#trial-runs)), runs per definition, usage per automation (`/usage?days=`), the daily limits (`/budget`, see [Cost and daily limits](background-workers-runtime.md#cost-and-daily-limits)), proposals (approve, reject) |
+| `/api/runtime/tasks/triggers/{id}/retry` | `runtime_tasks.py` | queue an exhausted run again ([retry policy](background-workers-runtime.md#retry-policy)) |
 | `/api/runtime/tasks` | `runtime_tasks.py` | The Runs tab: automation runs, one-off runs and background steps, with step traces and their chat; `DELETE /triggers/{id}` and `DELETE /delegations/{id}` take one that has not started out of the queue (`409` once it has) |
 | `/api/tools` | `tools.py` | tool registry (each entry with its Tools page category, service card and line, from `tool_catalog.py`; `available` is false for a tool whose outside service is not connected, from `capability_profile.unavailable_tool_ids`), tool policies, category policies (`PUT /category-policies/{category}/{scope}`), policy modes, injection classifier, remote MCP servers and OAuth |
 | `/api/tools/a2a-agents` | `a2a.py` | remote A2A agents (static token or Janus pairing secret); `pending` answers still awaited; `{id}/inbound` lets a paired Janus ask back over a connection |
@@ -78,7 +79,7 @@ Semgrep rule `janus-unscoped-owned-row-lookup` flags `db.get(models.X, id)` on o
 | `/api/chat/attachments` | `chat_attachments.py` | files for chat messages: upload before sending (`POST`, multipart), show or download (`GET /{id}`), take back an unsent one (`DELETE /{id}`) |
 | `/api/suggestions/counts` | `suggestions.py` | open suggestions by kind (planner, skills, character, wiki, knowledge) for the navigation's counts |
 | `/api`, `/api/skills/suggestions` | `skills.py`, `skill_suggestions.py` | skill library, catalog discovery and import; skill suggestions: list, dismiss, and the threshold (`/settings`) |
-| `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage |
+| `/api/stats` | `stats.py` | per-user stats: mail, triggers, memory, messaging, approvals, LLM usage with estimated cost |
 | `/api/year-review` | `year_review.py` | one calendar year (`year`, `timezone`) as totals and a timeline per top-level topic; computed on request without a model; `POST /wrapped` adds a story with texts by the chat model, not stored |
 | `/api/status` | `status.py` | `health`, `workers`, `summary`, `version` |
 | `/api/web-search` | `web_search.py` | web search backend settings |
@@ -177,6 +178,21 @@ Both lists below read one registry (`services/question_sources.py`): a feature t
 - The sender is expected to be a small on-device model. It splits a note; it does no calendar arithmetic.
 - The answer is `201` with `created` and `summary` (one task per line with the date understood). No task, more than 20, or suspected prompt injection is `422` and adds nothing; more than ten captures a minute is `429`.
 
+## Undo for tool calls
+
+`services/tool_undo.py` keeps, for ten minutes (`WINDOW`), what the inverse of a chat tool call needs. Both routes need the web session.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/tool-undos` | the user's calls that can still be undone (`call_id`, `tool_name`, `kind`, `expires_at`); never the stored payload |
+| `POST /api/tool-undos/{call_id}` | run the inverse once; `404` for an unknown or another user's call, `410` once it is undone or its time is up, `409` when the inverse failed (the offer stays open) |
+
+- **Offer.** `create_local_task`, `update_calendar_event`, `relabel_email`, `relabel_emails_batch` and `add_memory_fact` call `tool_undo.offer` after they succeeded. The row in `tool_undos` is keyed by the call's id, the one its `__TOOL_EVENT__` frames and its `conversation_tool_calls` row carry. `AgentLoop` and `parked_approvals.py` set that id around the tool (`services/tool_call_scope.py`, a context variable that reaches the tool's worker thread). A run without the user sets none, so it offers nothing and reads no state beforehand.
+- **Inverses** (`services/tool_undo_inverses.py`). `task_created` deletes the task through `task_sync.delete_task`, so also at its service. `event_changed` patches the event with the summary, location, description, start and end Google had before the change (`GoogleCalendarWriter.before_change` / `restore`). `mail_filed` restores priority, reasoning, confidence, read state and `corrected_at` of each mail, deletes the rules the correction created and restores the ones it changed. `fact_remembered` deletes the fact.
+- **Once.** One `UPDATE ... WHERE undone_at IS NULL AND expires_at > now` claims the row before the inverse runs, so two presses or two tabs undo once. A failed inverse releases the claim.
+- **The model hears of it.** `tool_undo.with_outcomes` puts one note before the user's next message in that conversation ("The user pressed Undo on ..."), once per undone call (`told`).
+- **Cleanup.** Rows go with their conversation and their user.
+
 ## Web Push
 
 A browser, or the web app installed to a Home Screen, subscribes to notifications. All routes need the web session.
@@ -188,13 +204,14 @@ A browser, or the web app installed to a Home Screen, subscribes to notification
 | `POST /api/push/subscriptions` | store a subscription (`name`, `endpoint`, `keys.p256dh`, `keys.auth`); `422` for an endpoint outside the allowlist, malformed keys, or an eleventh device |
 | `DELETE /api/push/subscriptions/{id}` | remove one; `404` for another user's |
 | `POST /api/push/subscriptions/{id}/test` | send a test notification now; returns `{ok, error}` |
-| `GET`/`PUT /api/push/preferences` | the occasions, `remind` and the quiet hours, per user; `GET` takes the browser's `timezone` for seeding and returns the clock in use |
+| `GET`/`PUT /api/push/preferences` | the occasions, `remind`, the quiet hours and `daily_limit`, per user; `GET` takes the browser's `timezone` for seeding and returns the clock in use |
 
 - **Sending.** `services/web_push.py` implements the protocol on `cryptography`, `pyjwt` and `httpx`: the payload is encrypted for the browser with `aes128gcm` (RFC 8291) and the request is signed with a VAPID ES256 token (RFC 8292). Redirects are not followed. `404` and `410` mean the subscription is gone.
 - **What is sent.** The `web-push` worker checks each subscribed user every 60 seconds. `services/push_notices.py` lists what there is to tell: the action inbox (always) and the occasions of `push_preferences` that are on: `replies` (an unread chat the user wrote in), `questions` (open questions of threads; one the user has seen only after 10 minutes), `tasks` (open tasks that are due) and `mail` (unread important mail that passes the user's sender and keyword filters). An open question replaces the notification about the reply that asks it. Replies, mail and tasks older than a day are not announced.
 - **New.** Each subscription stores the keys it was told about (`seen_keys`) and the occasions they cover (`watched_occasions`). The first check of a device, and of an occasion that was switched on, only records what is there. Later checks send one message per new notice (`title`, `body`, `url`, `tag`, `badge` the open count without mail), or a single summary for more than three.
 - **Reminders.** Approvals, questions (also of coaches and peers) and due tasks are repeated after 1 hour, 3 more hours and three times a day apart (`REMIND_AFTER`) until they are settled, unless `remind` is off. `reminders` holds the count and time per key. More than three at once become one summary.
-- **Quiet hours.** From `quiet_start_hour` to `quiet_end_hour` nothing is sent, and the next check after them catches up. They run on the owner's clock (`coach_setup.owner_timezone`). The test notification ignores them.
+- **Buttons.** A message for one notice gets `actions` and an `action_token` from `push_buttons.for_notice` when the notice is a question with at most two answers (the answers and Skip) or a waiting tool call (Deny). `POST /api/push/actions` applies a pressed button; see [answering from a notification](auth-security.md#answering-from-a-notification).
+- **Quiet hours and the day's limit.** Web Push asks the [notification gate](background-workers-runtime.md#notification-gate) before it sends. From `quiet_start_hour` to `quiet_end_hour` nothing is sent, and the next check after them catches up. They run on the owner's clock (`coach_setup.owner_timezone`). `daily_limit` is the most notifications of a day on all channels together (`0`: no limit); a notification counts once, however many devices show it. The test notification ignores both.
 - **Failures.** A gone subscription is deleted. Any other failure is recorded on the row (`failure_count`, `last_error`) and the unsent notices are retried on the next check; after three failed checks they are given up.
 - **Limits.** Ten subscriptions per user. An endpoint that is subscribed again replaces its row, also across users, so a browser belongs to the user who subscribed last.
 

@@ -136,10 +136,10 @@ def test_send_to_owner_writes_only_to_the_linked_chat_within_the_cap(db, fake, m
     monkeypatch.setattr(telegram_service, "MAX_SENT_PER_DAY", 2)
     user = _user(db)
     _linked_bot(db, fake, user)
-    telegram_service.send_to_owner(db, user.id, "one")
-    telegram_service.send_to_owner(db, user.id, "two")
+    telegram_service.send_to_owner(db, user.id, "one", kind="alert")
+    telegram_service.send_to_owner(db, user.id, "two", kind="alert")
     with pytest.raises(telegram_service.TelegramError, match="daily limit"):
-        telegram_service.send_to_owner(db, user.id, "three")
+        telegram_service.send_to_owner(db, user.id, "three", kind="alert")
     assert [text for chat, text in fake.sent() if chat == "4242"][-2:] == ["one", "two"]
 
 
@@ -148,7 +148,7 @@ def test_unlinked_bot_cannot_send(db, fake):
     user = _user(db)
     telegram_service.connect(db, user, TOKEN)
     with pytest.raises(telegram_service.TelegramError, match="no linked"):
-        telegram_service.send_to_owner(db, user.id, "hi")
+        telegram_service.send_to_owner(db, user.id, "hi", kind="alert")
 
 
 def test_api_maps_errors(monkeypatch):

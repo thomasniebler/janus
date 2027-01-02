@@ -42,6 +42,7 @@ export const makeStatsSample = (days = 30): StatsSummary => {
       per_day: mail,
       totals: { important: total(mail, 'important'), digest: total(mail, 'digest'), ignore: total(mail, 'ignore'), spam: total(mail, 'spam') },
       total: mail.reduce((sum, row) => sum + row.important + row.digest + row.ignore + row.spam, 0),
+      corrections: { corrected: 5, shown_as_important: 40, wrongly_shown: 4, missed: 1, shown_rightly_rate: 0.9, found_rate: 0.973 },
     },
     triggers: {
       per_day: triggers,
@@ -52,6 +53,8 @@ export const makeStatsSample = (days = 30): StatsSummary => {
         pending: total(triggers, 'pending'),
       },
       total: triggers.reduce((sum, row) => sum + row.completed + row.failed + row.cancelled + row.pending, 0),
+      follow_ups: { scheduled: 12, completed: 9, given_up: 1, cancelled: 1, pending: 1, completion_rate: 0.9 },
+      interrupted: { runs: 6, recovered: 4, given_up: 2, cancelled: 0, pending: 0, retried_by_hand: 1, recovery_rate: 0.6667 },
       success_rate: 0.96,
       definitions: [
         { definition_id: 3, name: 'Mail processing', origin: 'system', runs: 96, completed: 93, failed: 3, cancelled: 0, pending: 0, success_rate: 0.97, avg_duration_seconds: 14.2, last_run_at: '2026-09-30T09:12:00Z' },
@@ -107,7 +110,12 @@ export const makeStatsSample = (days = 30): StatsSummary => {
       const output = totalOf('output_tokens');
       const share = (part: number) => ({ calls: Math.round(calls * part), input_tokens: Math.round(input * part), output_tokens: Math.round(output * part) });
       return {
-        per_day: perDay,
+        estimated_cost: Number(((input * 3 + output * 15) / 1_000_000).toFixed(4)),
+        briefing: { runs: dates.length, average_tokens: 21_400, average_cost: 0.071 },
+        per_day: perDay.map((day) => ({
+          ...day,
+          estimated_cost: Number(((day.input_tokens * 3 + day.output_tokens * 15) / 1_000_000).toFixed(4)),
+        })),
         by_surface: [
           { surface: 'chat', ...share(0.6) },
           { surface: 'delegated', ...share(0.1) },

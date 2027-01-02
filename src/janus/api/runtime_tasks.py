@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from janus import database, models, security
+from janus import database, models, run_retry, security
 from janus.delegation_service import cancel_owned_delegation, get_owned_delegation
 from janus.schemas.runtime_tasks import (
     RuntimeTaskDetail,
@@ -13,6 +13,7 @@ from janus.schemas.runtime_tasks import (
     RuntimeTaskStatus,
     RunTranscript,
 )
+from janus.schemas.runtime_triggers import RuntimeTriggerResponse
 from janus.services import run_transcript, runtime_task_service
 from janus.trigger_cancellation import cancel_run
 from janus.trigger_service import get_owned_trigger
@@ -111,6 +112,22 @@ def delete_trigger_task(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
     if not cancel_run(db, user.id, trigger_id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_NOT_QUEUED)
+
+
+@router.post("/triggers/{trigger_id}/retry", response_model=RuntimeTriggerResponse)
+def retry_trigger_task(
+    trigger_id: str,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Queue a run that was given up on once more, with a fresh attempt budget; any other run is a 409."""
+    try:
+        record = run_retry.retry_run(db, user.id, trigger_id)
+    except run_retry.RetryRefusedError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
+    return record
 
 
 @router.delete("/delegations/{delegation_id}", status_code=status.HTTP_204_NO_CONTENT)

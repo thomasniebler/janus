@@ -193,7 +193,8 @@ Every user has one main chat (`conversations.is_main`, created on first use) tha
 - **Enqueue.** `enqueue_trigger` dedupes on `(task_id, idempotency_key)`; a cross-owner collision answers `409` without exposing the row. At most 25 claimable rows per owner (`MAX_ACTIVE_TRIGGERS_PER_OWNER`).
 - **Claim.** Atomic for `queued`, retry-due `failed`, and `running` rows whose lease (300 s) expired. A claim stores a private token; completion and failure must match it, so a stale worker cannot finalize a reclaimed run.
 - **Lease heartbeat.** While a handler runs, `trigger_lease.lease_heartbeat` renews the claim every third of the lease on its own session, so a long run is not reclaimed. A crashed worker stops renewing.
-- **Retries.** A handler failure records `failed`; the row is retried up to `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` (3) with optional exponential backoff (`JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS`, 0), then becomes `exhausted`. A `TerminalTriggerError` skips the remaining attempts.
+- **After a crash.** A worker process that is killed leaves its row `running` with its claim. Once the lease has run out, the next worker claims the row again as a further attempt. Plan state is stored when a run's step has ended: a run whose finished plan was stored is completed without running anything again, while a step that was in progress starts over, so a tool it had already called can be called a second time. `tests/test_worker_crash_recovery.py` kills a real worker process at both points.
+- **Retries.** A handler failure records `failed`; the row is retried up to `JANUS_RUNTIME_TRIGGER_MAX_ATTEMPTS` (3), then becomes `exhausted`. See [Retry policy](#retry-policy).
 - **Waiting.** A handler that returns a waiting plan parks the row `waiting` (not claimable, token cleared); `release_waiting_trigger` moves it back to `queued`.
 - **Scheduled rows.** A row keeps its occurrence time as `created_at`; scheduled rows are claimable only once that time has passed.
 
@@ -219,15 +220,39 @@ A failed plan raises after its state is persisted, so the row's status follows t
 
 ## Trigger definitions
 
-`trigger_definition_service.py` owns validation, scheduling, event fan-out and enqueueing for `trigger_definitions`.
+`trigger_definition_service.py` owns validation, scheduling, event fan-out and enqueueing for `trigger_definitions`; `trigger_schedules.py` does the arithmetic on a schedule.
 
 - **Fields.** `name`, `objective`, `tool_ids` (validated against the registry), `kind` (`manual`, `schedule`, `event`), `schedule`, IANA `timezone`, `event_type`, `event_filter`, `max_runs_per_hour`, `enabled`, `origin` (`user`, `system`, `agent`), `builtin_key`, `llm_provider`/`llm_model`, `max_tool_calls`/`max_run_seconds`, `next_run_at`, `last_run_at`, and the proposal columns below.
 - **Schedules.** `{"type":"daily","time":"HH:MM","days":[0-6]}` in the definition's timezone, or `{"type":"interval","minutes":N}` with 5 ≤ N ≤ 10080. `once` exists only for Janus follow-ups.
-- **Scheduling is pull-based.** `run_due_schedules()` enqueues each enabled schedule whose `next_run_at` passed and advances it from now, so after downtime only the latest missed occurrence runs.
+- **Scheduling is pull-based.** `run_due_schedules()` enqueues each enabled schedule whose `next_run_at` passed and advances it from now, so after downtime a schedule runs once. That run records in `skipped_occurrences` how many further occurrences passed meanwhile (counted up to 500), and the run list shows the number. Occurrences that a vacation paused are not counted.
 - **Every activation is a durable run.** `enqueue_definition_run()` uses a fresh task id per occurrence (`trigger-def-<id>-<hash>`) and the occurrence key (`manual:<ts>`, `schedule:<ts>`, `event:<type>:<id>`, `inline:<ts>`) as idempotency key.
 - **Run now and inline.** `POST /api/runtime/definitions/{id}/run` queues a manual run (also for a disabled definition). `run_definition_inline()` claims and runs one in the calling thread; the Day page's briefing card, `janus brief` and `janus digest` use it, and it works with the worker off.
 - **Disable and delete.** Disabling or deleting cancels the definition's queued, waiting and retry-pending runs in the same transaction; delete also unlinks its runs (`definition_id = NULL`), because SQLite reuses ids. Built-ins cannot be deleted, only disabled or edited.
 - **Model choice.** A definition's model runs through `ModelChoice`; an unusable explicit choice is terminal, never a fallback. Each result starts with a `Model: <provider>/<model>` line.
+
+### Retry policy
+
+`retry_policy.py` decides what the worker does with a failed run.
+
+- **Permanent or transient.** `is_permanent()` walks the error and its causes: a `TerminalTriggerError` (policy denial, malformed payload, unavailable model), a `PermissionError`, or an HTTP status that says the request itself is wrong (400, 401, 403, 404, 405, 410, 413, 422). Everything else is transient, unknown errors included: a timeout, a lost connection, 408, 429, 5xx, a locked database. `trigger_runtime` raises `TerminalTriggerRunFailedError` when the failed step's own error is permanent, with that error as its cause.
+- **Wait.** `retry_delay()` doubles `JANUS_RUNTIME_TRIGGER_RETRY_BACKOFF_SECONDS` (30) per failed attempt, caps it at 15 minutes and picks a point in the upper half of that span, so runs that failed together spread out. `0` retries on the next poll.
+- **Reason.** A run that ends `exhausted` stores `ended_reason`: given up after N attempts, not tried again because the failure would repeat, or skipped (`SkippedRunError`, a [daily limit](#cost-and-daily-limits)). `last_error` keeps the error itself.
+- **By hand.** `run_retry.retry_run()` (`POST /api/runtime/tasks/triggers/{id}/retry`) puts an exhausted run of the owner back to `queued` with `attempt_count` 0 and counts it in `manual_retries`. It is the same row, so the occurrence's idempotency key still holds. It is refused when the run's automation is gone, switched off or not approved, and when the owner already has the most active runs allowed. Like every retry it runs the plan from the start.
+
+### Autonomy and recovery numbers
+
+`services/run_reliability.py` reads two numbers from the run rows for `/api/stats` (`triggers.follow_ups`, `triggers.interrupted`); trials are left out.
+
+- **Follow-ups.** Runs with a `parent_trigger_id`, by how they ended: completed, given up (`exhausted`), cancelled, pending. The completion rate is completed over completed plus given up.
+- **Interrupted runs.** Runs with more than one attempt (a failed attempt or a worker that died) or with `manual_retries`: recovered (completed), given up, cancelled, pending, and how many were queued again by hand. A run given up on at its first attempt is not counted: nothing could have resumed it. The recovery rate is recovered over recovered plus given up.
+
+### Cost and daily limits
+
+- **Per run.** `trigger_runtime` runs a step inside `llm_usage.usage_run(trigger_id)`, so every model call of the step adds to the run's `llm_calls`, `input_tokens`, `output_tokens` and `llm_model` (the model of the last call). After the step it adds `write_calls`: the step's calls to tools whose toolbox is not `operation="read"`, less the calls that were refused or that a trial recorded. Calls of a delegated child count on the `delegated` surface of the day, not on the parent run.
+- **Estimate.** `llm_costs.py` multiplies tokens by `settings.llm_prices` (dollars per million input and output tokens per `provider/model`). Janus ships no price list. A sum that includes a model without a price is `None`, never a partial sum.
+- **Where it shows.** The run response carries the counters and `estimated_cost`. `GET /api/runtime/definitions/usage?days=` sums runs, tokens, cost and runs with a write per automation, without trials (`services/automation_budget.usage_by_automation`). `/api/stats` adds the cost per UTC day and for the range, and the average tokens and cost of a run of the morning briefing.
+- **Limits.** `automation_budgets` holds two limits per user in tokens per UTC day, `0` for none: all unattended work (`llm_usage_days` on the surfaces `trigger` and `delegated`) and each automation (the counters of its runs a worker took up that day, so a run caught up after downtime counts on the day it ran). `trigger_runtime` asks `automation_budget.reason_to_skip()` before a step calls a model. The check only reads: the worker's session stays open for the run, and a write in it would hold SQLite's write lock against the run's own tools, which write through sessions of their own. A run over a limit ends with a terminal error that names the limit, so it is not retried, and `tell_once()` opens one conversation per UTC day.
+- **What passes.** Manual runs and trials are the user's own request and are not checked. A run that already called a model (it waited for delegated work) finishes. The check is made before the run, so the run that crosses a limit completes.
 
 ### Events and filters
 
@@ -256,6 +281,10 @@ A failed plan raises after its state is persisted, so the row's status follows t
 **Urgent.** The conversation opens at once and `telegram_service.announce_conversation` also sends it to the linked Telegram chat, within the daily limit of `telegram.notify`; with a button per answer, Skip and **Answer here**; the tool result says whether it went out. Not during a vacation.
 
 ### Proposals
+
+**Templates.** `automation_templates.py` holds the ready-made automations (`TEMPLATES`: objective, tools, schedule or event). `GET /api/runtime/automation-templates` lists those whose toolboxes all have their `required_capabilities` connected, with each tool's Unattended state and the user's definition made from it. `POST /api/runtime/automation-templates/{id}` saves one as a `proposed` definition (`origin="agent"`, `enabled=false`, `proposal_source.template`), so it is as inert as a draft of Janus until the user approves it; `404` for an unknown or unavailable template, `409` while the user has it open or approved. The user picked it, so the proposable-tools list and the drafts-per-day limit do not apply; a test holds every template to unlocked, existing toolboxes and to none that sends, deletes or changes outside Janus.
+
+**Golden path.** `tests/test_golden_path.py` walks one scenario over the real parts, on a database file: the *Follow up on unanswered mail* template, its approval, the worker, the run's tools (`list_waiting_mail`, `get_email_detail`, `start_conversation`), the chat turn that renders the mail card, `mail_cards.settle`, `EmailSender` and its `sent_mails` row, and `mail/sent.waiting_for_them` days later. Only the model and the SMTP server are stand-ins. It is the check that these parts still fit together; the user-facing description is [From an important mail to a sent answer](../inbox.md#from-an-important-mail-to-a-sent-answer).
 
 **Automations.** From chat, `triggers.propose` (`agent_toolboxes/automation_proposals.py`) drafts definitions with `origin="agent"`, `proposal_status="proposed"`, `enabled=false`. `trigger_proposal_service.py` enforces the limits (5 open, 3 per day, 1 per turn, 4,000-character objective, 60-minute interval floor, proposable tools only, fingerprint dedupe including 30 days of rejections). Drafts are inert: the scheduler, `emit_event`, edits, run-now and delete skip or refuse them, and the runtime fails a run of a definition that is not `NULL` or `approved`. Only `POST /api/runtime/definitions/{id}/approve` (user session) writes the approval: `approved_by_user_id`, `approved_at` and `approval_fingerprint` (`trigger_approval.py`). A replacement draft names `supersedes_id`; approving it supersedes and disables the old one. Statuses: `proposed`, `approved`, `rejected`, `withdrawn`, `superseded`. The draft records which untrusted sources the turn read and whether it saw a suspected injection; the review card shows both.
 
@@ -380,7 +409,23 @@ New events stay in Janus (`planner_events`) or go into a Google calendar that is
   - Text a model reads names the author through `WhatsAppMessage.author`: `User` for the owner's own messages, never their stored name or the chat's id, which a model would take for the other person. The read tools add `from_user` to each message and `latest_message_from_user` to each chat.
 
   A failed native import is probed once per process and never retried, because a re-import can crash the process.
-- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and commits after every update. Messages from the linked chat emit `telegram.message_received`, or go to the [Telegram chat](#telegram-chat) when it is on. `telegram.notify` sends only to that chat.
+- **Telegram** (`workers/telegram.py`). One worker per linked bot long-polls `getUpdates` (25 s), reloads the bot row each poll, and commits after every update. Messages from the linked chat emit `telegram.message_received`, or go to the [Telegram chat](#telegram-chat) when it is on. `telegram.notify` sends only to that chat, through the [notification gate](#notification-gate).
+
+### Notification gate
+
+`services/notification_gate.py` stands in front of everything Janus sends to the owner outside the app. A channel names the kind of its message, asks `verdict()` before it sends and calls `count()` after.
+
+| Channel | Where it asks | Kinds |
+|---|---|---|
+| Web Push | `PushSubscriptionService.notify_new_items` | `push` |
+| Telegram | `telegram_service.send_to_owner` (`kind` is a required argument) | `alert`, `answer`, `urgent_alert`, `conversation`, `test`, `gathered` |
+| WhatsApp alert | `notify_me_on_whatsapp` | `alert`, `answer`, `urgent_alert` |
+
+- **Levels.** `LEVELS` gives each kind a level; an unknown kind is an error. `normal` kinds wait in the quiet hours and once the day's limit is reached (both in `push_preferences`, on the owner's clock). `urgent` kinds always go out: a conversation a run marked urgent, the answer of a run the owner started with a Telegram message, the alert of the vacation's urgent check, and the owner's own test message. `kind_of_run()` derives the kind of a run's message from the run, never from a model argument.
+- **What is held.** `hold()` stores the message in `held_messages` and opens a conversation with it, so it shows in "Waiting for you"; the run is told that the message waits and must not be sent again. Web Push holds nothing itself: its notices are read from what waits, so the first check the gate lets through announces them.
+- **Gathering.** The scheduler tick calls `telegram_held.release()`: once the gate lets a `gathered` message through, everything held for Telegram goes out in one message and counts as one. A failed send stays held. WhatsApp sends nothing later; the conversation is what the owner gets.
+- **Outside the gate.** Replies in the [Telegram chat](#telegram-chat) answer the owner who is writing there. The worker's retry of an urgent-check alert that WhatsApp could not deliver is an `urgent_alert`. Desktop notifications of a local install (`notifications.py`) know no user and are not gated. `tests/test_notification_gate.py` fails when another module starts sending on one of these channels.
+- **Order of checks.** Vacation mode is asked first: while the owner is away a message goes to the vacation digest and never reaches the gate.
 
 ### Telegram chat
 

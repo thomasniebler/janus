@@ -7,6 +7,9 @@ import {
   KIND_PRESENTATION,
   STATUS_PRESENTATION,
   formatAttempts,
+  formatSkipped,
+  TRIAL_NOTE,
+  formatRunUsage,
   formatDuration,
   formatShortTimestamp,
   formatTimestamp,
@@ -336,6 +339,8 @@ export const TriggerWidget: React.FC<TriggerWidgetProps> = ({
 }) => {
   const Renderer = STYLE_RENDERERS[widgetStyle];
   const status = STATUS_PRESENTATION[trigger.status];
+  const skipped = formatSkipped(trigger.skipped_occurrences);
+  const used = formatRunUsage(trigger);
   return (
     <article
       data-testid="trigger-widget"
@@ -347,6 +352,26 @@ export const TriggerWidget: React.FC<TriggerWidgetProps> = ({
       className={className}
     >
       <Renderer trigger={trigger} onSelectDefinition={onSelectDefinition} />
+      {trigger.dry_run && (
+        <p data-testid="trigger-trial-note" className={cn('px-3 pb-2 text-xs font-medium', STRONG)}>
+          {TRIAL_NOTE}
+        </p>
+      )}
+      {skipped && (
+        <p data-testid="trigger-skipped-note" className={cn('px-3 pb-2 text-xs', MUTED)}>
+          {skipped}
+        </p>
+      )}
+      {trigger.ended_reason && (
+        <p data-testid="trigger-ended-reason" className={cn('px-3 pb-2 text-xs', MUTED)}>
+          {trigger.ended_reason}
+        </p>
+      )}
+      {used && (
+        <p data-testid="trigger-usage-note" className={cn('px-3 pb-2 text-xs tabular-nums', MUTED)}>
+          {used}
+        </p>
+      )}
       {actions && <div className="mt-1 flex justify-end px-1 text-xs">{actions}</div>}
     </article>
   );

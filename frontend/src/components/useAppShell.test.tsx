@@ -1,6 +1,6 @@
 import React, { useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UIVersion } from '../contexts/uiVersion';
 import { createAppShellRegistry, type AppShellComponent, type AppShellLoaders } from './appShells';
@@ -75,10 +75,11 @@ describe('useAppShell (JAN-179)', () => {
         <LandChunkDuringCommit />
       </>
     );
-    await tick();
-
-    expect(registry.get('v2')).toBeDefined();
-    expect(container.querySelector('[data-testid="shell"]')?.getAttribute('data-shell')).toBe('v2');
+    // React renders again in a task of its own; a busy machine runs it later than any fixed wait.
+    await vi.waitFor(() => {
+      expect(registry.get('v2')).toBeDefined();
+      expect(container.querySelector('[data-testid="shell"]')?.getAttribute('data-shell')).toBe('v2');
+    });
     root.unmount();
   });
 
@@ -97,8 +98,7 @@ describe('useAppShell (JAN-179)', () => {
 
     const root = createRoot(container);
     root.render(<Host version="v4" />);
-    await tick();
-    expect(shellName()).toBe('v4');
+    await vi.waitFor(() => expect(shellName()).toBe('v4'));
 
     root.render(<Host version="v5" />);
     await tick();
@@ -106,8 +106,7 @@ describe('useAppShell (JAN-179)', () => {
     expect(container.textContent).not.toContain('loading');
 
     resolvers.v5?.();
-    await tick();
-    expect(shellName()).toBe('v5');
+    await vi.waitFor(() => expect(shellName()).toBe('v5'));
     root.unmount();
   });
 });
