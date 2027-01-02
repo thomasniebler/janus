@@ -35,6 +35,9 @@ export const vacationItem = item('vacation_proposal', 2, 'Are you away from Janu
 export const memoryItem = item('memory_check', 14, 'Is this still true? Works at the harbour', {
   detail: 'I learned it on Mar 02, 2026. I have used it 12 times.', open_url: '/memory',
 });
+export const memoryQuestionItem = item('memory_question', 21, 'Should I remember this? Wants short answers', {
+  detail: 'You said: "Keep it short"', open_url: '/memory',
+});
 
 export const allItems = [
   approvalItem, questionItem, mailItem, suggestionItem(7, 'Parents’ evening', 'event'), coachItem, peerItem, conversationItem, automationItem, vacationItem,

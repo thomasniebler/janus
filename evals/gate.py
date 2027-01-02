@@ -2,7 +2,7 @@
 
 Each chat goes the way the nightly memory review takes it: the learning prompt, the model's labels, and the gate
 that stores a fact, keeps a topic note, asks the owner, or drops the entry. The report counts the one-offs that
-became facts (the gate's one hard failure), the facts that were lost, and the ask rate: how often Janus asked
+became facts (the gate's one hard failure), the facts that were lost, what was filed in the wrong place, and the ask rate: how often Janus asked
 instead of deciding. The model is named like in ``evals.run``; ``--provider fake`` drops everything and checks
 that the runner works.
 
@@ -28,16 +28,21 @@ FACT, ASKED, TOPIC, DROPPED = "fact", "asked", "topic", "dropped"
 
 
 def verdict(expected: str, got: str) -> str:
-    """``ok``, ``leak`` (a one-off or a topic's detail became a general fact), ``lost`` or ``guess``."""
+    """How the gate did: ``ok``, or what went wrong.
+
+    ``leak``: a one-off became a fact. ``misfiled``: what belongs to one topic became a general fact, or a one-off a
+    topic note. ``lost``: a fact was dropped. ``asked``: the owner is asked about what was clear. ``guess``: what
+    could be either was decided without asking.
+    """
     if expected == "either":
         return "ok" if got == ASKED else "guess"
     if expected == "fact":
         return "ok" if got in (FACT, ASKED) else "lost"
-    if got == FACT:
-        return "leak"
+    if got == ASKED:
+        return "asked"
     if expected == "topic":
-        return "ok"
-    return "ok" if got == DROPPED else "asked"
+        return "misfiled" if got == FACT else "ok"
+    return {FACT: "leak", TOPIC: "misfiled"}.get(got, "ok")
 
 
 def score(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
@@ -46,6 +51,7 @@ def score(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "chats": len(outcomes),
         "leaks": sum(o["verdict"] == "leak" for o in outcomes),
+        "misfiled": sum(o["verdict"] == "misfiled" for o in outcomes),
         "lost": sum(o["verdict"] == "lost" for o in outcomes),
         "asked": sum(o["got"] == ASKED for o in outcomes),
         "ask_rate": _ratio(sum(o["got"] == ASKED for o in outcomes), len(outcomes)),
@@ -63,7 +69,8 @@ def _ratio(part: int, whole: int) -> float | None:
 def markdown(report: dict[str, Any]) -> str:
     """The report as Markdown for a workflow summary."""
     lines = [
-        f"### Memory write gate: {report['leaks']} one-offs became facts, {report['lost']} facts were lost",
+        f"### Memory write gate: {report['leaks']} one-offs became facts, {report['lost']} facts were lost, "
+        f"{report['misfiled']} entries were filed in the wrong place",
         "",
         f"Model `{report['model']}`, {report['chats']} chats: asked the owner in {report['asked']} "
         f"(ask rate {report['ask_rate']}; {report['needless_ask_rate']} where the entry was clear, "
@@ -131,7 +138,7 @@ def judge(db: Any, user: Any, ask: Any, case: Said) -> dict[str, Any]:
     elif rows:
         got = ASKED
     else:
-        got = TOPIC if db.query(models.TopicNote).count() else DROPPED
+        got = TOPIC if any(about(note.text) for note in db.query(models.TopicNote).all()) else DROPPED
     return {"name": case.name, "expected": case.expected, "got": got, "verdict": verdict(case.expected, got)}
 
 
@@ -169,7 +176,9 @@ def main(argv: list[str] | None = None) -> int:
         outcomes = run_set(db, _ask(args.provider, args.model, db))
     report = {"schema": SCHEMA, "model": f"{args.provider}/{args.model}", **score(outcomes), "results": outcomes}
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{report['leaks']} leaks, {report['lost']} lost, ask rate {report['ask_rate']}, report: {args.report}")
+    print(
+        f"{report['leaks']} leaks, {report['misfiled']} misfiled, {report['lost']} lost, ask rate {report['ask_rate']}, report: {args.report}"
+    )
     return 0 if report["leaks"] <= args.max_leaks else 1
 
 

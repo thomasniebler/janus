@@ -49,7 +49,8 @@ UNSURE = "unsure"
 WHAT_IS_A_FACT = """A fact describes someone or something, not one piece of work. The test: would it still help in an
 entirely different conversation in half a year?
 - "fact": who or what a person, an organization, a project or a thing is; a general preference; a standing rule
-  ("always ...", "from now on ..."); a decision or plan that matters in the owner's life.
+  ("always ...", "from now on ..."); a decision or plan about the owner's life as a whole (a move, a new job), not
+  about one project or purchase.
 - "topic": a wish, a decision or a circumstance that matters for one subject of the owner's life that goes on for a
   while, such as a trip, an event or a project, and says nothing outside it.
 - "one-off": a job for Janus (do, look up, create, change or answer something), or a wish about a detail of one piece

@@ -196,8 +196,10 @@ def test_the_gate_set_is_labelled_and_scored(monkeypatch, tmp_path):
         ("one-off", "fact"): "leak",
         ("one-off", "asked"): "asked",
         ("one-off", "dropped"): "ok",
-        ("topic", "fact"): "leak",
+        ("one-off", "topic"): "misfiled",
+        ("topic", "fact"): "misfiled",
         ("topic", "topic"): "ok",
+        ("topic", "asked"): "asked",
         ("fact", "dropped"): "lost",
         ("fact", "asked"): "ok",
         ("either", "asked"): "ok",
@@ -211,7 +213,7 @@ def test_the_gate_set_is_labelled_and_scored(monkeypatch, tmp_path):
         {"name": "d", "expected": "fact", "got": "dropped", "verdict": "lost"},
     ]
     score = gate.score(outcomes)
-    assert (score["leaks"], score["lost"], score["ask_rate"]) == (1, 1, 0.5)
+    assert (score["leaks"], score["misfiled"], score["lost"], score["ask_rate"]) == (1, 0, 1, 0.5)
     assert (score["needless_ask_rate"], score["asked_when_unclear"]) == (0.333, 1.0)
     assert "| a | one-off | fact | LEAK |" in gate.markdown({"model": "p/m", **score, "results": outcomes})
 

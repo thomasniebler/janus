@@ -1972,6 +1972,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Memory Proposals
+         * @description The changes to memory that wait for the user's word, the oldest first.
+         */
+        get: operations["list_memory_proposals_api_memory_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/proposals/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Memory Proposal
+         * @description Remember or drop a proposed entry, or merge or keep apart the facts of a proposed merge.
+         *
+         *     Returns the fact now remembered, or ``null`` when nothing is.
+         */
+        post: operations["answer_memory_proposal_api_memory_proposals__fact_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory/": {
         parameters: {
             query?: never;
@@ -9785,6 +9827,53 @@ export interface components {
             new_facts: number;
         };
         /**
+         * MemoryProposalAnswer
+         * @description The user's word on a proposal; ``summary`` is their own wording for what is remembered.
+         */
+        MemoryProposalAnswer: {
+            /** Accept */
+            accept: boolean;
+            /** Summary */
+            summary?: string | null;
+        };
+        /**
+         * MemoryProposalResponse
+         * @description A change to memory that waits for the user's word.
+         */
+        MemoryProposalResponse: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Summary */
+            summary: string;
+            /** Detail */
+            detail: string | null;
+            /** Quote */
+            quote: string | null;
+            /** Source Conversation Id */
+            source_conversation_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Replaces */
+            replaces: components["schemas"]["MemoryProposalSource"][];
+        };
+        /**
+         * MemoryProposalSource
+         * @description A fact a proposed merge would replace.
+         */
+        MemoryProposalSource: {
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /** Detail */
+            detail: string | null;
+        };
+        /**
          * MemoryStats
          * @description Memory facts, topics, and knowledge counts; ``per_day`` covers new facts only.
          */
@@ -13932,7 +14021,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal" | "memory_check";
+            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal" | "memory_check" | "memory_question";
             /** Id */
             id: number;
             /**
@@ -18941,6 +19030,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_memory_proposals_api_memory_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryProposalResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_memory_proposal_api_memory_proposals__fact_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                fact_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryProposalAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentMemoryFactResponse"] | null;
                 };
             };
             /** @description Validation Error */

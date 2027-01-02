@@ -26,6 +26,7 @@ const KINDS: Record<WaitingItem['kind'], string> = {
   trigger_proposal: 'Suggested automation',
   vacation_proposal: 'Vacation mode',
   memory_check: 'From my memory',
+  memory_question: 'For my memory',
 };
 
 /** What it is, and since when a thread stands still for it. */
