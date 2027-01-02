@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.50.0](https://github.com/thomasniebler/janus/compare/v1.49.0...v1.50.0) (2027-01-02)
+
+
+### Features
+
+* platform (milestone 6) ([#338](https://github.com/thomasniebler/janus/issues/338)) ([9bb9946](https://github.com/thomasniebler/janus/commit/9bb994623aea9c591ede06493df2df9bad0e4e86))
+
 ## [1.49.0](https://github.com/thomasniebler/janus/compare/v1.48.0...v1.49.0) (2027-01-02)
 
 
