@@ -34,6 +34,7 @@ const Settings = lazy(withStaleChunkReload(() => import('./pages/Settings')));
 const MemoryPage = lazy(withStaleChunkReload(() => import('./pages/MemoryPage')));
 const AutomationsPage = lazy(withStaleChunkReload(() => import('./pages/AutomationsPage')));
 const Documentation = lazy(withStaleChunkReload(() => import('./pages/Documentation')));
+const WelcomePage = lazy(withStaleChunkReload(() => import('./pages/WelcomePage')));
 const Setup = lazy(withStaleChunkReload(() => import('./pages/Setup')));
 
 const queryClient = new QueryClient();
@@ -92,7 +93,10 @@ const SettingsRoute: React.FC = () => {
 };
 
 /** Janus opens in the main chat; the query (`?ui=`) survives the redirect. */
-const StartRedirect: React.FC = () => <Navigate to={{ pathname: '/chat', search: useLocation().search }} replace />;
+/** The start address opens the chat; the setup page's admin sees the first steps until they are done or left. */
+const StartRedirect: React.FC<{ firstRun?: boolean }> = ({ firstRun = false }) => (
+  <Navigate to={{ pathname: firstRun ? '/welcome' : '/chat', search: useLocation().search }} replace />
+);
 
 const AppRouter: React.FC = () => {
   const location = useLocation();
@@ -177,7 +181,8 @@ const AppRouter: React.FC = () => {
           <AppShellHost version={resolvedUIVersion} currentUser={currentUser}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                <Route path="/" element={<StartRedirect />} />
+                <Route path="/" element={<StartRedirect firstRun={currentUser.first_run_pending} />} />
+                <Route path="/welcome" element={<WelcomePage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/memory" element={<MemoryPage />} />
                 <Route path="/automations" element={<AutomationsPage />} />

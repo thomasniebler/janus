@@ -63,6 +63,7 @@ Three shells share every page and component; only the chrome differs, and UIv4 b
 | `v4` | Owl | light sheet under a character that asks one question at a time, chat on demand |
 | `v5` | Plain | one dark ground, hairlines, one accent, system monospace; pages on the left, chat as a broad column |
 
+- **First steps.** While `me.first_run_pending` is true, the start address `/` leads to `/welcome` (`pages/WelcomePage.tsx`, `components/features/firstrun/`) instead of the chat: the model, mailbox and calendar forms from Settings as skippable steps, then a first question sent through the tab's chat session. Finishing or skipping calls `POST /api/first-run/done`.
 - **Registry.** `src/contexts/uiVersion.ts` declares `UI_VERSIONS`, the default and each shell's `<html>` class. `src/components/appShells.ts` maps each version to a dynamic import; `AppShellHost` renders the loaded one and keeps the previous shell on screen while a new one downloads.
 - **Preference.** `?ui=v2|v4|v5` wins for one page load; otherwise `localStorage['ui_version']` seeds the value and `GET /api/auth/me` (the user's `ui_version`) is the source of truth. Settings → Appearance changes it.
 - **No flash.** `public/ui-shell-bootstrap.js`, a blocking same-origin script (the CSP forbids inline scripts), sets the shell class before React mounts; `src/uiShellBootstrap.test.ts` keeps it in sync with the registry.

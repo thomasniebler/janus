@@ -9301,6 +9301,88 @@
         }
       }
     },
+    "/api/first-run/done": {
+      "post": {
+        "tags": [
+          "first-run"
+        ],
+        "summary": "Finish First Run",
+        "description": "The first steps are over for this user, finished or skipped; they are not shown again.",
+        "operationId": "finish_first_run_api_first_run_done_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/automation-templates": {
       "get": {
         "tags": [
@@ -53845,6 +53927,11 @@
             ],
             "title": "Ui Version",
             "default": "v4"
+          },
+          "first_run_pending": {
+            "type": "boolean",
+            "title": "First Run Pending",
+            "default": false
           }
         },
         "type": "object",

@@ -150,6 +150,8 @@ export interface User {
   google_linked: boolean;
   /** Which app shell this account uses. Older backends may omit it; treat that as the default. */
   ui_version?: UIVersion;
+  /** True from the setup page until the first steps are finished or left. */
+  first_run_pending?: boolean;
 }
 
 export type PasswordChangeRequest = ApiSchemas['PasswordChangeRequest'];

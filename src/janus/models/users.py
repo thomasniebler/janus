@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -38,6 +39,8 @@ class User(database.Base):
     task_backend: Mapped[str | None] = mapped_column(String(16), nullable=True)
     #: In how many different chats a request must recur before Janus suggests a skill for it; 0 is never.
     skill_suggestion_min_chats: Mapped[int] = mapped_column(Integer, default=5, server_default="5", nullable=False)
+    #: True from the setup page until the first admin finished or left the first steps.
+    first_run_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
 
     @property
     def google_linked(self) -> bool:

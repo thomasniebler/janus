@@ -326,7 +326,7 @@ def create_initial_admin(db, token: str, username: str, password: str) -> models
         raise ValueError("User already exists.")
 
     hashed_password = security.security_service.get_password_hash(password)
-    new_user = models.User(username=username, hashed_password=hashed_password, is_admin=True)
+    new_user = models.User(username=username, hashed_password=hashed_password, is_admin=True, first_run_pending=True)
     db.add(new_user)
     db.commit()
     db.refresh(new_user)

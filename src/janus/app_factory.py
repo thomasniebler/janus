@@ -38,6 +38,7 @@ from janus.api import (
     emails,
     errors,
     events,
+    first_run,
     github,
     history,
     images,
@@ -211,6 +212,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(capture.router, dependencies=csrf_dependencies)
     api.include_router(push.router, dependencies=csrf_dependencies)
     api.include_router(tool_undos.router, dependencies=csrf_dependencies)
+    api.include_router(first_run.router, dependencies=csrf_dependencies)
     api.include_router(automation_templates.router, dependencies=csrf_dependencies)
     api.include_router(github.router, dependencies=csrf_dependencies)
     api.include_router(images.router, dependencies=csrf_dependencies)
