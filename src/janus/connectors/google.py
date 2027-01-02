@@ -5,9 +5,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 
 from janus import models, security
 from janus.connectors import base, google_endpoints, google_errors
@@ -147,6 +149,25 @@ class GoogleCalendarConnector(base.Connector):
             results.extend(event_data(calendar_id, event) for event in items)
         return results
 
+    def changed_since(self, since: datetime) -> bool | None:
+        """Whether an event of a selected calendar was added, changed or deleted since ``since``: one tiny request each.
+
+        With ``updatedMin`` Google lists deleted events too, so a cancellation counts.
+        """
+        try:
+            service = build_service("calendar", "v3", self._get_credentials())
+            for calendar_id in self.selected_calendar_ids():
+                page = (
+                    service.events()
+                    .list(calendarId=calendar_id, updatedMin=_rfc3339_utc(since), maxResults=1, fields="items(id)")
+                    .execute()
+                )
+                if page.get("items"):
+                    return True
+        except (HttpError, GoogleAuthError, OSError):
+            return None
+        return False
+
     def calendar_timezone(self, calendar_id: str) -> str:
         """Returns the IANA name of the calendar's own timezone."""
         service = build_service("calendar", "v3", self._get_credentials())
@@ -237,6 +258,10 @@ class GoogleTasksConnector(GoogleCalendarConnector):
     def fetch_events(self, start_time: datetime, end_time: datetime) -> list[dict]:
         """Google Tasks does not provide calendar events."""
         return []
+
+    def changed_since(self, since: datetime) -> bool | None:
+        """Not asked: the tasks are read on every round of the worker."""
+        return None
 
     def test_connection(self) -> tuple[bool, str]:
         """Tests the connection to Google Tasks."""

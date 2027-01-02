@@ -28,7 +28,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `telegram:<user id>` | `startup`, `POST /api/telegram/connect` | long-poll the user's bot |
 | `imap:<address>` | `cli.start`, adding or switching on a mailbox (`workers/email.start_mailbox_worker`); stopped on delete, switch-off or disconnect | initial sync, then IMAP IDLE with heartbeat; Outlook accounts poll Microsoft Graph instead. A per-mailbox stop event ends the loop within about a second |
 | `whatsapp:<account id>` | `cli.start`, setup completion | one blocking Neonize connection, event-driven |
-| `planner` | `cli.start` | sync every planner account every 30 minutes and the chosen to-do service every 5, emit `planner.*` events |
+| `planner` | `cli.start` | every minute read the chosen to-do service and sync the calendars that report a change; sync every planner account every 30 minutes; emit `planner.*` events |
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
 | `web-push` | `cli.start` | every 60 s: send [Web Push](backend-api.md#web-push) notifications and reminders to subscribed browsers |
