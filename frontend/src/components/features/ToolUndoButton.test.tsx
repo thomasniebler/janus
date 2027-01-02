@@ -99,6 +99,19 @@ describe('Undo on the tool line', () => {
     expect(toolUndoApi.open).toHaveBeenLastCalledWith(true);
   });
 
+  it('asks afresh for the first call that finishes in a message shown without one', async () => {
+    // Another message may have asked seconds ago; that shared answer is older than this call.
+    const { rerender } = render(<ToolCallInspector calls={[call({ phase: 'start' })]} />);
+    expect(toolUndoApi.open).not.toHaveBeenCalled();
+
+    vi.mocked(toolUndoApi.open).mockResolvedValue([offer('call-1')]);
+    rerender(<ToolCallInspector calls={[call()]} />);
+
+    expect(await screen.findByRole('button', { name: 'Undo create_local_task' })).toBeInTheDocument();
+    expect(toolUndoApi.open).toHaveBeenCalledTimes(1);
+    expect(toolUndoApi.open).toHaveBeenCalledWith(true);
+  });
+
   it('takes the button away when the time is up', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(toolUndoApi.open).mockResolvedValue([offer('call-1', 2000)]);

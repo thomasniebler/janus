@@ -210,6 +210,21 @@ def test_the_limit_per_automation_leaves_other_automations_alone(db, testing_ses
     assert other.status == "completed"
 
 
+def test_a_run_caught_up_today_counts_today_although_it_was_due_yesterday(db, user):
+    """A run made up after downtime carries the time it was due; its tokens were still used today."""
+    automation = _automation(db, user)
+    caught_up = _scheduled_run(db, automation, "late")
+    caught_up.created_at = utcnow().replace(tzinfo=None) - timedelta(days=1, hours=2)
+    caught_up.claimed_at = utcnow().replace(tzinfo=None)
+    caught_up.input_tokens, caught_up.output_tokens = 700, 300
+    finished_yesterday = _scheduled_run(db, automation, "old")
+    finished_yesterday.created_at = finished_yesterday.claimed_at = utcnow().replace(tzinfo=None) - timedelta(days=1)
+    finished_yesterday.input_tokens, finished_yesterday.output_tokens = 5000, 5000
+    db.commit()
+
+    assert automation_budget.used_by_automation(db, user.id, automation.id) == 1000
+
+
 def test_yesterdays_usage_does_not_count_today(db, testing_session_local, user):
     """The limit is per UTC day."""
     automation = _automation(db, user)

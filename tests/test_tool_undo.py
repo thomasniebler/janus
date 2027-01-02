@@ -80,6 +80,20 @@ def test_a_remembered_fact_is_forgotten_again(client, db, user):
     assert db.query(models.AgentMemoryFact).filter_by(id=fact["id"]).count() == 0
 
 
+def test_repeating_a_fact_janus_already_knew_offers_no_undo(client, db, user):
+    """The call refreshed an older fact; taking it back must not delete what was known before."""
+    known = _call(db, user, "call-first", "add_memory_fact", {"summary": "Prefers tea"})
+    db.query(models.ToolUndo).delete()
+    db.commit()
+
+    again = _call(db, user, "call-again", "add_memory_fact", {"summary": "prefers tea", "detail": "Said so again."})
+
+    assert again["id"] == known["id"]
+    assert client.get("/api/tool-undos").json() == []
+    assert client.post("/api/tool-undos/call-again").status_code == 404
+    assert db.query(models.AgentMemoryFact).filter_by(id=known["id"]).count() == 1
+
+
 def test_a_filed_mail_gets_its_old_label_back_and_the_learned_rule_goes(client, db, user):
     """A relabel also teaches a rule: left behind, it would file the next mail of that sender the same way."""
     mail = _mail(db, user)

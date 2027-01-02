@@ -54,11 +54,18 @@ def used_today(db: Session, user_id: int, now: datetime | None = None) -> int:
 
 
 def used_by_automation(db: Session, user_id: int, definition_id: int, now: datetime | None = None) -> int:
-    """The tokens the runs of one automation used on the current UTC day."""
+    """The tokens the runs of one automation used on the current UTC day.
+
+    A run counts on the day a worker last took it up, not the day it was due: a run caught up after downtime
+    carries the time of the occurrence it stands for. A run that works across midnight counts whole on its
+    last day.
+    """
     runs = models.RuntimeTrigger
     total = db.scalar(
         select(func.coalesce(func.sum(runs.input_tokens + runs.output_tokens), 0)).where(
-            runs.user_id == user_id, runs.definition_id == definition_id, runs.created_at >= _today(now)
+            runs.user_id == user_id,
+            runs.definition_id == definition_id,
+            func.coalesce(runs.claimed_at, runs.created_at) >= _today(now),
         )
     )
     return int(total or 0)

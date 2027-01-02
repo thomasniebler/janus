@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
+from sqlalchemy import func
 
 from janus import models
 from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
@@ -80,6 +81,12 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
         the fact is about: ``people``, ``habits``, ``likes``, ``ongoing`` (a current plan or project)
         or ``other``.
         """
+        newest_before = int(
+            context.db.query(func.max(models.AgentMemoryFact.id))
+            .filter(models.AgentMemoryFact.user_id == user_id)
+            .scalar()
+            or 0
+        )
         fact = run_isolated_tool_mutation(
             context,
             MemoryService,
@@ -95,14 +102,16 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
                 )
             ),
         )
-        tool_undo.offer(
-            context.db.get_bind(),
-            user_id,
-            "add_memory_fact",
-            tool_undo.FACT_REMEMBERED,
-            {"fact_id": fact["id"]},
-            conversation_id=context.conversation_id,
-        )
+        if fact["id"] > newest_before:
+            # A summary Janus already knew refreshes that fact; taking the call back must not delete it.
+            tool_undo.offer(
+                context.db.get_bind(),
+                user_id,
+                "add_memory_fact",
+                tool_undo.FACT_REMEMBERED,
+                {"fact_id": fact["id"]},
+                conversation_id=context.conversation_id,
+            )
         return fact
 
     @tool("update_fact")

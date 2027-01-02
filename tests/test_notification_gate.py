@@ -309,3 +309,37 @@ def test_the_gated_senders_ask_the_gate():
         "agent_toolboxes/whatsapp.py",
     ):
         assert "notification_gate.verdict(" in (SOURCE / relative).read_text(encoding="utf-8"), relative
+
+
+def test_several_new_things_at_once_stay_within_what_is_left_of_the_day(db, user):
+    """With room for one more, one goes out now; the other is announced the next day."""
+    service = PushSubscriptionService(db)
+    db.add(
+        models.PushSubscription(
+            user_id=user.id, name="phone", endpoint="https://fcm.googleapis.com/fcm/send/phone", p256dh="k", auth="a"
+        )
+    )
+    db.commit()
+    pushed: list[str] = []
+
+    def sender(_endpoint, _p256dh, _auth, message):
+        pushed.append(message["body"])
+        return web_push.PushResult(ok=True)
+
+    service.notify_new_items(user, sender, now=NOON)
+    preferences = push_preferences.get(db, user.id)
+    preferences.daily_limit = 1
+    for title in ("Send the tax form", "Call the bank"):
+        db.add(models.PlannerTask(user_id=user.id, title=title, due_at=NOON + timedelta(minutes=1)))
+    db.commit()
+    assert gate.left_today(db, user.id, NOON) == 1
+
+    assert service.notify_new_items(user, sender, now=NOON + timedelta(minutes=2)) == 1
+    assert preferences.sent_count == 1 and len(pushed) == 1
+    assert gate.left_today(db, user.id, NOON + timedelta(minutes=2)) == 0
+    assert service.notify_new_items(user, sender, now=NOON + timedelta(minutes=4)) == 0
+
+    assert service.notify_new_items(user, sender, now=NOON + timedelta(days=1)) >= 1
+    assert len(set(pushed)) >= 2
+    preferences.daily_limit = 0
+    assert gate.left_today(db, user.id, NOON) is None

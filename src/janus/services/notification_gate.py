@@ -112,6 +112,16 @@ def verdict(db: Session, user_id: int, kind: str, now: datetime | None = None) -
     return SEND
 
 
+def left_today(db: Session, user_id: int, now: datetime | None = None) -> int | None:
+    """How many more notifications fit into the owner's day; ``None`` without a limit."""
+    moment = _naive(now)
+    preferences = push_preferences.get(db, user_id)
+    if not preferences.daily_limit:
+        return None
+    sent = preferences.sent_count if preferences.sent_day == _today(db, user_id, moment) else 0
+    return max(0, preferences.daily_limit - sent)
+
+
 def count(db: Session, user_id: int, amount: int = 1, now: datetime | None = None) -> None:
     """Add ``amount`` sent notifications to the owner's day (no commit)."""
     if amount <= 0:

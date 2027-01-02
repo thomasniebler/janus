@@ -10,22 +10,24 @@ const NONE: OpenUndos = {};
 
 /**
  * Which of these tool calls can still be undone. Asks the server only when a call of an undoable tool has finished,
- * again when another one finishes, and forgets each offer when its time is up.
+ * again when another one finishes, and forgets each offer when its time is up. The calls a message is shown with
+ * (a chat that is opened) share one answer with the other messages; a call that finishes later asks afresh, because
+ * a shared answer may be older than the call.
  */
 export const useToolUndos = (calls: ToolCallRecord[]): OpenUndos => {
   const [open, setOpen] = useState<OpenUndos>(NONE);
-  const asked = useRef(false);
   const ids = calls
     .filter((call) => call.phase === 'end' && UNDOABLE_TOOLS.has(call.tool_name))
     .map((call) => call.call_id)
     .join(' ');
+  const shownWith = useRef(ids);
 
   useEffect(() => {
     if (!ids) return;
     let stale = false;
     const mine = new Set(ids.split(' '));
     toolUndoApi
-      .open(asked.current)
+      .open(ids !== shownWith.current)
       .then((offers) => {
         if (stale) return;
         const next: Record<string, number> = {};
@@ -36,7 +38,6 @@ export const useToolUndos = (calls: ToolCallRecord[]): OpenUndos => {
         setOpen(next);
       })
       .catch(() => undefined); // Without an answer there is no Undo; the call itself is not affected.
-    asked.current = true;
     return () => {
       stale = true;
     };
