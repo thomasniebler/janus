@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { conversationApi } from '../api';
+import { questionApi } from '../lib/questionApi';
 import { FakeWebSocket } from '../test/storybookQueryClient';
 import { ChatSessionProvider } from './ChatSessionContext';
 import { useChatSession } from './chatSession';
@@ -289,5 +290,24 @@ describe('earlier messages', () => {
     stored[2] = page(1, 3);
     await open(session, 2);
     expect(session.current.hasEarlier).toBe(false);
+  });
+});
+
+describe('a question answered while the chat is still lining up', () => {
+  const question = { id: 'blk_bill', version: 1, type: 'replies', title: 'Is the bill paid?', options: ['Paid', 'Later'] } as const;
+
+  it('stays answered when the transcript the server described arrives afterwards', async () => {
+    vi.spyOn(questionApi, 'answer').mockResolvedValue({ data: undefined } as never);
+    stored[1] = [{ id: 10, role: 'assistant', content: 'Due Friday.', ui_blocks: [{ block_id: question.id, payload: question }] }];
+    const session = await start();
+    await act(() => session.current.selectConversation(1));
+    await waitFor(() => expect(socket().url).toContain('conversation_id=1'));
+
+    // The press comes before the socket said where the conversation stands.
+    await act(async () => expect(await session.current.answerQuestion({ ...question, options: [...question.options] }, 0)).toBe(true));
+    expect(session.current.messages[0].questionAnswers).toEqual({ blk_bill: 'Paid' });
+    await emit('__CONVERSATION_ID__:1', resume({ last_message_id: 10 }));
+
+    expect(session.current.messages.find((message) => message.id === 10)?.questionAnswers).toEqual({ blk_bill: 'Paid' });
   });
 });
