@@ -39,6 +39,7 @@ class User(UserBase):
     last_login: datetime | None = None
     google_linked: bool = False
     ui_version: UIVersion = "v4"
+    first_run_pending: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,6 +62,8 @@ class LoginRequest(BaseModel):
 
     username: str
     password: str
+    #: The one-time code or a recovery code, once the user has set one up.
+    code: str | None = None
 
 
 class SetupStatus(BaseModel):

@@ -250,6 +250,10 @@ class AgentMemoryStatus(str, enum.Enum):
 
     ACTIVE = "active"
     ARCHIVED = "archived"
+    #: Waits for the user's word (``services/memory_proposals.py``); no prompt, search or tool sees it.
+    PROPOSED = "proposed"
+    #: A proposed merge the user turned down; kept so the same facts are not offered again.
+    DECLINED = "declined"
 
 
 class AgentMemoryVerification(str, enum.Enum):

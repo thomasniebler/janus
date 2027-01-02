@@ -29,12 +29,24 @@ class ReviewSummary:
     sorted: int = 0
     skills: int = 0
     due_left: int = 0
+    #: Old, often used facts the user is now asked about (``memory_aging``).
+    asked: int = 0
+    #: Entries the learning step could not tell from a one-off and asks the user about (``memory_proposals``).
+    unsure: int = 0
+    #: Merges of overlapping facts proposed to the user.
+    merges_proposed: int = 0
     budget_reached: bool = False
 
     @property
     def changed(self) -> bool:
         """Whether the review changed what a fact says or whether it can be promoted."""
         return any((self.learned, self.confirmed, self.corrected, self.contradicted, self.unsupported, self.merged))
+
+    @property
+    def ask_rate(self) -> float:
+        """The share of the night's new entries Janus asked about instead of deciding itself."""
+        picked_up = self.learned + self.unsure
+        return self.unsure / picked_up if picked_up else 0.0
 
     def text(self) -> str:
         """One line for the trigger run's output."""
@@ -48,6 +60,9 @@ class ReviewSummary:
                 self.promotion_ran,
                 self.sorted,
                 self.skills,
+                self.asked,
+                self.unsure,
+                self.merges_proposed,
                 self.budget_reached,
             )
         ):
@@ -59,15 +74,19 @@ class ReviewSummary:
         )
         if self.chats_read:
             line += f" Read {self.chats_read} chats and learned {self.learned} facts."
+        if self.unsure:
+            line += f" Asks whether to remember {self.unsure} more ({self.ask_rate:.0%} of what it picked up)."
         line += f" Archived {self.one_offs} entries that are no facts." if self.one_offs else ""
         line += f" Moved {self.moved} entries to the topic they are about." if self.moved else ""
         line += f" {self.unusable} answers were unusable and will be retried." if self.unusable else ""
         if self.merged:
             line += f" Merged {self.archived_by_merge} overlapping facts into {self.merged}."
+        line += f" Proposed {self.merges_proposed} merges of overlapping facts." if self.merges_proposed else ""
         if self.promotion_ran:
             line += f" The memory index now holds {self.promoted} facts chosen by the review."
         line += f" Sorted {self.sorted} facts by what they are about." if self.sorted else ""
         line += f" Wrote {self.skills} skill suggestions." if self.skills else ""
+        line += f" Asked whether {self.asked} old facts are still true." if self.asked else ""
         if self.budget_reached:
             line += f" Stopped: {budget.BUDGET_REACHED}."
         elif self.chats_left:

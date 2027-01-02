@@ -148,8 +148,8 @@ export const errorGroupSchema = z.looseObject({
   first_seen: z.string(),
   last_seen: z.string(),
   occurrence_count: z.number().int(),
-  sample_details: z.string().nullable().optional(),
-  last_compacted_at: z.string().nullable().optional(),
+  sample_details: z.string().nullable(),
+  last_compacted_at: z.string().nullable(),
   created_at: z.string(),
 });
 

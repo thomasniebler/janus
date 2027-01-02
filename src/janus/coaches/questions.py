@@ -5,13 +5,9 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_rhythm, coach_service
-
-_TITLES = {
-    coach_rhythm.UNIT: "How did it go today?",
-    coach_rhythm.HOLD: "Are the complaints gone?",
-    coach_rhythm.WEEK: "How was your week?",
-}
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
 
 
 def waiting(db: Session, user_id: int) -> list[tuple[models.Coach, models.CoachCheckin, str]]:
@@ -22,8 +18,8 @@ def waiting(db: Session, user_id: int) -> list[tuple[models.Coach, models.CoachC
             continue
         row = coach_rhythm.open_question(db, coach)
         if row is not None:
-            has_run = row.kind == coach_rhythm.UNIT and row.watch_amount is not None
-            found.append((coach, row, "How did it feel?" if has_run else _TITLES[row.kind]))
+            title = coach_definitions.of(coach).title(row.kind, measured=row.watch_amount is not None)
+            found.append((coach, row, title))
     return found
 
 

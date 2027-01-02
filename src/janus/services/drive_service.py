@@ -1,6 +1,6 @@
 """The owner's Google Drive as Janus reads it: search files and read one as text.
 
-Read-only by construction. Writes are a coach's own cells (``services/coach_sheet.py``) and the changes the owner
+Read-only by construction. Writes are a coach's own cells (``coaches/sheet.py``) and the changes the owner
 approves in chat (``services/drive_write_service.py``).
 """
 

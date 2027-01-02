@@ -8,7 +8,7 @@ import { connectionsApi } from '../connectionsApi';
 import { ChatSessionContext } from '../contexts/chatSession';
 import { coachesApi, type Coach } from '../lib/coachesApi';
 import { chatSession } from '../test/chatFixtures';
-import { coachOverview, emptyPreview, guitarCoach, measuredSleep, offeredCoach, runningCoach, sheetFiles, shortenedCoach, sheetPreview, watchCoach } from '../test/coachFixtures';
+import { coachOverview, emptyPreview, guitarCoach, measuredSleep, offeredCoach, practiceCoach, runningCoach, sheetFiles, shortenedCoach, sheetPreview, watchCoach } from '../test/coachFixtures';
 import CoachesPage from './CoachesPage';
 
 const response = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
@@ -87,6 +87,33 @@ describe('CoachesPage', () => {
     expect(screen.queryByRole('group', { name: 'New complaints?' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(report.mock.calls[0][2]).toMatchObject({ result: undefined, sleep: 'bad' }));
+  });
+
+  it('asks a kind of coach only what its definition names, in the question and in the settings', async () => {
+    const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(response(practiceCoach));
+    const user = show([practiceCoach]);
+
+    await user.click(await screen.findByRole('radio', { name: /As planned/ }));
+    expect(screen.queryByRole('group', { name: 'How did it feel?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'New complaints?' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(report.mock.calls[0][2]).toMatchObject({ result: 'as_planned', complaints: false }));
+
+    await user.click(screen.getByText('Settings and limits'));
+    expect(screen.getByLabelText('Yellow when less than … % was done')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Yellow after more than … hard units')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Red shortens the next week by … %')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Shorten the next week/ })).not.toBeInTheDocument();
+  });
+
+  it('closes the week of a coach that asks nothing about it with a plain Save', async () => {
+    const report = vi.spyOn(coachesApi, 'report').mockResolvedValue(response(practiceCoach));
+    const user = show([{ ...practiceCoach, question: { id: 1, day: '2027-03-07', kind: 'week', planned: null, watch: null, sleep: null } }]);
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+
+    expect(screen.queryByRole('group', { name: 'Stress this week' })).not.toBeInTheDocument();
+    await waitFor(() => expect(report.mock.calls[0][2]).toMatchObject({ result: undefined }));
   });
 
   it('skips a question without a report', async () => {

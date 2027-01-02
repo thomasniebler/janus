@@ -5,9 +5,10 @@ from datetime import date
 import pytest
 from coach_fixtures import MONDAY, grid
 
-from janus.services import coach_plan, coach_rules
-from janus.services.coach_plan import PlanError, PlanWeek
-from janus.services.coach_rules import DayFacts
+from janus.coaches import plan as coach_plan
+from janus.coaches import rules as coach_rules
+from janus.coaches.plan import PlanError, PlanWeek
+from janus.coaches.rules import DayFacts
 
 
 def test_columns_are_found_by_their_headings():

@@ -13,7 +13,10 @@ from alembic import command
 from janus import models, security, startup
 from janus.agent_toolboxes import coaches as coach_toolbox
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import coach_rhythm, coach_service, coach_sheet, inbox_service
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.services import inbox_service
 
 PASSWORD = "coach-pass-1234"
 TODAY = datetime.now(UTC).date()
@@ -263,7 +266,7 @@ def test_migration_adds_and_removes_the_tables(tmp_path):
                     "VALUES ('u', 'x', 0, 0)"
                 )
             )
-        command.upgrade(config, "d8f2b6c4e1a7")
+        command.upgrade(config, "b6d0f4c8e2a5")  # the revision that last changed one of these tables
         found = inspect(engine)
         assert tables <= set(found.get_table_names())
         for model in tracked:

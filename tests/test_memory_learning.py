@@ -120,7 +120,7 @@ def test_without_budget_the_chat_waits(db, chat):
     """A spent budget reads nothing and marks nothing as read."""
     now = utcnow().replace(tzinfo=None)
     result = memory_learning.learn(db, chat.user_id, now, lambda _prompt: False, lambda _prompt: None)
-    assert result == (0, 0, 1)
+    assert result == (0, 0, 1, 0)
     db.refresh(chat)
     assert chat.reviewed_at is None
 

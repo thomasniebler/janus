@@ -8,7 +8,8 @@ from coach_fixtures import SHEET_ID, FakeDrive, drive, grid, runner  # noqa: F40
 from janus import builtin_triggers, models
 from janus.agent_toolboxes import coaches as coach_toolbox
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import coach_setup, coach_sheet
+from janus.coaches import setup as coach_setup
+from janus.coaches import sheet as coach_sheet
 
 
 @pytest.fixture

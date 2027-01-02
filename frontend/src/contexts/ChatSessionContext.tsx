@@ -12,7 +12,7 @@ import {
 } from './chatSession';
 import { writeStoredConversationId } from './chatStorage';
 import type { ResumeState } from './chatResume';
-import { useBlockAnswers } from './useBlockAnswers';
+import { useBlockAnswers, withSettled, type SettledAnswers } from './useBlockAnswers';
 import { useDraft } from './useDraft';
 import { useConversationDeletion } from './useConversationDeletion';
 import { useEarlierMessages } from './useEarlierMessages';
@@ -30,6 +30,7 @@ import {
   closeInterruptedTurn,
   MAX_RETAINED_MESSAGES,
   parseToolSelectionEvent,
+  parseTurnSources,
   toChatMessages,
   updateLastAssistant,
 } from './chatFrames';
@@ -118,12 +119,13 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
   const { markAwaitingReply } = turn;
   // Declared before the outbox it feeds, so the callback reaches it through a ref.
   const applyResumeRef = useRef<(state: ResumeState, transcript: ChatMessage[]) => void>(() => {});
+  const settledRef = useRef<SettledAnswers>(new Map());
   const resume = useResume({
     socketRef: chatSocketRef,
     onResume: useCallback(
       (state: ResumeState, transcript: ChatMessage[]) => {
         retainedRef.current = MAX_RETAINED_MESSAGES;
-        setMessages(transcript);
+        setMessages(withSettled(settledRef.current, transcript));
         resetTurn();
         if (state.running) markAwaitingReply();
         if (state.error) setConnectionError(state.error);
@@ -214,6 +216,9 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
           if (selection) {
             setToolSelection(selection);
           }
+        } else if (message.startsWith('__TURN_SOURCES__:')) {
+          const sources = parseTurnSources(message.slice('__TURN_SOURCES__:'.length));
+          setToolSelection((current) => (current ? { ...current, sources } : current));
         } else if (applyTurnFrame(message)) {
           // __START__ / __END__, __STOPPED__, and tool-call events of the turn.
         } else if (applySteered(message) || applyUserMessage(message)) {
@@ -397,7 +402,8 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
 
   const answerToolApproval = useToolApprovalAnswer(usableSocket, setMessages);
 
-  const answers = useBlockAnswers(activeConversationId, sendText, setMessages);
+  const rememberAnswer = useCallback((blockId: string, answer: string | null) => void settledRef.current.set(blockId, answer), []);
+  const answers = useBlockAnswers(activeConversationId, sendText, setMessages, rememberAnswer);
 
   const value = useMemo<ChatSessionValue>(
     () => ({

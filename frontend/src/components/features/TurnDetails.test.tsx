@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { ChatSessionContext, type ChatSessionValue } from '../../contexts/chatSession';
 import { chatSession } from '../../test/chatFixtures';
 import { TurnDetails } from './TurnDetails';
-import { failedTurn } from './turnFixtures';
+import { failedTurn, turnSources } from './turnFixtures';
 import { TurnTimelineDockContext } from './turnTimelineDock';
 
 const view = (session: Partial<ChatSessionValue>, isDocked = false) => (
@@ -59,5 +60,13 @@ describe('TurnDetails', () => {
     await user.click(button());
     expect(screen.queryByTestId('turn-timeline')).not.toBeInTheDocument();
     expect(screen.getByRole('note', { name: 'Tool selection' })).toBeInTheDocument();
+  });
+
+  it('shows what the reply looked up, also when that is all there is to tell', async () => {
+    const selection = { task_id: 't', step_id: 's', tools: [], denied: [], sources: turnSources };
+    render(<MemoryRouter>{view({ messages: [{ role: 'assistant', content: 'You work at the harbour.' }], toolSelection: selection })}</MemoryRouter>);
+    await userEvent.setup().click(button());
+    expect(screen.getByRole('region', { name: 'About this turn' })).toHaveTextContent('Facts I looked up in my memory');
+    expect(screen.getByRole('link', { name: 'Open the original: Heating repaired' })).toBeInTheDocument();
   });
 });

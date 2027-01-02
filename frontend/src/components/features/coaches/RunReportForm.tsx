@@ -25,6 +25,7 @@ export const RunReportForm: React.FC<RunReportFormProps> = ({ coach, day, planne
   const [effort, setEffort] = useState<NonNullable<DayReport['effort']> | null>(null);
   const [complaints, setComplaints] = useState<'no' | 'yes'>('no');
   const [week, setWeek] = useState<WeekAnswers>({ sleep: null, stress: null });
+  const asks = coach.definition;
   const isRunning = Boolean(actions.running);
 
   const save = (event: React.FormEvent) => {
@@ -47,11 +48,11 @@ export const RunReportForm: React.FC<RunReportFormProps> = ({ coach, day, planne
           </span>
         </span>
       </p>
-      <ChoiceRow label="Effort" options={EFFORTS} value={effort} onChange={setEffort} />
-      <ChoiceRow label="New complaints?" options={COMPLAINTS} value={complaints} onChange={setComplaints} />
-      {isWeek && <WeekQuestions measured={sleep} value={week} onChange={setWeek} />}
+      {asks.asks_effort && <ChoiceRow label="Effort" options={EFFORTS} value={effort} onChange={setEffort} />}
+      {asks.asks_complaints && <ChoiceRow label="New complaints?" options={COMPLAINTS} value={complaints} onChange={setComplaints} />}
+      {isWeek && <WeekQuestions asks={asks} measured={sleep} value={week} onChange={setWeek} />}
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button type="submit" size="lg" disabled={effort === null || isRunning} isLoading={actions.running?.kind === 'report'}>
+        <Button type="submit" size="lg" disabled={(asks.asks_effort && effort === null) || isRunning} isLoading={actions.running?.kind === 'report'}>
           Save
         </Button>
         <Button type="button" size="lg" variant="ghost" onClick={onCancel} isLoading={isCancelling} disabled={isRunning}>

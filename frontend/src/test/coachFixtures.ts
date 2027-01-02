@@ -25,7 +25,13 @@ export const review: CoachReview = {
   id: 5, week_start: '2027-02-22', light: 'green', reasons: [], planned: 150, actual: 140, units_planned: 3, units_done: 3, cut_percent: 0, cut_status: 'none',
 };
 
+/** What a training coach asks and may change. */
+export const trainingKind: Coach['definition'] = {
+  kind: 'training', label: 'Training', asks_effort: true, asks_complaints: true, asks_sleep: true, asks_stress: true, can_shorten: true,
+};
+
 export const runningCoach: Coach = {
+  definition: trainingKind,
   id: 1, name: 'Running', goal: 'Finish a 20 km run', goal_date: '2027-05-16', status: 'active', source: 'sheet', unit: 'min',
   weekly_units: null, unit_amount: null, sheet_title: 'Running 2027', sheet_tab: 'Year', sheet_url: 'https://docs.google.com/spreadsheets/d/example', writes_reports: true,
   ask_at: '19:30', may_shorten: true, rules: { min_done_percent: 70, max_hard: 2, yellow_cut: 20, red_cut: 50 },
@@ -81,6 +87,14 @@ export const guitarCoach: Coach = {
   week: { ...thisWeek, phase: null, note: null, days: [day('2027-03-02', 20, { result: 'as_planned', actual: 20 })], planned: 60, actual: 20 },
   next_week: { ...nextWeek, phase: null, days: [], planned: 40, units_planned: 2 },
   reviews: [], changes: [{ id: 31, week_start: '2027-03-08', day: null, old: 3, new: 2, status: 'applied', can_undo: true }],
+};
+
+/** A second kind of coach: it asks only whether the unit was done, and never shortens. */
+export const practiceCoach: Coach = {
+  ...guitarCoach,
+  id: 3, name: 'Piano', changes: [],
+  definition: { kind: 'practice', label: 'Practice', asks_effort: false, asks_complaints: false, asks_sleep: false, asks_stress: false, can_shorten: false },
+  question: { id: 14, day: '2027-03-04', kind: 'unit', planned: 20, watch: null, sleep: null },
 };
 
 export const coachOverview: CoachOverview = { coaches: [runningCoach, guitarCoach], google_connected: true, drive_allowed: true };

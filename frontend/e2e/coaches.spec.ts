@@ -92,7 +92,7 @@ const tick = async (username: string, at: string) =>
   runBackendPython(
     `
 from datetime import datetime
-from janus.services import coach_rhythm
+from janus.coaches import rhythm as coach_rhythm
 coach_rhythm.run_due(db, datetime.fromisoformat(args[0]))
 print("{}")
 `,

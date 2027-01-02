@@ -117,9 +117,13 @@ class _Model:
     def __init__(self):
         self.asked = []
 
-    def classify_email(self, email_data, planner_context=None, *, system_prompt=None):
+    def read_email(self, email_data, context=None, *, system_prompt=None):
         self.asked.append(email_data)
-        return models.Priority.IMPORTANT, "Asks for an answer", models.ConfidenceLevel.HIGH
+        return {
+            "priority": models.Priority.IMPORTANT,
+            "reasoning": "Asks for an answer",
+            "confidence": models.ConfidenceLevel.HIGH,
+        }
 
 
 @pytest.fixture
@@ -146,8 +150,11 @@ def test_bulk_mail_gets_no_extractor_calls_but_is_still_filed_under_topics_that_
     assert steps == ["topics"]
 
     steps.clear()
+    read = _Model()
+    monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: read)
     processor.EmailProcessor(db).process_email(personal)
     assert steps == ["reminders", "topics", "planner suggestions"]
+    assert len(read.asked) == 1  # one call for a mail, whatever follows from it
 
 
 def test_the_marker_step_files_bulk_mail_without_a_model(db, account, monkeypatch):
@@ -196,4 +203,5 @@ def test_a_user_rule_still_decides_before_any_signal(db, account, model):
     stored = processor.EmailProcessor(db).process_email(_mail(account, headers=LIST | {"Precedence": "bulk"}))
 
     assert (stored.priority, stored.reasoning) == (models.Priority.IMPORTANT, "Matched user rule")
-    assert model.asked == []
+    # The model reads it once, for reminders, topics and suggestions; its own priority does not count.
+    assert len(model.asked) == 1 and model.asked[0]["signals"] == []

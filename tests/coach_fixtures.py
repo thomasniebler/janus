@@ -5,8 +5,9 @@ from datetime import date, datetime
 import pytest
 
 from janus import models
+from janus.coaches import plan as coach_plan
 from janus.connectors.google_drive import GoogleDriveError
-from janus.services import coach_plan, drive_service
+from janus.services import drive_service
 
 SHEET_ID = "sheet-0000000000000000000000"
 MONDAY = date(2027, 3, 1)

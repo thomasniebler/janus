@@ -19,6 +19,10 @@ const SCOPES: Record<DeviceTokenScope, { label: string; hint: string }> = {
     label: 'Add tasks',
     hint: 'Adds tasks to your planner and reads nothing. For an iPhone Shortcut.',
   },
+  mcp: {
+    label: 'Read as an MCP client',
+    hint: 'Lets another assistant read your tasks and what Janus remembers, and search your stored mail, tasks and topics. It changes nothing. The address for the client is /api/mcp on this server.',
+  },
 };
 
 const errorMessage = (error: unknown): string => {
@@ -41,7 +45,7 @@ const deviceAccessHeader = (
           Desktop and device access
         </h2>
         <HelpTip label="Desktop and device access">
-          A token lets one script or device read your action inbox or add tasks, nothing else. Use one per device, so you can revoke a lost one.
+          A token lets one script or device do one thing: read your action inbox, add tasks, or read along as an MCP client. Use one per device, so you can revoke a lost one.
         </HelpTip>
       </div>
     </div>

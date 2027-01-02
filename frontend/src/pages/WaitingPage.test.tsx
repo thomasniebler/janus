@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { plannerApi, triggerDefinitionApi } from '../api';
+import { memoryApi, plannerApi, triggerDefinitionApi } from '../api';
 import {
-  allItems, approvalItem, automationItem, conversationItem, mailItem, peerItem, questionItem, suggestionItem, vacationItem, waitingList,
+  allItems, approvalItem, automationItem, conversationItem, mailItem, memoryItem, memoryQuestionItem, peerItem, questionItem, suggestionItem, vacationItem, waitingList,
 } from '../components/features/waiting/waitingFixtures';
 import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
+import { memoryProposalsApi } from '../lib/memoryProposalsApi';
 import { questionApi } from '../lib/questionApi';
 import { relevantMailApi } from '../lib/relevantMailApi';
 import { vacationApi } from '../lib/vacationApi';
@@ -27,6 +28,8 @@ vi.mock('../lib/vacationApi', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
 });
+
+vi.mock('../lib/memoryProposalsApi', () => ({ memoryProposalsKey: ['memory-facts', 'proposals'], memoryProposalsApi: { list: vi.fn(), answer: vi.fn() } }));
 
 const ok = <T,>(data: T) => ({ data }) as never;
 
@@ -76,6 +79,10 @@ describe('WaitingPage', () => {
     ['conversation', conversationItem, 'Skip', () => vi.spyOn(questionApi, 'skip'), [9]],
     ['automation', automationItem, 'No', () => vi.mocked(triggerDefinitionApi.rejectProposal), [12]],
     ['vacation', vacationItem, 'No', () => vi.mocked(vacationApi.dismiss), [2]],
+    ['old fact', memoryItem, 'Still true', () => vi.mocked(memoryApi.update), [14, { confirmed: true }]],
+    ['old fact', memoryItem, 'Forget it', () => vi.mocked(memoryApi.delete), [14]],
+    ['unsure entry', memoryQuestionItem, 'Remember', () => vi.mocked(memoryProposalsApi.answer), [21, true]],
+    ['unsure entry', memoryQuestionItem, 'Only this once', () => vi.mocked(memoryProposalsApi.answer), [21, false]],
   ] as const)('answers a %s in place: %#', async (_kind, item, button, spy, args) => {
     const send = spy() as ReturnType<typeof vi.fn>;
     send.mockReset().mockResolvedValue(ok(undefined));

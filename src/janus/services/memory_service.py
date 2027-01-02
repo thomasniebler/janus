@@ -50,7 +50,11 @@ class MemoryService:
         candidates before any similarity ranking runs (JAN-245).
         """
         filters = [models.AgentMemoryFact.user_id == user_id]
-        if not include_archived:
+        if include_archived:
+            # Never a proposal or a merge the user turned down: those are no facts (``memory_proposals``).
+            shown = [models.AgentMemoryStatus.ACTIVE, models.AgentMemoryStatus.ARCHIVED]
+            filters.append(models.AgentMemoryFact.status.in_(shown))
+        else:
             filters.append(models.AgentMemoryFact.status == models.AgentMemoryStatus.ACTIVE)
         if source is not None:
             filters.append(models.AgentMemoryFact.source == source)
@@ -279,6 +283,14 @@ class MemoryService:
         self.db.refresh(fact)
         return fact
 
+    def confirm_fact(self, *, user_id: int, fact_id: int) -> models.AgentMemoryFact:
+        """The user says the fact is still true; its text stays as it is."""
+        fact = self._owned_fact(user_id, fact_id)
+        self._mark_confirmed_by_user(fact, time_utils.utcnow())
+        self.db.commit()
+        self.db.refresh(fact)
+        return fact
+
     @staticmethod
     def _mark_confirmed_by_user(fact: models.AgentMemoryFact, now) -> None:
         """The user is the fact's source: confirmed, with no quote to check and no review due."""
@@ -286,6 +298,8 @@ class MemoryService:
         fact.verified_at = now
         fact.evidence_quote = None
         fact.review_due_at = None
+        fact.user_confirmed_at = now
+        fact.confirm_asked_at = None  # the answer to "still true?" (``memory_aging``)
 
     def delete_fact(self, *, user_id: int, fact_id: int) -> bool:
         """Delete a user's memory fact."""

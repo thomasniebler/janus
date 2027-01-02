@@ -5,6 +5,7 @@ import { useChatSession, type ToolSelectionEvent } from '../../contexts/chatSess
 import { useDismiss } from '../../hooks/useDismiss';
 import { buildTimeline } from '../../lib/planSteps';
 import { ToolsetSelectionNote } from './ToolsetSelectionNote';
+import { TurnSources } from './TurnSources';
 import { TurnTimelineView } from './TurnTimeline';
 import { summarizeTurn, TurnTimelineDockContext } from './turnTimelineDock';
 
@@ -30,7 +31,8 @@ const useTurn = () => {
   const steps = (!isDocked && last?.planSteps) || [];
   const toolset = toolSelection?.toolset;
   const denied = toolSelection?.denied ?? [];
-  if (steps.length === 0 && !toolset?.narrowed && denied.length === 0) return null;
+  const sources = toolSelection?.sources ?? [];
+  if (!toolset?.narrowed && [steps, denied, sources].every((list) => list.length === 0)) return null;
   const timeline = buildTimeline(steps, calls).steps;
   return {
     steps,
@@ -40,12 +42,14 @@ const useTurn = () => {
     hasFailed: timeline.some((entry) => entry.status === 'failed'),
     toolset,
     denied,
+    sources,
   };
 };
 
 /**
  * How Janus worked on the latest reply, behind one small button: the turn's steps (unless the shell's
- * sidebar shows them), the tools it picked and why, and the tools it could not use. Renders nothing
+ * sidebar shows them), the tools it picked and why, the tools it could not use, and the facts and finished
+ * work it looked up. Renders nothing
  * while there is nothing to tell. The popover hangs from the nearest positioned ancestor, over the
  * transcript, so opening it never moves the chat.
  */
@@ -57,7 +61,7 @@ export const TurnDetails: React.FC = () => {
   useDismiss(rootRef, isOpen, useCallback(() => setIsOpen(false), []));
 
   if (!turn) return null;
-  const { steps, calls, isChatting, summary, hasFailed, toolset, denied } = turn;
+  const { steps, calls, isChatting, summary, hasFailed, toolset, denied, sources } = turn;
 
   return (
     <div ref={rootRef}>
@@ -83,6 +87,7 @@ export const TurnDetails: React.FC = () => {
           {steps.length > 0 && <TurnTimelineView steps={steps} calls={calls} isChatting={isChatting} isFramed={false} />}
           <ToolsetSelectionNote toolset={toolset} />
           <DeniedTools denied={denied} />
+          <TurnSources sources={sources} />
         </div>
       )}
     </div>

@@ -23,6 +23,7 @@ vi.mock('../lib/vacationApi', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);
 });
+vi.mock('../lib/dayPlanApi', () => ({ dayPlanApi: { plan: vi.fn() } }));
 vi.mock('../api', async (importOriginal) => {
   const { mockApiModule } = await import('../test/apiMock');
   return mockApiModule(importOriginal);

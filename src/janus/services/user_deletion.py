@@ -5,14 +5,15 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import service as coach_service
 from janus.services import (
     artifacts,
     automation_budget,
     character_state_service,
     chat_approvals,
-    coach_service,
     device_access,
     janus_notes,
+    login_codes,
     notification_gate,
     push_preferences,
     run_transcript,
@@ -42,6 +43,7 @@ _OWNING_SERVICES = (
     automation_budget,
     watch_service,
     run_transcript,
+    login_codes,
 )
 
 

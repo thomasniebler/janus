@@ -41,11 +41,21 @@ def test_process_email_rolls_back_failed_reminder_capture(monkeypatch):
 
     monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: models.Priority.IMPORTANT)
 
+    class FakeLLM:
+        def read_email(self, email_data, context=None, *, system_prompt=None):
+            reminder = {"title": "One", "kind": "event", "due_at": "2026-04-10T00:00:00Z"}
+            return {"priority": models.Priority.DIGEST, "reasoning": "r", "confidence": "low", "reminders": [reminder]}
+
+    monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: FakeLLM())
+
     class FailingReminderService:
         def __init__(self, db):
             self.db = db
 
-        def capture_email_reminders(self, email_record):
+        def build_email_context(self, user_id, now=None):
+            return {}
+
+        def persist_email_reminders(self, email_record, candidates):
             self.db.add(
                 models.ReminderMemory(
                     source_email_id=email_record.id,
@@ -267,9 +277,13 @@ def test_process_email_passes_character_guidance_to_classifier(monkeypatch):
     captured: dict[str, object] = {}
 
     class FakeLLM:
-        def classify_email(self, email_data, planner_context=None, *, system_prompt=None):
+        def read_email(self, email_data, context=None, *, system_prompt=None):
             captured["system_prompt"] = system_prompt
-            return models.Priority.IMPORTANT, "Launch blocker", models.ConfidenceLevel.HIGH
+            return {
+                "priority": models.Priority.IMPORTANT,
+                "reasoning": "Launch blocker",
+                "confidence": models.ConfidenceLevel.HIGH,
+            }
 
     monkeypatch.setattr(processor.EmailProcessor, "_evaluate_rules", lambda self, mail: None)
     monkeypatch.setattr(processor.EmailProcessor, "_get_llm", lambda self: FakeLLM())
@@ -323,8 +337,12 @@ def test_process_email_routes_llm_classification_through_runtime_adapter(monkeyp
     db.commit()
 
     class FakeLLM:
-        def classify_email(self, email_data, planner_context=None, *, system_prompt=None):
-            return models.Priority.IMPORTANT, "Launch blocker", models.ConfidenceLevel.HIGH
+        def read_email(self, email_data, context=None, *, system_prompt=None):
+            return {
+                "priority": models.Priority.IMPORTANT,
+                "reasoning": "Launch blocker",
+                "confidence": models.ConfidenceLevel.HIGH,
+            }
 
     class FakePlanner:
         def get_context_data(self):

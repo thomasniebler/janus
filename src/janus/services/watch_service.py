@@ -1,7 +1,7 @@
 """The owner's Polar watch: the sign-in, and the sessions and nights read from it for their coaches.
 
 Only what coaches use is stored, for :data:`KEEP_DAYS`, and all of it goes when the watch is disconnected. What a
-coach makes of it is in :mod:`janus.services.coach_watch`.
+coach makes of it is in :mod:`janus.coaches.watch`.
 
 See ``docs/docs/tech-spec/coaches.md``.
 """

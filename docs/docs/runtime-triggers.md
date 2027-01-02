@@ -163,9 +163,10 @@ An event that a condition rules out, or that is over the limit, starts no run
 and costs no model call. The card counts the skipped events and shows when
 the last one was.
 
-Mail that no enabled `mail.received` automation accepts is sorted by the
-classic one-shot classifier instead, so it never waits for a run that will not
-come.
+Mail that no enabled `mail.received` automation accepts is read directly with
+one model call instead, so it never waits for a run that will not come. Clear
+bulk mail, such as newsletters, starts a run only of an automation whose own
+condition names it.
 
 ## Built-in automations
 
@@ -204,10 +205,10 @@ Notes:
   print the result. The refresh button on the Day page's briefing card reruns the briefing.
 
 !!! warning "One run per email"
-    With Mail processing enabled, every new email is a full Janus run,
-    including each message of a mailbox's first sync. With a paid model
-    provider, that costs money. Disable Mail processing to go back to the
-    one-shot classifier. See [Inbox](inbox.md) for how mail is sorted.
+    With Mail processing enabled, every new email that is not clear bulk mail
+    is a full Janus run, including each message of a mailbox's first sync.
+    With a paid model provider, that costs money. Disable Mail processing to
+    have each mail read with a single model call instead. See [Inbox](inbox.md) for how mail is sorted.
 
 ## Running and history
 

@@ -129,6 +129,11 @@ def browser_origins(settings: Settings) -> list[str]:
     return origins
 
 
+def browser_origin_allowed(origin: str | None, settings: Settings) -> bool:
+    """Whether a request's ``Origin`` is one of this install's own browser origins."""
+    return _origin_is_allowed(origin, browser_origins(settings))
+
+
 def _origin_is_allowed(origin: str | None, allowed_origins: Sequence[str]) -> bool:
     requested = _parse_origin(origin)
     if requested is None:

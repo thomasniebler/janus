@@ -9,18 +9,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
+from janus.coaches import changes as coach_changes
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.coaches import status as coach_status
+from janus.coaches import watch as coach_watch
+from janus.coaches.plan import PlanError
 from janus.connectors.google_drive import SPREADSHEET_MIME, GoogleDriveError
 from janus.schemas import coaches as schemas
-from janus.services import (
-    coach_changes,
-    coach_rhythm,
-    coach_service,
-    coach_sheet,
-    coach_status,
-    coach_watch,
-    drive_service,
-)
-from janus.services.coach_plan import PlanError
+from janus.services import drive_service
 
 router = APIRouter(prefix="/api/coaches", tags=["coaches"])
 

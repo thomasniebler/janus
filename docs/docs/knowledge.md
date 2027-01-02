@@ -43,6 +43,12 @@ The first tab of `/memory` shows what Janus knows about you in groups: **People*
 
 **New: did I get this right?** lists what Janus learned in the last seven days. **Right** confirms a fact, **Change** corrects it, **Forget** deletes it. You can ignore the list: a fact you do not answer simply stays.
 
+**Should I remember this?** lists what Janus picked up but could not place: words that may be a standing rule as well as a wish about one piece of work, such as "keep it short". Each line shows your own words and leads to the chat. **Remember** makes it a fact, **Only this once** drops it. Until you answer, it is not in memory, and it also stands under **Waiting for you**. Janus asks about at most five entries from one night.
+
+**These say nearly the same. One instead?** lists merges the Memory review proposes: the one fact that would replace several, and the facts it would replace. **Merge** archives those and keeps the one; **Keep both** leaves them as they are, and the same facts are not proposed again.
+
+**I keep using these. Are they still true?** lists old facts: ones you have not written, changed or confirmed for half a year (or that Janus learned that long ago) and that Janus has looked up at least five times. Each line says when you last confirmed it, or when Janus learned it, and how often it was used. **Still true** confirms it for another half year, **Change** corrects it, **Forget** deletes it. At most three are asked at a time, each only once, and they also stand under **Waiting for you**. A fact you do not answer stays as it is.
+
 The search box finds facts by meaning and by words. **All facts, with their sources** lists every fact with its evidence, verification and place in the memory index.
 
 Adding a fact whose summary matches an active fact (ignoring case) refreshes that fact instead of creating a duplicate.
@@ -69,12 +75,12 @@ The **Memory review** built-in automation runs every night (03:17 UTC; change or
 
 1. **Learn.** The review reads up to 30 chats that changed since it last read them and had no message for 30 minutes, and stores at most 5 facts per chat. Each fact needs an exact quote from something you wrote yourself. A fact describes you or something else in broad strokes: who someone is, a general preference, a standing wish ("always answer in German"), a decision or plan that matters. A job ("create a topic") or a wish about one detail of one piece of work ("make that button light green") is not stored, unless you ask Janus to remember it. What matters for one subject only ("to Ruhpolding by car, not by bus") becomes a [note on its topic](#notes-on-a-topic). Replies with a prompt-injection notice are left out. A chat that was read also becomes searchable on the Search and connections tab. Entries that are already stored but are no facts in this sense are archived, never deleted, or become a note on their topic: tick **Show archived** under **All facts** to see them. What you wrote, confirmed or pinned, or asked Janus to remember in a chat, is left alone.
 2. **Check.** Up to 8 facts Janus wrote are compared with the chat they came from. Unchecked facts go first, then the ones Janus uses most. A fact is only confirmed with an exact quote from the chat.
-3. **Merge.** Facts that say the same thing are merged, as with **Compact Memory**.
+3. **Propose merges.** For facts that say the same thing the review proposes one fact instead. Nothing is merged until you say so on the Memory page.
 4. **Promote.** The review picks the confirmed facts every chat should start with: the memory index.
 5. **Sort.** Facts without a group get one for the About you tab.
 6. **Suggest skills.** What you keep asking for can become a [skill](#skill-suggestions).
 
-Facts you wrote or edited yourself are never checked, changed or merged by the review; only your own **Compact Memory** merges them. When Janus edits one of your facts, it becomes Janus's fact and is checked against the chat it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself, suggests no skills, and new chats are not added to the knowledge search.
+Facts you wrote or edited yourself are never checked, changed or offered for a merge by the review; only your own **Compact Memory** merges them, and that one merges at once because you asked for it. When Janus edits one of your facts, it becomes Janus's fact and is checked against the chat it was edited in. A checked fact is checked again after 90 days, or after 14 days when it is likely to change (a plan, a current status), and twice as often when Janus uses it. The review shares the monthly token budget of knowledge extraction and wiki synthesis. With a cloud utility model, the chats it reads are sent to that provider. When you switch the review off, Janus learns nothing from your chats by itself, suggests no skills, and new chats are not added to the knowledge search.
 
 ### The memory index
 

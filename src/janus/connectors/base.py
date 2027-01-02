@@ -32,6 +32,13 @@ class Connector(ABC):
         """Fetch calendar events for the given time range."""
         pass
 
+    def changed_since(self, since: datetime) -> bool | None:
+        """Whether anything changed at the provider since ``since``, asked cheaply; ``None`` when it cannot be told.
+
+        Never raises for a failed request: the full sync reports errors (``services/planner_change_checks.py``).
+        """
+        return None
+
     @abstractmethod
     def test_connection(self) -> tuple[bool, str]:
         """Tests the connection to the provider.

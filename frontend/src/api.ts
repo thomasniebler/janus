@@ -505,7 +505,7 @@ export const memoryApi = {
     ),
   create: (data: { summary: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> => parseResponse(ks.memoryFactSchema)(api.post('/api/memory/', data)),
   /** Edits a fact; an empty `detail` clears it (JAN-224). Sending the summary, even unchanged, confirms the fact. */
-  update: (id: number, data: { summary?: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> =>
+  update: (id: number, data: { summary?: string; detail?: string | null; category?: AgentMemoryCategory; confirmed?: boolean }): Parsed<AgentMemoryFact> =>
     parseResponse(ks.memoryFactSchema)(api.patch(`/api/memory/${id}`, data)),
   compact: (): Parsed<AgentMemoryCompactionRun> => parseResponse(ks.memoryCompactionRunSchema)(api.post('/api/memory/compact')),
   getLatestCompactionRun: (): Parsed<AgentMemoryCompactionRun | null> =>
@@ -542,8 +542,7 @@ export const docsApi = {
 };
 
 export const statusApi = {
-  getSummary: () =>
-    parseResponse(schemas.statusOverviewSchema)(api.get('/api/status/summary')) as Promise<{ data: StatusOverview }>,
+  getSummary: (): Parsed<StatusOverview> => parseResponse(schemas.statusOverviewSchema)(api.get('/api/status/summary')),
   getHealth: () => parseResponse(schemas.healthSchema)(api.get('/api/status/health')),
   /** The running version and the release notes after `since` (the last version the user saw). */
   getVersion: (since?: string | null) =>

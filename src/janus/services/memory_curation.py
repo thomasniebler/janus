@@ -9,7 +9,7 @@ sources over to the merged fact.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import timedelta
 
 from sqlalchemy import or_
@@ -81,6 +81,7 @@ def apply_compactions(
     user_id: int,
     facts: Sequence[models.AgentMemoryFact],
     suggestions: Iterable[dict],
+    propose: Callable[[Sequence[models.AgentMemoryFact], models.AgentMemoryFact], bool] | None = None,
 ) -> tuple[int, int]:
     """Merge each suggested group of ``facts`` into one new fact and archive the group; flushes.
 
@@ -88,6 +89,9 @@ def apply_compactions(
     and at least two of ``facts`` not used by an earlier suggestion. The merged
     fact keeps what the memory review learned about its sources (see
     :func:`merged_review_state`).
+
+    With ``propose`` nothing is merged: each merged fact is handed to it with its sources, to wait for the user's
+    word (``memory_proposals.propose_merge``), and the result counts the proposals it took and ``0``.
     """
     facts_by_id = {fact.id: fact for fact in facts}
     used_fact_ids: set[int] = set()
@@ -123,6 +127,11 @@ def apply_compactions(
             category=shared_category(sources),
             **merged_review_state(sources, now),
         )
+        if propose is not None:
+            if propose(sources, merged_fact):
+                facts_created += 1
+                used_fact_ids.update(source_ids)
+            continue
         db.add(merged_fact)
         db.flush()
 

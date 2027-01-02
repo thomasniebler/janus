@@ -1,5 +1,6 @@
 """Tests for status aggregation helpers."""
 
+import json
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import create_engine
@@ -152,4 +153,34 @@ def test_planner_sync_logs_degraded_then_recovery(monkeypatch):
 
     assert transitions[1]["previous_status"] == status_service.STATUS_DEGRADED
     assert transitions[1]["new_status"] == status_service.STATUS_OPERATIONAL
+    db.close()
+
+
+def test_an_incident_with_a_status_the_page_does_not_know_still_answers():
+    """A stored incident naming another state is shown as degraded; the overview stays a valid answer."""
+    from janus.schemas.status import StatusOverview  # noqa: PLC0415
+
+    db = _make_test_session()()
+    for recorded in ("unknown", "operational", "outage", ["not", "a", "state"]):
+        db.add(
+            models.Event(
+                event_type=models.EventType.ERROR,
+                source="SystemStatus",
+                message="Mail degraded",
+                details=json.dumps({"new_status": recorded}),
+            )
+        )
+    db.add(models.Event(event_type=models.EventType.ERROR, source="SystemStatus", message="m", details='["a list"]'))
+    db.commit()
+
+    overview = status_service.get_status_overview(db, models.User(id=1, is_admin=True))
+
+    assert sorted(incident["status"] for incident in overview["recent_incidents"]) == [
+        "degraded",
+        "degraded",
+        "degraded",
+        "degraded",
+        "outage",
+    ]
+    StatusOverview.model_validate(overview)
     db.close()

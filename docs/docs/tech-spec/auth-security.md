@@ -11,6 +11,16 @@
 
 `bcrypt` directly (`hashpw`/`checkpw`, cost 12, `$2b$`). A new password longer than 72 UTF-8 bytes is rejected (`422` from the schemas, `ValueError` from `get_password_hash` for other callers) rather than pre-hashed. `verify_password` truncates to 72 bytes to match hashes written by the older passlib stack. An invalid stored hash verifies as `False`.
 
+## One-time login code
+
+A user can add a second step to the password sign-in: a six-digit code from an authenticator app (TOTP, RFC 6238: SHA-1, 30 seconds; `services/totp.py`, standard library only).
+
+- **Enrolment.** Settings → Security → Login code. `POST /api/auth/login-code/start` takes the current password and answers a new secret, its `otpauth://` address and, where the optional `segno` library is installed, a QR picture. The secret is stored Fernet-encrypted in `login_codes`. Sign-in is unchanged until `POST /confirm` receives a first valid code; that sets `confirmed_at` and answers eight recovery codes once. Only their SHA-256 digests are stored.
+- **Sign-in.** `POST /api/auth/login` checks the password first. With a confirmed code it then answers `401` with `detail: "login_code_required"` until the request also carries `code`; the web app and `janus login` show their code field on that detail. A wrong password never reveals whether a code is set up. A code is accepted for its own 30-second step and the step before and after, and only once (`last_step`). A recovery code is accepted once.
+- **Throttling.** Wrong codes count per client IP and per user, like wrong passwords, and are written to the event log.
+- **Recovery.** A recovery code signs in when the phone is not at hand. Switching the code off (`POST /off`) takes the password and a code or recovery code. With neither, `janus user reset-login-code NAME` on the server removes it; whoever can run commands there can read the database anyway.
+- **What it does not cover.** Google sign-in (Google's own second step applies), device tokens, bearer clients that already hold a token, and sessions that are already open. A password-only client such as the iOS prototype cannot sign in to an account with a code. Tools are not re-confirmed with the code.
+
 ## First-run setup
 
 No default credentials exist. The first admin is created in one of two ways:
@@ -28,12 +38,13 @@ Login and setup throttle repeated failures per client IP and per submitted usern
 
 ## Device tokens
 
-Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`). Each has one `scope`, set at creation: `inbox` (the default; the [iOS app](mobile-ios.md#authentication) creates one per sign-in for its inbox poll) or `tasks` ([quick capture](backend-api.md#quick-capture), for an iPhone Shortcut).
+Scripts and small devices that cannot hold a browser session use a device token (`services/device_token_service.py`, `device_tokens`). Each has one `scope`, set at creation: `inbox` (the default; the [iOS app](mobile-ios.md#authentication) creates one per sign-in for its inbox poll), `tasks` ([quick capture](backend-api.md#quick-capture), for an iPhone Shortcut) or `mcp` ([Janus as an MCP server](backend-api.md#janus-as-an-mcp-server): read tasks and memory, search stored mail, tasks and topics).
 
 - `POST /api/inbox/tokens` returns the plaintext `jdt_...` token once; only its SHA-256, a display prefix, the scope, `last_used_at` and `revoked_at` are stored. At most ten active tokens per user.
 - `api/inbox.get_inbox_user` accepts the `inbox` scope, and only when no valid web session is present; `POST /api/capture/tasks` accepts the `tasks` scope and no session. `authenticate` filters on the scope, so neither opens the other's routes. Every other route parses bearers as JWTs, so a device token gets `401` there.
 - An `inbox` token can read the inbox and run `mark_read` or `dismiss`. A `tasks` token can only add tasks; the answer repeats what was sent and nothing else. Approvals and token management need the web session.
 - **Residual risk of a leaked `tasks` token.** It can fill the planner with tasks whose titles later reach the model. Captured text is scanned with `prompt_injection.scan_text` and refused when suspicious, titles are one line, and captures are limited to 20 tasks each and ten a minute per user and process.
+- **Residual risk of a leaked `mcp` token.** It reads the owner's tasks and memory facts and can search stored mail, tasks and topics, 120 calls a minute. It writes nothing and opens no other route.
 - Password change and session revocation revoke all device tokens; deleting a user deletes them.
 
 ## Web Push

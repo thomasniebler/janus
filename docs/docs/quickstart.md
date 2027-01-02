@@ -124,6 +124,8 @@ Use this one-time token within 15 minutes: <YOUR-TOKEN>
 
 Open `http://localhost:8080/setup`, paste the token, choose a username and password, and submit. If the token expires, restart Janus for a new one. Turn `public_setup_enabled` off again afterwards.
 
+After your first sign-in, this account lands on **Welcome to Janus**, a page with four steps: choose a model, connect a mailbox, connect a calendar, and ask a first question that is answered in the main chat. The forms are the ones from Settings. You can skip any step or leave the page at once with **Skip all and open the chat**; until you finish or skip, the start address keeps leading there. An admin created on the command line starts in the chat and follows the sections below.
+
 Passwords can be at most 72 bytes.
 
 ## 5. Connect a model

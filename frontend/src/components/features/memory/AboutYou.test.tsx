@@ -7,8 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { memoryApi } from '../../../api';
 import { AboutYou } from './AboutYou';
-import { fact, learned } from './factFixtures';
+import { aged, fact, learned } from './factFixtures';
 
+// The proposals card asks for its own list.
+vi.mock('../../../lib/memoryProposalsApi', () => ({ memoryProposalsKey: ['memory-facts', 'proposals'], memoryProposalsApi: { list: vi.fn(async () => ({ data: [] })), answer: vi.fn() } }));
 vi.mock('../../../api', async (importOriginal) => {
   const { mockApiModule } = await import('../../../test/apiMock');
   return mockApiModule(importOriginal);
@@ -60,6 +62,19 @@ describe('AboutYou', () => {
     await waitFor(() => expect(memoryApi.update).toHaveBeenCalledWith(1, { summary: 'Lena is vegetarian' }));
     await user.click(await within(region).findByRole('button', { name: 'All of these are right' }));
     await waitFor(() => expect(memoryApi.update).toHaveBeenCalledWith(2, { summary: 'Prefers trains' }));
+  });
+
+  it('asks whether old facts it keeps using are still true, and says since when it knows them', async () => {
+    const old = [aged(6, 'Works at the harbour'), aged(7, 'Takes the train to work', { user_confirmed_at: '2026-04-11T10:00:00' })];
+    vi.mocked(memoryApi.list).mockResolvedValue(response([...FACTS, ...old]));
+    renderAbout();
+    const region = await screen.findByRole('region', { name: 'I keep using these. Are they still true?' });
+    expect(region).toHaveTextContent(/I learned this on .*2026 and have used it 12 times\./);
+    expect(region).toHaveTextContent(/You confirmed this on .*2026 and have used it 12 times\./);
+    expect(within(region).queryByText('Lena is vegetarian')).not.toBeInTheDocument();
+
+    await userEvent.setup().click(within(region).getByRole('button', { name: 'Still true: Works at the harbour' }));
+    await waitFor(() => expect(memoryApi.update).toHaveBeenCalledWith(6, { summary: 'Works at the harbour' }));
   });
 
   it('changes a fact and its group', async () => {

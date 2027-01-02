@@ -50,6 +50,12 @@ class AgentMemoryFact(database.Base):
     category = Column(String(20), nullable=True)
     #: When the memory review checked that the fact is no one-off; ``NULL`` until then and after an edit.
     screened_at = Column(DateTime, nullable=True)
+    #: When the user last wrote, edited or confirmed the fact themselves; ``NULL`` when they never did.
+    user_confirmed_at = Column(DateTime, nullable=True)
+    #: Since when Janus asks whether the fact is still true (``memory_aging``); cleared by the user's answer.
+    confirm_asked_at = Column(DateTime, nullable=True)
+    #: For a merge the memory review proposed: the ids of the facts it would replace, as sorted JSON.
+    proposed_from = Column(Text, nullable=True)
 
     user = relationship("User")
     compacted_into = relationship("AgentMemoryFact", remote_side=[id])

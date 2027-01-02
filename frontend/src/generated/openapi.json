@@ -9301,6 +9301,520 @@
         }
       }
     },
+    "/api/first-run/done": {
+      "post": {
+        "tags": [
+          "first-run"
+        ],
+        "summary": "Finish First Run",
+        "description": "The first steps are over for this user, finished or skipped; they are not shown again.",
+        "operationId": "finish_first_run_api_first_run_done_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login-code": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Code Status",
+        "description": "Whether this user's password sign-in asks for a code.",
+        "operationId": "login_code_status_api_auth_login_code_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginCodeStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login-code/start": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start Login Code",
+        "description": "A new secret for the authenticator app; nothing changes at sign-in until a first code confirms it.",
+        "operationId": "start_login_code_api_auth_login_code_start_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordProof"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginCodeEnrolment"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login-code/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm Login Code",
+        "description": "The first code from the app switches the second step on and shows the recovery codes once.",
+        "operationId": "confirm_login_code_api_auth_login_code_confirm_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login-code/off": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Switch Login Code Off",
+        "description": "Back to the password alone; takes the password and a code from the app or a recovery code.",
+        "operationId": "switch_login_code_off_api_auth_login_code_off_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeOff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginCodeStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mcp": {
+      "post": {
+        "tags": [
+          "mcp-server"
+        ],
+        "summary": "Mcp Endpoint",
+        "description": "One JSON-RPC request or notification; the answer is a single JSON object (there is no stream).\n\nA web session is not accepted. A browser page of another origin is refused whatever token it holds.",
+        "operationId": "mcp_endpoint_api_mcp_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Message"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runtime/automation-templates": {
       "get": {
         "tags": [
@@ -10342,6 +10856,201 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IssueResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/proposals": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "List Memory Proposals",
+        "description": "The changes to memory that wait for the user's word, the oldest first.",
+        "operationId": "list_memory_proposals_api_memory_proposals_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemoryProposalResponse"
+                  },
+                  "title": "Response List Memory Proposals Api Memory Proposals Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/memory/proposals/{fact_id}": {
+      "post": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Answer Memory Proposal",
+        "description": "Remember or drop a proposed entry, or merge or keep apart the facts of a proposed merge.\n\nReturns the fact now remembered, or ``null`` when nothing is.",
+        "operationId": "answer_memory_proposal_api_memory_proposals__fact_id__post",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Fact Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryProposalAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AgentMemoryFactResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Answer Memory Proposal Api Memory Proposals  Fact Id  Post"
                 }
               }
             }
@@ -14954,6 +15663,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EmailAccount"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/suggestions/day-plan": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Plan My Day",
+        "description": "Offer a time block today for each task that is due; the blocks are suggestions the user accepts or skips.",
+        "operationId": "plan_my_day_api_planner_suggestions_day_plan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPlan"
                 }
               }
             }
@@ -34965,6 +35766,30 @@
               }
             ],
             "title": "Category"
+          },
+          "user_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Confirmed At"
+          },
+          "confirm_asked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Asked At"
           }
         },
         "type": "object",
@@ -35016,11 +35841,16 @@
                 "type": "null"
               }
             ]
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
           }
         },
         "type": "object",
         "title": "AgentMemoryFactUpdate",
-        "description": "Request schema for editing a fact's summary, detail and/or category (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it. Sending the\nsummary, even unchanged, confirms the fact; a category alone does not."
+        "description": "Request schema for editing a fact's summary, detail and/or category (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it. Sending the\nsummary, even unchanged, confirms the fact; a category alone does not.\n``confirmed`` alone confirms the fact and leaves its text as it is."
       },
       "AgentMemoryPin": {
         "type": "string",
@@ -36683,6 +37513,13 @@
             ],
             "title": "Goal Date"
           },
+          "kind": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Kind",
+            "default": "training"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -36913,6 +37750,9 @@
             "type": "string",
             "title": "Name"
           },
+          "definition": {
+            "$ref": "#/components/schemas/CoachKind"
+          },
           "goal": {
             "anyOf": [
               {
@@ -37134,6 +37974,7 @@
         "required": [
           "id",
           "name",
+          "definition",
           "status",
           "source",
           "unit",
@@ -37148,6 +37989,50 @@
         ],
         "title": "CoachInfo",
         "description": "A coach as its page shows it."
+      },
+      "CoachKind": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "asks_effort": {
+            "type": "boolean",
+            "title": "Asks Effort"
+          },
+          "asks_complaints": {
+            "type": "boolean",
+            "title": "Asks Complaints"
+          },
+          "asks_sleep": {
+            "type": "boolean",
+            "title": "Asks Sleep"
+          },
+          "asks_stress": {
+            "type": "boolean",
+            "title": "Asks Stress"
+          },
+          "can_shorten": {
+            "type": "boolean",
+            "title": "Can Shorten"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "asks_effort",
+          "asks_complaints",
+          "asks_sleep",
+          "asks_stress",
+          "can_shorten"
+        ],
+        "title": "CoachKind",
+        "description": "What this kind of coach asks and may do, so that the page shows only the questions that count."
       },
       "CoachOverview": {
         "properties": {
@@ -38381,6 +39266,45 @@
         "title": "DashboardWidgetPreferenceUpdateRequest",
         "description": "Batch update payload for dashboard widget preferences."
       },
+      "DayPlan": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerSuggestionItem"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          },
+          "without_room": {
+            "type": "integer",
+            "title": "Without Room"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocks",
+          "due",
+          "without_room"
+        ],
+        "title": "DayPlan",
+        "description": "The time blocks offered for today, and how much of what is due they cover."
+      },
+      "DayPlanRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "title": "DayPlanRequest",
+        "description": "Plan my day: the time zone the user's day is read in (an IANA name, as the browser reports it)."
+      },
       "DayReport": {
         "properties": {
           "result": {
@@ -38721,7 +39645,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope",
             "default": "inbox"
@@ -38752,7 +39677,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope"
           },
@@ -38808,7 +39734,8 @@
             "type": "string",
             "enum": [
               "inbox",
-              "tasks"
+              "tasks",
+              "mcp"
             ],
             "title": "Scope"
           },
@@ -41768,6 +42695,92 @@
         "title": "LocalPlannerTaskUpdate",
         "description": "Payload for updating a Janus-owned planner task."
       },
+      "LoginCodeAnswer": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "LoginCodeAnswer",
+        "description": "A code from the app, or a recovery code."
+      },
+      "LoginCodeEnrolment": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "qr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "uri"
+        ],
+        "title": "LoginCodeEnrolment",
+        "description": "What goes into the authenticator app."
+      },
+      "LoginCodeOff": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Code"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "password"
+        ],
+        "title": "LoginCodeOff",
+        "description": "Switching the code off takes the password and a code."
+      },
+      "LoginCodeStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "title": "Recovery Codes Left",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "LoginCodeStatus",
+        "description": "Whether sign-in asks for a code, and how many recovery codes are unused."
+      },
       "LoginRequest": {
         "properties": {
           "username": {
@@ -41777,6 +42790,17 @@
           "password": {
             "type": "string",
             "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
@@ -42689,6 +43713,136 @@
         "title": "MemoryDay",
         "description": "Memory facts created on one local day."
       },
+      "MemoryProposalAnswer": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "MemoryProposalAnswer",
+        "description": "The user's word on a proposal; ``summary`` is their own wording for what is remembered."
+      },
+      "MemoryProposalResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "source_conversation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Conversation Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "replaces": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryProposalSource"
+            },
+            "type": "array",
+            "title": "Replaces"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "summary",
+          "detail",
+          "quote",
+          "source_conversation_id",
+          "created_at",
+          "replaces"
+        ],
+        "title": "MemoryProposalResponse",
+        "description": "A change to memory that waits for the user's word."
+      },
+      "MemoryProposalSource": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "summary",
+          "detail"
+        ],
+        "title": "MemoryProposalSource",
+        "description": "A fact a proposed merge would replace."
+      },
       "MemoryStats": {
         "properties": {
           "per_day": {
@@ -43417,6 +44571,20 @@
         ],
         "title": "PasswordChangeRequest",
         "description": "Schema for changing the current user's password."
+      },
+      "PasswordProof": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "PasswordProof",
+        "description": "The current password, asked again before the second step is set up."
       },
       "PlannedDay": {
         "properties": {
@@ -45389,6 +46557,23 @@
         ],
         "title": "QuestionDetail",
         "description": "A question of a thread, answered with ``POST /api/conversations/{thread}/ui-blocks/{block_id}/answer``."
+      },
+      "RecoveryCodes": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodes",
+        "description": "The recovery codes, shown once."
       },
       "ReleaseChangeGroup": {
         "properties": {
@@ -49176,6 +50361,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Status"
           },
           "message": {
@@ -49229,6 +50420,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "degraded",
+              "outage",
+              "resolved"
+            ],
             "title": "Status"
           },
           "title": {
@@ -49276,6 +50472,12 @@
         "properties": {
           "overall_status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Overall Status"
           },
           "overall_message": {
@@ -49325,6 +50527,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Status"
           },
           "summary": {
@@ -53365,6 +54573,11 @@
             ],
             "title": "Ui Version",
             "default": "v4"
+          },
+          "first_run_pending": {
+            "type": "boolean",
+            "title": "First Run Pending",
+            "default": false
           }
         },
         "type": "object",
@@ -53745,7 +54958,9 @@
               "peer_question",
               "conversation",
               "trigger_proposal",
-              "vacation_proposal"
+              "vacation_proposal",
+              "memory_check",
+              "memory_question"
             ],
             "title": "Kind"
           },

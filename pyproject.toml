@@ -173,6 +173,7 @@ source_modules = [
   "janus.cli_microsoft",
   "janus.cli_service",
   "janus.cli_update",
+  "janus.coaches",
   "janus.config",
   "janus.connectors",
   "janus.database",
@@ -247,8 +248,10 @@ source_modules = [
   "janus.triggers",
   "janus.unattended_execution",
   "janus.vacation_triggers",
+  "janus.whatsapp_child",
   "janus.whatsapp_names",
   "janus.whatsapp_neonize",
+  "janus.whatsapp_process",
   "janus.whatsapp_translate",
   "janus.whatsapp_trigger_events",
   "janus.worker_manager",
@@ -269,6 +272,7 @@ forbidden_modules = [
   "janus.llm_service",
   "janus.runtime_adapter",
   "janus.runtime_trigger_handler",
+  "janus.coaches",
   "janus.services",
   "janus.trigger_runtime",
   "janus.unattended_execution",
@@ -317,7 +321,7 @@ ignore_imports = [
   "janus.services.tool_approval -> janus.runtime_adapter"
 ]
 name = "Services do not reach into the agent toolboxes or the runtime"
-source_modules = ["janus.services"]
+source_modules = ["janus.coaches", "janus.services"]
 type = "forbidden"
 
 [[tool.importlinter.contracts]]
@@ -329,6 +333,7 @@ forbidden_modules = [
   "janus.delegation_runtime",
   "janus.runtime_adapter",
   "janus.runtime_trigger_handler",
+  "janus.coaches",
   "janus.services",
   "janus.tool_registry",
   "janus.trigger_runtime",
@@ -396,6 +401,13 @@ expires = 2027-04-04
 line = "@router.post(\"/setup\""
 path = "src/janus/api/auth.py"
 reason = "First-run setup creates the first admin; requires the one-time setup token and is disabled once setup is done."
+rule = "janus-route-without-auth-dependency"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "@router.post(\"\", response_model=None)"
+path = "src/janus/api/mcp_server.py"
+reason = "An MCP client has no web session; the route itself accepts only a device token of scope mcp and refuses foreign browser origins (backend-api.md, Janus as an MCP server)."
 rule = "janus-route-without-auth-dependency"
 
 [[tool.janus.semgrep.exceptions]]
@@ -534,6 +546,20 @@ expires = 2027-05-10
 line = "subprocess.run("
 path = "src/janus/services/update_service.py"
 reason = "Self-hosted auto-update's fixed install steps (uv sync --frozen --inexact, the venv Python running a constant -c snippet or scripts/pre_release_snapshot.py, and for a tool install uv tool install / pipx install of a local wheel whose name comes from the validated vX.Y.Z version after its SHA-256 matched), argv lists without a shell; no other value from GitHub reaches this call."
+rule = "dangerous-subprocess-use-audit"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "subprocess.run("
+path = "src/janus/whatsapp_child.py"
+reason = "The probe starts Janus's own interpreter with the constant module janus.whatsapp_process and --probe; argv list without a shell, no request or remote value reaches it."
+rule = "dangerous-subprocess-use-audit"
+
+[[tool.janus.semgrep.exceptions]]
+expires = 2027-04-04
+line = "subprocess.Popen("
+path = "src/janus/whatsapp_child.py"
+reason = "The connector child is Janus's own interpreter with the constant module janus.whatsapp_process; its arguments are the stored session database path, a generated UUID and integer ids, as an argv list without a shell."
 rule = "dangerous-subprocess-use-audit"
 
 [[tool.janus.semgrep.exceptions]]

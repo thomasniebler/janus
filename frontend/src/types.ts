@@ -88,24 +88,11 @@ export interface PlannerSuggestion {
   updated_at: string;
 }
 
-export type SystemEventType = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
+export type SystemEventType = ApiSchemas['EventType'];
 
-export interface SystemEvent {
-  id: number;
-  timestamp: string | null;
-  source: string | null;
-  message: string | null;
-  event_type: SystemEventType | null;
-  details?: string | null;
-}
+export type SystemEvent = ApiSchemas['SystemEventResponse'];
 
-export interface SystemEventPage {
-  items: SystemEvent[];
-  total: number;
-  limit: number;
-  offset: number;
-  has_more: boolean;
-}
+export type SystemEventPage = ApiSchemas['SystemEventPage'];
 
 export interface SystemEventQuery {
   event_type?: SystemEventType;
@@ -150,6 +137,8 @@ export interface User {
   google_linked: boolean;
   /** Which app shell this account uses. Older backends may omit it; treat that as the default. */
   ui_version?: UIVersion;
+  /** True from the setup page until the first steps are finished or left. */
+  first_run_pending?: boolean;
 }
 
 export type PasswordChangeRequest = ApiSchemas['PasswordChangeRequest'];
@@ -371,62 +360,17 @@ export interface DocNavItem {
   children?: DocNavItem[];
 }
 
-export interface StatusComponent {
-  id: string;
-  name: string;
-  status: 'operational' | 'degraded' | 'outage' | 'unknown';
-  message: string;
-  updated_at?: string | null;
-  subtitle?: string | null;
-}
+export type StatusComponent = ApiSchemas['StatusComponent'];
 
-export interface StatusService {
-  id: string;
-  name: string;
-  status: 'operational' | 'degraded' | 'outage' | 'unknown';
-  summary: string;
-  updated_at?: string | null;
-  components: StatusComponent[];
-}
+export type StatusService = ApiSchemas['StatusService'];
 
-export interface StatusIncident {
-  id: number;
-  timestamp: string;
-  status: 'degraded' | 'outage' | 'resolved';
-  title: string;
-  message: string;
-  service_id: string;
-  service_name: string;
-  component_name?: string | null;
-}
+export type StatusIncident = ApiSchemas['StatusIncident'];
 
-export interface StatusOverview {
-  overall_status: 'operational' | 'degraded' | 'outage' | 'unknown';
-  overall_message: string;
-  generated_at: string;
-  services: StatusService[];
-  recent_incidents: StatusIncident[];
-}
+export type StatusOverview = ApiSchemas['StatusOverview'];
 
-export interface ErrorGroup {
-  id: number;
-  fingerprint: string;
-  source: string;
-  message_template: string;
-  first_seen: string;
-  last_seen: string;
-  occurrence_count: number;
-  sample_details?: string | null;
-  last_compacted_at?: string | null;
-  created_at: string;
-}
+export type ErrorGroup = ApiSchemas['ErrorGroupResponse'];
 
-export interface ErrorCompactionResult {
-  events_processed: number;
-  groups_updated: number;
-  events_deleted: number;
-  groups_deleted: number;
-}
+export type ErrorCompactionResult = ApiSchemas['CompactionResult'];
 
 export interface MCPTool extends Partial<Pick<ApiSchemas['MCPToolResponse'], 'read_only' | 'confirmation' | 'injection_suspected' | 'injection_acknowledged'>> {
   id: number;
@@ -930,6 +874,10 @@ export interface AgentMemoryFact {
   in_memory_index?: boolean;
   /** What the fact is about; `null` until the nightly memory review sorts it. */
   category?: AgentMemoryCategory | null;
+  /** When the user last wrote, edited or confirmed the fact themselves. */
+  user_confirmed_at?: string | null;
+  /** Since when Janus asks whether the fact is still true. */
+  confirm_asked_at?: string | null;
 }
 
 export type AgentMemoryVerification = 'unverified' | 'confirmed' | 'corrected' | 'unsupported' | 'contradicted' | 'one-off' | 'moved';

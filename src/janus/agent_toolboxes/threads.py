@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from janus import event_logger, models
 from janus.agent_task_runner import count_tool_rounds
-from janus.agent_toolboxes.shared import ToolContext, run_isolated_tool_mutation
+from janus.agent_toolboxes.shared import ToolContext, TurnSource, run_isolated_tool_mutation
 from janus.services import chat_episodes, chat_threads, live_chats, thread_handovers, thread_todos, work_steps
 from janus.services.chat_threads import MAX_THREADS_PER_TURN, ChatThreadService
 from janus.time_utils import utcnow
@@ -172,6 +172,9 @@ def _build_main_tools(context: ToolContext) -> list[BaseTool]:  # noqa: C901
         about the user, use the mail, knowledge and memory tools instead.
         """
         rows = chat_episodes.search(context.db, user_id, query)
+        if context.turn_trace is not None:
+            for row in rows:
+                context.turn_trace.looked_up(TurnSource("history", row.id, row.title or "", row.conversation_id))
         return {"finished_work": [chat_episodes.describe(row) for row in rows]}
 
     @tool(OPEN_HISTORY_TOOL_NAME)

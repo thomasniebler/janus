@@ -333,6 +333,8 @@ export const userSchema = z.looseObject({
   // A shell this build does not know (a newer backend) falls back to the default shell
   // instead of failing sign-in; `App.tsx` treats a missing value as the default.
   ui_version: z.enum(UI_VERSIONS).optional().catch(undefined),
+  // True from the setup page until the first steps are finished or left.
+  first_run_pending: z.boolean().optional().catch(undefined),
 });
 
 export const emailAccountSchema = z.looseObject({

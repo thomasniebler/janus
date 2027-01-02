@@ -7,6 +7,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 - [`services/`](services/CODEMAP.md): domain services
 - [`models/`](models/CODEMAP.md): ORM schema
 - [`mail/`](mail/CODEMAP.md): mail ingestion (fetch, rules, classification)
+- [`coaches/`](coaches/CODEMAP.md): coaches (plan, evening question, weekly verdict)
 - [`connectors/`](connectors/CODEMAP.md): planner and Microsoft Graph clients
 
 | Area | Files |
@@ -18,7 +19,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 | A2A server | `a2a_server.py` (card, JSON-RPC), `a2a_peer_runtime.py` (shareable tools, starts a peer's task), `workers/a2a_connection.py` (holds the connection to a paired Janus) |
 | Mail | `mail/incoming_mail.py` (a fetched mail), `mail/signals.py` (what a mail tells without a model), `mail/processor.py` (rules, classification), `mail/imap_service.py`, `mail/graph_mail_service.py` (Outlook) |
 | Planner | `planner_service.py`, `reminder_service.py` |
-| WhatsApp | `whatsapp_neonize.py`, `whatsapp_translate.py`, `whatsapp_names.py` (names of people and groups) |
+| WhatsApp | `whatsapp_neonize.py`, `whatsapp_process.py` (the connector's own process, `python -m`), `whatsapp_child.py` (the server's side: start, protocol, how it ended), `whatsapp_translate.py`, `whatsapp_names.py` (names of people and groups) |
 | LLM | `llm_service.py` (building the model), `llm_usage.py` (calls and tokens per day and per run), `llm_costs.py` (cost estimate from configured prices); its prompts: `services/mail_analysis.py`, `services/chat_replies.py` |
 | Persistence | `database.py`, `models_*.py` (re-exported by `models/`), `schemas/` (Pydantic) |
 | Workers | `workers/`, `worker_manager.py`, `background_tasks.py` |

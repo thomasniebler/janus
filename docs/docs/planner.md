@@ -87,8 +87,14 @@ Janus.
 Janus syncs every active source every 30 minutes. Each sync fetches your open
 tasks and the calendar events of today and the next six weeks.
 
+In between, Janus asks your Google and Outlook calendars once a minute whether
+anything changed, and syncs a calendar right away when it did. A new or moved
+event is in Janus within about a minute. An event deleted in Outlook disappears
+with the next full sync, because Outlook does not report deletions this way;
+Google does. Jira is read on the 30-minute sync only.
+
 If your tasks live in Google Tasks or Microsoft To Do, Janus fetches them every
-5 minutes, and also when you open a page that shows them (at most every
+minute, and also when you open a page that shows them (at most every
 2 minutes). **Where your tasks live** and the Day page say when that last
 happened and what went wrong. **Sync now** fetches everything at once. While
 your tasks live in Janus, those of a connected service are not synced.
@@ -193,11 +199,29 @@ decide. Suggestions come from:
   one;
 - **the afternoon digest**;
 - **Janus runs** not tied to one email, such as the Secretary (labelled *Janus
-  agent*).
+  agent*);
+- **Plan my day** on the Day page, see below;
+- **mail you sent**: when you promise something by a day ("I'll send you the
+  figures by Friday", "Ich melde mich morgen"), Janus offers a task with your
+  sentence as its title and that day as its due date. It reads this from the
+  wording alone, in English and German, so a promise worded another way is
+  not found. Your mail text is not sent to a model for this.
 
 A suggestion is a new task, a new event, or an update to an existing task
 or event. They wait under **Shall I add this?** on the Day page. You accept one
 (Janus creates or updates the local item) or skip it.
+
+### Plan my day
+
+**Plan my day** on the Day page offers a 45-minute time block today for each
+open task that is overdue, due today or scheduled for today: overdue ones
+first, then by priority. Blocks lie between 9:00 and 18:00 in your browser's
+time zone, start on the quarter hour, and keep 15 minutes to your events and to
+each other. At most five are offered at once. Each block is a suggestion
+("Time for: ...") with **Add** and **Skip**; nothing enters your calendar
+until you add it. Asking again offers nothing twice, and a block you skipped
+is not offered again that day. When the day has no room left, Janus says for
+how many tasks.
 
 ### Bulk review
 

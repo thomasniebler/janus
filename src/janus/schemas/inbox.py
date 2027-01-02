@@ -17,7 +17,7 @@ InboxKind = Literal[
     "vacation_proposal",
 ]
 InboxAction = Literal["mark_read", "dismiss"]
-DeviceTokenScope = Literal["inbox", "tasks"]
+DeviceTokenScope = Literal["inbox", "tasks", "mcp"]
 
 
 def _as_utc(value: datetime | None) -> datetime | None:

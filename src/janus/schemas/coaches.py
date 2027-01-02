@@ -83,6 +83,8 @@ class CoachCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80, pattern=r"\S")
     goal: str | None = Field(default=None, max_length=300)
     goal_date: date | None = None
+    #: A key of ``coaches/definitions.DEFINITIONS``.
+    kind: str = Field(default="training", min_length=1, max_length=20)
     source: Literal["sheet", "weekly"]
     unit: str = Field(default="min", min_length=1, max_length=20)
     weekly_units: int | None = Field(default=None, ge=1, le=7)
@@ -248,11 +250,24 @@ class CoachChangeInfo(BaseModel):
     can_undo: bool
 
 
+class CoachKind(BaseModel):
+    """What this kind of coach asks and may do, so that the page shows only the questions that count."""
+
+    kind: str
+    label: str
+    asks_effort: bool
+    asks_complaints: bool
+    asks_sleep: bool
+    asks_stress: bool
+    can_shorten: bool
+
+
 class CoachInfo(BaseModel):
     """A coach as its page shows it."""
 
     id: int
     name: str
+    definition: CoachKind
     goal: str | None = None
     goal_date: date | None = None
     status: Literal["active", "paused"]

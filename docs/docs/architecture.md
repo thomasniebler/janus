@@ -46,7 +46,7 @@ Every piece of agent work, a chat message or a background run, goes through one 
 
 ## Automations and workers
 
-Background threads in the same process keep Janus up to date: one per mail account (IMAP IDLE or Outlook polling), one per WhatsApp account and Telegram bot, a planner sync every 30 minutes (tasks kept in a to-do service every 5), a knowledge indexer, a status probe and the auto-updater. The automation worker runs **automations**: scheduled ones such as the Morning briefing, event-driven ones such as Mail processing, and the ones Janus schedules or that you define yourself. Unattended runs use only the tools you allowed for them. See [Automations](runtime-triggers.md) for how to use them and the [Architecture Overview](tech-spec/architecture-overview.md) for the process model.
+Background threads in the same process keep Janus up to date: one per mail account (IMAP IDLE or Outlook polling), one per WhatsApp account and Telegram bot, a planner sync every 30 minutes (every minute for tasks kept in a to-do service and for calendars that report a change), a knowledge indexer, a status probe and the auto-updater. The automation worker runs **automations**: scheduled ones such as the Morning briefing, event-driven ones such as Mail processing, and the ones Janus schedules or that you define yourself. Unattended runs use only the tools you allowed for them. See [Automations](runtime-triggers.md) for how to use them and the [Architecture Overview](tech-spec/architecture-overview.md) for the process model.
 
 ## Database
 

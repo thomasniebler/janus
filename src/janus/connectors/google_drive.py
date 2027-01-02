@@ -2,7 +2,7 @@
 
 Janus may be allowed to use the whole Drive, so this client is the limit: it has no way to delete, move or share a
 file. :meth:`GoogleDrive.write_cells` is only called for the spreadsheet a coach was set up with
-(``services/coach_sheet.py``); every other change comes from a tool call the owner approved
+(``coaches/sheet.py``); every other change comes from a tool call the owner approved
 (``services/drive_write_service.py``). Errors carry a message that is safe to show the owner.
 """
 

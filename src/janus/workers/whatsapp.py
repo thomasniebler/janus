@@ -1,19 +1,24 @@
-"""Per-account WhatsApp connector worker: a persistent Neonize connection."""
+"""Per-account WhatsApp connector worker: a persistent Neonize connection in a process of its own.
+
+The worker thread only starts the connector process and waits for it. When the process dies, the account
+is marked as having lost its connection and the supervisor starts a new one; the server keeps running.
+"""
 
 import threading
 import uuid
 from datetime import UTC, datetime
 
 from janus import database, models, time_utils
-from janus.whatsapp_neonize import NeonizeConnector, NeonizeUnavailableError, _session_dir, neonize_import_error
+from janus.whatsapp_child import ConnectorLost, ConnectorProcess, ConnectorUnavailable, NotConnected
+from janus.whatsapp_neonize import _session_dir, _update_account_status, neonize_import_error
 from janus.worker_manager import PermanentWorkerError, worker_manager
 
 _live_connectors_lock = threading.Lock()
-_live_connectors: dict[int, NeonizeConnector] = {}
+_live_connectors: dict[int, ConnectorProcess] = {}
 
 
 def whatsapp_connector_worker(account_id: int) -> None:
-    """Blocking worker body: open and run a persistent Neonize connection for one account."""
+    """Blocking worker body: run the connector process of one account until it ends."""
     db = database.SessionLocal()
     try:
         account = db.query(models.WhatsAppAccount).filter(models.WhatsAppAccount.id == account_id).first()
@@ -29,14 +34,13 @@ def whatsapp_connector_worker(account_id: int) -> None:
     finally:
         db.close()
 
-    # A native-library load failure is permanent for this process (JAN-172): stop the
-    # supervisor from retrying it, since re-touching the broken library can segfault
-    # the whole Janus process. The crash handler marks the account DEGRADED with this message.
+    # A native-library load failure is permanent on this host (JAN-172): stop the supervisor
+    # from retrying it. The crash handler marks the account DEGRADED with this message.
     import_error = neonize_import_error()
     if import_error is not None:
         raise PermanentWorkerError(import_error)
 
-    connector = NeonizeConnector(
+    connector = ConnectorProcess(
         session_database_path=session_database_path,
         client_uuid=client_uuid,
         account_id=account_id,
@@ -45,8 +49,13 @@ def whatsapp_connector_worker(account_id: int) -> None:
         _live_connectors[account_id] = connector
     try:
         connector.connect_and_run()
-    except NeonizeUnavailableError as exc:
+    except ConnectorUnavailable as exc:
         raise PermanentWorkerError(str(exc)) from exc
+    except ConnectorLost as exc:
+        # Say so at once; the supervisor's own note follows when it schedules the restart.
+        message = f"The connection to WhatsApp was lost: {exc}. Janus starts it again."
+        _update_account_status(account_id, models.WhatsAppConnectionStatus.DEGRADED, error=message)
+        raise RuntimeError(message) from exc
     finally:
         with _live_connectors_lock:
             # Only remove this worker's own connector: if a restart raced with this
@@ -59,7 +68,7 @@ def whatsapp_connector_worker(account_id: int) -> None:
 
 
 def start_account_connector(account: models.WhatsAppAccount) -> None:
-    """Register and launch the persistent Neonize connector thread for one account.
+    """Register and launch the supervised connector of one account.
 
     Skips accounts with no paired session material: starting a connector doomed to
     fail its first connect would just make worker_manager restart it forever with
@@ -71,7 +80,7 @@ def start_account_connector(account: models.WhatsAppAccount) -> None:
 
 
 def stop_account_connector(account_id: int) -> None:
-    """Disconnect and stop the persistent Neonize connector thread for one account."""
+    """Stop the connector process of one account and its worker."""
     with _live_connectors_lock:
         connector = _live_connectors.pop(account_id, None)
     if connector is not None:
@@ -91,14 +100,16 @@ def send_text_message(account_id: int, chat_jid: str, text: str) -> tuple[str, d
     """
     with _live_connectors_lock:
         connector = _live_connectors.get(account_id)
-    client = getattr(connector, "client", None)
-    if client is None:
-        raise WhatsAppNotConnectedError(
-            "this WhatsApp account is not connected right now; check Settings -> Connections -> Messaging and try again"
-        )
-    response = client.send_message(chat_jid, text)
-    message_id = str(getattr(response, "ID", "") or "") or f"janus-{uuid.uuid4().hex}"
-    raw_timestamp = getattr(response, "Timestamp", None)
+    not_connected = WhatsAppNotConnectedError(
+        "this WhatsApp account is not connected right now; check Settings -> Connections -> Messaging and try again"
+    )
+    if connector is None:
+        raise not_connected
+    try:
+        provider_id, raw_timestamp = connector.send_text(chat_jid, text)
+    except NotConnected as exc:
+        raise not_connected from exc
+    message_id = provider_id or f"janus-{uuid.uuid4().hex}"
     sent_at = time_utils.utcnow()
     if isinstance(raw_timestamp, int | float) and raw_timestamp > 0:
         # Seconds, or milliseconds as in MessageInfo (JAN-346).

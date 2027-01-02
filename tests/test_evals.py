@@ -185,6 +185,75 @@ def test_the_mail_runner_files_bulk_mail_by_signals_and_asks_the_classifier_for_
     assert mail.score(list(with_signals.values()))["model_calls"] < len(with_signals)
 
 
+def test_the_gate_set_is_labelled_and_scored(monkeypatch, tmp_path):
+    """Every chat has a label; a one-off that became a fact is a leak, asking where it was clear is counted."""
+    from evals import gate, gate_set  # noqa: PLC0415
+
+    assert len({case.name for case in gate_set.CASES}) == len(gate_set.CASES) >= 25
+    assert {case.expected for case in gate_set.CASES} == set(gate_set.KINDS)
+    assert all(case.key == case.key.casefold() for case in gate_set.CASES)
+    table = {
+        ("one-off", "fact"): "leak",
+        ("one-off", "asked"): "asked",
+        ("one-off", "dropped"): "ok",
+        ("one-off", "topic"): "misfiled",
+        ("topic", "fact"): "misfiled",
+        ("topic", "topic"): "ok",
+        ("topic", "asked"): "asked",
+        ("fact", "dropped"): "lost",
+        ("fact", "asked"): "ok",
+        ("either", "asked"): "ok",
+        ("either", "fact"): "guess",
+    }
+    assert {pair: gate.verdict(*pair) for pair in table} == table
+    outcomes = [
+        {"name": "a", "expected": "one-off", "got": "fact", "verdict": "leak"},
+        {"name": "b", "expected": "either", "got": "asked", "verdict": "ok"},
+        {"name": "c", "expected": "fact", "got": "asked", "verdict": "ok"},
+        {"name": "d", "expected": "fact", "got": "dropped", "verdict": "lost"},
+    ]
+    score = gate.score(outcomes)
+    assert (score["leaks"], score["misfiled"], score["lost"], score["ask_rate"]) == (1, 0, 1, 0.5)
+    assert (score["needless_ask_rate"], score["asked_when_unclear"]) == (0.333, 1.0)
+    assert "| a | one-off | fact | LEAK |" in gate.markdown({"model": "p/m", **score, "results": outcomes})
+
+
+def test_the_gate_runner_sends_each_chat_through_the_memory_review(monkeypatch):
+    """With a scripted model the runner tells a fact, a question, a leak and a fact beside a one-off apart."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import gate, gate_set  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    by_name = {case.name: case for case in gate_set.CASES}
+    answers = {
+        "vegetarian": {"kind": "fact", "summary": "Is vegetarian since 2019."},
+        "keep-short": {"kind": "unsure", "summary": "Wants short answers."},
+        "green-button": {"kind": "fact", "summary": "Likes light green buttons."},
+        "move-topic": {"kind": "fact", "summary": "Moves to Kiel in May."},
+        "look-up": {"kind": "one-off", "summary": "Wants the registration date looked up."},
+    }
+
+    def ask(prompt):
+        [name] = [name for name in answers if by_name[name].said in prompt]
+        return {"facts": [answers[name] | {"quote": by_name[name].said}]}
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(engine)
+    monkeypatch.setattr(gate, "CASES", tuple(by_name[name] for name in answers))
+    with sessionmaker(bind=engine)() as db:
+        got = {outcome["name"]: (outcome["got"], outcome["verdict"]) for outcome in gate.run_set(db, ask)}
+    assert got == {
+        "vegetarian": ("fact", "ok"),
+        "keep-short": ("asked", "ok"),
+        "green-button": ("fact", "leak"),
+        "move-topic": ("dropped", "ok"),
+        "look-up": ("dropped", "ok"),
+    }
+
+
 def test_an_answer_given_in_a_card_counts_as_told():
     """``tells`` reads the reply and the shown blocks; ``says`` stays with the reply text."""
     transcript = checks.Transcript(text="Here it is.", blocks=[{"type": "mail", "subject": "Closed on 12 February"}])
@@ -253,3 +322,61 @@ def test_the_memory_score_counts_rank_and_recall():
     )
     assert (score["found"], score["recall"], score["mrr"]) == (2, 0.667, 0.5)
     assert score["kinds"]["entity"] == {"questions": 1, "recall": 0.0, "mrr": 0.0}
+
+
+def test_every_follow_up_label_names_a_mail_of_the_set():
+    """A label for a mail that was renamed or removed would silently score nothing."""
+    from evals import mail_set  # noqa: PLC0415
+
+    assert set(mail_set.FOLLOWS) <= {mail.name for mail in mail_set.MAILS}
+    assert {kind for kinds in mail_set.FOLLOWS.values() for kind in kinds} == {"reply", "reminder", "task"}
+
+
+def test_the_call_comparison_reads_the_set_both_ways_and_counts_what_each_cost():
+    """Four calls a mail the old way (three for bulk mail), one the new way and none for bulk mail."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import mail_calls, mail_set  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(bind=engine)
+    with sessionmaker(bind=engine)() as db:
+        report = mail_calls.run_ways(db, "fake", "fake")
+
+    mails = len(mail_set.MAILS)
+    bulk = mails - report["one"]["model_calls"]
+    assert 0 < bulk < mails
+    assert report["separate"]["model_calls"] == 4 * mails - bulk
+    assert report["one"]["input_tokens"] == 10 * report["one"]["model_calls"]
+    text = mail_calls.markdown({"model": "p/m", "mails": mails, **report})
+    assert f"| one | {report['one']['model_calls']} |" in text
+    assert not any(mail.body in text for mail in mail_set.MAILS)
+
+
+def test_the_call_comparison_scores_what_was_found_and_what_was_noise():
+    """A reply counts only for the way that answers it; something on a quiet digest mail is noise."""
+    from evals import mail_calls  # noqa: PLC0415
+
+    def outcome(name, expected, **parts):
+        return {"name": name, "expected": expected, "got": expected, "needs_reply": False} | {
+            "reminders": [],
+            "topics": [],
+            "suggestions": [],
+            **parts,
+        }
+
+    outcomes = [
+        outcome("boss-asks-today", "important", needs_reply=True, suggestions=[{"title": "Send numbers"}]),
+        outcome("payment-failed", "important", reminders=[{"title": "Pay"}]),
+        outcome("receipt", "digest", suggestions=[{"title": "Track the parcel"}]),
+        outcome("survey", "digest"),
+    ]
+    one = mail_calls.score(outcomes, mail_calls.Spent(), answers_reply=True)
+    separate = mail_calls.score(outcomes, mail_calls.Spent(), answers_reply=False)
+
+    assert (one["follows_expected"], one["follows_found"], one["quiet_mails_with_something"]) == (4, 3, 1)
+    assert (separate["follows_expected"], separate["follows_found"]) == (3, 2)
+    assert one["priority_correct"] == 4

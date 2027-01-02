@@ -1780,6 +1780,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/first-run/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish First Run
+         * @description The first steps are over for this user, finished or skipped; they are not shown again.
+         */
+        post: operations["finish_first_run_api_first_run_done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Login Code Status
+         * @description Whether this user's password sign-in asks for a code.
+         */
+        get: operations["login_code_status_api_auth_login_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Login Code
+         * @description A new secret for the authenticator app; nothing changes at sign-in until a first code confirms it.
+         */
+        post: operations["start_login_code_api_auth_login_code_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Login Code
+         * @description The first code from the app switches the second step on and shows the recovery codes once.
+         */
+        post: operations["confirm_login_code_api_auth_login_code_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Login Code Off
+         * @description Back to the password alone; takes the password and a code from the app or a recovery code.
+         */
+        post: operations["switch_login_code_off_api_auth_login_code_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mcp Endpoint
+         * @description One JSON-RPC request or notification; the answer is a single JSON object (there is no stream).
+         *
+         *     A web session is not accepted. A browser page of another origin is refused whatever token it holds.
+         */
+        post: operations["mcp_endpoint_api_mcp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/automation-templates": {
         parameters: {
             query?: never;
@@ -1966,6 +2088,48 @@ export interface paths {
          * @description Creates a new Linear issue.
          */
         post: operations["create_linear_issue_api_linear_issues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Memory Proposals
+         * @description The changes to memory that wait for the user's word, the oldest first.
+         */
+        get: operations["list_memory_proposals_api_memory_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/proposals/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Memory Proposal
+         * @description Remember or drop a proposed entry, or merge or keep apart the facts of a proposed merge.
+         *
+         *     Returns the fact now remembered, or ``null`` when nothing is.
+         */
+        post: operations["answer_memory_proposal_api_memory_proposals__fact_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2826,6 +2990,26 @@ export interface paths {
          * @description Adds a mailbox that reads the user's connected Gmail or Outlook account (IMAP over OAuth).
          */
         post: operations["add_mailbox_api_connections__provider__mailbox_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/suggestions/day-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan My Day
+         * @description Offer a time block today for each task that is due; the blocks are suggestions the user accepts or skips.
+         */
+        post: operations["plan_my_day_api_planner_suggestions_day_plan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6658,6 +6842,10 @@ export interface components {
             in_memory_index: boolean;
             /** Category */
             category?: string | null;
+            /** User Confirmed At */
+            user_confirmed_at?: string | null;
+            /** Confirm Asked At */
+            confirm_asked_at?: string | null;
         };
         /**
          * AgentMemoryFactUpdate
@@ -6665,6 +6853,7 @@ export interface components {
          *
          *     An omitted field is left unchanged; an empty ``detail`` clears it. Sending the
          *     summary, even unchanged, confirms the fact; a category alone does not.
+         *     ``confirmed`` alone confirms the fact and leaves its text as it is.
          */
         AgentMemoryFactUpdate: {
             /** Summary */
@@ -6672,6 +6861,11 @@ export interface components {
             /** Detail */
             detail?: string | null;
             category?: components["schemas"]["AgentMemoryCategory"] | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /**
          * AgentMemoryPin
@@ -7352,6 +7546,11 @@ export interface components {
             /** Goal Date */
             goal_date?: string | null;
             /**
+             * Kind
+             * @default training
+             */
+            kind: string;
+            /**
              * Source
              * @enum {string}
              */
@@ -7426,6 +7625,7 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            definition: components["schemas"]["CoachKind"];
             /** Goal */
             goal?: string | null;
             /** Goal Date */
@@ -7485,6 +7685,26 @@ export interface components {
             /** Changes */
             changes: components["schemas"]["CoachChangeInfo"][];
             watch?: components["schemas"]["CoachWatch"] | null;
+        };
+        /**
+         * CoachKind
+         * @description What this kind of coach asks and may do, so that the page shows only the questions that count.
+         */
+        CoachKind: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Asks Effort */
+            asks_effort: boolean;
+            /** Asks Complaints */
+            asks_complaints: boolean;
+            /** Asks Sleep */
+            asks_sleep: boolean;
+            /** Asks Stress */
+            asks_stress: boolean;
+            /** Can Shorten */
+            can_shorten: boolean;
         };
         /**
          * CoachOverview
@@ -7952,6 +8172,29 @@ export interface components {
             widgets: components["schemas"]["DashboardWidgetPreferenceUpdate"][];
         };
         /**
+         * DayPlan
+         * @description The time blocks offered for today, and how much of what is due they cover.
+         */
+        DayPlan: {
+            /** Blocks */
+            blocks: components["schemas"]["PlannerSuggestionItem"][];
+            /** Due */
+            due: number;
+            /** Without Room */
+            without_room: number;
+        };
+        /**
+         * DayPlanRequest
+         * @description Plan my day: the time zone the user's day is read in (an IANA name, as the browser reports it).
+         */
+        DayPlanRequest: {
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /**
          * DayReport
          * @description How a day went.
          *
@@ -8075,7 +8318,7 @@ export interface components {
              * @default inbox
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
         };
         /**
          * DeviceTokenCreated
@@ -8092,7 +8335,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
             /**
              * Created At
              * Format: date-time
@@ -8118,7 +8361,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "inbox" | "tasks";
+            scope: "inbox" | "tasks" | "mcp";
             /**
              * Created At
              * Format: date-time
@@ -9348,6 +9591,49 @@ export interface components {
             completed_at?: string | null;
         };
         /**
+         * LoginCodeAnswer
+         * @description A code from the app, or a recovery code.
+         */
+        LoginCodeAnswer: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * LoginCodeEnrolment
+         * @description What goes into the authenticator app.
+         */
+        LoginCodeEnrolment: {
+            /** Secret */
+            secret: string;
+            /** Uri */
+            uri: string;
+            /** Qr */
+            qr?: string | null;
+        };
+        /**
+         * LoginCodeOff
+         * @description Switching the code off takes the password and a code.
+         */
+        LoginCodeOff: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * LoginCodeStatus
+         * @description Whether sign-in asks for a code, and how many recovery codes are unused.
+         */
+        LoginCodeStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Recovery Codes Left
+             * @default 0
+             */
+            recovery_codes_left: number;
+        };
+        /**
          * LoginRequest
          * @description Schema for login request.
          */
@@ -9356,6 +9642,8 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+            /** Code */
+            code?: string | null;
         };
         /**
          * MCPBuiltinResponse
@@ -9781,6 +10069,53 @@ export interface components {
             new_facts: number;
         };
         /**
+         * MemoryProposalAnswer
+         * @description The user's word on a proposal; ``summary`` is their own wording for what is remembered.
+         */
+        MemoryProposalAnswer: {
+            /** Accept */
+            accept: boolean;
+            /** Summary */
+            summary?: string | null;
+        };
+        /**
+         * MemoryProposalResponse
+         * @description A change to memory that waits for the user's word.
+         */
+        MemoryProposalResponse: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Summary */
+            summary: string;
+            /** Detail */
+            detail: string | null;
+            /** Quote */
+            quote: string | null;
+            /** Source Conversation Id */
+            source_conversation_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Replaces */
+            replaces: components["schemas"]["MemoryProposalSource"][];
+        };
+        /**
+         * MemoryProposalSource
+         * @description A fact a proposed merge would replace.
+         */
+        MemoryProposalSource: {
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /** Detail */
+            detail: string | null;
+        };
+        /**
          * MemoryStats
          * @description Memory facts, topics, and knowledge counts; ``per_day`` covers new facts only.
          */
@@ -10080,6 +10415,14 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PasswordProof
+         * @description The current password, asked again before the second step is set up.
+         */
+        PasswordProof: {
+            /** Password */
+            password: string;
         };
         /**
          * PlannedDay
@@ -10752,6 +11095,14 @@ export interface components {
             block_id: string;
             /** Options */
             options: string[];
+        };
+        /**
+         * RecoveryCodes
+         * @description The recovery codes, shown once.
+         */
+        RecoveryCodes: {
+            /** Recovery Codes */
+            recovery_codes: string[];
         };
         /**
          * ReleaseChangeGroup
@@ -12131,8 +12482,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "operational" | "degraded" | "outage" | "unknown";
             /** Message */
             message: string;
             /** Updated At */
@@ -12152,8 +12506,11 @@ export interface components {
              * Format: date-time
              */
             timestamp: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "degraded" | "outage" | "resolved";
             /** Title */
             title: string;
             /** Message */
@@ -12170,8 +12527,11 @@ export interface components {
          * @description The full payload used by the status overview page.
          */
         StatusOverview: {
-            /** Overall Status */
-            overall_status: string;
+            /**
+             * Overall Status
+             * @enum {string}
+             */
+            overall_status: "operational" | "degraded" | "outage" | "unknown";
             /** Overall Message */
             overall_message: string;
             /**
@@ -12193,8 +12553,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "operational" | "degraded" | "outage" | "unknown";
             /** Summary */
             summary: string;
             /** Updated At */
@@ -13737,6 +14100,11 @@ export interface components {
              * @enum {string}
              */
             ui_version: "v2" | "v4" | "v5";
+            /**
+             * First Run Pending
+             * @default false
+             */
+            first_run_pending: boolean;
         };
         /**
          * UserCreate
@@ -13928,7 +14296,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal";
+            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal" | "memory_check" | "memory_question";
             /** Id */
             id: number;
             /**
@@ -18516,6 +18884,225 @@ export interface operations {
             };
         };
     };
+    finish_first_run_api_first_run_done_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_code_status_api_auth_login_code_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_login_code_api_auth_login_code_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeEnrolment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_login_code_api_auth_login_code_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_login_code_off_api_auth_login_code_off_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeOff"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mcp_endpoint_api_mcp_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_automation_templates_api_runtime_automation_templates_get: {
         parameters: {
             query?: never;
@@ -18937,6 +19524,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_memory_proposals_api_memory_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryProposalResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_memory_proposal_api_memory_proposals__fact_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                fact_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryProposalAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentMemoryFactResponse"] | null;
                 };
             };
             /** @description Validation Error */
@@ -20793,6 +21454,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailAccount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_my_day_api_planner_suggestions_day_plan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlan"];
                 };
             };
             /** @description Validation Error */

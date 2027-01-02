@@ -146,7 +146,7 @@ def _start_coach_checks(now=None) -> threading.Thread | None:
 
     def run() -> None:
         try:
-            from janus.services import coach_rhythm
+            from janus.coaches import rhythm as coach_rhythm
 
             with database.SessionLocal() as db:
                 coach_rhythm.run_due(db, now=now)

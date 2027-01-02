@@ -8,7 +8,7 @@ from langchain_core.tools import BaseTool, tool
 from sqlalchemy import func
 
 from janus import models
-from janus.agent_toolboxes.shared import ToolContext, iso, run_isolated_tool_mutation
+from janus.agent_toolboxes.shared import ToolContext, TurnSource, iso, run_isolated_tool_mutation
 from janus.services import tool_undo
 from janus.services.memory_service import MemoryService
 
@@ -40,6 +40,9 @@ def build_memory_tools(context: ToolContext) -> list[BaseTool]:
     def returned(rows: list[models.AgentMemoryFact]) -> list[dict[str, Any]]:
         """Serialize the rows, then count the read in a separate session (the run's own session never commits)."""
         payload = [serialize_fact(row) for row in rows]
+        if context.turn_trace is not None:
+            for row in rows:
+                context.turn_trace.looked_up(TurnSource("fact", row.id, row.summary, row.source_conversation_id))
         run_isolated_tool_mutation(context, MemoryService, lambda counter: counter.record_access([r.id for r in rows]))
         return payload
 

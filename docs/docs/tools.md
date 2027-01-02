@@ -696,3 +696,29 @@ instead of a token; when its owner has to approve an answer, Janus checks back
 in the background and posts the answer in the main chat. A paired Janus that
 cannot be reached connects by itself and then appears here too; while it is away,
 questions wait. See [Integrations](integrations.md#letting-another-janus-ask-this-one).
+
+## Janus as an MCP server
+
+The other direction: another assistant that speaks the Model Context Protocol can
+read from your Janus. The tools change nothing.
+
+| Tool | What it answers |
+| --- | --- |
+| `list_tasks` | Your open tasks, most pressing first, with status and due day. `include_done` adds finished ones; `limit` up to 200. |
+| `search_memory` | What Janus remembers about you that matches `query`; without one, the most recent facts. `limit` up to 100. |
+| `search` | Titles and short excerpts from your stored mail, tasks and topics for `query`, as the search field of the web app finds them. `limit` up to 40. |
+
+To connect a client:
+
+1. Under Settings → Security → Device access, create a token with **Read as an
+   MCP client**. Copy it; it is shown once.
+2. In the client, add a server with the address `https://<your Janus>/api/mcp`
+   (Streamable HTTP) and the token as bearer token
+   (`Authorization: Bearer jdt_...`).
+
+Whoever holds the token can read these three things and nothing else, at most
+120 calls a minute. Revoke it on the same card; changing your password revokes
+every token. What the tools return is your data and goes to the client and its
+model, so give the token only to an assistant you would show your mail to.
+Protocol details: [Backend API](tech-spec/backend-api.md#janus-as-an-mcp-server).
+

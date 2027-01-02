@@ -121,12 +121,7 @@ def test_without_an_enabled_mail_trigger_the_classic_classifier_stays_in_charge(
     db.commit()
     proc = processor.EmailProcessor(db)
     monkeypatch.setattr(proc, "_evaluate_rules", lambda email_data: models.Priority.IMPORTANT)
-    for name in ("capture_email_reminders",):
-        monkeypatch.setattr(f"janus.reminder_service.ReminderService.{name}", lambda self, record: [])
     monkeypatch.setattr("janus.services.topic_service.TopicService.capture_email_topics", lambda *a, **k: [])
-    monkeypatch.setattr(
-        "janus.services.local_planner_service.LocalPlannerService.capture_email_suggestions", lambda *a, **k: []
-    )
 
     record = proc.process_email(_email_data(account))
 

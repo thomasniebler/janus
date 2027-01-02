@@ -24,7 +24,7 @@ const refSchema = z.looseObject({ id: z.number().int(), title: z.string() });
 
 const itemSchema = z.looseObject({
   kind: z.enum([
-    'approval', 'question', 'mail', 'planner_suggestion', 'coach_question', 'peer_question', 'conversation', 'trigger_proposal', 'vacation_proposal',
+    'approval', 'question', 'mail', 'planner_suggestion', 'coach_question', 'peer_question', 'conversation', 'trigger_proposal', 'vacation_proposal', 'memory_check', 'memory_question',
   ]),
   id: z.number().int(),
   is_blocking: z.boolean(),

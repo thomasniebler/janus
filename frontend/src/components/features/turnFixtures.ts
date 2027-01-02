@@ -1,4 +1,12 @@
-import type { ChatSessionValue } from '../../contexts/chatSession';
+import type { ChatSessionValue, TurnSource } from '../../contexts/chatSession';
+
+/** What a reply looked up: two facts (one with the chat it was learned in) and two lines of finished work. */
+export const turnSources: TurnSource[] = [
+  { kind: 'fact', id: 1, text: 'Works at the harbour', conversation_id: 4 },
+  { kind: 'fact', id: 2, text: 'Takes the train to work', conversation_id: null },
+  { kind: 'history', id: 7, text: 'Heating repaired', conversation_id: 30 },
+  { kind: 'history', id: 8, text: 'Chose the blue sofa', conversation_id: null },
+];
 
 /** A session whose latest reply had one failed step, picked tools and a withheld one. */
 export const failedTurn: Partial<ChatSessionValue> = {

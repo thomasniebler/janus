@@ -13,11 +13,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rules as coach_rules
+from janus.coaches import service as coach_service
+from janus.coaches.changes import checkins, write_reports
+from janus.coaches.plan import PlanWeek
+from janus.coaches.service import ANSWERED, MEASURED, SHEET, UNIT, CoachError, naive, review_of
 from janus.connectors import polar
-from janus.services import coach_rules, coach_service, watch_service
-from janus.services.coach_changes import checkins, write_reports
-from janus.services.coach_plan import PlanWeek
-from janus.services.coach_service import ANSWERED, MEASURED, SHEET, UNIT, CoachError, naive, review_of
+from janus.services import watch_service
 
 #: The units a watch can measure.
 MINUTES = "min"
@@ -54,7 +57,7 @@ class WeekSleep:
 
 def can_use(db: Session, coach: models.Coach) -> bool:
     """Whether this coach could take its amounts from a watch on this server."""
-    if coach.unit not in (MINUTES, KILOMETRES):
+    if coach.unit not in (MINUTES, KILOMETRES) or not coach_definitions.of(coach).watch_sports:
         return False
     return polar.is_configured() or watch_service.connection_of(db, coach.user_id) is not None
 
@@ -202,11 +205,14 @@ def use(db: Session, coach: models.Coach, sports: list[str], now: datetime | Non
     if not sports:
         _stop(db, coach)
         return
+    allowed = coach_definitions.of(coach).watch_sports
+    if not allowed:
+        raise CoachError("This kind of coach takes nothing from a watch.")
     if coach.unit not in (MINUTES, KILOMETRES):
         raise CoachError("A watch can only fill in minutes or kilometres.")
     if watch_service.connection_of(db, coach.user_id) is None:
         raise CoachError("Connect Polar first.")
-    coach.watch_sports = [sport for sport in watch_service.SPORTS if sport in sports]
+    coach.watch_sports = [sport for sport in watch_service.SPORTS if sport in sports and sport in allowed]
     db.commit()
     fill_in(db, coach, naive(now))
 

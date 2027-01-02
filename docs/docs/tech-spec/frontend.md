@@ -63,6 +63,7 @@ Three shells share every page and component; only the chrome differs, and UIv4 b
 | `v4` | Owl | light sheet under a character that asks one question at a time, chat on demand |
 | `v5` | Plain | one dark ground, hairlines, one accent, system monospace; pages on the left, chat as a broad column |
 
+- **First steps.** While `me.first_run_pending` is true, the start address `/` leads to `/welcome` (`pages/WelcomePage.tsx`, `components/features/firstrun/`) instead of the chat: the model, mailbox and calendar forms from Settings as skippable steps, then a first question sent through the tab's chat session. Finishing or skipping calls `POST /api/first-run/done`.
 - **Registry.** `src/contexts/uiVersion.ts` declares `UI_VERSIONS`, the default and each shell's `<html>` class. `src/components/appShells.ts` maps each version to a dynamic import; `AppShellHost` renders the loaded one and keeps the previous shell on screen while a new one downloads.
 - **Preference.** `?ui=v2|v4|v5` wins for one page load; otherwise `localStorage['ui_version']` seeds the value and `GET /api/auth/me` (the user's `ui_version`) is the source of truth. Settings → Appearance changes it.
 - **No flash.** `public/ui-shell-bootstrap.js`, a blocking same-origin script (the CSP forbids inline scripts), sets the shell class before React mounts; `src/uiShellBootstrap.test.ts` keeps it in sync with the registry.
@@ -143,7 +144,7 @@ The server side is described in [backend API](backend-api.md#web-push).
 ## API client and validation
 
 - **One axios instance.** `src/lib/httpClient.ts` (re-exported by `api.ts`) uses same-origin cookies (`withCredentials`) and adds `X-CSRF-Token` to unsafe requests, fetching and caching the token from `/api/auth/csrf`.
-- **Typed wrappers.** `src/api.ts` and the `lib/*Api.ts` modules wrap each endpoint. Types come from `src/generated/api.d.ts`, generated from the committed OpenAPI schema (`task openapi:generate`; `task openapi:check` in CI).
+- **Typed wrappers.** `src/api.ts` and the `lib/*Api.ts` modules wrap each endpoint. Types come from `src/generated/api.d.ts`, generated from the committed OpenAPI schema (`task openapi:generate`; `task openapi:check` in CI). A shape the API defines is an alias of the generated one in `src/types.ts` (`ApiSchemas['…']`), and a wrapper names that type as its result (`Parsed<…>`), so the validation schema in `lib/` must agree with the API or the build fails; hand-written interfaces are for client-only state and for the shapes not moved yet.
 - **Runtime validation.** Critical responses are parsed with zod schemas (`src/lib/schemas.ts`, `runtimeSchemas.ts`, `knowledgeSchemas.ts`, `opsSchemas.ts`) through `parseResponse` (`src/lib/apiValidation.ts`). A drifted response fails at the call as an `ApiValidationError` naming method, path and field paths, never values.
 - **Errors.** `src/lib/requestErrors.ts` turns backend errors into messages; `components/ui/ErrorBoundary.tsx` keeps a crash from blanking more than its subtree.
 - **Translated pages.** Safari and Chrome replace text nodes when they translate the page, which makes React's next change there throw. `src/lib/translatedPage.ts`, installed in `main.tsx`, tolerates that; a translated text can stay on screen until its view is drawn anew.

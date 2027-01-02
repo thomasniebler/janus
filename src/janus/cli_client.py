@@ -74,6 +74,15 @@ def _remove_token_file(path: Path) -> None:
 LOGIN_TIMEOUT_SECONDS = 30
 
 
+def _detail(response: requests.Response) -> str | None:
+    """The refusal's ``detail`` when the answer is the API's JSON, else nothing."""
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detail if isinstance(detail, str) else None
+
+
 class JanusClient:
     """Client for interacting with the Janus REST API."""
 
@@ -85,6 +94,8 @@ class JanusClient:
         """
         self.base_url = base_url.rstrip("/")
         self.token = self._load_token()
+        #: True after a sign-in that failed only because the one-time code was missing.
+        self.code_required = False
 
     def _load_token(self) -> str | None:
         """Loads the JWT token, migrating the legacy home-directory cache."""
@@ -140,16 +151,17 @@ class JanusClient:
 
         return response
 
-    def login(self, username: str, password: str) -> bool:
-        """Authenticates with the API and saves the token."""
+    def login(self, username: str, password: str, code: str | None = None) -> bool:
+        """Authenticates with the API and saves the token; ``code_required`` says when only the code is missing."""
         response = requests.post(
             f"{self.base_url}/api/auth/login",
-            json={"username": username, "password": password},
+            json={"username": username, "password": password, "code": code},
             timeout=LOGIN_TIMEOUT_SECONDS,
         )
         if response.status_code == 200:
             self.save_token(response.json())
             return True
+        self.code_required = response.status_code == 401 and _detail(response) == "login_code_required"
         return False
 
     def get_me(self) -> dict | None:

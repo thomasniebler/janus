@@ -25,6 +25,7 @@ from janus.models.attachments import ChatAttachment
 from janus.models.auth import (
     DeviceToken,
     HeldMessage,
+    LoginCode,
     OAuthConnection,
     OAuthState,
     PushPreferences,
@@ -260,6 +261,7 @@ __all__ = [
     "DashboardWidgetKey",
     "DashboardWidgetPreference",
     "DeviceToken",
+    "LoginCode",
     "HeldMessage",
     "PushPreferences",
     "PushSubscription",

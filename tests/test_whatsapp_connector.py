@@ -1,6 +1,5 @@
 """Tests for the live Neonize connector: event translation and per-account ingestion."""
 
-import builtins
 import importlib.util
 import threading
 import time
@@ -483,7 +482,7 @@ def test_whatsapp_connector_worker_returns_when_account_missing(db, monkeypatch,
     monkeypatch.setattr(database, "SessionLocal", testing_session_local)
 
     called = []
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: called.append(kwargs) or _FakeConnector())
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: called.append(kwargs) or _FakeConnector())
 
     whatsapp_worker.whatsapp_connector_worker(999)
 
@@ -509,7 +508,7 @@ def test_whatsapp_connector_worker_returns_when_account_disabled(db, monkeypatch
     db.refresh(account)
 
     called = []
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: called.append(kwargs) or _FakeConnector())
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: called.append(kwargs) or _FakeConnector())
 
     whatsapp_worker.whatsapp_connector_worker(account.id)
 
@@ -537,7 +536,7 @@ def test_whatsapp_connector_worker_reuses_persisted_client_uuid(db, monkeypatch,
     db.refresh(account)
 
     called = []
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: called.append(kwargs) or _FakeConnector())
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: called.append(kwargs) or _FakeConnector())
 
     whatsapp_worker.whatsapp_connector_worker(account.id)
 
@@ -564,7 +563,7 @@ def test_whatsapp_connector_worker_falls_back_to_legacy_uuid_when_unset(db, monk
     db.refresh(account)
 
     called = []
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: called.append(kwargs) or _FakeConnector())
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: called.append(kwargs) or _FakeConnector())
 
     whatsapp_worker.whatsapp_connector_worker(account.id)
 
@@ -665,7 +664,7 @@ def test_whatsapp_connector_worker_cleanup_does_not_orphan_a_newer_connector(db,
             # while this (older, doomed) worker is still tearing down.
             whatsapp_worker._live_connectors[account.id] = newer_connector
 
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: _RacingConnector())
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: _RacingConnector())
 
     whatsapp_worker.whatsapp_connector_worker(account.id)
 
@@ -673,22 +672,22 @@ def test_whatsapp_connector_worker_cleanup_does_not_orphan_a_newer_connector(db,
 
 
 def _fail_neonize_import(monkeypatch):
-    """Make `import neonize` fail like a native-library load error and count each attempt."""
+    """Make the probe report a native-library load error and count each attempt."""
     attempts = []
-    real_import = builtins.__import__
 
-    def failing_import(name, *args, **kwargs):
-        if name == "neonize" or name.startswith("neonize."):
-            attempts.append(name)
-            raise OSError("/lib64/libc.so.6: version `GLIBC_2.28' not found")
-        return real_import(name, *args, **kwargs)
+    def failing_probe():
+        attempts.append("neonize")
+        return (
+            "WhatsApp is not supported on this host: the Neonize native library could not be loaded "
+            "(/lib64/libc.so.6: version `GLIBC_2.28' not found). Fix the host runtime and restart Janus."
+        )
 
-    monkeypatch.setattr(builtins, "__import__", failing_import)
+    monkeypatch.setattr(whatsapp_neonize, "_probe", failing_probe)
     return attempts
 
 
 def test_neonize_native_import_failure_is_probed_once_per_process(monkeypatch):
-    """A failed native load must never be re-attempted in-process (JAN-172): re-touching it can segfault."""
+    """A failed native load is tried once, in a child, and never again in this process (JAN-172)."""
     attempts = _fail_neonize_import(monkeypatch)
 
     first = whatsapp_neonize.neonize_import_error()
@@ -720,7 +719,7 @@ def test_supervisor_does_not_retry_whatsapp_worker_after_native_import_failure(d
     db.refresh(account)
 
     constructed = []
-    monkeypatch.setattr(whatsapp_worker, "NeonizeConnector", lambda **kwargs: constructed.append(kwargs))
+    monkeypatch.setattr(whatsapp_worker, "ConnectorProcess", lambda **kwargs: constructed.append(kwargs))
     attempts = _fail_neonize_import(monkeypatch)
 
     manager = worker_manager_module.WorkerManager(start_supervisor=False)

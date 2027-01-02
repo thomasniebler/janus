@@ -1,11 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { plannerApi, triggerDefinitionApi } from '../../../api';
+import { memoryApi, plannerApi, triggerDefinitionApi } from '../../../api';
+import { memoryProposalsApi } from '../../../lib/memoryProposalsApi';
 import { questionApi } from '../../../lib/questionApi';
 import { relevantMailApi } from '../../../lib/relevantMailApi';
 import { vacationApi } from '../../../lib/vacationApi';
 import { waitingApi, waitingQueryKey, type WaitingItem, type WaitingList } from '../../../lib/waitingApi';
 import { waitingItemKey } from './waitingQueries';
+
+/** An entry Janus is unsure about is remembered or dropped; an old fact is confirmed or forgotten. */
+const answerMemory = (item: WaitingItem, isYes: boolean) => {
+  if (item.kind === 'memory_question') return memoryProposalsApi.answer(item.id, isYes);
+  // The title is a shortened copy of the fact, so the fact is confirmed as it stands, never rewritten from it.
+  return isYes ? memoryApi.update(item.id, { confirmed: true }) : memoryApi.delete(item.id);
+};
 
 /** Yes, No (or Skip), or the position of one of the question's answers. */
 export type WaitingAnswer = 'yes' | 'no' | number;
@@ -30,6 +38,9 @@ const send = (item: WaitingItem, answer: WaitingAnswer): Promise<unknown> => {
       return triggerDefinitionApi.rejectProposal(item.id);
     case 'vacation_proposal':
       return vacationApi.dismiss(item.id);
+    case 'memory_question':
+    case 'memory_check':
+      return answerMemory(item, isYes);
   }
   return Promise.reject(new Error('This cannot be answered here.'));
 };
@@ -43,6 +54,8 @@ const SHOWN_IN: Partial<Record<WaitingItem['kind'], string[]>> = {
   planner_suggestion: ['planner', 'dashboard', 'suggestion-counts'],
   trigger_proposal: ['trigger-proposals'],
   vacation_proposal: ['vacation'],
+  memory_check: ['memory-facts'],
+  memory_question: ['memory-facts'],
 };
 
 /** Answers items in place; an answered one leaves the list at once. */

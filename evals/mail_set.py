@@ -244,3 +244,17 @@ MAILS: tuple[LabelledMail, ...] = (
         earlier=(5, 0),
     ),
 )
+
+# What a person would expect to follow from a mail beside its priority: an answer that is waiting ("reply"),
+# a reminder for a time or deadline the mail names ("reminder"), a task to put on the list ("task"). Only what
+# is clearly there is listed; a mail that is missing here and filed as digest should produce nothing.
+FOLLOWS: dict[str, tuple[str, ...]] = {
+    "boss-asks-today": ("reply", "task"),
+    "dentist-moves-appointment": ("task",),
+    "payment-failed": ("task", "reminder"),
+    "friend-asks-a-question": ("reply",),
+    "school-sick-child": ("reminder",),
+    "reply-in-own-conversation": ("reply",),
+    "flight-cancelled": ("task",),
+    "list-mail-that-matters": ("reminder",),
+}

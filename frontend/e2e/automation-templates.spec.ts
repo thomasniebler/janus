@@ -8,8 +8,8 @@ import { expect, test } from './fixtures';
  */
 const MAILBOX = `
 db.add(models.EmailAccount(
-    user_id=user.id, name=f"E2E template inbox {user.id}", email="me@e2e.example", imap_server="imap.e2e.invalid",
-    username="me@e2e.example", password="unused", is_active=True,
+    user_id=user.id, name=f"E2E template inbox {user.id}", email=f"templates-{user.id}@e2e.example",
+    imap_server="imap.e2e.invalid", username=f"templates-{user.id}@e2e.example", password="unused", is_active=True,
 ))
 db.commit()
 `;

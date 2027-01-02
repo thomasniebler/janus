@@ -232,6 +232,10 @@ def reset_neonize_probe(monkeypatch):
     from janus import whatsapp_neonize
 
     monkeypatch.setattr(whatsapp_neonize, "_neonize_probe_result", whatsapp_neonize._PROBE_UNSET)
+    # The server asks a child process whether Neonize loads; tests ask in their own process.
+    from janus import whatsapp_process
+
+    monkeypatch.setattr(whatsapp_neonize, "_probe", whatsapp_process.load_error)
 
 
 class FakeMailboxWorkerManager:
