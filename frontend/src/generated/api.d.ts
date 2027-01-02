@@ -12476,8 +12476,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "operational" | "degraded" | "outage" | "unknown";
             /** Message */
             message: string;
             /** Updated At */
@@ -12497,8 +12500,11 @@ export interface components {
              * Format: date-time
              */
             timestamp: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "degraded" | "outage" | "resolved";
             /** Title */
             title: string;
             /** Message */
@@ -12515,8 +12521,11 @@ export interface components {
          * @description The full payload used by the status overview page.
          */
         StatusOverview: {
-            /** Overall Status */
-            overall_status: string;
+            /**
+             * Overall Status
+             * @enum {string}
+             */
+            overall_status: "operational" | "degraded" | "outage" | "unknown";
             /** Overall Message */
             overall_message: string;
             /**
@@ -12538,8 +12547,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "operational" | "degraded" | "outage" | "unknown";
             /** Summary */
             summary: string;
             /** Updated At */

@@ -50356,6 +50356,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Status"
           },
           "message": {
@@ -50409,6 +50415,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "degraded",
+              "outage",
+              "resolved"
+            ],
             "title": "Status"
           },
           "title": {
@@ -50456,6 +50467,12 @@
         "properties": {
           "overall_status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Overall Status"
           },
           "overall_message": {
@@ -50505,6 +50522,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "operational",
+              "degraded",
+              "outage",
+              "unknown"
+            ],
             "title": "Status"
           },
           "summary": {
