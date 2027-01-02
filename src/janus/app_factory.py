@@ -46,6 +46,7 @@ from janus.api import (
     knowledge,
     linear,
     llm_models,
+    login_codes,
     memory,
     planner,
     planner_events,
@@ -213,6 +214,7 @@ def create_fastapi_app() -> FastAPI:
     api.include_router(push.router, dependencies=csrf_dependencies)
     api.include_router(tool_undos.router, dependencies=csrf_dependencies)
     api.include_router(first_run.router, dependencies=csrf_dependencies)
+    api.include_router(login_codes.router, dependencies=csrf_dependencies)
     api.include_router(automation_templates.router, dependencies=csrf_dependencies)
     api.include_router(github.router, dependencies=csrf_dependencies)
     api.include_router(images.router, dependencies=csrf_dependencies)

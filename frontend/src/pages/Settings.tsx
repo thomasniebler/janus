@@ -35,6 +35,7 @@ import { SelfEvolutionConfig } from '../components/features/SelfEvolutionConfig'
 import { DeviceAccessSettings } from '../components/features/DeviceAccessSettings';
 import { PushNotificationsSettings } from '../components/features/PushNotificationsSettings';
 import { PasswordChangeCard } from '../components/features/PasswordChangeCard';
+import { LoginCodeCard } from '../components/features/LoginCodeCard';
 import { ShellRail } from '../components/layout-v2/ShellRail';
 import { PageSectionNav, type PageSectionNavItem, type PageSectionNavSection } from '../components/layout/PageSectionNav';
 import { badgeOf, suggestionCount, useSuggestionCounts } from '../components/features/suggestionCounts';
@@ -313,6 +314,7 @@ const Settings: React.FC = () => {
 
           <Panel id="security" active={activeTab === 'security'}>
             <PasswordChangeCard />
+            <LoginCodeCard />
             <PushNotificationsSettings />
             <DeviceAccessSettings />
           </Panel>

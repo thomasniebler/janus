@@ -16,6 +16,7 @@ from janus.services import (
     google_client,
     google_connect_service,
     google_oauth,
+    login_codes,
     user_deletion,
 )
 from janus.services import oauth_connection_service as connection_service
@@ -99,14 +100,11 @@ def login(
         )
 
     auth_service.reset_failed_attempts("login", client_ip, login_data.username)
+    if refusal := login_codes.second_step(db, user, login_data.code, client_ip):
+        raise HTTPException(status_code=refusal.status_code, detail=refusal.detail)
     access_token, csrf_token = _issue_session_cookie(response, request, user)
 
-    return {
-        "status": "success",
-        "access_token": access_token,
-        "token_type": "bearer",
-        "csrf_token": csrf_token,
-    }
+    return {"status": "success", "access_token": access_token, "token_type": "bearer", "csrf_token": csrf_token}
 
 
 @router.get("/setup", response_model=auth_schemas.SetupStatus)

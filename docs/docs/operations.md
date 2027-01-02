@@ -191,6 +191,7 @@ These work on the local install directly.
 | `janus config show` | Print the effective settings, secrets masked. |
 | `janus config doctor` | Check the settings for common mistakes. |
 | `janus user bootstrap-admin NAME [--password P]` | Create the first admin in the database. Prompts for the password. |
+| `janus user reset-login-code NAME` | Switch a user's [login code](configuration.md#login-code) off, for a lost phone. Sign-in needs only the password again. |
 | `janus db copy --target URL [--source URL]` | Copy all data into an empty database, for example from SQLite to PostgreSQL. Stop Janus first. |
 | `janus db backup` | Write a [backup](#backups) now. |
 | `janus db backups` | List the backups, newest first. |

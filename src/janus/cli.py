@@ -19,7 +19,7 @@ from janus.config import _normalize_allowed_origin, get_config_file_path, settin
 from janus.desktop.tray import create_tray_icon, set_tray_dashboard_url
 from janus.mail.processor import validate_regex
 from janus.request_origin import browser_origins
-from janus.services import auth_service, update_boot
+from janus.services import auth_service, login_codes, update_boot
 from janus.services.topic_service import TopicService
 from janus.startup import ensure_runtime_initialized
 from janus.worker_manager import worker_manager
@@ -79,7 +79,10 @@ def login(
     password: str = typer.Option(..., prompt=True, hide_input=True, help="Janus password"),
 ):
     """Log in to the Janus backend and save credentials locally."""
-    if client.login(username, password):
+    signed_in = client.login(username, password)
+    if not signed_in and client.code_required:
+        signed_in = client.login(username, password, typer.prompt("Code from your authenticator app"))
+    if signed_in:
         typer.secho("Successfully logged in!", fg=typer.colors.GREEN)
     else:
         typer.secho("Login failed. Please check your credentials.", fg=typer.colors.RED)
@@ -410,6 +413,22 @@ def bootstrap_admin(
     except Exception as exc:
         typer.secho(f"Failed: {exc}", fg=typer.colors.RED)
         raise typer.Exit(code=1) from exc
+
+
+@user_app.command("reset-login-code")
+def reset_login_code(username: str):
+    """Switch a user's one-time login code off, for a lost phone: sign-in needs only the password again."""
+    database.ensure_schema_up_to_date()
+    db = database.SessionLocal()
+    try:
+        user = db.query(models.User).filter(models.User.username == username).first()
+        if user is None:
+            typer.secho(f"No user '{username}'.", fg=typer.colors.RED)
+            raise typer.Exit(1)
+        had_one = login_codes.switch_off(db, user.id)
+    finally:
+        db.close()
+    typer.echo(f"Login code of '{username}' switched off." if had_one else f"'{username}' had no login code.")
 
 
 @user_app.command("list")

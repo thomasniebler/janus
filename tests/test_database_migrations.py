@@ -3960,3 +3960,29 @@ def test_first_run_migration_sends_nobody_with_an_account_through_the_first_step
         assert "first_run_pending" not in {column["name"] for column in inspect(engine).get_columns("users")}
     finally:
         engine.dispose()
+
+
+def test_login_codes_migration_adds_the_table_and_takes_it_away_again(tmp_path):
+    """Nobody has a second step after the upgrade; going back leaves the accounts alone."""
+    database_url = f"sqlite:///{tmp_path / 'login_codes.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "f4b8d2a6c0e3")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password, is_admin) VALUES ('owner', 'x', 1)"))
+
+        command.upgrade(alembic_config, "a5c9e3b7d1f4")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT count(*) FROM login_codes")).scalar() == 0
+            conn.execute(text("INSERT INTO login_codes (user_id, secret) VALUES (1, 'x')"))
+            assert conn.execute(text("SELECT recovery_hashes, confirmed_at FROM login_codes")).all() == [("[]", None)]
+
+        command.downgrade(alembic_config, "f4b8d2a6c0e3")
+        assert "login_codes" not in inspect(engine).get_table_names()
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT username FROM users")).scalars().all() == ["owner"]
+    finally:
+        engine.dispose()

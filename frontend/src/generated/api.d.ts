@@ -1800,6 +1800,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/login-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Login Code Status
+         * @description Whether this user's password sign-in asks for a code.
+         */
+        get: operations["login_code_status_api_auth_login_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Login Code
+         * @description A new secret for the authenticator app; nothing changes at sign-in until a first code confirms it.
+         */
+        post: operations["start_login_code_api_auth_login_code_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Login Code
+         * @description The first code from the app switches the second step on and shows the recovery codes once.
+         */
+        post: operations["confirm_login_code_api_auth_login_code_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-code/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Login Code Off
+         * @description Back to the password alone; takes the password and a code from the app or a recovery code.
+         */
+        post: operations["switch_login_code_off_api_auth_login_code_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runtime/automation-templates": {
         parameters: {
             query?: never;
@@ -9457,6 +9537,49 @@ export interface components {
             completed_at?: string | null;
         };
         /**
+         * LoginCodeAnswer
+         * @description A code from the app, or a recovery code.
+         */
+        LoginCodeAnswer: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * LoginCodeEnrolment
+         * @description What goes into the authenticator app.
+         */
+        LoginCodeEnrolment: {
+            /** Secret */
+            secret: string;
+            /** Uri */
+            uri: string;
+            /** Qr */
+            qr?: string | null;
+        };
+        /**
+         * LoginCodeOff
+         * @description Switching the code off takes the password and a code.
+         */
+        LoginCodeOff: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * LoginCodeStatus
+         * @description Whether sign-in asks for a code, and how many recovery codes are unused.
+         */
+        LoginCodeStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Recovery Codes Left
+             * @default 0
+             */
+            recovery_codes_left: number;
+        };
+        /**
          * LoginRequest
          * @description Schema for login request.
          */
@@ -9465,6 +9588,8 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+            /** Code */
+            code?: string | null;
         };
         /**
          * MCPBuiltinResponse
@@ -10238,6 +10363,14 @@ export interface components {
             new_password: string;
         };
         /**
+         * PasswordProof
+         * @description The current password, asked again before the second step is set up.
+         */
+        PasswordProof: {
+            /** Password */
+            password: string;
+        };
+        /**
          * PlannedDay
          * @description One planned day of a sheet.
          */
@@ -10908,6 +11041,14 @@ export interface components {
             block_id: string;
             /** Options */
             options: string[];
+        };
+        /**
+         * RecoveryCodes
+         * @description The recovery codes, shown once.
+         */
+        RecoveryCodes: {
+            /** Recovery Codes */
+            recovery_codes: string[];
         };
         /**
          * ReleaseChangeGroup
@@ -18698,6 +18839,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_code_status_api_auth_login_code_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_login_code_api_auth_login_code_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeEnrolment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_login_code_api_auth_login_code_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_login_code_off_api_auth_login_code_off_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeOff"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCodeStatus"];
                 };
             };
             /** @description Validation Error */
