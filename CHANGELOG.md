@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.49.0](https://github.com/thomasniebler/janus/compare/v1.48.0...v1.49.0) (2027-01-02)
+
+
+### Features
+
+* automations and calm (milestone 5) ([#323](https://github.com/thomasniebler/janus/issues/323)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **automations:** retry policy with reasons, and "Try again" ([#169](https://github.com/thomasniebler/janus/issues/169)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **automations:** show scheduled runs that were skipped ([#233](https://github.com/thomasniebler/janus/issues/233)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **automations:** templates that start as a proposal ([#177](https://github.com/thomasniebler/janus/issues/177)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **automations:** tokens, cost and writes per run, and daily limits ([#158](https://github.com/thomasniebler/janus/issues/158), [#232](https://github.com/thomasniebler/janus/issues/232)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **automations:** try an automation without changing anything ([#231](https://github.com/thomasniebler/janus/issues/231)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **chat:** undo what a tool call changed, for ten minutes ([#236](https://github.com/thomasniebler/janus/issues/236)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **notifications:** answer and deny from the notification ([#235](https://github.com/thomasniebler/janus/issues/235)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **notifications:** quiet hours and a daily limit for every channel ([#234](https://github.com/thomasniebler/janus/issues/234)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **stats:** follow-ups completed and interrupted runs recovered ([#161](https://github.com/thomasniebler/janus/issues/161), [#154](https://github.com/thomasniebler/janus/issues/154)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+* **stats:** how well mail is sorted, read from the user's corrections ([#159](https://github.com/thomasniebler/janus/issues/159)) ([fc6526a](https://github.com/thomasniebler/janus/commit/fc6526a4257f5a21571e74b3f3fa732b97547295))
+
 ## [1.48.0](https://github.com/thomasniebler/janus/compare/v1.47.0...v1.48.0) (2027-01-01)
 
 
