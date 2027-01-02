@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from janus import models, planner_trigger_events
+from janus.coaches import setup as coach_setup
 from janus.connectors.task_lists import (
     NOTES_LIMIT,
     TITLE_LIMIT,
@@ -32,7 +33,7 @@ from janus.connectors.task_lists import (
     TaskListError,
 )
 from janus.planner_trigger_events import PendingPlannerEvent
-from janus.services import coach_setup, planner_item_deletion, task_backends, thread_todos
+from janus.services import planner_item_deletion, task_backends, thread_todos
 from janus.services.task_backends import RemoteBackend
 from janus.time_utils import utcnow
 from janus.trigger_events import TriggerEvent

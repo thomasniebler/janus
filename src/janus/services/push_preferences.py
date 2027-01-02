@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches.setup import owner_timezone
 from janus.schemas import push as push_schemas
-from janus.services.coach_setup import owner_timezone
 
 #: The occasions a user can switch; the action inbox is always announced.
 OCCASIONS = ("replies", "questions", "tasks", "mail")

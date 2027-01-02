@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from janus import automation_templates, database, models, security
 from janus import trigger_definition_service as definitions
 from janus.agent_tools import DEFAULT_TOOL_REGISTRY
+from janus.coaches import setup as coach_setup
 from janus.schemas.automation_templates import AutomationTemplate, AutomationTemplateUse
 from janus.schemas.runtime_triggers import TriggerDefinitionResponse
-from janus.services import coach_setup
 
 router = APIRouter(prefix="/api/runtime/automation-templates", tags=["runtime"])
 

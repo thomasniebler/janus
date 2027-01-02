@@ -11,9 +11,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from janus.coaches import plan as coach_plan
 from janus.connectors import google_drive
 from janus.connectors.google_drive import GoogleDrive, GoogleDriveError, quote_tab
-from janus.services import coach_plan, drive_service
+from janus.services import drive_service
 
 #: An approval card shows at most 24,000 characters of one argument, and a longer call is refused there.
 MAX_TEXT_CHARS = 20_000

@@ -12,10 +12,13 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_plan, coach_rules, coach_service, coach_sheet
-from janus.services.coach_plan import PlanWeek
-from janus.services.coach_service import APPLIED, OVERRULED, SHEET, UNDONE, naive
-from janus.services.coach_sheet import CellWrite, SheetError, pack, same_value, unpack
+from janus.coaches import plan as coach_plan
+from janus.coaches import rules as coach_rules
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.coaches.plan import PlanWeek
+from janus.coaches.service import APPLIED, OVERRULED, SHEET, UNDONE, naive
+from janus.coaches.sheet import CellWrite, SheetError, pack, same_value, unpack
 
 
 def checkins(db: Session, coach: models.Coach, start: date, end: date) -> dict[date, models.CoachCheckin]:

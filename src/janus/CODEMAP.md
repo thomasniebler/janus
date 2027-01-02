@@ -7,6 +7,7 @@ Import boundaries (import-linter, contracts in `pyproject.toml`): [architecture-
 - [`services/`](services/CODEMAP.md): domain services
 - [`models/`](models/CODEMAP.md): ORM schema
 - [`mail/`](mail/CODEMAP.md): mail ingestion (fetch, rules, classification)
+- [`coaches/`](coaches/CODEMAP.md): coaches (plan, evening question, weekly verdict)
 - [`connectors/`](connectors/CODEMAP.md): planner and Microsoft Graph clients
 
 | Area | Files |

@@ -15,9 +15,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import plan as coach_plan
+from janus.coaches.plan import PlanError, PlanWeek
 from janus.connectors.google_drive import GoogleDrive, GoogleDriveError, quote_tab
-from janus.services import coach_plan, drive_service
-from janus.services.coach_plan import PlanError, PlanWeek
+from janus.services import drive_service
 from janus.time_utils import utcnow
 
 #: How long to wait after Google could not be reached.

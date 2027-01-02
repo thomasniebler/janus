@@ -6,10 +6,14 @@ import pytest
 from coach_fixtures import at, drive, runner, sheet_values, weekly_values  # noqa: F401 - fixtures
 
 from janus import models
+from janus.coaches import changes as coach_changes
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import status as coach_status
+from janus.coaches.plan import PlanError
+from janus.coaches.service import CoachError
 from janus.connectors.google_drive import GoogleDriveError
-from janus.services import coach_changes, coach_rhythm, coach_service, coach_status, vacation_service
-from janus.services.coach_plan import PlanError
-from janus.services.coach_service import CoachError
+from janus.services import vacation_service
 
 
 @pytest.fixture

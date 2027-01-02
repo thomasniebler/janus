@@ -13,7 +13,10 @@ from alembic import command
 from janus import models, security, startup
 from janus.agent_toolboxes import coaches as coach_toolbox
 from janus.agent_toolboxes.shared import ToolContext
-from janus.services import coach_rhythm, coach_service, coach_sheet, inbox_service
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.services import inbox_service
 
 PASSWORD = "coach-pass-1234"
 TODAY = datetime.now(UTC).date()

@@ -1,7 +1,7 @@
 """Coach files: create, change and delete them, find their weeks, and take back what a coach changed.
 
-What a coach asks and concludes is in :mod:`janus.services.coach_rhythm`, its limits in
-:mod:`janus.services.coach_rules`, the spreadsheet in :mod:`janus.services.coach_sheet`. No step calls a model.
+What a coach asks and concludes is in :mod:`janus.coaches.rhythm`, its limits in
+:mod:`janus.coaches.rules`, the spreadsheet in :mod:`janus.coaches.sheet`. No step calls a model.
 
 See ``docs/docs/tech-spec/coaches.md``.
 """
@@ -16,8 +16,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_definitions, coach_plan, coach_rules, coach_sheet
-from janus.services.coach_plan import PlanWeek
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import plan as coach_plan
+from janus.coaches import rules as coach_rules
+from janus.coaches import sheet as coach_sheet
+from janus.coaches.plan import PlanWeek
 from janus.time_utils import to_naive_utc, utcnow
 
 MAX_COACHES = 10

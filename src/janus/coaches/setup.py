@@ -9,9 +9,10 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from janus import builtin_triggers, models, trigger_definition_service
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.coaches.service import SHEET, WEEKLY, CoachError
 from janus.schemas.coaches import CoachCreate
-from janus.services import coach_service, coach_sheet
-from janus.services.coach_service import SHEET, WEEKLY, CoachError
 
 
 def owner_timezone(db: Session, user_id: int) -> str:

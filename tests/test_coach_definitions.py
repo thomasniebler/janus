@@ -5,16 +5,14 @@ from datetime import date
 import pytest
 from coach_fixtures import at, runner, weekly_values  # noqa: F401 - fixtures
 
-from janus.services import (
-    coach_definitions,
-    coach_questions,
-    coach_rhythm,
-    coach_service,
-    coach_status,
-    coach_watch,
-)
-from janus.services.coach_definitions import CoachDefinition
-from janus.services.coach_service import CoachError
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import questions as coach_questions
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import status as coach_status
+from janus.coaches import watch as coach_watch
+from janus.coaches.definitions import CoachDefinition
+from janus.coaches.service import CoachError
 
 #: Practising an instrument: nothing hurts, nobody sleeps badly for it, and no watch counts it.
 PRACTICE = CoachDefinition(

@@ -15,8 +15,8 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `mcp_server.py` | `../services/mcp_server.py` (Janus as an MCP server: both protocol eras), `../services/mcp_server_tools.py` (its three read-only tools) |
 | `capture.py` | `../services/task_capture.py` (tasks from a phone, by device token) |
 | `history.py` | `../services/history_timeline.py` |
-| `coaches.py` | `../services/coach_service.py`, `../services/coach_rhythm.py` |
-| `polar.py` | `../services/watch_service.py`, `../services/coach_watch.py` (a coach's Polar watch) |
+| `coaches.py` | `../coaches/service.py`, `../coaches/rhythm.py` |
+| `polar.py` | `../services/watch_service.py`, `../coaches/watch.py` (a coach's Polar watch) |
 | `connections.py` | `../services/connect_providers.py` (OAuth connect) |
 | `runtime_triggers.py`, `trigger_definitions.py`, `automation_templates.py` (`../automation_templates.py`) | `../trigger_service.py`, `../trigger_definition_service.py`, `../trigger_cancellation.py` |
 | `tools.py` | `../services/mcp_service.py`, `../tool_policy.py` |

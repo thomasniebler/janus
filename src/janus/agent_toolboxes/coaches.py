@@ -13,10 +13,11 @@ from langchain_core.tools import BaseTool, tool
 from sqlalchemy.orm import Session
 
 from janus.agent_toolboxes.shared import ToolContext, run_isolated_tool_mutation
+from janus.coaches import setup as coach_setup
+from janus.coaches import status as coach_status
+from janus.coaches.plan import PlanError
+from janus.coaches.service import CoachError
 from janus.connectors.google_drive import GoogleDriveError
-from janus.services import coach_setup, coach_status
-from janus.services.coach_plan import PlanError
-from janus.services.coach_service import CoachError
 from janus.tool_registry import ToolRegistryEntry
 
 COACHES_TOOL_ID = "coaches"

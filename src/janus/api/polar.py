@@ -8,9 +8,11 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from janus import database, models, request_origin, security
+from janus.coaches import service as coach_service
+from janus.coaches import watch as coach_watch
 from janus.connectors import polar
 from janus.schemas import coaches as schemas
-from janus.services import coach_service, coach_watch, watch_service
+from janus.services import watch_service
 
 router = APIRouter(prefix="/api/polar", tags=["coaches"])
 logger = logging.getLogger(__name__)

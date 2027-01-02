@@ -5,7 +5,9 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_definitions, coach_rhythm, coach_service
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
 
 
 def waiting(db: Session, user_id: int) -> list[tuple[models.Coach, models.CoachCheckin, str]]:

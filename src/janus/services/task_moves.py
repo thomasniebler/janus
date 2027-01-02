@@ -14,10 +14,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import setup as coach_setup
 from janus.connectors.task_lists import TaskListError
 from janus.schemas import planner as planner_schemas
-from janus.services import coach_setup, planner_item_deletion, task_backends, task_sending, task_sync
 from janus.services import oauth_connection_service as connections
+from janus.services import planner_item_deletion, task_backends, task_sending, task_sync
 from janus.services.task_backends import LOCAL, REMOTE, RemoteBackend
 from janus.time_utils import utcnow
 
