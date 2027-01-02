@@ -12,7 +12,7 @@ Janus keeps all durable state in one SQL database through SQLAlchemy 2.1: SQLite
 
 | Group | Tables |
 | --- | --- |
-| Users and auth | `users` (`first_run_pending`: the first steps after setup are still ahead, migration `f4b8d2a6c0e3`), `revoked_sessions`, `device_tokens`, `push_subscriptions`, `push_preferences`, `oauth_connections`, `oauth_states` |
+| Users and auth | `users` (`first_run_pending`: the first steps after setup are still ahead, migration `f4b8d2a6c0e3`), `revoked_sessions`, `login_codes` (a user's one-time login code: encrypted secret, last accepted step, digests of unused recovery codes; migration `a5c9e3b7d1f4`), `device_tokens`, `push_subscriptions`, `push_preferences`, `oauth_connections`, `oauth_states` |
 | Settings | `settings` (one instance-wide row: LLM providers and keys, embeddings, images, web search, GitHub, Linear, mail sync limit, topic defaults), `notification_preferences`, `dashboard_widget_preferences` |
 | Mail | `email_accounts`, `emails`, `rules`, `email_clarification_requests` |
 | Planner | `planner_accounts` (with the names and colours of its `calendars` and the owner's `write_calendar_id`, migration `f4c8a2e6b0d3`), `calendar_events`, `tasks` (read-only imports; `calendar.write` changes Google events in Google and mirrors them); `planner_tasks` (the owner's tasks, with their `backend` and the `remote_*` columns of [task backends](background-workers-runtime.md#task-backends), migration `e7b3c9d1f5a2`; the choice is `users.task_backend`), `planner_events`, `planner_links`, `planner_suggestions` (Janus-owned) |

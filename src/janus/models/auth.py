@@ -113,6 +113,22 @@ class PushSubscription(database.Base):
     reminders = Column(Text, default="{}", server_default="{}", nullable=False)
 
 
+class LoginCode(database.Base):
+    """A user's one-time login code: the second step after the password once ``confirmed_at`` is set."""
+
+    __tablename__ = "login_codes"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True)
+    secret = Column(Text, nullable=False)  # Encrypted at rest
+    confirmed_at = Column(DateTime, nullable=True)
+    #: The 30-second step of the last accepted code; a code is taken once.
+    last_step = Column(Integer, nullable=True)
+    #: JSON list of SHA-256 digests of the recovery codes that are still unused.
+    recovery_hashes = Column(Text, default="[]", server_default="[]", nullable=False)
+    created_at = Column(DateTime, default=utcnow, server_default=func.now(), nullable=False)
+
+
 class PushPreferences(database.Base):
     """What a user's devices are notified about besides the action inbox, and when they stay quiet."""
 

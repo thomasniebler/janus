@@ -221,11 +221,22 @@ The tabs are ordered by what they are for: **Setup** (AI & Models, Connections, 
 | Character | | Character profile and character state | Per user |
 | Automations | | Automations, built-in automations, suggested automations | Per user |
 | Daily Briefing | | Briefing options, the secretary and vacation mode | Per user |
-| Security | | Change your password (signs out your other sessions); device tokens for the action inbox | Per user |
+| Security | | Change your password (signs out your other sessions); a login code as a second step at sign-in; device tokens for the action inbox | Per user |
 | Appearance | | Owl, Terminal or Plain look; the switch of the [History](history.md) page | Per user |
 | System Status, Stats, System Events, Error Groups | | Monitoring; see [Operations](operations.md#monitoring) | Error Groups is admin only |
 
 Links to the earlier tabs (`?tab=accounts`, `whatsapp`, `mail-ingestion`, `github`, `linear`) open the matching Connections sub-tab.
+
+### Login code
+
+Under **Security → Login code** you add a second step to signing in with your password: six digits from an authenticator app on your phone (any app that reads standard codes, such as Google Authenticator, Microsoft Authenticator, 1Password or Apple Passwords).
+
+1. Enter your password and choose **Set up a login code**.
+2. Add Janus to the app: scan the picture, open **Open in my authenticator app** on your phone, or type the key.
+3. Enter the code the app shows. Only now is the login code on.
+4. Save the eight recovery codes. They are shown once. Each signs you in one time when your phone is not at hand.
+
+From then on the sign-in page asks for the code after your password, and so does `janus login`. Signing in with Google and devices with their own token are not asked. To switch the code off, enter your password and a code or recovery code on the same card. If phone and recovery codes are both gone, run `janus user reset-login-code NAME` on the server.
 
 ### AI & Models
 

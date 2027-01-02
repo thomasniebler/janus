@@ -11,6 +11,16 @@
 
 `bcrypt` directly (`hashpw`/`checkpw`, cost 12, `$2b$`). A new password longer than 72 UTF-8 bytes is rejected (`422` from the schemas, `ValueError` from `get_password_hash` for other callers) rather than pre-hashed. `verify_password` truncates to 72 bytes to match hashes written by the older passlib stack. An invalid stored hash verifies as `False`.
 
+## One-time login code
+
+A user can add a second step to the password sign-in: a six-digit code from an authenticator app (TOTP, RFC 6238: SHA-1, 30 seconds; `services/totp.py`, standard library only).
+
+- **Enrolment.** Settings → Security → Login code. `POST /api/auth/login-code/start` takes the current password and answers a new secret, its `otpauth://` address and, where the optional `segno` library is installed, a QR picture. The secret is stored Fernet-encrypted in `login_codes`. Sign-in is unchanged until `POST /confirm` receives a first valid code; that sets `confirmed_at` and answers eight recovery codes once. Only their SHA-256 digests are stored.
+- **Sign-in.** `POST /api/auth/login` checks the password first. With a confirmed code it then answers `401` with `detail: "login_code_required"` until the request also carries `code`; the web app and `janus login` show their code field on that detail. A wrong password never reveals whether a code is set up. A code is accepted for its own 30-second step and the step before and after, and only once (`last_step`). A recovery code is accepted once.
+- **Throttling.** Wrong codes count per client IP and per user, like wrong passwords, and are written to the event log.
+- **Recovery.** A recovery code signs in when the phone is not at hand. Switching the code off (`POST /off`) takes the password and a code or recovery code. With neither, `janus user reset-login-code NAME` on the server removes it; whoever can run commands there can read the database anyway.
+- **What it does not cover.** Google sign-in (Google's own second step applies), device tokens, bearer clients that already hold a token, and sessions that are already open. A password-only client such as the iOS prototype cannot sign in to an account with a code. Tools are not re-confirmed with the code.
+
 ## First-run setup
 
 No default credentials exist. The first admin is created in one of two ways:

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Lock, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { authApi, connectionsApi } from '../api';
 import { JanusMark } from '../components/ui/JanusMark';
+import { LOGIN_CODE_REQUIRED } from '../lib/loginCodeApi';
 
 const GoogleIcon: React.FC = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -27,12 +28,39 @@ const GoogleIcon: React.FC = () => (
   </svg>
 );
 
+/** The second step, shown once the password was right: six digits from the app, or a recovery code. */
+const LoginCodeField: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => (
+  <div>
+    <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 ml-1" htmlFor="login-code">
+      Login code
+    </label>
+    <input
+      id="login-code"
+      name="code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      autoFocus
+      required
+      className="block w-full px-3 py-3 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-dark-bg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none text-sm"
+      placeholder="123456"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+    <p className="mt-1 ml-1 text-xs text-gray-500 dark:text-gray-400">
+      From your authenticator app. A recovery code works too.
+    </p>
+  </div>
+);
+
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Set once the server said the password was right and a one-time code is the next step.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
   const { data: signInOptions } = useQuery({
     queryKey: ['sign-in-options'],
     queryFn: async () => (await connectionsApi.getSignInOptions()).data,
@@ -47,13 +75,17 @@ const Login: React.FC = () => {
     setError(null);
 
     try {
-      await authApi.login({ username, password });
+      await authApi.login({ username, password, code: needsCode ? code : undefined });
       navigate('/');
     } catch (err) {
       const message = axios.isAxiosError<{ detail?: string }>(err)
         ? err.response?.data?.detail || 'Invalid username or password'
         : 'Invalid username or password';
-      setError(message);
+      if (message === LOGIN_CODE_REQUIRED) {
+        setNeedsCode(true);
+      } else {
+        setError(message);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -140,6 +172,7 @@ const Login: React.FC = () => {
                   />
                 </div>
               </div>
+              {needsCode && <LoginCodeField value={code} onChange={setCode} />}
             </div>
 
             <button

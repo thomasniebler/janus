@@ -62,6 +62,8 @@ class LoginRequest(BaseModel):
 
     username: str
     password: str
+    #: The one-time code or a recovery code, once the user has set one up.
+    code: str | None = None
 
 
 class SetupStatus(BaseModel):

@@ -83,3 +83,45 @@ def test_unauthorized_response_clears_current_and_legacy_caches(monkeypatch, tmp
     assert client.token is None
     assert not token_path.exists()
     assert not legacy_path.exists()
+
+
+class _Answer:
+    def __init__(self, status_code, body):
+        self.status_code = status_code
+        self._body = body
+
+    def json(self):
+        return self._body
+
+
+def test_login_says_when_only_the_code_is_missing_and_sends_it_the_second_time(monkeypatch, tmp_path):
+    """The command line asks for the code only when the server says the password was right."""
+    token_path, _ = _set_token_paths(monkeypatch, tmp_path)
+    sent = []
+
+    def post(url, json, timeout):
+        sent.append(json)
+        if json["code"] is None:
+            return _Answer(401, {"detail": "login_code_required"})
+        return _Answer(200, {"access_token": "with-code"})
+
+    monkeypatch.setattr(requests, "post", post)
+    client = cli_client.JanusClient()
+
+    assert client.login("owner", "secret") is False
+    assert client.code_required is True
+    assert client.login("owner", "secret", "123456") is True
+    assert [item["code"] for item in sent] == [None, "123456"]
+    assert token_path.exists()
+
+
+def test_a_wrong_password_does_not_ask_for_a_code(monkeypatch, tmp_path):
+    """Any other refusal stays a plain failure."""
+    _set_token_paths(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        requests, "post", lambda url, json, timeout: _Answer(401, {"detail": "Incorrect username or password"})
+    )
+    client = cli_client.JanusClient()
+
+    assert client.login("owner", "wrong") is False
+    assert client.code_required is False
