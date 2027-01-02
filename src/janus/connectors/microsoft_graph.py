@@ -434,6 +434,16 @@ class MicrosoftGraphClient:
         )
         return [item for item in items if not item.get("isCancelled")]
 
+    def calendar_changed_since(self, calendar_id: str, since: datetime) -> bool:
+        """Whether an event of the calendar was added or changed since ``since``; a deleted one does not show here."""
+        stamp = since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data = self._request(
+            "GET",
+            f"/me/calendars/{_path_segment(calendar_id)}/events",
+            params={"$filter": f"lastModifiedDateTime ge {stamp}", "$top": 1, "$select": "id"},
+        )
+        return bool((data or {}).get("value"))
+
     # --- Teams chats --------------------------------------------------------------
 
     def list_chats(self, *, top: int = 20) -> list[dict[str, Any]]:

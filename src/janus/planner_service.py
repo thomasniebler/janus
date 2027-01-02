@@ -12,6 +12,7 @@ from janus.services import (
     event_calendars,
     microsoft_connect_service,
     oauth_connection_service,
+    planner_change_checks,
     task_backends,
     task_sync,
     topic_service,
@@ -21,6 +22,9 @@ from janus.time_utils import format_english_month_day, normalize_timestamp, to_n
 from janus.trigger_events import TriggerEvent
 
 logger = logging.getLogger(__name__)
+
+#: Calendar sources that can say cheaply whether they changed (``services/planner_change_checks.py``).
+CHANGE_CHECKED_PROVIDERS = (models.Provider.GOOGLE_CALENDAR, models.Provider.MICROSOFT_CALENDAR)
 
 
 class PlannerService:
@@ -71,6 +75,21 @@ class PlannerService:
         for account in self._active_accounts(user_id):
             if account.provider in providers and task_backends.chosen(self.db, account.user_id) is not None:
                 self._sync_account(account, datetime.now(UTC), is_routine=True)
+
+    def sync_changed_calendars(self) -> int:
+        """Sync the calendar sources that report a change since their last sync; returns how many did."""
+        synced = 0
+        for account in self._active_accounts(None):
+            if account.provider not in CHANGE_CHECKED_PROVIDERS:
+                continue
+            try:
+                connector = self.get_connector(account)
+            except RuntimeError:  # the Microsoft account was disconnected; the full sync says so
+                continue
+            if planner_change_checks.changed(account.id, connector):
+                self._sync_account(account, datetime.now(UTC), is_routine=True)
+                synced += 1
+        return synced
 
     def _active_accounts(self, user_id: int | None) -> list[models.PlannerAccount]:
         """Returns the active planner accounts, restricted to one owner when ``user_id`` is given."""
@@ -248,6 +267,7 @@ class PlannerService:
                     return
 
                 self.db.commit()
+                planner_change_checks.note_synced(account.id, now)
                 account.last_sync_at = datetime.now(UTC)
                 account.last_sync_error = None
                 self.db.commit()

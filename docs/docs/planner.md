@@ -87,8 +87,14 @@ Janus.
 Janus syncs every active source every 30 minutes. Each sync fetches your open
 tasks and the calendar events of today and the next six weeks.
 
+In between, Janus asks your Google and Outlook calendars once a minute whether
+anything changed, and syncs a calendar right away when it did. A new or moved
+event is in Janus within about a minute. An event deleted in Outlook disappears
+with the next full sync, because Outlook does not report deletions this way;
+Google does. Jira is read on the 30-minute sync only.
+
 If your tasks live in Google Tasks or Microsoft To Do, Janus fetches them every
-5 minutes, and also when you open a page that shows them (at most every
+minute, and also when you open a page that shows them (at most every
 2 minutes). **Where your tasks live** and the Day page say when that last
 happened and what went wrong. **Sync now** fetches everything at once. While
 your tasks live in Janus, those of a connected service are not synced.

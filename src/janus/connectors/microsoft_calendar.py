@@ -8,9 +8,11 @@ knows nothing about connections or tokens.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+import httpx
+
 from janus import models
 from janus.connectors import base
-from janus.connectors.microsoft_graph import MicrosoftGraphClient
+from janus.connectors.microsoft_graph import GraphError, MicrosoftGraphClient
 
 
 def _parse_graph_datetime(value: dict | None) -> datetime | None:
@@ -69,6 +71,22 @@ class MicrosoftCalendarConnector(base.Connector):
                         }
                     )
             return results
+        finally:
+            client.close()
+
+    def changed_since(self, since: datetime) -> bool | None:
+        """Whether an event of a selected calendar was added or changed since ``since``.
+
+        Graph does not list deleted events this way: a cancellation shows with the next full sync.
+        """
+        client = self._client_factory()
+        try:
+            calendar_ids = self.selected_calendar_ids()
+            if not calendar_ids:
+                calendar_ids = [cal["id"] for cal in client.list_calendars() if cal["is_default"]][:1]
+            return any(client.calendar_changed_since(calendar_id, since) for calendar_id in calendar_ids)
+        except (GraphError, httpx.HTTPError):
+            return None
         finally:
             client.close()
 

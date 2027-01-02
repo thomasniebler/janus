@@ -627,25 +627,29 @@ def test_a_refresh_brings_new_tasks_and_survives_a_failure(world, monkeypatch):
     task_refresh._run(world.user.id)
 
 
-def test_the_worker_syncs_tasks_every_round_and_the_rest_every_sixth(monkeypatch):
-    """The first round and every sixth sync everything; those in between only the tasks."""
+def test_the_worker_syncs_tasks_and_changed_calendars_every_round_and_everything_every_thirtieth(monkeypatch):
+    """The first round and every thirtieth sync everything; those in between the tasks and calendars that changed."""
     rounds = []
     service = SimpleNamespace(
         db=SimpleNamespace(close=lambda: None),
         sync_all=lambda: rounds.append("all"),
         sync_task_backends=lambda: rounds.append("tasks"),
+        sync_changed_calendars=lambda: rounds.append("changed"),
     )
     monkeypatch.setattr(planner_worker.planner_service, "PlannerService", lambda: service)
     monkeypatch.setattr(planner_worker.task_sending, "install", lambda: None)
+    pauses = []
 
     def pause(seconds):
-        if len(rounds) == 7:
+        pauses.append(seconds)
+        if rounds.count("all") == 2:
             raise KeyboardInterrupt
 
     monkeypatch.setattr(planner_worker.time, "sleep", pause)
     with pytest.raises(KeyboardInterrupt):
         planner_worker.planner_sync_loop()
-    assert rounds == ["all", *["tasks"] * 5, "all"]
+    assert rounds == ["all", *["tasks", "changed"] * 29, "all"]
+    assert set(pauses) == {60}
 
 
 def test_a_failed_background_fetch_reaches_the_open_page(world, monkeypatch):
