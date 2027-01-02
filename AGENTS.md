@@ -27,7 +27,7 @@ task openapi:generate   # after an API change: schema + frontend/src/generated/a
 task openapi:check      # drift check (CI)
 task docs           # build the docs site (Zensical)
 task codemap:check  # CODEMAP size and stale-path check
-task evals          # behaviour scenarios against a real model (needs JANUS_EVAL_* and a key; `-- --list`); task evals:mail for the labelled mail set, task evals:gate for the memory write gate, task evals:memory for the golden memory questions (no model needed)
+task evals          # behaviour scenarios against a real model (needs JANUS_EVAL_* and a key; `-- --list`); task evals:mail for the labelled mail set (evals:mail-calls compares one call per mail with four), task evals:gate for the memory write gate, task evals:memory for the golden memory questions (no model needed)
 task security:semgrep  # Semgrep with the rules in .semgrep/
 task infra:check    # Terraform modules in infra/ (needs terraform)
 task docker:smoke   # build and start the container image (needs Docker)

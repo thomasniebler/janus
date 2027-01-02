@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from janus import llm_service, models
+from janus import models
 from janus.services.local_planner_service import _TASK_CONTEXT_LIMIT, LocalPlannerService
 from janus.services.planner_item_deletion import delete_local_event, delete_local_task
 
@@ -302,7 +302,7 @@ def test_local_planner_service_applies_and_dismisses_suggestions(db):
     )
 
 
-def test_capture_email_suggestions_dedupes_repeat_emails(db, monkeypatch):
+def test_suggestions_of_repeat_emails_are_deduped(db):
     """Repeated emails about the same obligation should refresh one pending suggestion instead of duplicating it."""
     user, account = _seed_user(db)
     first_email = models.EmailRecord(
@@ -328,27 +328,20 @@ def test_capture_email_suggestions_dedupes_repeat_emails(db, monkeypatch):
     db.refresh(first_email)
     db.refresh(second_email)
 
-    class FakeLLM:
-        def __init__(self, settings_override=None, db=None):
-            self.db = db
-
-        def extract_planner_suggestions(self, email_data, planner_context=None):
-            return [
-                {
-                    "suggestion_type": "task",
-                    "title": "Finish board deck",
-                    "description": "Prepare the board deck before Friday.",
-                    "task_status": "Todo",
-                    "confidence": "high",
-                    "dedupe_hint": "finish-board-deck",
-                }
-            ]
-
-    monkeypatch.setattr(llm_service, "LLMService", FakeLLM)
+    found = [
+        {
+            "suggestion_type": "task",
+            "title": "Finish board deck",
+            "description": "Prepare the board deck before Friday.",
+            "task_status": "Todo",
+            "confidence": "high",
+            "dedupe_hint": "finish-board-deck",
+        }
+    ]
 
     service = LocalPlannerService(db)
-    first_payloads = service.capture_email_suggestions(first_email)
-    second_payloads = service.capture_email_suggestions(second_email)
+    first_payloads = service.record_email_suggestions(first_email, found, user_id=user.id)
+    second_payloads = service.record_email_suggestions(second_email, found, user_id=user.id)
 
     suggestions = db.query(models.PlannerSuggestion).all()
     assert len(first_payloads) == 1

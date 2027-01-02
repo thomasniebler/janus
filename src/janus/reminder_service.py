@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from janus import event_logger, llm_service, models
+from janus import event_logger, models
 from janus.time_utils import normalize_timestamp, utcnow
 
 logger = logging.getLogger(__name__)
@@ -33,12 +33,6 @@ class ReminderService:
     def __init__(self, db: Session) -> None:
         """Initializes the reminder service with an existing database session."""
         self.db = db
-        self._llm: llm_service.LLMService | None = None
-
-    def _get_llm(self) -> llm_service.LLMService:
-        if self._llm is None:
-            self._llm = llm_service.small_job_service(self.db)
-        return self._llm
 
     def _dedupe_key(self, email_record: models.EmailRecord, candidate: dict[str, Any], due_at: datetime) -> str:
         hint = candidate.get("dedupe_hint")
@@ -222,29 +216,6 @@ class ReminderService:
         event.source_type = models.CalendarEventSource.JANUS_REMINDER
         self.db.flush()
         reminder.synthetic_calendar_event_id = event.id
-
-    def capture_email_reminders(self, email_record: models.EmailRecord) -> list[models.ReminderMemory]:
-        """Extracts and persists reminder memory from a processed email."""
-        if email_record.priority in {models.Priority.SPAM, models.Priority.IGNORE}:
-            return []
-
-        now = normalize_timestamp(email_record.received_at) or utcnow()
-        candidates = self._get_llm().extract_email_reminders(
-            {
-                "account_id": email_record.account_id,
-                "message_id": email_record.message_id,
-                "sender": email_record.sender,
-                "subject": email_record.subject,
-                "snippet": email_record.snippet,
-                "received_at": now,
-                "priority": email_record.priority.value,
-            },
-            self.build_email_context(self.email_owner_id(email_record), now),
-        )
-        if not candidates:
-            return []
-
-        return self.persist_email_reminders(email_record, candidates, now)
 
     def persist_email_reminders(
         self, email_record: models.EmailRecord, candidates: list[dict], now: datetime | None = None

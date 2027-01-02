@@ -33,7 +33,7 @@ API_MODULE_BUDGET_EXCEPTIONS = {
 SERVICE_MODULE_BUDGET_EXCEPTIONS = {
     # Raised from the 500 default for revoking device tokens on password change and session revoke (action inbox).
     "src/janus/services/auth_service.py": 503,
-    "src/janus/services/local_planner_service.py": 960,
+    "src/janus/services/local_planner_service.py": 934,
     # Raised from 638 for the bearer token hooks (JAN-342; see mcp_static_token.py and mcp_status.py),
     # then to 652 for storing discovered tool annotations (JAN-343; see mcp_metadata.py).
     "src/janus/services/mcp_service.py": 651,

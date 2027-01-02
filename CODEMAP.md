@@ -6,7 +6,7 @@ Start here; open the area's map and follow child maps only as far as needed.
 | --- | --- |
 | `src/` (backend) | [`src/CODEMAP.md`](src/CODEMAP.md) |
 | `frontend/` | [`frontend/CODEMAP.md`](frontend/CODEMAP.md) |
-| `evals/` (behaviour scenarios, a labelled mail set and labelled chats for the memory write gate against a real model, golden memory questions) | `scenarios.py`, then `checks.py`, `harness.py`, `run.py`; mail: `mail_set.py`, `mail.py`; memory write gate: `gate_set.py`, `gate.py`; memory: `memory_set.py`, `memory.py` |
+| `evals/` (behaviour scenarios, a labelled mail set and labelled chats for the memory write gate against a real model, golden memory questions) | `scenarios.py`, then `checks.py`, `harness.py`, `run.py`; mail: `mail_set.py`, `mail.py`, `mail_calls.py` (one call against four); memory write gate: `gate_set.py`, `gate.py`; memory: `memory_set.py`, `memory.py` |
 | `tests/` | [`tests/CODEMAP.md`](tests/CODEMAP.md) |
 | `docs/` | [`docs/CODEMAP.md`](docs/CODEMAP.md) |
 | `ios/` | [`ios/CODEMAP.md`](ios/CODEMAP.md) |

@@ -72,22 +72,26 @@ Sorting happens in this order:
 
 1. **Your rules.** Janus checks your active mail prioritization rules, in
    order. The first match sets the priority.
-2. **The Mail processing automation.** If no rule filed the mail as Spam or
+2. **Bulk mail.** Clear bulk mail (a mailing list or an automatic sender
+   writing to many, not a reply) and automatic replies such as out-of-office
+   notes are filed as Digest without asking the LLM; the note on the mail says
+   so. Such mail starts no run of the Mail processing automation either, unless
+   an automation's own filter names it. It only lands under the topics whose
+   marker keywords it contains.
+3. **The Mail processing automation.** If no rule filed the mail as Spam or
    Ignore, and your built-in **Mail processing** automation (or another automation
    on `mail.received`) will take it, Janus hands the mail over. Until the run
    decides, the mail shows as Digest with the note "Waiting for Janus mail
    processing".
-3. **Direct classification.** Otherwise (the automation is off, or its filter or
-   rate limit turned the mail away), Janus sorts the mail itself. Clear bulk
-   mail (a mailing list or an automatic sender writing to many, not a reply)
-   and automatic replies such as out-of-office notes are filed as Digest
-   without asking the LLM; the note on the mail says so. All other mail
-   goes to the LLM together with what Janus knows without reading it: whether
-   it is addressed to you, whether it is a reply, and how much earlier mail
-   from that sender was important. For that mail Janus then records
-   reminders, topics, and planner suggestions; mail filed without the LLM only
-   lands under the topics whose marker keywords it contains. If the LLM fails,
-   the mail falls back to Digest.
+4. **Direct reading.** Otherwise (the automation is off, or its filter or
+   rate limit turned the mail away), Janus reads the mail itself, with one
+   call to the LLM. The LLM gets the mail together with what Janus knows
+   without reading it: whether it is addressed to you, whether it is a reply,
+   and how much earlier mail from that sender was important. Its one answer
+   sets the priority, notes whether the sender waits for your answer, and
+   names reminders, topics, and planner suggestions, which Janus records. A
+   priority from one of your rules stays; mail a rule files as Spam or Ignore
+   is not read. If the LLM fails, the mail falls back to Digest.
 
 The **Mail processing** run sets the priority with its reasoning, notes whether
 the mail waits for your answer (see [Tasks and mail beside the

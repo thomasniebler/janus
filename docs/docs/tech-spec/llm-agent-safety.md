@@ -32,7 +32,7 @@ This page specifies what the model may see and do, and the fences that hold when
 
 | Level | Used for |
 | --- | --- |
-| `low` | mail classification, reminder, topic and planner extraction, the utility model (titles, memory review, toolset selection, injection classifier, knowledge extraction) |
+| `low` | the one reading of a new mail (priority, reminders, topics, planner suggestions), the topic extractor of the mail tools, the utility model (titles, memory review, toolset selection, injection classifier, knowledge extraction) |
 | `medium` | chat, triggers, delegated tasks and peer questions, skill drafting, the wrapped year |
 | `high` | the Secretary (`BuiltinTrigger.effort`), wiki synthesis, memory review (with skill suggestions) and compaction |
 
@@ -278,7 +278,7 @@ The `self_evolution` toolbox files Linear issues, starts Claude Code routine job
 ## Classification and extraction
 
 - Regex rules run first; a SPAM or IGNORE rule is final and no model sees the mail.
-- The synchronous classifier is a constrained JSON classifier, not a tool-using agent; malformed JSON fails closed. Adversarial tests cover classification, reminder, topic and digest prompts.
+- The synchronous reading of a mail is one constrained JSON call, not a tool-using agent; a malformed answer files the mail as DIGEST and proposes nothing. Adversarial tests cover the reading, the classification, reminder, topic and digest prompts.
 - The `mail.received` path writes only Janus-local, owner-scoped state through `mail.processing`; the built-in objective forbids replying or sending, and `mail.send` is not among its tools.
 - The wrapped year (`year_wrapped.py`) runs only on the user's request. The model gets escaped topic names, mail subjects and counts, has no tools, and its answer is used as clipped plain text about topics it was offered.
 - Planner extraction only creates pending suggestions; it never changes planner items directly.

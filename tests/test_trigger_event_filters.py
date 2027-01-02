@@ -209,12 +209,7 @@ def mail_owner(db, monkeypatch):
     db.add(account)
     db.commit()
     builtin_triggers.ensure_builtin_definitions(db, user.id)
-    for name in ("capture_email_reminders",):
-        monkeypatch.setattr(f"janus.reminder_service.ReminderService.{name}", lambda self, record: [])
     monkeypatch.setattr("janus.services.topic_service.TopicService.capture_email_topics", lambda *a, **k: [])
-    monkeypatch.setattr(
-        "janus.services.local_planner_service.LocalPlannerService.capture_email_suggestions", lambda *a, **k: []
-    )
     return user, account
 
 
