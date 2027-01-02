@@ -263,7 +263,7 @@ def test_migration_adds_and_removes_the_tables(tmp_path):
                     "VALUES ('u', 'x', 0, 0)"
                 )
             )
-        command.upgrade(config, "d8f2b6c4e1a7")
+        command.upgrade(config, "b6d0f4c8e2a5")  # the revision that last changed one of these tables
         found = inspect(engine)
         assert tables <= set(found.get_table_names())
         for model in tracked:

@@ -7,10 +7,28 @@ Two rules hold everywhere:
 1. **No model call.** Questions, verdicts and changes are plain code. Only the setup may happen in chat, where the model fills in the settings and the owner approves them. The text of a plan is shown, never interpreted by a model.
 2. **Only ever less.** `coach_rules.shortened()` and `fewer_units()` never return more than they are given.
 
+## What a coach is
+
+`services/coach_definitions.py` holds one `CoachDefinition` per kind of coach (`coaches.kind`). It names the four parts a coach is made of, and the other modules read them from there instead of knowing a kind themselves:
+
+| Part | Fields | Read by |
+| --- | --- | --- |
+| Plan source | `sources`, `default_unit`, `watch_sports` | `coach_service.create`, `coach_watch.can_use` and `use` |
+| Evening question | `unit_title`, `measured_title`, `hold_title`, `asks_effort`, `asks_complaints` | `coach_questions`, `coach_rhythm.answer` |
+| Weekly verdict | `week_title`, `week_asks` (`sleep`, `stress`), `default_rules` | `coach_rhythm.close_week`, `coach_rules.rules_of` |
+| Allowed changes | `can_shorten` | `coach_rhythm.close_week` |
+
+What a definition does not ask is not stored, whoever sends it: an answer's effort, complaints, sleep or stress is dropped before it reaches the row, so a kind without complaints never goes on hold. A kind that may not shorten still gets its verdict, with a cut of 0. A kind without `watch_sports` takes nothing from a watch.
+
+`DEFINITIONS` holds the kinds; `training` is the only one and the default. `coach_definitions.of(coach)` falls back to it for a kind this version does not know, so a coach never stops working. The API returns the parts a page needs as `definition` (`kind`, `label`, `asks_effort`, `asks_complaints`, `asks_sleep`, `asks_stress`, `can_shorten`); the forms show only the questions and limits it names. A model never sees it.
+
+Adding a kind is one entry in `DEFINITIONS`. `tests/test_coach_definitions.py` registers a second kind and walks its question, answer, verdict and watch refusal through the unchanged modules.
+
 ## Modules
 
 | Module | Job |
 | --- | --- |
+| `services/coach_definitions.py` | What a kind of coach is: plan sources, questions, verdict inputs, allowed changes; pure |
 | `services/coach_plan.py` | Finds the columns of a plan in a grid of cells and reads its weeks; pure |
 | `services/coach_rules.py` | Traffic light, limits and their ranges, shortening; pure |
 | `services/coach_sheet.py` | Reads the spreadsheet, finds cells again, writes with a check |

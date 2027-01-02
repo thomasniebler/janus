@@ -44,6 +44,14 @@ const SaveError: React.FC<{ message: string | null }> = ({ message }) =>
     </p>
   );
 
+/** A question only the coaches ask whose definition names it. */
+const Asked: React.FC<{ when: boolean; children: React.ReactNode }> = ({ when, children }) => (when ? <>{children}</> : null);
+
+const asksOfTheWeek = (isWeek: boolean, asks: Coach['definition']) => isWeek && (asks.asks_sleep || asks.asks_stress);
+
+/** A coach with no weekly questions closes its week with a plain Save. */
+const weekIsComplete = (asksWeek: boolean, week: WeekAnswers) => !asksWeek || Boolean(week.sleep ?? week.stress);
+
 /** Reports one day with a few taps. Nothing here asks a model. */
 export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planned, isWeek, sleep, actions, onCancel, cancelLabel, isCancelling }) => {
   const [result, setResult] = useState<Result | null>(null);
@@ -57,7 +65,9 @@ export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planne
   const typed = Number(actual.replace(',', '.'));
   // `typed` is 0 for an empty field and NaN for anything that is not a number.
   const unitIsComplete = result !== null && (!needsAmount || typed > 0);
-  const canSave = asksUnit ? unitIsComplete : Boolean(week.sleep ?? week.stress);
+  const asks = coach.definition;
+  const asksWeek = asksOfTheWeek(isWeek, asks);
+  const canSave = asksUnit ? unitIsComplete : weekIsComplete(asksWeek, week);
   const isSaving = actions.running?.kind === 'report';
   const wasDone = result !== null && result !== 'dropped';
 
@@ -87,11 +97,11 @@ export const DayReportForm: React.FC<DayReportFormProps> = ({ coach, day, planne
               <Input label={`How much (${coach.unit})`} inputMode="decimal" value={actual} onChange={(event) => setActual(event.target.value)} />
             </div>
           )}
-          {wasDone && <ChoiceRow label="How did it feel?" options={EFFORTS} value={effort} onChange={setEffort} />}
-          {result !== null && <ChoiceRow label="New complaints?" options={COMPLAINTS} value={complaints} onChange={setComplaints} />}
+          {wasDone && <Asked when={asks.asks_effort}><ChoiceRow label="How did it feel?" options={EFFORTS} value={effort} onChange={setEffort} /></Asked>}
+          {result !== null && <Asked when={asks.asks_complaints}><ChoiceRow label="New complaints?" options={COMPLAINTS} value={complaints} onChange={setComplaints} /></Asked>}
         </>
       )}
-      {isWeek && <WeekQuestions measured={sleep} value={week} onChange={setWeek} />}
+      {asksWeek && <WeekQuestions asks={asks} measured={sleep} value={week} onChange={setWeek} />}
       <div className="flex flex-wrap items-center gap-2.5">
         <Button type="submit" size="lg" disabled={!canSave} isLoading={isSaving}>
           Save

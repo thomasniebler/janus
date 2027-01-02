@@ -3986,3 +3986,33 @@ def test_login_codes_migration_adds_the_table_and_takes_it_away_again(tmp_path):
             assert conn.execute(text("SELECT username FROM users")).scalars().all() == ["owner"]
     finally:
         engine.dispose()
+
+
+def test_coach_kind_migration_makes_every_coach_a_training_coach(tmp_path):
+    """Coaches from before the column keep working as what they were; going back keeps them, too."""
+    database_url = f"sqlite:///{tmp_path / 'coach_kind.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+
+    try:
+        command.upgrade(alembic_config, "a5c9e3b7d1f4")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password, is_admin) VALUES ('owner', 'x', 1)"))
+            conn.execute(
+                text(
+                    "INSERT INTO coaches (user_id, name, source, started_on, created_at) "
+                    "VALUES (1, 'Running', 'weekly', '2027-03-01', '2027-03-01 08:00:00')"
+                )
+            )
+
+        command.upgrade(alembic_config, "b6d0f4c8e2a5")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name, kind FROM coaches")).all() == [("Running", "training")]
+
+        command.downgrade(alembic_config, "a5c9e3b7d1f4")
+        assert "kind" not in {column["name"] for column in inspect(engine).get_columns("coaches")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name FROM coaches")).scalars().all() == ["Running"]
+    finally:
+        engine.dispose()

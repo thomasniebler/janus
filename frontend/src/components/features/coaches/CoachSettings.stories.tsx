@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { guitarCoach, runningCoach } from '../../../test/coachFixtures';
+import { guitarCoach, practiceCoach, runningCoach } from '../../../test/coachFixtures';
 import type { CoachActions } from './coachQuestions';
 import { CoachSettings } from './CoachSettings';
 
@@ -18,5 +18,8 @@ type Story = StoryObj<typeof meta>;
 export const WithASheet: Story = {};
 
 export const UnitsPerWeek: Story = { args: { coach: guitarCoach } };
+
+/** A kind of coach without effort and shortening shows only the limit it can reach. */
+export const AKindThatAsksLittle: Story = { args: { coach: practiceCoach } };
 
 export const Saved: Story = { args: { actions: { ...actions, done: { kind: 'update', values: {} } } } };

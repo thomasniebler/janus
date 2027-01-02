@@ -22,6 +22,8 @@ class Coach(database.Base):
     goal = Column(String(300), nullable=True)
     goal_date = Column(Date, nullable=True)
     status = Column(String(20), default="active", server_default="active", nullable=False)
+    #: Which kind of coach this is: a key of ``services/coach_definitions.DEFINITIONS``.
+    kind = Column(String(20), default="training", server_default="training", nullable=False)
     source = Column(String(20), nullable=False)
     unit = Column(String(20), default="min", server_default="min", nullable=False)
     #: ``weekly`` only: how many units a week, and how long one is.

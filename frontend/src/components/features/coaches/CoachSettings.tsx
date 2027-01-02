@@ -17,6 +17,13 @@ const RULES = [
   ['red_cut', 'Red shortens the next week by … %', 10, 100],
 ] as const;
 
+/** A limit is only shown where this kind of coach can reach it: no effort asked, no hard units; no shortening, no cuts. */
+const isShown = (kind: Coach['definition'], key: (typeof RULES)[number][0]) => {
+  if (key === 'max_hard') return kind.asks_effort;
+  if (key === 'yellow_cut' || key === 'red_cut') return kind.can_shorten;
+  return true;
+};
+
 /** Everything about a coach that can change later; the plan itself stays where it is. */
 export const CoachSettings: React.FC<CoachSettingsProps> = ({ coach, actions, onDelete }) => {
   const [form, setForm] = useState({
@@ -69,7 +76,7 @@ export const CoachSettings: React.FC<CoachSettingsProps> = ({ coach, actions, on
             <Input label={`One unit (${coach.unit})`} type="number" min={1} step="any" required {...text('unit_amount')} />
           </>
         )}
-        {RULES.map(([key, label, min, max]) => (
+        {RULES.filter(([key]) => isShown(coach.definition, key)).map(([key, label, min, max]) => (
           <Input
             key={key}
             label={label}
@@ -82,10 +89,12 @@ export const CoachSettings: React.FC<CoachSettingsProps> = ({ coach, actions, on
           />
         ))}
       </div>
-      <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input type="checkbox" className="size-5" checked={form.may_shorten} onChange={(event) => setForm({ ...form, may_shorten: event.target.checked })} />
-        Shorten the next week without asking me. Every change can be undone.
-      </label>
+      {coach.definition.can_shorten && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="size-5" checked={form.may_shorten} onChange={(event) => setForm({ ...form, may_shorten: event.target.checked })} />
+          Shorten the next week without asking me. Every change can be undone.
+        </label>
+      )}
       <div className="flex flex-wrap gap-2.5">
         <Button type="submit" isLoading={actions.running?.kind === 'update'}>Save settings</Button>
         <Button type="button" variant="danger" onClick={onDelete}>Delete coach</Button>

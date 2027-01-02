@@ -37508,6 +37508,13 @@
             ],
             "title": "Goal Date"
           },
+          "kind": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Kind",
+            "default": "training"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -37738,6 +37745,9 @@
             "type": "string",
             "title": "Name"
           },
+          "definition": {
+            "$ref": "#/components/schemas/CoachKind"
+          },
           "goal": {
             "anyOf": [
               {
@@ -37959,6 +37969,7 @@
         "required": [
           "id",
           "name",
+          "definition",
           "status",
           "source",
           "unit",
@@ -37973,6 +37984,50 @@
         ],
         "title": "CoachInfo",
         "description": "A coach as its page shows it."
+      },
+      "CoachKind": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "asks_effort": {
+            "type": "boolean",
+            "title": "Asks Effort"
+          },
+          "asks_complaints": {
+            "type": "boolean",
+            "title": "Asks Complaints"
+          },
+          "asks_sleep": {
+            "type": "boolean",
+            "title": "Asks Sleep"
+          },
+          "asks_stress": {
+            "type": "boolean",
+            "title": "Asks Stress"
+          },
+          "can_shorten": {
+            "type": "boolean",
+            "title": "Can Shorten"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "asks_effort",
+          "asks_complaints",
+          "asks_sleep",
+          "asks_stress",
+          "can_shorten"
+        ],
+        "title": "CoachKind",
+        "description": "What this kind of coach asks and may do, so that the page shows only the questions that count."
       },
       "CoachOverview": {
         "properties": {

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.schemas import coaches as schemas
 from janus.services import (
+    coach_definitions,
     coach_rhythm,
     coach_rules,
     coach_service,
@@ -167,9 +168,19 @@ def get_info(db: Session, coach: models.Coach, now: datetime | None = None) -> s
     week = coach_service.week_of(db, coach, today)
     start = week.start if week else coach_service.monday_of(today)
     columns = coach.sheet_columns or {}
+    definition = coach_definitions.of(coach)
     return schemas.CoachInfo(
         id=coach.id,
         name=coach.name,
+        definition=schemas.CoachKind(
+            kind=definition.kind,
+            label=definition.label,
+            asks_effort=definition.asks_effort,
+            asks_complaints=definition.asks_complaints,
+            asks_sleep=coach_definitions.SLEEP in definition.week_asks,
+            asks_stress=coach_definitions.STRESS in definition.week_asks,
+            can_shorten=definition.can_shorten,
+        ),
         goal=coach.goal,
         goal_date=coach.goal_date,
         status=coach.status,
@@ -184,7 +195,7 @@ def get_info(db: Session, coach: models.Coach, now: datetime | None = None) -> s
         timezone=coach.timezone,
         ask_at=coach.ask_at,
         may_shorten=coach.may_shorten,
-        rules=schemas.CoachRules(**coach_rules.rules_of(coach.rules)),
+        rules=schemas.CoachRules(**coach_rules.rules_of(coach.rules, definition.default_rules)),
         on_hold_since=coach.on_hold_since,
         synced_at=coach.synced_at,
         sync_error=coach.sync_error,
@@ -206,6 +217,7 @@ def for_model(info: schemas.CoachInfo) -> dict[str, Any]:
     """
     days = {"days": {"__all__": {"watch"}}}
     hidden: dict[str, Any] = {"watch": True, "question": {"watch", "sleep"}, "week": days, "next_week": days}
+    hidden["definition"] = True  # What the page shows or hides is nothing a model needs.
     return info.model_dump(mode="json", exclude_none=True, exclude=hidden)
 
 

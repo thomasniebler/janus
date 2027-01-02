@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from janus import models
 from janus.services import (
     coach_changes,
+    coach_definitions,
     coach_rules,
     coach_service,
     coach_sheet,
@@ -186,9 +187,24 @@ def answer(
         db.add(row)
     unit = week.unit_on(day) if coach.source == coach_service.SHEET else None
     planned = (unit.target if unit else row.planned) if coach.source == coach_service.SHEET else coach.unit_amount
+    definition = coach_definitions.of(coach)
+    # What this kind of coach does not ask is not taken either, whoever sends it.
+    values = {
+        **values,
+        "effort": values.get("effort") if definition.asks_effort else None,
+        "complaints": bool(values.get("complaints")) and definition.asks_complaints,
+        **{name: values.get(name) if name in definition.week_asks else None for name in ("sleep", "stress")},
+    }
     result = values.get("result")
     is_measured = row.watch_amount is not None
-    if result is None and not is_measured and not (values.get("sleep") or values.get("stress")):
+    # A kind with no weekly questions closes its week with an answer that says nothing.
+    has_something_to_say = bool(definition.week_asks) or day != week.end
+    if (
+        result is None
+        and not is_measured
+        and not (values.get("sleep") or values.get("stress"))
+        and has_something_to_say
+    ):
         raise CoachError("Say how it went.")
     if result is not None:
         row.actual = _amount(planned, result, values.get("actual"))
@@ -300,13 +316,17 @@ def close_week(db: Session, coach: models.Coach, week: PlanWeek, now: datetime) 
         week = fresh if fresh is not None and fresh.start == week.start else week
     write_reports(db, coach, week, now)
     facts, last = day_facts(db, coach, week)
+    definition = coach_definitions.of(coach)
+    asks = definition.week_asks
     verdict = coach_rules.assess(
         facts,
         on_hold=coach.on_hold_since is not None,
-        sleep=(last.sleep if last else None) or _measured_sleep(db, coach, week),
-        stress=last.stress if last else None,
-        rules=coach_rules.rules_of(coach.rules),
+        sleep=((last.sleep if last else None) or _measured_sleep(db, coach, week)) if "sleep" in asks else None,
+        stress=(last.stress if last else None) if "stress" in asks else None,
+        rules=coach_rules.rules_of(coach.rules, definition.default_rules),
     )
+    if not definition.can_shorten:
+        verdict = coach_rules.Verdict(verdict.light, verdict.reasons, 0)
     review = models.CoachReview(
         coach_id=coach.id,
         user_id=coach.user_id,
