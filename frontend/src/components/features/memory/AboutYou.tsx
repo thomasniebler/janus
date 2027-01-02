@@ -12,7 +12,7 @@ import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { FactGroupCard } from './FactGroupCard';
 import { FactQuestions } from './FactQuestions';
-import { FACT_GROUPS, factsIn, factsToConfirm } from './factGroups';
+import { FACT_GROUPS, factsIn, factsToCheckAgain, factsToConfirm } from './factGroups';
 
 /** The most the endpoint lists at once. */
 const FACTS_LIMIT = 200;
@@ -100,6 +100,13 @@ export const AboutYou: React.FC = () => {
         )
       ) : (
         <>
+          <FactQuestions
+            about="aged"
+            facts={factsToCheckAgain(facts)}
+            onRight={(right) => confirmFacts.mutate(right)}
+            onForget={askForget}
+            disabled={confirmFacts.isPending || forget.isPending}
+          />
           <FactQuestions
             facts={factsToConfirm(facts, openedAt)}
             onRight={(right) => confirmFacts.mutate(right)}

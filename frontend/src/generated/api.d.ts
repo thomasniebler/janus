@@ -6658,6 +6658,10 @@ export interface components {
             in_memory_index: boolean;
             /** Category */
             category?: string | null;
+            /** User Confirmed At */
+            user_confirmed_at?: string | null;
+            /** Confirm Asked At */
+            confirm_asked_at?: string | null;
         };
         /**
          * AgentMemoryFactUpdate
@@ -13928,7 +13932,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal";
+            kind: "approval" | "question" | "mail" | "planner_suggestion" | "coach_question" | "peer_question" | "conversation" | "trigger_proposal" | "vacation_proposal" | "memory_check";
             /** Id */
             id: number;
             /**

@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { plannerApi, triggerDefinitionApi } from '../api';
+import { memoryApi, plannerApi, triggerDefinitionApi } from '../api';
 import {
-  allItems, approvalItem, automationItem, conversationItem, mailItem, peerItem, questionItem, suggestionItem, vacationItem, waitingList,
+  allItems, approvalItem, automationItem, conversationItem, mailItem, memoryItem, peerItem, questionItem, suggestionItem, vacationItem, waitingList,
 } from '../components/features/waiting/waitingFixtures';
 import { ChatSessionContext, type ChatSessionValue } from '../contexts/chatSession';
 import { questionApi } from '../lib/questionApi';
@@ -76,6 +76,8 @@ describe('WaitingPage', () => {
     ['conversation', conversationItem, 'Skip', () => vi.spyOn(questionApi, 'skip'), [9]],
     ['automation', automationItem, 'No', () => vi.mocked(triggerDefinitionApi.rejectProposal), [12]],
     ['vacation', vacationItem, 'No', () => vi.mocked(vacationApi.dismiss), [2]],
+    ['old fact', memoryItem, 'Still true', () => vi.mocked(memoryApi.update), [14, { summary: 'Works at the harbour' }]],
+    ['old fact', memoryItem, 'Forget it', () => vi.mocked(memoryApi.delete), [14]],
   ] as const)('answers a %s in place: %#', async (_kind, item, button, spy, args) => {
     const send = spy() as ReturnType<typeof vi.fn>;
     send.mockReset().mockResolvedValue(ok(undefined));

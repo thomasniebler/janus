@@ -3856,3 +3856,49 @@ def test_corrected_from_migration_adds_the_column_and_keeps_existing_mail(tmp_pa
             assert conn.execute(text("SELECT subject, priority FROM emails")).all() == [("Old", "DIGEST")]
     finally:
         engine.dispose()
+
+
+def test_memory_fact_age_migration_dates_what_the_user_confirmed_before(tmp_path):
+    """Facts the user wrote or confirmed keep that day; facts checked against a chat have none."""
+    database_url = f"sqlite:///{tmp_path / 'fact-age.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    fact = (
+        "INSERT INTO agent_memory_facts (user_id, summary, source, status, created_at, updated_at, verification,"
+        " verified_at, evidence_quote) VALUES (1, '{summary}', 'USER', 'ACTIVE', '2026-01-01', '2026-01-01',"
+        " '{verification}', {verified_at}, {quote})"
+    )
+
+    try:
+        command.upgrade(alembic_config, "c1e5a9d3f7b0")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('u', 'x')"))
+            for summary, verification, verified_at, quote in (
+                ("own", "confirmed", "'2026-03-01 08:00:00'", "NULL"),
+                ("from a chat", "confirmed", "'2026-03-02 08:00:00'", "'I said so'"),
+                ("unchecked", "unverified", "NULL", "NULL"),
+            ):
+                conn.execute(
+                    text(fact.format(summary=summary, verification=verification, verified_at=verified_at, quote=quote))
+                )
+
+        command.upgrade(alembic_config, "d2f6b0e4a8c1")
+        with engine.connect() as conn:
+            dated = conn.execute(
+                text("SELECT summary, user_confirmed_at, confirm_asked_at FROM agent_memory_facts ORDER BY id")
+            ).all()
+
+        command.downgrade(alembic_config, "c1e5a9d3f7b0")
+
+        assert [(row[0], row[1] is not None, row[2]) for row in dated] == [
+            ("own", True, None),
+            ("from a chat", False, None),
+            ("unchecked", False, None),
+        ]
+        columns = {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
+        assert not {"user_confirmed_at", "confirm_asked_at"} & columns
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM agent_memory_facts")).scalar() == 3
+    finally:
+        engine.dispose()

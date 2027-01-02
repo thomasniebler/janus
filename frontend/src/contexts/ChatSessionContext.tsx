@@ -30,6 +30,7 @@ import {
   closeInterruptedTurn,
   MAX_RETAINED_MESSAGES,
   parseToolSelectionEvent,
+  parseTurnSources,
   toChatMessages,
   updateLastAssistant,
 } from './chatFrames';
@@ -214,6 +215,9 @@ const UserChatSessionProvider: React.FC<ChatSessionProviderProps> = ({ children,
           if (selection) {
             setToolSelection(selection);
           }
+        } else if (message.startsWith('__TURN_SOURCES__:')) {
+          const sources = parseTurnSources(message.slice('__TURN_SOURCES__:'.length));
+          setToolSelection((current) => (current ? { ...current, sources } : current));
         } else if (applyTurnFrame(message)) {
           // __START__ / __END__, __STOPPED__, and tool-call events of the turn.
         } else if (applySteered(message) || applyUserMessage(message)) {

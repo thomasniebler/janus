@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarPlus, Mail, MessageSquare, Palmtree, ShieldCheck, Target, Users, Zap, type LucideIcon } from 'lucide-react';
+import { Brain, CalendarPlus, Mail, MessageSquare, Palmtree, ShieldCheck, Target, Users, Zap, type LucideIcon } from 'lucide-react';
 
 import type { WaitingItem } from '../../../lib/waitingApi';
 import { TopicChip } from '../topics/TopicChip';
@@ -18,6 +18,7 @@ const ICONS: Record<WaitingItem['kind'], LucideIcon> = {
   conversation: MessageSquare,
   trigger_proposal: Zap,
   vacation_proposal: Palmtree,
+  memory_check: Brain,
 };
 
 const MUTED = 'text-gray-600 dark:text-gray-300 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted uiv5:text-v5-muted';

@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { plannerApi, triggerDefinitionApi } from '../../../api';
+import { memoryApi, plannerApi, triggerDefinitionApi } from '../../../api';
 import { questionApi } from '../../../lib/questionApi';
 import { relevantMailApi } from '../../../lib/relevantMailApi';
 import { vacationApi } from '../../../lib/vacationApi';
 import { waitingApi, waitingQueryKey, type WaitingItem, type WaitingList } from '../../../lib/waitingApi';
 import { waitingItemKey } from './waitingQueries';
+
+const MEMORY_CHECK_PREFIX = 'Is this still true? ';
 
 /** Yes, No (or Skip), or the position of one of the question's answers. */
 export type WaitingAnswer = 'yes' | 'no' | number;
@@ -30,6 +32,9 @@ const send = (item: WaitingItem, answer: WaitingAnswer): Promise<unknown> => {
       return triggerDefinitionApi.rejectProposal(item.id);
     case 'vacation_proposal':
       return vacationApi.dismiss(item.id);
+    case 'memory_check':
+      // Sending the summary back unchanged is how the user confirms a fact; the title carries it after the question.
+      return isYes ? memoryApi.update(item.id, { summary: item.title.replace(MEMORY_CHECK_PREFIX, '') }) : memoryApi.delete(item.id);
   }
   return Promise.reject(new Error('This cannot be answered here.'));
 };
@@ -43,6 +48,7 @@ const SHOWN_IN: Partial<Record<WaitingItem['kind'], string[]>> = {
   planner_suggestion: ['planner', 'dashboard', 'suggestion-counts'],
   trigger_proposal: ['trigger-proposals'],
   vacation_proposal: ['vacation'],
+  memory_check: ['memory-facts'],
 };
 
 /** Answers items in place; an answered one leaves the list at once. */

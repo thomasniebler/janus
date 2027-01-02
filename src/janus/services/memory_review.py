@@ -31,6 +31,7 @@ from janus.services import knowledge_extraction as budget
 from janus.services import (
     knowledge_index,
     llm_messages,
+    memory_aging,
     memory_learning,
     memory_screening,
     memory_sorting,
@@ -456,5 +457,6 @@ def run_review(db: Session, user_id: int, definition: models.TriggerDefinition |
     summary.sorted = 0 if calls.budget_reached else memory_sorting.sort_facts(db, user_id, calls.allows, calls.json)
     summary.skills = 0 if calls.budget_reached else skill_proposer.propose(db, user_id, now, calls.allows, calls.json)
     summary.budget_reached = calls.budget_reached
+    summary.asked = memory_aging.ask(db, user_id, now)
     db.commit()
     return summary

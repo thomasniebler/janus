@@ -286,6 +286,8 @@ class MemoryService:
         fact.verified_at = now
         fact.evidence_quote = None
         fact.review_due_at = None
+        fact.user_confirmed_at = now
+        fact.confirm_asked_at = None  # the answer to "still true?" (``memory_aging``)
 
     def delete_fact(self, *, user_id: int, fact_id: int) -> bool:
         """Delete a user's memory fact."""

@@ -471,6 +471,8 @@ With `telegram_bots.chat_enabled` (off by default, `PUT /api/telegram/chat`) the
 
    `skill_suggestions` keeps every outcome (`open`, `saved`, `dismissed`, `rejected`) with the message ids it used, so the same requests are never paid for twice and a dismissed wish returns only after as many new chats. Saving is the ordinary `POST /api/skills` (or `PUT` for an extended skill) with `suggestion_id`. A suggestion that extends a skill edited or deleted since is hidden at once and removed by the next run.
 
+**Ask about old facts.** Last, and without a model, `services/memory_aging.py` marks active facts whose `access_count` is 5 or more and that the user has not written, edited or confirmed for 180 days (`user_confirmed_at`, else `created_at`), the most used first, until three questions stand (`confirm_asked_at`). The user's own edit or confirmation stamps `user_confirmed_at` and clears the question; an unanswered fact stays as it is and is not asked about again.
+
 `access_count` is bumped whenever Janus's `memory` tools return a fact, and `last_accessed_at` also when the Memory page lists it (raw SQL, no `updated_at` change). The run's output is one summary line.
 
 ## State in the process

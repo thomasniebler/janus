@@ -81,6 +81,17 @@ export interface ToolSelectionEvent {
   denied: Array<{ tool_id: string; reason: string }>;
   /** The brain-selected toolset of this message and why (JAN-300); absent or null when no selection ran. */
   toolset?: ToolsetSelection | null;
+  /** The memory facts and history lines the reply looked up; arrives when the reply is done. */
+  sources?: TurnSource[];
+}
+
+/** Something of the user's own that a tool handed to the model during the reply. */
+export interface TurnSource {
+  kind: 'fact' | 'history';
+  id: number;
+  text: string;
+  /** The chat it comes from, when there is one to open. */
+  conversation_id: number | null;
 }
 
 /** Which authorized toolboxes a message was offered (JAN-300). `tool_ids` null = all of them. */

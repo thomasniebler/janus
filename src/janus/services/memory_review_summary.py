@@ -29,6 +29,8 @@ class ReviewSummary:
     sorted: int = 0
     skills: int = 0
     due_left: int = 0
+    #: Old, often used facts the user is now asked about (``memory_aging``).
+    asked: int = 0
     budget_reached: bool = False
 
     @property
@@ -48,6 +50,7 @@ class ReviewSummary:
                 self.promotion_ran,
                 self.sorted,
                 self.skills,
+                self.asked,
                 self.budget_reached,
             )
         ):
@@ -68,6 +71,7 @@ class ReviewSummary:
             line += f" The memory index now holds {self.promoted} facts chosen by the review."
         line += f" Sorted {self.sorted} facts by what they are about." if self.sorted else ""
         line += f" Wrote {self.skills} skill suggestions." if self.skills else ""
+        line += f" Asked whether {self.asked} old facts are still true." if self.asked else ""
         if self.budget_reached:
             line += f" Stopped: {budget.BUDGET_REACHED}."
         elif self.chats_left:

@@ -39,7 +39,7 @@ import contextlib
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import partial
 
@@ -975,6 +975,10 @@ class ChatSession:
         # that reloads the conversation right after the turn sees them; the
         # title below is best-effort and commits later.
         _commit_turn(self.db, self.conversation_id, self.user.id)
+        if prepared.trace.sources:
+            await self.send(
+                chat_frames.turn_sources([asdict(source) for source in prepared.trace.sources.values()]).frame
+            )
         await self.send(chat_frames.end().frame)
         self.inbox.end_turn(assistant_record.id)
 

@@ -43,6 +43,8 @@ The first tab of `/memory` shows what Janus knows about you in groups: **People*
 
 **New: did I get this right?** lists what Janus learned in the last seven days. **Right** confirms a fact, **Change** corrects it, **Forget** deletes it. You can ignore the list: a fact you do not answer simply stays.
 
+**I keep using these. Are they still true?** lists old facts: ones you have not written, changed or confirmed for half a year (or that Janus learned that long ago) and that Janus has looked up at least five times. Each line says when you last confirmed it, or when Janus learned it, and how often it was used. **Still true** confirms it for another half year, **Change** corrects it, **Forget** deletes it. At most three are asked at a time, each only once, and they also stand under **Waiting for you**. A fact you do not answer stays as it is.
+
 The search box finds facts by meaning and by words. **All facts, with their sources** lists every fact with its evidence, verification and place in the memory index.
 
 Adding a fact whose summary matches an active fact (ignoring case) refreshes that fact instead of creating a duplicate.

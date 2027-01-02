@@ -45,6 +45,10 @@ class AgentMemoryFactResponse(BaseModel):
     in_memory_index: bool = False
     #: ``people``, ``habits``, ``likes``, ``ongoing`` or ``other``; ``None`` until the memory review sorts the fact.
     category: str | None = None
+    #: When the user last wrote, edited or confirmed the fact themselves.
+    user_confirmed_at: datetime | None = None
+    #: Since when Janus asks whether the fact is still true; ``None`` when it does not ask.
+    confirm_asked_at: datetime | None = None
 
 
 class AgentMemoryFactPin(BaseModel):
