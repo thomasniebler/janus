@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { runningCoach } from '../../../test/coachFixtures';
+import { practiceCoach, runningCoach } from '../../../test/coachFixtures';
 import type { CoachActions } from './coachQuestions';
 import { DayReportForm } from './DayReportForm';
 
@@ -26,5 +26,8 @@ export const OnlyTheWeek: Story = { args: { isWeek: true, planned: null } };
 
 /** The owner reports a unit on a rest day. */
 export const RestDay: Story = { args: { planned: null, cancelLabel: 'Cancel' } };
+
+/** A kind of coach that asks neither how it felt nor about complaints, sleep or stress. */
+export const AKindThatAsksLittle: Story = { args: { coach: practiceCoach, planned: 20, isWeek: true } };
 
 export const SaveFailed: Story = { args: { actions: { ...actions, error: 'This week is already closed.' } } };

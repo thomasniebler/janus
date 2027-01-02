@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import coach_plan, coach_rules, coach_sheet
+from janus.services import coach_definitions, coach_plan, coach_rules, coach_sheet
 from janus.services.coach_plan import PlanWeek
 from janus.time_utils import to_naive_utc, utcnow
 
@@ -82,7 +82,13 @@ def create(db: Session, user_id: int, values: dict[str, Any], now: datetime | No
     _check_clock(values["timezone"], values["ask_at"])
     if len(list_coaches(db, user_id)) >= MAX_COACHES:
         raise CoachError(f"At most {MAX_COACHES} coaches; delete one first.")
-    coach = models.Coach(**{**values, "rules": coach_rules.rules_of(values.get("rules"))}, user_id=user_id)
+    definition = coach_definitions.DEFINITIONS.get(values.get("kind") or coach_definitions.DEFAULT_KIND)
+    if definition is None:
+        raise CoachError(f"There is no coach of the kind “{values.get('kind')}”.")
+    if values["source"] not in definition.sources:
+        raise CoachError(f"A {definition.label.lower()} coach cannot take its plan from there.")
+    rules = coach_rules.rules_of(values.get("rules"), definition.default_rules)
+    coach = models.Coach(**{**values, "kind": definition.kind, "rules": rules}, user_id=user_id)
     coach.started_on = local_now(coach, moment).date()
     if coach.source == SHEET:
         if not (coach.sheet_id and coach.sheet_tab and coach.sheet_columns):
@@ -101,7 +107,8 @@ def update(db: Session, coach: models.Coach, values: dict[str, Any]) -> None:
     """Change settings; the plan source itself stays."""
     _check_clock(values.get("timezone") or coach.timezone, values.get("ask_at") or coach.ask_at)
     if "rules" in values:
-        values["rules"] = coach_rules.rules_of({**(coach.rules or {}), **(values["rules"] or {})})
+        stored = {**(coach.rules or {}), **(values["rules"] or {})}
+        values["rules"] = coach_rules.rules_of(stored, coach_definitions.of(coach).default_rules)
     if coach.source == SHEET:
         values = {name: value for name, value in values.items() if name not in ("weekly_units", "unit_amount")}
     for name, value in values.items():

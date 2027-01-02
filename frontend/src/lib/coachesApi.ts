@@ -84,8 +84,21 @@ const rulesSchema = z.looseObject({
   red_cut: z.number(),
 });
 
+/** What this kind of coach asks and may change; a server that does not say is a training coach. */
+const TRAINING_KIND = { kind: 'training', label: 'Training', asks_effort: true, asks_complaints: true, asks_sleep: true, asks_stress: true, can_shorten: true };
+const kindSchema = z.looseObject({
+  kind: z.string(),
+  label: z.string(),
+  asks_effort: z.boolean(),
+  asks_complaints: z.boolean(),
+  asks_sleep: z.boolean(),
+  asks_stress: z.boolean(),
+  can_shorten: z.boolean(),
+});
+
 const coachSchema = z.looseObject({
   id: z.number(),
+  definition: kindSchema.default(TRAINING_KIND),
   name: z.string(),
   goal: z.string().nullable().default(null),
   goal_date: z.string().nullable().default(null),

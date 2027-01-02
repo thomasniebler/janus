@@ -49,9 +49,9 @@ class Verdict:
     cut_percent: int
 
 
-def rules_of(stored: dict[str, Any] | None) -> dict[str, int]:
-    """The stored rules over the defaults, each kept inside its range."""
-    merged = dict(DEFAULT_RULES)
+def rules_of(stored: dict[str, Any] | None, defaults: dict[str, int] | None = None) -> dict[str, int]:
+    """The stored rules over the defaults (those of the coach's kind, when given), each kept inside its range."""
+    merged = {**DEFAULT_RULES, **(defaults or {})}
     for name, (low, high) in RULE_RANGES.items():
         value = (stored or {}).get(name)
         if isinstance(value, int) and not isinstance(value, bool):

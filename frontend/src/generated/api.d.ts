@@ -7540,6 +7540,11 @@ export interface components {
             /** Goal Date */
             goal_date?: string | null;
             /**
+             * Kind
+             * @default training
+             */
+            kind: string;
+            /**
              * Source
              * @enum {string}
              */
@@ -7614,6 +7619,7 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            definition: components["schemas"]["CoachKind"];
             /** Goal */
             goal?: string | null;
             /** Goal Date */
@@ -7673,6 +7679,26 @@ export interface components {
             /** Changes */
             changes: components["schemas"]["CoachChangeInfo"][];
             watch?: components["schemas"]["CoachWatch"] | null;
+        };
+        /**
+         * CoachKind
+         * @description What this kind of coach asks and may do, so that the page shows only the questions that count.
+         */
+        CoachKind: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Asks Effort */
+            asks_effort: boolean;
+            /** Asks Complaints */
+            asks_complaints: boolean;
+            /** Asks Sleep */
+            asks_sleep: boolean;
+            /** Asks Stress */
+            asks_stress: boolean;
+            /** Can Shorten */
+            can_shorten: boolean;
         };
         /**
          * CoachOverview
