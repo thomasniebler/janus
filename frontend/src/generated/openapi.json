@@ -35841,11 +35841,16 @@
                 "type": "null"
               }
             ]
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
           }
         },
         "type": "object",
         "title": "AgentMemoryFactUpdate",
-        "description": "Request schema for editing a fact's summary, detail and/or category (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it. Sending the\nsummary, even unchanged, confirms the fact; a category alone does not."
+        "description": "Request schema for editing a fact's summary, detail and/or category (JAN-224).\n\nAn omitted field is left unchanged; an empty ``detail`` clears it. Sending the\nsummary, even unchanged, confirms the fact; a category alone does not.\n``confirmed`` alone confirms the fact and leaves its text as it is."
       },
       "AgentMemoryPin": {
         "type": "string",

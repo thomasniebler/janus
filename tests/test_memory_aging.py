@@ -159,3 +159,18 @@ def test_the_sources_frame_only_reaches_clients_that_show_tool_events():
     assert chat_frames.parse(event.frame).kind == chat_frames.Kind.TURN_SOURCES
     assert chat_frames.Kind.TURN_SOURCES in chat_frames.TOOL_EVENT_KINDS
     assert SimpleNamespace(**chat_frames.parse(event.frame).data[0]).text == "Works at the harbour"
+
+
+def test_still_true_under_waiting_confirms_a_long_fact_without_shortening_it(client, db, user):
+    """The waiting list shows a shortened title; confirming there leaves the fact's own text whole."""
+    long_summary = "Works at the harbour authority in the department that plans the dredging of the northern basin " * 2
+    row = _fact(db, user, long_summary.strip())
+    memory_aging.ask(db, user.id, NOW)
+    db.commit()
+
+    answered = client.patch(f"/api/memory/{row.id}", json={"confirmed": True}).json()
+
+    assert answered["summary"] == long_summary.strip()
+    assert answered["confirm_asked_at"] is None and answered["user_confirmed_at"]
+    assert memory_aging.asked(db, user.id) == []
+    assert client.patch(f"/api/memory/{row.id + 999}", json={"confirmed": True}).status_code == 404

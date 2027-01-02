@@ -96,11 +96,15 @@ def propose(db: Session, user_id: int, zone: ZoneInfo, *, now: datetime | None =
 
     day_start = datetime.combine(today, DAY_STARTS, zone)
     day_end = datetime.combine(today, DAY_ENDS, zone)
-    events = planner.list_events(user_id, start=_naive_utc(day_start), end=_naive_utc(day_end), include_imported=True)
+    # Events are listed by their start, so the list begins at midnight: a meeting that began before the
+    # working day and runs into it is busy time as well.
+    midnight = datetime.combine(today, time.min, zone)
+    events = planner.list_events(user_id, start=_naive_utc(midnight), end=_naive_utc(day_end), include_imported=True)
     busy = [
         (_aware(event["start_time"]), _aware(event["end_time"]))
         for event in events
         if not event.get("all_day") and event.get("start_time") and event.get("end_time")
+        if _aware(event["end_time"]) > day_start
     ]
     offered = {
         row.dedupe_key: row

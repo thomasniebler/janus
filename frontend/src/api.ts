@@ -505,7 +505,7 @@ export const memoryApi = {
     ),
   create: (data: { summary: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> => parseResponse(ks.memoryFactSchema)(api.post('/api/memory/', data)),
   /** Edits a fact; an empty `detail` clears it (JAN-224). Sending the summary, even unchanged, confirms the fact. */
-  update: (id: number, data: { summary?: string; detail?: string | null; category?: AgentMemoryCategory }): Parsed<AgentMemoryFact> =>
+  update: (id: number, data: { summary?: string; detail?: string | null; category?: AgentMemoryCategory; confirmed?: boolean }): Parsed<AgentMemoryFact> =>
     parseResponse(ks.memoryFactSchema)(api.patch(`/api/memory/${id}`, data)),
   compact: (): Parsed<AgentMemoryCompactionRun> => parseResponse(ks.memoryCompactionRunSchema)(api.post('/api/memory/compact')),
   getLatestCompactionRun: (): Parsed<AgentMemoryCompactionRun | null> =>
