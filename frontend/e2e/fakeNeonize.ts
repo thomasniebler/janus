@@ -10,7 +10,7 @@ import { api } from './helpers';
  * setup session N and the account it produces both use `setup-N`.
  */
 
-type LogEntry = { event: string; command?: string; session?: string };
+type LogEntry = { event: string; command?: string; session?: string; pid?: number };
 
 type FakeNeonizeCommand =
   | { type: 'qr'; code: string }

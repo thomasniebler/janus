@@ -27,7 +27,7 @@ All long-running work goes through `worker_manager` (supervised daemon threads; 
 | `knowledge-index` | `startup` (when `JANUS_KNOWLEDGE_INDEX_WORKER_ENABLED`) | every 60 s: ingest knowledge sources, then embed stale facts, topics, chunks and entities |
 | `telegram:<user id>` | `startup`, `POST /api/telegram/connect` | long-poll the user's bot |
 | `imap:<address>` | `cli.start`, adding or switching on a mailbox (`workers/email.start_mailbox_worker`); stopped on delete, switch-off or disconnect | initial sync, then IMAP IDLE with heartbeat; Outlook accounts poll Microsoft Graph instead. A per-mailbox stop event ends the loop within about a second |
-| `whatsapp:<account id>` | `cli.start`, setup completion | one blocking Neonize connection, event-driven |
+| `whatsapp:<account id>` | `cli.start`, setup completion | starts the account's connector process and waits for it; the Neonize connection lives in that process, event-driven |
 | `planner` | `cli.start` | every minute read the chosen to-do service and sync the calendars that report a change; sync every planner account every 30 minutes; emit `planner.*` events |
 | `error-compaction` | `cli.start` | compact grouped error events once a day |
 | `llm-status-probe` | `cli.start` | probe the default LLM every 300 s for system status |
@@ -53,7 +53,7 @@ Rule for background code: open a session per unit of work and close it in `final
 | Delegation | `delegation_service.py`, `delegation_runtime.py`, `delegation_wait.py`, `background_tasks.py` |
 | Mail | `mail/incoming_mail.py`, `mail/imap_service.py`, `mail/graph_mail_service.py`, `mail/processor.py`, `workers/email.py` |
 | Planner | `planner_service.py`, `connectors/`, `planner_trigger_events.py`, `services/local_planner_service.py` |
-| Messaging | `whatsapp_neonize.py`, `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
+| Messaging | `whatsapp_neonize.py`, `whatsapp_process.py` (the connector's own process), `whatsapp_child.py` (the server's side of it), `whatsapp_trigger_events.py`, `workers/whatsapp.py`, `workers/telegram.py` |
 | LLM | `llm_service.py`, `llm_usage.py`, `llm_costs.py` (cost estimate from configured prices), `services/llm_*.py`, `services/mail_analysis.py`, `services/mail_prompt.py`, `services/chat_replies.py` |
 | Domain services | `services/` (one module per domain; see its `CODEMAP.md`) |
 | Status and events | `status_service.py`, `event_logger.py`, `domain_changes.py` |

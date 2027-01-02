@@ -258,6 +258,43 @@ test.describe('WhatsApp connector', () => {
     await expect(widget.getByRole('listitem')).toHaveCount(2);
   });
 
+  test('a killed connector process leaves the server up, says so, and comes back by itself', async ({ page }) => {
+    test.setTimeout(90_000);
+    const displayName = `E2E Killed ${Date.now()}`;
+    const { uuid } = await pairAccountThroughApi(page, displayName);
+    await waitForEvents(uuid, 'connected', 1);
+
+    await openWhatsAppSettings(page);
+    const card = accountCard(page, displayName);
+    await expect(card.getByText('whatsapp_neonize · connected')).toBeVisible();
+
+    // The connector runs in a process of its own: its pid is not the server's.
+    const pid = fakeNeonizeLog(uuid).findLast((entry) => entry.event === 'connect')?.pid;
+    expect(pid).toBeGreaterThan(0);
+    process.kill(pid as number, 'SIGKILL');
+
+    // The open page says that the connection is lost and why, and the server still answers.
+    await expect(card.getByText('whatsapp_neonize · degraded')).toBeVisible();
+    await expect(card.getByText(/The connection to WhatsApp was lost: its connector process stopped unexpectedly \(killed by SIGKILL\)/)).toBeVisible();
+    expect((await page.request.get('/api/whatsapp/accounts')).ok()).toBe(true);
+
+    // Nobody presses anything: the supervisor starts a new process, which reopens the session.
+    await expect(card.getByText('whatsapp_neonize · connected')).toBeVisible({ timeout: 45_000 });
+    await expect(card.getByText(/The connection to WhatsApp was lost/)).toHaveCount(0);
+    const newPid = fakeNeonizeLog(uuid).findLast((entry) => entry.event === 'connect')?.pid;
+    expect(newPid).not.toBe(pid);
+
+    await sendToFakeNeonize(uuid, {
+      type: 'message',
+      id: 'after-the-crash',
+      chat: '4915100000004@s.whatsapp.net',
+      pushname: 'Grace Hopper',
+      text: 'After the crash',
+    });
+    await page.goto('/day');
+    await expect(page.getByRole('region', { name: 'WhatsApp' }).getByText('After the crash')).toBeVisible();
+  });
+
   test('a disabled account refuses a restart, and deleting it removes its messages', async ({ page }) => {
     const displayName = `E2E Delete ${Date.now()}`;
     const { accountId, uuid } = await pairAccountThroughApi(page, displayName);

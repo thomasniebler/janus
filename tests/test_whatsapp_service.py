@@ -271,10 +271,12 @@ def test_neonize_test_connection_fails_when_package_cannot_be_imported(monkeypat
         session_database_path="/tmp/neonize.db",
     )
 
+    original_import = __import__
+
     def raise_import_error(name, *args, **kwargs):
         if name == "neonize":
             raise ModuleNotFoundError("No module named 'neonize'")
-        return __import__(name, *args, **kwargs)
+        return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr("builtins.__import__", raise_import_error)
 
