@@ -211,6 +211,7 @@ class GoogleCalendarWriter:
         data = planner_trigger_events.to_utc(google.event_data(calendar_id, event))
         row.external_id = data["external_id"]
         planner_trigger_events.apply(row, data, planner_trigger_events.CALENDAR_EVENT_FIELDS)
+        row.all_day = data["all_day"]
         self._db.add(row)
         self._db.commit()
 

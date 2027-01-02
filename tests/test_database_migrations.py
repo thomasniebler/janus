@@ -4016,3 +4016,36 @@ def test_coach_kind_migration_makes_every_coach_a_training_coach(tmp_path):
             assert conn.execute(text("SELECT name FROM coaches")).scalars().all() == ["Running"]
     finally:
         engine.dispose()
+
+
+def test_stored_all_day_events_are_recognised_on_upgrade(tmp_path):
+    """Events stored before ``all_day`` existed: from midnight to a later midnight is all-day, the rest is not."""
+    database_url = f"sqlite:///{tmp_path / 'all-day.db'}"
+    engine = create_engine(database_url)
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    try:
+        command.upgrade(alembic_config, "b6d0f4c8e2a5")
+        rows = {
+            "birthday": ("2027-01-06 00:00:00.000000", "2027-01-07 00:00:00.000000"),
+            "evening": ("2027-01-06 22:00:00.000000", "2027-01-07 00:00:00.000000"),
+            "moment": ("2027-01-06 00:00:00.000000", "2027-01-06 00:00:00.000000"),
+            "undated": (None, None),
+        }
+        with engine.begin() as conn:
+            for name, (start, end) in rows.items():
+                conn.execute(
+                    text(
+                        "INSERT INTO calendar_events (external_id, start_time, end_time, source_type) "
+                        "VALUES (:name, :start, :end, 'PLANNER')"
+                    ),
+                    {"name": name, "start": start, "end": end},
+                )
+
+        command.upgrade(alembic_config, "head")
+
+        with engine.connect() as conn:
+            found = dict(conn.execute(text("SELECT external_id, all_day FROM calendar_events")).all())
+        assert found == {"birthday": 1, "evening": 0, "moment": 0, "undated": 0}
+    finally:
+        engine.dispose()

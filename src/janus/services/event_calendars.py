@@ -91,7 +91,7 @@ def serialize_imported(event: models.CalendarEvent, account: models.PlannerAccou
         "start_time": event.start_time,
         "end_time": event.end_time,
         "location": event.location,
-        "all_day": False,
+        "all_day": event.all_day,
         "confidence": None,
         "external_id": event.external_id,
         "planner_account_id": event.planner_account_id,

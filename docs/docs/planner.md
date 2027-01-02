@@ -216,12 +216,12 @@ or event. They wait under **Shall I add this?** on the Day page. You accept one
 **Plan my day** on the Day page offers a 45-minute time block today for each
 open task that is overdue, due today or scheduled for today: overdue ones
 first, then by priority. Blocks lie between 9:00 and 18:00 in your browser's
-time zone, start on the quarter hour, and keep 15 minutes to your events and to
-each other. At most five are offered at once. Each block is a suggestion
-("Time for: ...") with **Add** and **Skip**; nothing enters your calendar
-until you add it. Asking again offers nothing twice, and a block you skipped
-is not offered again that day. When the day has no room left, Janus says for
-how many tasks.
+time zone, start on the quarter hour, and keep 15 minutes to your events and
+to each other. All-day events, such as a birthday or a holiday, take no time.
+At most five are offered at once. Each block is a suggestion ("Time for: ...")
+with **Add** and **Skip**; nothing enters your calendar until you add it.
+Asking again offers nothing twice, and a block you skipped is not offered
+again that day. When the day has no room left, Janus says for how many tasks.
 
 ### Bulk review
 

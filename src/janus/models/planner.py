@@ -83,6 +83,8 @@ class CalendarEvent(database.Base):
     summary = Column(String)
     start_time = Column(DateTime)
     end_time = Column(DateTime)
+    #: Covers whole days: ``start_time`` and ``end_time`` are then dates, not clock times.
+    all_day = Column(Boolean, default=False, server_default="0", nullable=False)
     location = Column(String, nullable=True)
     description = Column(String, nullable=True)
     source_type = Column(Enum(CalendarEventSource), default=CalendarEventSource.PLANNER, nullable=False)
