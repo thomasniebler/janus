@@ -73,7 +73,6 @@ def test_a_stranger_finds_nothing_of_the_user(db, user):
 
 def test_a_source_that_fails_or_comes_too_late_is_named(db, user, monkeypatch):
     """The answer says what was not searched instead of looking complete."""
-
     now = [0.0]
 
     def broken(db, user_id, query, limit):
