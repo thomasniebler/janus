@@ -2874,6 +2874,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/suggestions/day-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan My Day
+         * @description Offer a time block today for each task that is due; the blocks are suggestions the user accepts or skips.
+         */
+        post: operations["plan_my_day_api_planner_suggestions_day_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/suggestions/dismiss": {
         parameters: {
             query?: never;
@@ -7996,6 +8016,29 @@ export interface components {
         DashboardWidgetPreferenceUpdateRequest: {
             /** Widgets */
             widgets: components["schemas"]["DashboardWidgetPreferenceUpdate"][];
+        };
+        /**
+         * DayPlan
+         * @description The time blocks offered for today, and how much of what is due they cover.
+         */
+        DayPlan: {
+            /** Blocks */
+            blocks: components["schemas"]["PlannerSuggestionItem"][];
+            /** Due */
+            due: number;
+            /** Without Room */
+            without_room: number;
+        };
+        /**
+         * DayPlanRequest
+         * @description Plan my day: the time zone the user's day is read in (an IANA name, as the browser reports it).
+         */
+        DayPlanRequest: {
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
         };
         /**
          * DayReport
@@ -20960,6 +21003,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailAccount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_my_day_api_planner_suggestions_day_plan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlan"];
                 };
             };
             /** @description Validation Error */

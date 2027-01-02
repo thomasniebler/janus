@@ -19,7 +19,8 @@ from sqlalchemy.orm import Session, aliased
 
 from janus import database, event_logger, models
 from janus.connectors.microsoft_graph import GraphError
-from janus.mail import conversations
+from janus.mail import conversations, promises
+from janus.services import planner_suggestion_review
 from janus.services.oauth_connection_service import ConnectionUnusableError
 from janus.time_utils import normalize_timestamp, utcnow
 
@@ -149,7 +150,29 @@ def record(db: Session, account: models.EmailAccount, item: SentItem) -> models.
     except IntegrityError:  # another thread stored the same mail first
         db.rollback()
         return None
+    _suggest_promised_task(db, account, row, item.body)
     return row
+
+
+def _suggest_promised_task(db: Session, account: models.EmailAccount, row: models.SentMail, body: str) -> None:
+    """Offer a task for a promise with a day in the user's own text, unless that day has passed."""
+    promise = promises.find(conversations.own_text(body), row.sent_at.date())
+    if promise is None or promise.due < utcnow().date():
+        return
+    to = row.recipients.split(",")[0].strip()
+    planner_suggestion_review.record_suggestion(
+        db,
+        account.user_id,
+        {
+            "suggestion_type": models.PlannerSuggestionType.TASK.value,
+            "title": promise.text,
+            # Noon, so the day stays the same in every time zone the user may read it in.
+            "due_at": datetime.combine(promise.due, datetime.min.time()).replace(hour=12),
+            "reason": f"You promised this{f' to {to}' if to else ''} in a mail of {row.sent_at:%b %d}",
+            "dedupe_key": f"promise:{row.message_id}",
+        },
+        source=models.PlannerItemSource.EMAIL_AGENT,
+    )
 
 
 def record_all(db: Session, account: models.EmailAccount, items: Iterable[SentItem]) -> int:

@@ -15166,6 +15166,98 @@
         }
       }
     },
+    "/api/planner/suggestions/day-plan": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Plan My Day",
+        "description": "Offer a time block today for each task that is due; the blocks are suggestions the user accepts or skips.",
+        "operationId": "plan_my_day_api_planner_suggestions_day_plan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/suggestions/dismiss": {
       "post": {
         "tags": [
@@ -38599,6 +38691,45 @@
         ],
         "title": "DashboardWidgetPreferenceUpdateRequest",
         "description": "Batch update payload for dashboard widget preferences."
+      },
+      "DayPlan": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerSuggestionItem"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          },
+          "without_room": {
+            "type": "integer",
+            "title": "Without Room"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocks",
+          "due",
+          "without_room"
+        ],
+        "title": "DayPlan",
+        "description": "The time blocks offered for today, and how much of what is due they cover."
+      },
+      "DayPlanRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "title": "DayPlanRequest",
+        "description": "Plan my day: the time zone the user's day is read in (an IANA name, as the browser reports it)."
       },
       "DayReport": {
         "properties": {
