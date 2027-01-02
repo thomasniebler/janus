@@ -19,6 +19,7 @@ from sqlalchemy import func, select
 
 from janus import llm_costs, models
 from janus.builtin_triggers import BUILTIN_BRIEFING as BRIEFING_BUILTIN
+from janus.mail import correction_stats
 from janus.models_knowledge import KnowledgeSource, WikiPage
 from janus.services import run_reliability
 from janus.services.base import BaseService
@@ -197,6 +198,7 @@ class StatsService(BaseService):
             "per_day": self._series(dates, counts, _MAIL_BUCKETS),
             "totals": {key: totals[key] for key in _MAIL_BUCKETS},
             "total": sum(totals.values()),
+            "corrections": correction_stats.summary(self.db, user_id, start, end),
         }
 
     def _triggers(self, user_id, start, end, dates, day_of) -> dict[str, Any]:

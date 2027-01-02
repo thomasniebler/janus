@@ -54,6 +54,7 @@ def mail_before(db: Session, user: models.User, email_ids: list[int]) -> dict[st
                 "priority": email.priority.value if email.priority else None,
                 "confidence": confidence.value if confidence else None,
                 "corrected_at": email.corrected_at.isoformat() if email.corrected_at else None,
+                "corrected_from": email.corrected_from.value if email.corrected_from else None,
             }
         )
     return {"mails": mails, "rules": _rules(db, user.id)}
@@ -107,6 +108,7 @@ def _refile_mail(db: Session, user: models.User, payload: dict[str, Any]) -> Non
         email.priority = models.Priority(mail["priority"]) if mail["priority"] else None
         email.classification_confidence = models.ConfidenceLevel(mail["confidence"]) if mail["confidence"] else None
         email.corrected_at = datetime.fromisoformat(mail["corrected_at"]) if mail["corrected_at"] else None
+        email.corrected_from = models.Priority(mail["corrected_from"]) if mail.get("corrected_from") else None
     own = db.query(models.Rule).filter(models.Rule.user_id == user.id)
     new_rules = [int(rule_id) for rule_id in payload["new_rules"]]
     if new_rules:

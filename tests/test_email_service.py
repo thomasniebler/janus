@@ -196,6 +196,7 @@ def test_serialize_emails_skips_topic_badges_when_topic_tables_are_unavailable()
                 "notified": False,
                 "needs_reply": False,
                 "corrected_at": None,
+                "corrected_from": None,
                 "conversation_key": None,
                 "topics": [],
             }

@@ -8,6 +8,7 @@ import { ApprovalStatsCard } from '../components/features/stats/ApprovalStatsCar
 import { LlmUsageCard } from '../components/features/stats/LlmUsageCard';
 import { DailyBarChart, VIZ_STYLE, type DailySeries } from '../components/features/stats/DailyBarChart';
 import { percent } from '../components/features/stats/format';
+import { MailCorrectionTiles } from '../components/features/stats/MailCorrectionTiles';
 import { RunReliabilityTiles } from '../components/features/stats/RunReliabilityTiles';
 import { StatTile } from '../components/features/stats/StatTile';
 import { Badge } from '../components/ui/Badge';
@@ -128,6 +129,7 @@ const StatsPage: React.FC = () => {
                 series={MAIL_SERIES}
                 summary={`${data.mail.total} emails in ${days} days: ${data.mail.totals.important} important, ${data.mail.totals.digest} digest, ${data.mail.totals.ignore} ignored, ${data.mail.totals.spam} spam.`}
               />
+              <MailCorrectionTiles mail={data.mail} />
             </CardContent>
           </Card>
 

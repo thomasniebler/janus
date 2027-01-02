@@ -17,12 +17,28 @@ class MailDay(BaseModel):
     spam: int
 
 
+class MailCorrectionStats(BaseModel):
+    """How well mail was sorted, read from the user's corrections (``mail/correction_stats.py``)."""
+
+    #: Mail the user moved to another label than the one Janus chose.
+    corrected: int = 0
+    shown_as_important: int = 0
+    #: Shown as important, moved away by the user.
+    wrongly_shown: int = 0
+    #: Not shown as important, moved there by the user.
+    missed: int = 0
+    #: Best case, ``None`` without such mail: uncorrected mail counts as sorted right.
+    shown_rightly_rate: float | None = None
+    found_rate: float | None = None
+
+
 class MailStats(BaseModel):
     """Mail received in the range."""
 
     per_day: list[MailDay]
     totals: dict[str, int]
     total: int
+    corrections: MailCorrectionStats = MailCorrectionStats()
 
 
 class TriggerDay(BaseModel):
