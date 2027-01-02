@@ -19,7 +19,11 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """Upgrade schema; PostgreSQL keeps the status in an enum type, which learns the two new states."""
+    if op.get_bind().dialect.name == "postgresql":
+        with op.get_context().autocommit_block():
+            op.execute("ALTER TYPE agentmemorystatus ADD VALUE IF NOT EXISTS 'PROPOSED'")
+            op.execute("ALTER TYPE agentmemorystatus ADD VALUE IF NOT EXISTS 'DECLINED'")
     op.add_column("agent_memory_facts", sa.Column("proposed_from", sa.Text(), nullable=True))
 
 
