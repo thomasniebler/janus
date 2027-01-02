@@ -14,7 +14,7 @@ from janus.agent_toolboxes.common import build_common_tools
 from janus.agent_toolboxes.memory import build_memory_tools
 from janus.agent_toolboxes.shared import ToolContext
 from janus.character import CharacterConstitution
-from janus.services import knowledge_extraction, memory_curation, memory_review, memory_sorting
+from janus.services import knowledge_extraction, memory_curation, memory_proposals, memory_review, memory_sorting
 from janus.services.memory_curation import INDEX_MAX_FACTS, REVIEW_STABLE, REVIEW_VOLATILE
 from janus.services.memory_service import MemoryService
 from janus.time_utils import utcnow
@@ -263,7 +263,7 @@ def test_usage_counts_against_the_shared_month(db, world, fake_llm):
 
 
 def test_merging_keeps_what_the_review_learned(db, world, fake_llm):
-    """A merged fact keeps the sources' conversation, confirmation, quotes, promotion and pin."""
+    """The review proposes the merge; once accepted, the fact keeps the sources' conversation, quotes and pin."""
     first = db.get(models.AgentMemoryFact, world["fact"].id)
     second = _agent_fact(db, world["user"], world["conversation"], "Mia swims on Tuesday afternoons")
     for row, quote in ((first, "swimming every Tuesday"), (second, "Mia's swimming on Tuesdays")):
@@ -275,7 +275,9 @@ def test_merging_keeps_what_the_review_learned(db, world, fake_llm):
     ]
     summary = memory_review.run_review(db, world["user"].id, None)
     merged = db.query(models.AgentMemoryFact).filter_by(source=models.AgentMemorySource.COMPACTION).one()
-    assert (summary.merged, summary.archived_by_merge) == (1, 2)
+    assert (summary.merges_proposed, summary.merged, merged.status) == (1, 0, models.AgentMemoryStatus.PROPOSED)
+    assert memory_proposals.answer(db, world["user"].id, merged.id, accept=True).id == merged.id
+    assert {first.status, second.status} == {models.AgentMemoryStatus.ARCHIVED}
     assert merged.verification == CONFIRMED and merged.pin == "pinned"
     assert merged.source_conversation_id == world["conversation"].id
     assert "swimming every Tuesday" in merged.evidence_quote

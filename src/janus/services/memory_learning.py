@@ -9,7 +9,8 @@ own memory instructions), and marks each chat as read up to its last change
 A fact counts only with a verbatim quote from the user's own messages, so text Janus merely read
 to the user (a mail, a web page) cannot plant one. Replies with a safety notice are left out.
 A job or a wish about one piece of work is the user's own words too, so the model labels each entry by
-``WHAT_IS_A_FACT`` and ``_store`` drops the one-offs. What matters for one topic only becomes a note there.
+``WHAT_IS_A_FACT`` and ``_store`` drops the one-offs. What matters for one topic only becomes a note there, and
+what the model cannot tell from a one-off is asked of the user (``memory_proposals``) instead of guessed.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from janus import models, prompt_injection
-from janus.services import topic_notes
+from janus.services import memory_proposals, topic_notes
 from janus.services.character_service import get_memory_instructions
 from janus.services.memory_curation import verbatim_quote
 from janus.services.memory_service import MemoryService
@@ -42,6 +43,8 @@ KNOWN_FACTS = 60
 ONE_OFF = "one-off"
 #: The label of an entry that matters for one topic only; it becomes a note there.
 TOPIC_NOTE = "topic"
+#: The label of an entry the model cannot tell from a one-off; the user is asked (``memory_proposals``).
+UNSURE = "unsure"
 #: What separates a fact from a topic note and a one-off; holds whatever the user's own memory instructions say.
 WHAT_IS_A_FACT = """A fact describes someone or something, not one piece of work. The test: would it still help in an
 entirely different conversation in half a year?
@@ -68,8 +71,11 @@ Rules for what is worth remembering:
 {rules}
 
 {what_is_a_fact}
-Label each entry with "kind": "fact", "topic" or "one-off". An entry the user explicitly asked Janus to remember is
-never a "one-off". For "topic", also give "topic": the id of the topic below it belongs to, or, only when none fits, a
+Label each entry with "kind": "fact", "topic", "one-off" or "unsure". An entry the user explicitly asked Janus to
+remember is never a "one-off". Use "unsure" only when the words could be a standing rule or preference as well as a
+wish about this one piece of work, and nothing in the chat settles it ("keep it short", "no meetings before ten");
+the owner is then asked. Do not use it to avoid deciding: most entries are clearly one or the other. For "topic",
+also give "topic": the id of the topic below it belongs to, or, only when none fits, a
 short title for the subject, such as "Trip to Ruhpolding".
 
 The owner's topics (id, title):
@@ -175,20 +181,37 @@ def build_prompt(db: Session, user_id: int, messages: list[tuple[str, str]], top
     )
 
 
-def _store(db: Session, chat: models.Conversation, answer: dict | None, messages: list[tuple[str, str]]) -> int:
-    """Store the answer's facts and topic notes that quote the user and are no one-off; returns how many."""
+def _store(
+    db: Session, chat: models.Conversation, answer: dict | None, messages: list[tuple[str, str]], may_ask: int
+) -> tuple[int, int]:
+    """Store the answer's facts and topic notes that quote the user and are no one-off.
+
+    Returns how many were stored and how many the user is asked about (at most ``may_ask``; the rest are dropped,
+    as a one-off would be).
+    """
     facts = answer.get("facts") if isinstance(answer, dict) else None
     said = "\n".join(text for speaker, text in messages if speaker == "USER")
-    stored = 0
+    stored = asked = 0
     for fact in facts if isinstance(facts, list) else []:
         if stored == FACTS_PER_CHAT:
             break
-        if not isinstance(fact, dict) or verbatim_quote(fact.get("quote"), said) is None:
-            continue
-        if fact.get("kind") == ONE_OFF:
+        quote = verbatim_quote(fact.get("quote"), said) if isinstance(fact, dict) else None
+        if quote is None or fact.get("kind") == ONE_OFF:
             continue
         summary, detail = fact.get("summary"), fact.get("detail")
         if not isinstance(summary, str) or not summary.strip():
+            continue
+        if fact.get("kind") == UNSURE:
+            if asked < may_ask and memory_proposals.suggest_fact(
+                db,
+                user_id=chat.user_id,
+                summary=summary,
+                detail=detail if isinstance(detail, str) else None,
+                quote=quote,
+                conversation_id=chat.id,
+            ):
+                db.commit()
+                asked += 1
             continue
         if fact.get("kind") == TOPIC_NOTE:
             stored += _note(db, chat, fact.get("topic"), summary, detail)
@@ -201,7 +224,7 @@ def _store(db: Session, chat: models.Conversation, answer: dict | None, messages
             conversation_id=chat.id,
         )
         stored += 1
-    return stored
+    return stored, asked
 
 
 def _note(db: Session, chat: models.Conversation, target: object, summary: str, detail: object) -> int:
@@ -232,13 +255,13 @@ def learn(
     now: datetime,
     allows: Callable[[str], bool],
     ask: Callable[[str], dict | None],
-) -> tuple[int, int, int]:
-    """Read the pending chats; returns ``(chats read, facts stored, chats left)``. Commits.
+) -> tuple[int, int, int, int]:
+    """Read the pending chats; returns ``(chats read, facts stored, chats left, entries asked about)``. Commits.
 
     ``allows`` answers whether the budget covers a prompt, ``ask`` returns the model's JSON.
     """
     pending = pending_chats(db, user_id, now)
-    read = stored = 0
+    read = stored = asked = 0
     for chat in pending[:CHATS_PER_RUN]:
         chat_id, up_to = chat.id, chat.updated_at
         messages = _newest_part(_new_messages(db, chat))
@@ -246,7 +269,8 @@ def learn(
             prompt = build_prompt(db, user_id, messages, chat.topic_id)
             if not allows(prompt):
                 break
-            stored += _store(db, chat, ask(prompt), messages)
+            kept, unsure = _store(db, chat, ask(prompt), messages, memory_proposals.ASKED_PER_RUN - asked)
+            stored, asked = stored + kept, asked + unsure
         _mark_read(db, chat_id, up_to)
         read += 1
-    return read, stored, len(pending) - read
+    return read, stored, len(pending) - read, asked
