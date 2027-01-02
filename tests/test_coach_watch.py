@@ -10,17 +10,14 @@ from coach_fixtures import at, drive, runner, sheet_values, weekly_values  # noq
 from janus import config, models, security
 from janus.agent_toolboxes.coaches import build_coach_tools
 from janus.agent_toolboxes.shared import ToolContext
+from janus.coaches import questions as coach_questions
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import service as coach_service
+from janus.coaches import status as coach_status
+from janus.coaches import watch as coach_watch
+from janus.coaches.service import CoachError
 from janus.connectors import polar
-from janus.services import (
-    coach_questions,
-    coach_rhythm,
-    coach_service,
-    coach_status,
-    coach_watch,
-    user_deletion,
-    watch_service,
-)
-from janus.services.coach_service import CoachError
+from janus.services import user_deletion, watch_service
 
 PASSWORD = "correct horse battery"
 

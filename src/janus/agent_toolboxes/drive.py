@@ -16,8 +16,9 @@ from langchain_core.tools import BaseTool, tool
 
 from janus.agent_toolboxes.artifacts import keep_file
 from janus.agent_toolboxes.shared import ToolContext, clamp_limit
+from janus.coaches import sheet as coach_sheet
 from janus.connectors.google_drive import DOCUMENT_MIME, SPREADSHEET_MIME, GoogleDriveError
-from janus.services import coach_sheet, drive_service, drive_write_service
+from janus.services import drive_service, drive_write_service
 from janus.tool_registry import ToolRegistryEntry
 
 DRIVE_TOOL_ID = "drive"

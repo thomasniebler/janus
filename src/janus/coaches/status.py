@@ -8,22 +8,18 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rhythm as coach_rhythm
+from janus.coaches import rules as coach_rules
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.coaches import watch as coach_watch
+from janus.coaches.changes import checkins
+from janus.coaches.plan import PlanWeek
+from janus.coaches.service import SHEET, naive
+from janus.coaches.watch import DayRun
 from janus.schemas import coaches as schemas
-from janus.services import (
-    coach_definitions,
-    coach_rhythm,
-    coach_rules,
-    coach_service,
-    coach_sheet,
-    coach_watch,
-    drive_service,
-    oauth_connection_service,
-    watch_service,
-)
-from janus.services.coach_changes import checkins
-from janus.services.coach_plan import PlanWeek
-from janus.services.coach_service import SHEET, naive
-from janus.services.coach_watch import DayRun
+from janus.services import drive_service, oauth_connection_service, watch_service
 
 RECENT_REVIEWS = 8
 RECENT_CHANGES = 20

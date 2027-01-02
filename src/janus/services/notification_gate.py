@@ -19,8 +19,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches.setup import owner_timezone
 from janus.services import push_preferences
-from janus.services.coach_setup import owner_timezone
 from janus.services.conversation_service import ConversationService, JanusConversationError
 from janus.time_utils import to_naive_utc, utcnow
 

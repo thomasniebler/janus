@@ -16,6 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import questions as coach_questions
 from janus.schemas.topics import TopicRef
 from janus.schemas.waiting import (
     ApprovalDetail,
@@ -25,14 +26,7 @@ from janus.schemas.waiting import (
     WaitingItem,
     WaitingKind,
 )
-from janus.services import (
-    a2a_peer_questions,
-    chat_approvals,
-    coach_questions,
-    mail_cards,
-    memory_aging,
-    memory_proposals,
-)
+from janus.services import a2a_peer_questions, chat_approvals, mail_cards, memory_aging, memory_proposals
 from janus.services import vacation_service as vacations
 from janus.services.chat_questions import REPLIES
 from janus.services.local_planner_service import LocalPlannerService

@@ -173,6 +173,7 @@ source_modules = [
   "janus.cli_microsoft",
   "janus.cli_service",
   "janus.cli_update",
+  "janus.coaches",
   "janus.config",
   "janus.connectors",
   "janus.database",
@@ -271,6 +272,7 @@ forbidden_modules = [
   "janus.llm_service",
   "janus.runtime_adapter",
   "janus.runtime_trigger_handler",
+  "janus.coaches",
   "janus.services",
   "janus.trigger_runtime",
   "janus.unattended_execution",
@@ -319,7 +321,7 @@ ignore_imports = [
   "janus.services.tool_approval -> janus.runtime_adapter"
 ]
 name = "Services do not reach into the agent toolboxes or the runtime"
-source_modules = ["janus.services"]
+source_modules = ["janus.coaches", "janus.services"]
 type = "forbidden"
 
 [[tool.importlinter.contracts]]
@@ -331,6 +333,7 @@ forbidden_modules = [
   "janus.delegation_runtime",
   "janus.runtime_adapter",
   "janus.runtime_trigger_handler",
+  "janus.coaches",
   "janus.services",
   "janus.tool_registry",
   "janus.trigger_runtime",

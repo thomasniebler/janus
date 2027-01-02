@@ -83,7 +83,7 @@ class CoachCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80, pattern=r"\S")
     goal: str | None = Field(default=None, max_length=300)
     goal_date: date | None = None
-    #: A key of ``services/coach_definitions.DEFINITIONS``.
+    #: A key of ``coaches/definitions.DEFINITIONS``.
     kind: str = Field(default="training", min_length=1, max_length=20)
     source: Literal["sheet", "weekly"]
     unit: str = Field(default="min", min_length=1, max_length=20)

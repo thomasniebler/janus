@@ -22,14 +22,14 @@ class Coach(database.Base):
     goal = Column(String(300), nullable=True)
     goal_date = Column(Date, nullable=True)
     status = Column(String(20), default="active", server_default="active", nullable=False)
-    #: Which kind of coach this is: a key of ``services/coach_definitions.DEFINITIONS``.
+    #: Which kind of coach this is: a key of ``coaches/definitions.DEFINITIONS``.
     kind = Column(String(20), default="training", server_default="training", nullable=False)
     source = Column(String(20), nullable=False)
     unit = Column(String(20), default="min", server_default="min", nullable=False)
     #: ``weekly`` only: how many units a week, and how long one is.
     weekly_units = Column(Integer, nullable=True)
     unit_amount = Column(Float, nullable=True)
-    #: ``sheet`` only: the spreadsheet, its tab and the columns the coach uses (``services/coach_plan.py``).
+    #: ``sheet`` only: the spreadsheet, its tab and the columns the coach uses (``coaches/plan.py``).
     sheet_id = Column(String(200), nullable=True)
     sheet_title = Column(String(300), nullable=True)
     sheet_tab = Column(String(200), nullable=True)
@@ -47,7 +47,7 @@ class Coach(database.Base):
     #: The sports taken from the owner's watch: never asked (``None``), not wanted (empty), or which ones count
     #: (``services/watch_service.py``).
     watch_sports = Column(JSON, nullable=True)
-    #: Limits of the traffic light, see ``services/coach_rules.py``.
+    #: Limits of the traffic light, see ``coaches/rules.py``.
     rules = Column(JSON, nullable=True)
     #: Set while new complaints hold the plan back.
     on_hold_since = Column(Date, nullable=True)

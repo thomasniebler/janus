@@ -2,8 +2,8 @@
 
 :func:`run_due` runs with every poll of the trigger worker. It asks at most one question per coach and day, and
 none while the owner is away. Answers are stored as they are and never cost a model call. After the last day of
-a week :mod:`janus.services.coach_rules` judges it, and a yellow or red week shortens the next one.
-With a watch, :mod:`janus.services.coach_watch` fills in the amounts first.
+a week :mod:`janus.coaches.rules` judges it, and a yellow or red week shortens the next one.
+With a watch, :mod:`janus.coaches.watch` fills in the amounts first.
 """
 
 from __future__ import annotations
@@ -16,21 +16,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import models
-from janus.services import (
-    coach_changes,
-    coach_definitions,
-    coach_rules,
-    coach_service,
-    coach_sheet,
-    coach_watch,
-    vacation_service,
-    watch_service,
-)
-from janus.services.coach_changes import checkins, shorten_next_week, write_reports
-from janus.services.coach_plan import PlanWeek
-from janus.services.coach_rules import DayFacts
-from janus.services.coach_service import ANSWERED, MEASURED, OPEN, UNIT, CoachError, naive, review_of
-from janus.services.coach_sheet import SheetError
+from janus.coaches import changes as coach_changes
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rules as coach_rules
+from janus.coaches import service as coach_service
+from janus.coaches import sheet as coach_sheet
+from janus.coaches import watch as coach_watch
+from janus.coaches.changes import checkins, shorten_next_week, write_reports
+from janus.coaches.plan import PlanWeek
+from janus.coaches.rules import DayFacts
+from janus.coaches.service import ANSWERED, MEASURED, OPEN, UNIT, CoachError, naive, review_of
+from janus.coaches.sheet import SheetError
+from janus.services import vacation_service, watch_service
 
 logger = logging.getLogger(__name__)
 

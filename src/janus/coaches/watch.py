@@ -13,11 +13,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from janus import models
+from janus.coaches import definitions as coach_definitions
+from janus.coaches import rules as coach_rules
+from janus.coaches import service as coach_service
+from janus.coaches.changes import checkins, write_reports
+from janus.coaches.plan import PlanWeek
+from janus.coaches.service import ANSWERED, MEASURED, SHEET, UNIT, CoachError, naive, review_of
 from janus.connectors import polar
-from janus.services import coach_definitions, coach_rules, coach_service, watch_service
-from janus.services.coach_changes import checkins, write_reports
-from janus.services.coach_plan import PlanWeek
-from janus.services.coach_service import ANSWERED, MEASURED, SHEET, UNIT, CoachError, naive, review_of
+from janus.services import watch_service
 
 #: The units a watch can measure.
 MINUTES = "min"
