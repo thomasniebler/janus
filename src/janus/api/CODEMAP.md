@@ -12,6 +12,7 @@ Each router delegates to the like-named service in `../services/` (`memory.py` -
 | `chat_handovers.py` | `../services/thread_handovers.py`, `../services/thread_todos.py` |
 | `a2a_peers.py` | `../a2a_server.py`, `../a2a_peer_runtime.py`, `../services/a2a_peer_service.py` (A2A server: peers, token, card, JSON-RPC) |
 | `planner*.py` | `../planner_service.py`, `../services/planner_*.py`, `../connectors/` |
+| `mcp_server.py` | `../services/mcp_server.py` (Janus as an MCP server: both protocol eras), `../services/mcp_server_tools.py` (its three read-only tools) |
 | `capture.py` | `../services/task_capture.py` (tasks from a phone, by device token) |
 | `history.py` | `../services/history_timeline.py` |
 | `coaches.py` | `../services/coach_service.py`, `../services/coach_rhythm.py` |

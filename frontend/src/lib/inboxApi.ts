@@ -3,14 +3,14 @@ import api from './httpClient';
 import { parseResponse, type Parsed } from './apiValidation';
 
 /** What a token opens: the action inbox, or adding tasks. Never both. */
-export type DeviceTokenScope = 'inbox' | 'tasks';
+export type DeviceTokenScope = 'inbox' | 'tasks' | 'mcp';
 
 /** A device token without its secret. */
 const deviceTokenSchema = z.looseObject({
   id: z.number(),
   name: z.string(),
   token_prefix: z.string(),
-  scope: z.enum(['inbox', 'tasks']).default('inbox'),
+  scope: z.enum(['inbox', 'tasks', 'mcp']).default('inbox'),
   created_at: z.string(),
   last_used_at: z.string().nullable().default(null),
 });
