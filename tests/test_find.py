@@ -74,15 +74,18 @@ def test_a_stranger_finds_nothing_of_the_user(db, user):
 def test_a_source_that_fails_or_comes_too_late_is_named(db, user, monkeypatch):
     """The answer says what was not searched instead of looking complete."""
 
+    now = [0.0]
+
     def broken(db, user_id, query, limit):
+        now[0] = 99.0
         raise OperationalError("select", {}, Exception("locked"))
 
     def slow(db, user_id, query, limit):
         pytest.fail("there was no time left for this source")
 
     catalog = {"mail": find.SOURCES["mail"], "memory": broken, "knowledge": slow}
-    clock = iter([0.0, 0.0, 1.0, 99.0])
-    monkeypatch.setattr(find.time, "monotonic", lambda: next(clock))
+    # The clock is the process's own, so it answers any caller: the time moves with what happened, not per call.
+    monkeypatch.setattr(find.time, "monotonic", lambda: now[0])
 
     result = find.find(db, user.id, "daycare", catalog=catalog, budget=8.0)
 
