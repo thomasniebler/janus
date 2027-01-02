@@ -1,8 +1,12 @@
 """Schemas for the system status overview API."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
+
+#: How a service or one of its components is doing.
+Health = Literal["operational", "degraded", "outage", "unknown"]
 
 
 class StatusComponent(BaseModel):
@@ -10,7 +14,7 @@ class StatusComponent(BaseModel):
 
     id: str
     name: str
-    status: str
+    status: Health
     message: str
     updated_at: datetime | None = None
     subtitle: str | None = None
@@ -21,7 +25,7 @@ class StatusService(BaseModel):
 
     id: str
     name: str
-    status: str
+    status: Health
     summary: str
     updated_at: datetime | None = None
     components: list[StatusComponent]
@@ -56,7 +60,7 @@ class StatusIncident(BaseModel):
 
     id: int
     timestamp: datetime
-    status: str
+    status: Literal["degraded", "outage", "resolved"]
     title: str
     message: str
     service_id: str
@@ -67,7 +71,7 @@ class StatusIncident(BaseModel):
 class StatusOverview(BaseModel):
     """The full payload used by the status overview page."""
 
-    overall_status: str
+    overall_status: Health
     overall_message: str
     generated_at: datetime
     services: list[StatusService]

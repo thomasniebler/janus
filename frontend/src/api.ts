@@ -542,8 +542,7 @@ export const docsApi = {
 };
 
 export const statusApi = {
-  getSummary: () =>
-    parseResponse(schemas.statusOverviewSchema)(api.get('/api/status/summary')) as Promise<{ data: StatusOverview }>,
+  getSummary: (): Parsed<StatusOverview> => parseResponse(schemas.statusOverviewSchema)(api.get('/api/status/summary')),
   getHealth: () => parseResponse(schemas.healthSchema)(api.get('/api/status/health')),
   /** The running version and the release notes after `since` (the last version the user saw). */
   getVersion: (since?: string | null) =>

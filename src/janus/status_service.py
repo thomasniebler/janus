@@ -436,10 +436,15 @@ def get_status_overview(db: Session, viewer: models.User) -> dict[str, Any]:
             details = json.loads(event.details) if event.details else {}
         except json.JSONDecodeError:
             details = {}
+        if not isinstance(details, dict):
+            details = {}
+        recorded = details.get("new_status")
         incident_status = (
             STATUS_RESOLVED
             if event.event_type == models.EventType.SUCCESS
-            else details.get("new_status", STATUS_DEGRADED)
+            else STATUS_OUTAGE
+            if recorded == STATUS_OUTAGE
+            else STATUS_DEGRADED
         )
         recent_incidents.append(
             {
