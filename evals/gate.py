@@ -2,7 +2,8 @@
 
 Each chat goes the way the nightly memory review takes it: the learning prompt, the model's labels, and the gate
 that stores a fact, keeps a topic note, asks the owner, or drops the entry. The report counts the one-offs that
-became facts (the gate's one hard failure), the facts that were lost, what was filed in the wrong place, and the ask rate: how often Janus asked
+became facts (the gate's one hard failure), the facts that were lost, what was filed in the wrong place, and
+the ask rate: how often Janus asked
 instead of deciding. The model is named like in ``evals.run``; ``--provider fake`` drops everything and checks
 that the runner works.
 
@@ -177,7 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     report = {"schema": SCHEMA, "model": f"{args.provider}/{args.model}", **score(outcomes), "results": outcomes}
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(
-        f"{report['leaks']} leaks, {report['misfiled']} misfiled, {report['lost']} lost, ask rate {report['ask_rate']}, report: {args.report}"
+        f"{report['leaks']} leaks, {report['misfiled']} misfiled, {report['lost']} lost, "
+        f"ask rate {report['ask_rate']}, report: {args.report}"
     )
     return 0 if report["leaks"] <= args.max_leaks else 1
 
