@@ -54,7 +54,7 @@ test('a run from a Polar watch is filled in, rated, taken back, and the watch di
 
   // The evening comes: the minutes are already there, so only the feeling is asked.
   await runBackendPython(
-    'from datetime import datetime\nfrom janus.services import coach_rhythm\ncoach_rhythm.run_due(db, datetime.fromisoformat(args[0]))\nprint("{}")\n',
+    'from datetime import datetime\nfrom janus.coaches import rhythm as coach_rhythm\ncoach_rhythm.run_due(db, datetime.fromisoformat(args[0]))\nprint("{}")\n',
     [`${today()}T23:00:00`],
     { as: account.username },
   );

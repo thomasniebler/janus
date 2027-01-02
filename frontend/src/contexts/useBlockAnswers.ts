@@ -16,11 +16,19 @@ const withAnswer = (blockId: string, answer: string | null) => (previous: ChatMe
     hasBlock(message, blockId) ? { ...message, questionAnswers: { ...message.questionAnswers, [blockId]: answer } } : message
   );
 
+/** The answers given in this tab, by block: a transcript loaded while one is on its way must not reopen it. */
+export type SettledAnswers = Map<string, string | null>;
+
+/** `messages` with every answer given in this tab shown as settled. */
+export const withSettled = (settled: SettledAnswers, messages: ChatMessage[]): ChatMessage[] =>
+  [...settled].reduce((shown, [blockId, answer]) => withAnswer(blockId, answer)(shown), messages);
+
 /** Answers or skips a question of the shown conversation and shows it as settled. */
 const useQuestionAnswer = (
   conversationId: number | null,
   sendText: (text: string, options?: SendOptions) => boolean,
-  setMessages: SetMessages
+  setMessages: SetMessages,
+  onSettled?: (blockId: string, answer: string | null) => void
 ) =>
   useCallback(
     async (block: RepliesUIBlock, option: number | null) => {
@@ -37,10 +45,12 @@ const useQuestionAnswer = (
         // The message is the answer; that the button keeps it as well is a courtesy to the next reload.
         keep().catch(() => undefined);
       }
-      setMessages(withAnswer(block.id, option === null ? null : block.options[option]));
+      const answer = option === null ? null : block.options[option];
+      onSettled?.(block.id, answer);
+      setMessages(withAnswer(block.id, answer));
       return true;
     },
-    [conversationId, sendText, setMessages]
+    [conversationId, sendText, setMessages, onSettled]
   );
 
 /** Sends or skips the reply on a mail card of the shown conversation; resolves to what went wrong, or null. */
@@ -63,9 +73,10 @@ const useMailAnswer = (conversationId: number | null, setMessages: SetMessages) 
 export const useBlockAnswers = (
   conversationId: number | null,
   sendText: (text: string, options?: SendOptions) => boolean,
-  setMessages: SetMessages
+  setMessages: SetMessages,
+  onSettled?: (blockId: string, answer: string | null) => void
 ) => {
-  const answerQuestion = useQuestionAnswer(conversationId, sendText, setMessages);
+  const answerQuestion = useQuestionAnswer(conversationId, sendText, setMessages, onSettled);
   const answerMail = useMailAnswer(conversationId, setMessages);
   return useMemo(() => ({ answerQuestion, answerMail }), [answerQuestion, answerMail]);
 };
