@@ -207,6 +207,7 @@ class PlannerService:
                 if changed and not baseline:
                     pending.append(PendingPlannerEvent(TriggerEvent.PLANNER_CALENDAR_EVENT_CHANGED, existing, changed))
                 planner_trigger_events.apply(existing, event_data, CALENDAR_EVENT_FIELDS)
+                existing.all_day = bool(event_data.get("all_day"))  # not news by itself, so it starts no automation
                 if changed:
                     self._log_item(f"Updated event: {event_data['summary']}", account, existing.external_id)
             else:
@@ -217,6 +218,7 @@ class PlannerService:
                     start_time=event_data["start_time"],
                     end_time=event_data["end_time"],
                     location=event_data.get("location"),
+                    all_day=bool(event_data.get("all_day")),
                 )
                 self.db.add(new_event)
                 if not baseline and not self._is_calendar_baseline(account, new_event.external_id):

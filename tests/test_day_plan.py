@@ -6,7 +6,9 @@ from zoneinfo import ZoneInfo
 from test_mail_conversations import _item, account, user  # noqa: F401 - fixtures
 
 from janus import models
+from janus.connectors import google
 from janus.mail import sent
+from janus.planner_service import PlannerService
 from janus.services import day_plan
 from janus.services.local_planner_service import LocalPlannerService
 from janus.time_utils import utcnow
@@ -170,3 +172,64 @@ def test_quoted_text_old_promises_and_plain_mail_offer_nothing(db, account):  # 
     sent.record(db, account, _item("<old@me>", days_ago=20, body="I'll send you the figures tomorrow."))
     sent.record(db, account, _item("<plain@me>", days_ago=0, body="Does Tuesday work?"))
     assert _suggestions(db) == []
+
+
+def test_an_all_day_event_of_a_connected_calendar_leaves_the_day_free(db, user):  # noqa: F811
+    """A synced all-day event took the whole working day, so Plan my day found no free time before 18:00."""
+    _task(db, user, "Tax papers", due_at=_at(17))
+    calendar = models.PlannerAccount(
+        name="Google Calendar", provider=models.Provider.GOOGLE_CALENDAR, token="x", user_id=user.id, is_active=True
+    )
+    db.add(calendar)
+    db.commit()
+    fetched = [
+        google.event_data("primary", {"id": event_id, "summary": event_id, "start": start, "end": end})
+        for event_id, start, end in (
+            ("birthday", {"date": "2027-01-06"}, {"date": "2027-01-07"}),
+            (
+                "stand-up",
+                {"dateTime": "2027-01-06T09:30:00+01:00"},
+                {"dateTime": "2027-01-06T10:00:00+01:00"},
+            ),
+        )
+    ]
+    sync = PlannerService(db)
+    sync._sync_events(calendar, fetched, [])  # noqa: SLF001 - the storing step, without a fake Google
+    db.commit()
+
+    plan = day_plan.propose(db, user.id, BERLIN, now=NOW)
+
+    assert _blocks(plan) == [("Time for: Tax papers", "10:15-11:00")]
+    assert plan.without_room == 0
+
+
+def test_a_synced_event_that_was_stored_as_timed_becomes_all_day_without_news(db, user):  # noqa: F811
+    """The next sync corrects a stored row; that alone is no change an automation should hear of."""
+    calendar = models.PlannerAccount(
+        name="Outlook",
+        provider=models.Provider.MICROSOFT_CALENDAR,
+        token="x",
+        user_id=user.id,
+        is_active=True,
+        last_sync_at=utcnow(),
+    )
+    db.add(calendar)
+    db.flush()
+    start, end = _at(0), _at(0, day=7)
+    row = models.CalendarEvent(
+        planner_account_id=calendar.id,
+        external_id="c:1",
+        summary="Holiday",
+        start_time=start,
+        end_time=end,
+        location="",
+    )
+    db.add(row)
+    db.commit()
+    data = {"external_id": "c:1", "summary": "Holiday", "start_time": start, "end_time": end, "location": ""}
+    pending: list = []
+
+    PlannerService(db)._sync_events(calendar, [{**data, "all_day": True}], pending)  # noqa: SLF001
+
+    assert row.all_day is True
+    assert pending == []
