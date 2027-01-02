@@ -9,6 +9,8 @@ import { memoryApi } from '../../../api';
 import { AboutYou } from './AboutYou';
 import { aged, fact, learned } from './factFixtures';
 
+// The proposals card asks for its own list.
+vi.mock('../../../lib/memoryProposalsApi', () => ({ memoryProposalsKey: ['memory-facts', 'proposals'], memoryProposalsApi: { list: vi.fn(async () => ({ data: [] })), answer: vi.fn() } }));
 vi.mock('../../../api', async (importOriginal) => {
   const { mockApiModule } = await import('../../../test/apiMock');
   return mockApiModule(importOriginal);

@@ -25,7 +25,14 @@ from janus.schemas.waiting import (
     WaitingItem,
     WaitingKind,
 )
-from janus.services import a2a_peer_questions, chat_approvals, coach_questions, mail_cards, memory_aging
+from janus.services import (
+    a2a_peer_questions,
+    chat_approvals,
+    coach_questions,
+    mail_cards,
+    memory_aging,
+    memory_proposals,
+)
 from janus.services import vacation_service as vacations
 from janus.services.chat_questions import REPLIES
 from janus.services.local_planner_service import LocalPlannerService
@@ -336,6 +343,22 @@ def _memory_checks(db: Session, user: models.User, _asked_in: Collection[int]) -
     ]
 
 
+def _memory_questions(db: Session, user: models.User, _asked_in: Collection[int]) -> list[Question]:
+    return [
+        Question(
+            _item(
+                "memory_question",
+                fact.id,
+                f"Should I remember this? {fact.summary}",
+                f'You said: "{fact.evidence_quote}"' if fact.evidence_quote else None,
+                created_at=fact.created_at,
+                open_url="/memory",
+            )
+        )
+        for fact in memory_proposals.open_questions(db, user.id)
+    ]
+
+
 def _dismiss_vacation(db: Session, user: models.User, item_id: int) -> bool:
     period = vacations.get_owned(db, user.id, item_id)
     if period is None or period.status != vacations.PROPOSED:
@@ -376,5 +399,6 @@ register(
 )
 # Last: nothing stands still for it.
 register(QuestionSource("memory_check", _memory_checks))
+register(QuestionSource("memory_question", _memory_questions))
 
 __all__ = ["PER_SOURCE_LIMIT", "QUESTION_WINDOW", "SUMMARY_CHARS", "TITLE_CHARS", "clean_text", "open_questions"]

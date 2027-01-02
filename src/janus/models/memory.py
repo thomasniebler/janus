@@ -54,6 +54,8 @@ class AgentMemoryFact(database.Base):
     user_confirmed_at = Column(DateTime, nullable=True)
     #: Since when Janus asks whether the fact is still true (``memory_aging``); cleared by the user's answer.
     confirm_asked_at = Column(DateTime, nullable=True)
+    #: For a merge the memory review proposed: the ids of the facts it would replace, as sorted JSON.
+    proposed_from = Column(Text, nullable=True)
 
     user = relationship("User")
     compacted_into = relationship("AgentMemoryFact", remote_side=[id])

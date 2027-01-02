@@ -9,7 +9,8 @@ model (or the definition's model) within the monthly token budget shared with kn
 2. **Verify** up to ``FACTS_PER_RUN`` due facts Janus wrote against their source conversation, the ground truth:
    ``confirmed``, ``corrected`` (rewritten), ``contradicted`` (archived) or ``unsupported`` (never promoted).
    Evidence must be a verbatim quote of the transcript, or the verdict counts as ``unsupported``.
-3. **Merge** overlapping facts when some changed in the last day (``memory_curation.apply_compactions``).
+3. **Propose merges** of overlapping facts when some changed in the last day; the user decides
+   (``memory_proposals``).
 4. **Promote** the confirmed facts every session should know (``memory_curation.index_facts``); pins win.
 5. **Sort** new facts into the groups of the Memory page (``memory_sorting``).
 6. **Suggest skills** for what the user keeps asking for (``skill_proposer``).
@@ -33,6 +34,7 @@ from janus.services import (
     llm_messages,
     memory_aging,
     memory_learning,
+    memory_proposals,
     memory_screening,
     memory_sorting,
     skill_proposer,
@@ -329,8 +331,9 @@ def _verify(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary, no
 
 
 def _merge(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary, now) -> None:
-    """Merge overlapping facts Janus wrote; the user's own facts are never merged away unasked."""
+    """Propose merges of overlapping facts Janus wrote; the user's own facts are never offered."""
     fact = models.AgentMemoryFact
+    taken, _offered = memory_proposals.waiting(db, user_id)
     active = list(
         db.scalars(
             select(fact)
@@ -339,6 +342,7 @@ def _merge(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary, now
                 fact.status == models.AgentMemoryStatus.ACTIVE,
                 fact.source != models.AgentMemorySource.USER,
                 ~_user_confirmed(),
+                fact.id.not_in(taken),
             )
             .order_by(fact.updated_at.desc(), fact.created_at.desc())
             .limit(MERGE_FACTS)
@@ -354,10 +358,14 @@ def _merge(db: Session, user_id: int, calls: _Calls, summary: ReviewSummary, now
     suggestions = service.suggest_memory_compactions(active)
     # suggest_memory_compactions reports no usage: record the estimate so the budget still counts the call.
     budget.record_usage(db, user_id, len(estimate_prompt) // budget.CHARS_PER_TOKEN, 0)
-    # Merged facts are embedded by the knowledge-index sweep, as after an on-demand compaction.
-    created, archived = apply_compactions(db, user_id, active, suggestions)
+    summary.merges_proposed, _none = apply_compactions(
+        db,
+        user_id,
+        active,
+        suggestions,
+        lambda sources, merged: memory_proposals.propose_merge(db, user_id, sources, merged),
+    )
     db.commit()
-    summary.merged, summary.archived_by_merge = created, archived
 
 
 def _naive(value):
@@ -443,7 +451,7 @@ def run_review(db: Session, user_id: int, definition: models.TriggerDefinition |
     summary = ReviewSummary()
     calls = _Calls(db, user_id, definition)
     now = utcnow().replace(tzinfo=None)
-    summary.chats_read, summary.learned, summary.chats_left = memory_learning.learn(
+    summary.chats_read, summary.learned, summary.chats_left, summary.unsure = memory_learning.learn(
         db, user_id, now, calls.allows, calls.json
     )
     if not calls.budget_reached:

@@ -19,6 +19,7 @@ const ICONS: Record<WaitingItem['kind'], LucideIcon> = {
   trigger_proposal: Zap,
   vacation_proposal: Palmtree,
   memory_check: Brain,
+  memory_question: Brain,
 };
 
 const MUTED = 'text-gray-600 dark:text-gray-300 uiv2:text-v2-text-muted uiv4:text-v4-ink-muted uiv5:text-v5-muted';

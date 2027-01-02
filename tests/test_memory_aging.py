@@ -116,7 +116,7 @@ def test_the_memory_review_asks_and_says_so(db, user, monkeypatch):
     _fact(db, user, "Works at the harbour")
     for step in ("memory_learning.learn", "memory_screening.screen_facts", "memory_sorting.sort_facts"):
         module, name = step.split(".")
-        empty = (0, 0, 0) if name == "learn" else ((0, 0) if name == "screen_facts" else 0)
+        empty = (0, 0, 0, 0) if name == "learn" else ((0, 0) if name == "screen_facts" else 0)
         monkeypatch.setattr(getattr(memory_review, module), name, lambda *_a, _empty=empty, **_k: _empty)
     monkeypatch.setattr(memory_review.skill_proposer, "propose", lambda *_a, **_k: 0)
     monkeypatch.setattr(memory_review, "_verify", lambda *_a, **_k: None)

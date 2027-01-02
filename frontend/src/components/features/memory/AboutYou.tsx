@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { FactGroupCard } from './FactGroupCard';
+import { FactProposals } from './FactProposals';
 import { FactQuestions } from './FactQuestions';
 import { FACT_GROUPS, factsIn, factsToCheckAgain, factsToConfirm } from './factGroups';
 
@@ -100,6 +101,7 @@ export const AboutYou: React.FC = () => {
         )
       ) : (
         <>
+          <FactProposals />
           <FactQuestions
             about="aged"
             facts={factsToCheckAgain(facts)}

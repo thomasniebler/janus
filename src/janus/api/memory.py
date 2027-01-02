@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
 from janus import database, models, security
+from janus.services import memory_proposals
 from janus.services.memory_service import MemoryFactNotFoundError, MemoryService
 
 router = APIRouter(prefix="/api/memory", tags=["memory"])
@@ -108,6 +109,75 @@ class AgentMemoryCompactionRunResponse(BaseModel):
     created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
+
+
+class MemoryProposalSource(BaseModel):
+    """A fact a proposed merge would replace."""
+
+    id: int
+    summary: str
+    detail: str | None
+
+
+class MemoryProposalResponse(BaseModel):
+    """A change to memory that waits for the user's word."""
+
+    id: int
+    #: ``fact`` (Janus is unsure whether to remember it) or ``merge`` (one fact for several that overlap).
+    kind: str
+    summary: str
+    detail: str | None
+    #: For a ``fact``: the user's own words it comes from.
+    quote: str | None
+    source_conversation_id: int | None
+    created_at: datetime
+    #: For a ``merge``: the facts it would replace.
+    replaces: list[MemoryProposalSource]
+
+
+class MemoryProposalAnswer(BaseModel):
+    """The user's word on a proposal; ``summary`` is their own wording for what is remembered."""
+
+    accept: bool
+    summary: str | None = None
+
+
+@router.get("/proposals", response_model=list[MemoryProposalResponse])
+def list_memory_proposals(
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """The changes to memory that wait for the user's word, the oldest first."""
+    return [
+        MemoryProposalResponse(
+            id=proposal.fact.id,
+            kind=proposal.kind,
+            summary=proposal.fact.summary,
+            detail=proposal.fact.detail,
+            quote=None if proposal.replaces else proposal.fact.evidence_quote,
+            source_conversation_id=proposal.fact.source_conversation_id,
+            created_at=proposal.fact.created_at,
+            replaces=[MemoryProposalSource(id=f.id, summary=f.summary, detail=f.detail) for f in proposal.replaces],
+        )
+        for proposal in memory_proposals.open_proposals(db, user.id)
+    ]
+
+
+@router.post("/proposals/{fact_id}", response_model=AgentMemoryFactResponse | None)
+def answer_memory_proposal(
+    fact_id: int,
+    payload: MemoryProposalAnswer,
+    db: Session = Depends(database.get_db),
+    user: models.User = Depends(security.get_current_user),
+):
+    """Remember or drop a proposed entry, or merge or keep apart the facts of a proposed merge.
+
+    Returns the fact now remembered, or ``null`` when nothing is.
+    """
+    try:
+        return memory_proposals.answer(db, user.id, fact_id, accept=payload.accept, summary=payload.summary)
+    except MemoryFactNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory proposal not found") from exc
 
 
 @router.get("/", response_model=list[AgentMemoryFactResponse])

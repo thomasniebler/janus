@@ -50,7 +50,11 @@ class MemoryService:
         candidates before any similarity ranking runs (JAN-245).
         """
         filters = [models.AgentMemoryFact.user_id == user_id]
-        if not include_archived:
+        if include_archived:
+            # Never a proposal or a merge the user turned down: those are no facts (``memory_proposals``).
+            shown = [models.AgentMemoryStatus.ACTIVE, models.AgentMemoryStatus.ARCHIVED]
+            filters.append(models.AgentMemoryFact.status.in_(shown))
+        else:
             filters.append(models.AgentMemoryFact.status == models.AgentMemoryStatus.ACTIVE)
         if source is not None:
             filters.append(models.AgentMemoryFact.source == source)

@@ -92,6 +92,13 @@ const Answers: React.FC<AnswerProps> = (props) => {
           <Answer {...props} answer="no" look="quiet">Skip</Answer>
         </>
       );
+    case 'memory_question':
+      return (
+        <>
+          <Answer {...props} answer="yes" look="first">Remember</Answer>
+          <Answer {...props} answer="no">Only this once</Answer>
+        </>
+      );
     case 'memory_check':
       return (
         <>

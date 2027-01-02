@@ -3902,3 +3902,39 @@ def test_memory_fact_age_migration_dates_what_the_user_confirmed_before(tmp_path
             assert conn.execute(text("SELECT count(*) FROM agent_memory_facts")).scalar() == 3
     finally:
         engine.dispose()
+
+
+def test_memory_proposals_migration_keeps_facts_and_drops_proposals_on_the_way_back(tmp_path):
+    """Existing facts are untouched; going back removes what was never a fact."""
+    database_url = f"sqlite:///{tmp_path / 'proposals.db'}"
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    alembic_config.set_main_option("sqlalchemy.url", database_url)
+    fact = (
+        "INSERT INTO agent_memory_facts (user_id, summary, source, status, created_at, updated_at, verification{more})"
+        " VALUES (1, '{summary}', 'AGENT', '{status}', '2026-01-01', '2026-01-01', 'unverified'{values})"
+    )
+
+    try:
+        command.upgrade(alembic_config, "d2f6b0e4a8c1")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (username, hashed_password) VALUES ('u', 'x')"))
+            conn.execute(text(fact.format(summary="known", status="ACTIVE", more="", values="")))
+
+        command.upgrade(alembic_config, "e3a7c1f5b9d2")
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT summary, status, proposed_from FROM agent_memory_facts")).all() == [
+                ("known", "ACTIVE", None)
+            ]
+            for summary, status, ids in (("asked", "PROPOSED", "NULL"), ("kept apart", "DECLINED", "'[1, 2]'")):
+                conn.execute(
+                    text(fact.format(summary=summary, status=status, more=", proposed_from", values=f", {ids}"))
+                )
+
+        command.downgrade(alembic_config, "d2f6b0e4a8c1")
+
+        assert "proposed_from" not in {column["name"] for column in inspect(engine).get_columns("agent_memory_facts")}
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT summary FROM agent_memory_facts")).scalars().all() == ["known"]
+    finally:
+        engine.dispose()

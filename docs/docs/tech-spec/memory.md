@@ -112,4 +112,5 @@ Selective memory needs no other database. The lines are rows with two short text
 
 - Lines exist for the main chat only. The iOS app and the companion show the main chat without them.
 - Memory facts do not fade by themselves; their life is the [memory review's](background-workers-runtime.md#memory-review), which asks the user once about an old fact Janus keeps using (`services/memory_aging.py`).
+- The review does not decide everything by itself: an entry it cannot tell from a one-off, and a merge of overlapping facts, wait as proposals for the user's word (`services/memory_proposals.py`).
 - Without a utility model nothing is condensed, so no sections are written. Thread lines still appear, with the start of the newest reply as their result.

@@ -120,6 +120,11 @@ tasks:
     cmds:
       - uv run python -m evals.mail {{.CLI_ARGS}}
 
+  evals:gate:
+    desc: "Run the labelled chats through the memory write gate with a real model (same variables as `evals`): one-offs that became facts, and the ask rate."
+    cmds:
+      - uv run python -m evals.gate {{.CLI_ARGS}}
+
   evals:memory:
     desc: "Ask the golden memory questions and report recall per kind; needs no model. `-- --substring` is the ranking without FTS5."
     cmds:

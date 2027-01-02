@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { suggestionCountsQueryKey } from '../components/features/suggestionCounts';
 import MemoryPage from './MemoryPage';
 
+// The proposals card asks for its own list.
+vi.mock('../lib/memoryProposalsApi', () => ({ memoryProposalsKey: ['memory-facts', 'proposals'], memoryProposalsApi: { list: vi.fn(async () => ({ data: [] })), answer: vi.fn() } }));
 vi.mock('../components/features/memory/AboutYou', () => ({
   AboutYou: () => <div>Mock about you</div>,
 }));

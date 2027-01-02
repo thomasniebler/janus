@@ -185,6 +185,75 @@ def test_the_mail_runner_files_bulk_mail_by_signals_and_asks_the_classifier_for_
     assert mail.score(list(with_signals.values()))["model_calls"] < len(with_signals)
 
 
+def test_the_gate_set_is_labelled_and_scored(monkeypatch, tmp_path):
+    """Every chat has a label; a one-off that became a fact is a leak, asking where it was clear is counted."""
+    from evals import gate, gate_set  # noqa: PLC0415
+
+    assert len({case.name for case in gate_set.CASES}) == len(gate_set.CASES) >= 25
+    assert {case.expected for case in gate_set.CASES} == set(gate_set.KINDS)
+    assert all(case.key == case.key.casefold() for case in gate_set.CASES)
+    table = {
+        ("one-off", "fact"): "leak",
+        ("one-off", "asked"): "asked",
+        ("one-off", "dropped"): "ok",
+        ("one-off", "topic"): "misfiled",
+        ("topic", "fact"): "misfiled",
+        ("topic", "topic"): "ok",
+        ("topic", "asked"): "asked",
+        ("fact", "dropped"): "lost",
+        ("fact", "asked"): "ok",
+        ("either", "asked"): "ok",
+        ("either", "fact"): "guess",
+    }
+    assert {pair: gate.verdict(*pair) for pair in table} == table
+    outcomes = [
+        {"name": "a", "expected": "one-off", "got": "fact", "verdict": "leak"},
+        {"name": "b", "expected": "either", "got": "asked", "verdict": "ok"},
+        {"name": "c", "expected": "fact", "got": "asked", "verdict": "ok"},
+        {"name": "d", "expected": "fact", "got": "dropped", "verdict": "lost"},
+    ]
+    score = gate.score(outcomes)
+    assert (score["leaks"], score["misfiled"], score["lost"], score["ask_rate"]) == (1, 0, 1, 0.5)
+    assert (score["needless_ask_rate"], score["asked_when_unclear"]) == (0.333, 1.0)
+    assert "| a | one-off | fact | LEAK |" in gate.markdown({"model": "p/m", **score, "results": outcomes})
+
+
+def test_the_gate_runner_sends_each_chat_through_the_memory_review(monkeypatch):
+    """With a scripted model the runner tells a fact, a question, a leak and a fact beside a one-off apart."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+    from sqlalchemy.orm import sessionmaker  # noqa: PLC0415
+    from sqlalchemy.pool import StaticPool  # noqa: PLC0415
+
+    from evals import gate, gate_set  # noqa: PLC0415
+    from janus import database  # noqa: PLC0415
+
+    by_name = {case.name: case for case in gate_set.CASES}
+    answers = {
+        "vegetarian": {"kind": "fact", "summary": "Is vegetarian since 2019."},
+        "keep-short": {"kind": "unsure", "summary": "Wants short answers."},
+        "green-button": {"kind": "fact", "summary": "Likes light green buttons."},
+        "move-topic": {"kind": "fact", "summary": "Moves to Kiel in May."},
+        "look-up": {"kind": "one-off", "summary": "Wants the registration date looked up."},
+    }
+
+    def ask(prompt):
+        [name] = [name for name in answers if by_name[name].said in prompt]
+        return {"facts": [answers[name] | {"quote": by_name[name].said}]}
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    database.Base.metadata.create_all(engine)
+    monkeypatch.setattr(gate, "CASES", tuple(by_name[name] for name in answers))
+    with sessionmaker(bind=engine)() as db:
+        got = {outcome["name"]: (outcome["got"], outcome["verdict"]) for outcome in gate.run_set(db, ask)}
+    assert got == {
+        "vegetarian": ("fact", "ok"),
+        "keep-short": ("asked", "ok"),
+        "green-button": ("fact", "leak"),
+        "move-topic": ("dropped", "ok"),
+        "look-up": ("dropped", "ok"),
+    }
+
+
 def test_an_answer_given_in_a_card_counts_as_told():
     """``tells`` reads the reply and the shown blocks; ``says`` stays with the reply text."""
     transcript = checks.Transcript(text="Here it is.", blocks=[{"type": "mail", "subject": "Closed on 12 February"}])
